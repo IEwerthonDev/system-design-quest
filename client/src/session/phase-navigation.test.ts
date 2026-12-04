@@ -800,6 +800,28 @@ describe('phase navigation', () => {
       expect(container.querySelector('[data-testid="speedrun-auth-notice"]')).not.toBeNull();
     });
 
+    it('speedrun hides findings during the attempt and shows them only with the result', async () => {
+      mountPhaseNavigation(container, {
+        mode: 'speedrun',
+        submitForJudging: vi.fn().mockResolvedValue({ ...sampleJudgeResult, verdict: 'FAIL', score: 40 }),
+        getAuth: async () => ({ authenticated: false }),
+      });
+      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
+      clickAdvanceRequirements(container);
+      setGraph(sampleGraph);
+
+      const findings = () => container.querySelector<HTMLElement>('[data-testid="findings-panel"]')!;
+      expect(getSession()?.phase).toBe('canvas');
+      expect(findings().hidden).toBe(true);
+
+      container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
+
+      expect(findings().hidden).toBe(false);
+      expect(findings().closest('[data-testid="result-panel-host"]')).not.toBeNull();
+      expect(container.querySelector('[data-testid="findings-list"]')!.textContent).not.toBe('');
+    });
+
     it('shows topology findings on canvas even when simulation is not running', () => {
       mountPhaseNavigation(container, { mode: 'study' });
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();

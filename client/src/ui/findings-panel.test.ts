@@ -8,6 +8,7 @@ describe('findings-panel', () => {
     document.body.append(host);
     const panel = mountFindingsPanel(host);
     expect(panel.root.hidden).toBe(true);
+    panel.setVisible(true);
 
     const findings: ArchitectureFinding[] = [
       {
@@ -26,5 +27,14 @@ describe('findings-panel', () => {
     expect(panel.root.hidden).toBe(true);
     panel.destroy();
     host.remove();
+  });
+
+  it('stays hidden while its phase is not active even when findings arrive', () => {
+    const host = document.createElement('div');
+    const panel = mountFindingsPanel(host);
+    panel.sync([{ code: 'SPOF', severity: 'major', nodeIds: ['db'], reasonPt: 'pt', reasonEn: 'en' }]);
+    expect(panel.root.hidden).toBe(true);
+    panel.setVisible(true);
+    expect(panel.root.hidden).toBe(false);
   });
 });

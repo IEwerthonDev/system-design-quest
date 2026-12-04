@@ -29,6 +29,7 @@ export interface ResultPanel {
   render(result: JudgeResult): void;
   setBeginnerMode(enabled: boolean): void;
   isDetailsExpanded(): boolean;
+  attachSection(section: HTMLElement): void;
 }
 
 export function getCollapsedSummary(result: JudgeResult, beginnerMode: boolean): string {
@@ -619,6 +620,11 @@ export function mountResultPanel(
     },
     isDetailsExpanded() {
       return detailsExpanded;
+    },
+    attachSection(section: HTMLElement) {
+      if (section.parentElement !== card) {
+        card.insertBefore(section, detailsToggle);
+      }
     },
   };
 }

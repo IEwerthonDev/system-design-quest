@@ -5,6 +5,7 @@ import { t } from '../i18n/t';
 export interface FindingsPanel {
   root: HTMLElement;
   sync(findings: ArchitectureFinding[]): void;
+  setVisible(visible: boolean): void;
   destroy(): void;
 }
 
@@ -31,6 +32,13 @@ function injectStyles(): void {
       color: var(--sdq-text);
     }
     .sdq-findings[hidden] { display: none !important; }
+    .sdq-findings--inline {
+      position: static;
+      width: auto;
+      max-height: none;
+      margin: 12px 0;
+      box-shadow: none;
+    }
     .sdq-findings__title {
       font-weight: 700;
       margin: 0 0 8px;
@@ -79,17 +87,24 @@ export function mountFindingsPanel(container: HTMLElement): FindingsPanel {
   root.append(title, list);
   container.append(root);
 
+  let visible = false;
+  let hasFindings = false;
+  const applyVisibility = (): void => {
+    root.hidden = !visible || !hasFindings;
+  };
+
   return {
     root,
+    setVisible(next) {
+      visible = next;
+      applyVisibility();
+    },
     sync(findings) {
       title.textContent = t('findings.title');
       const locale = getLocale();
       list.replaceChildren();
-      if (findings.length === 0) {
-        root.hidden = true;
-        return;
-      }
-      root.hidden = false;
+      hasFindings = findings.length > 0;
+      applyVisibility();
       for (const f of findings) {
         const item = document.createElement('p');
         item.className = 'sdq-findings__item';

@@ -824,11 +824,10 @@ export function mountPhaseNavigation(
     if (submitPanel) {
       submitPanel.root.hidden = !visibility.submit;
     }
-    if (findingsPanel.root) {
-      findingsPanel.root.hidden = phase !== 'canvas';
-      if (phase === 'canvas') {
-        refreshFindings();
-      }
+    const findingsPhase: GamePhase = mode === 'speedrun' ? 'result' : 'canvas';
+    findingsPanel.setVisible(phase === findingsPhase);
+    if (phase === findingsPhase) {
+      refreshFindings();
     }
     if (workloadPanel) {
       workloadPanel.setVisible(phase === 'canvas');
@@ -882,6 +881,10 @@ export function mountPhaseNavigation(
         resultPanel.setBeginnerMode(beginnerMode);
       }
       resultHost.hidden = false;
+      if (mode === 'speedrun') {
+        findingsPanel.root.classList.add('sdq-findings--inline');
+        resultPanel.attachSection(findingsPanel.root);
+      }
 
       if (!confirmModal) {
         const status = verdictToSessionStatus(judgeResult.verdict);
