@@ -237,7 +237,9 @@ export type UiStringKey =
   | 'chaos.colEvent'
   | 'chaos.colMetrics'
   | 'chaos.colStatus'
-  | 'chaos.replicaTip';
+  | 'chaos.replicaTip'
+  | 'chaos.node.down'
+  | 'chaos.node.degraded';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -472,6 +474,8 @@ export const CATALOG_EN: UiCatalog = {
   'metrics.missed': 'missed',
   'metrics.hottest': 'Hottest',
   'metrics.activeFailing': 'Active / failing',
+  'chaos.node.down': 'Down',
+  'chaos.node.degraded': 'Degraded',
   'chaos.quickTitle': 'Quick Chaos',
   'chaos.clear': 'Clear',
   'chaos.labTitle': 'Chaos Lab',

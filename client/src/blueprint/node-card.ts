@@ -30,10 +30,17 @@ export interface NodeCardCallbacks {
   onDelete?(id: string): void;
 }
 
+export interface NodeChaosState {
+  eventLabel: string;
+  severity: 'down' | 'degraded';
+  target: boolean;
+}
+
 export interface NodeCardHandle {
   root: HTMLElement;
   setSelected(selected: boolean): void;
   setPressure(level: PressureLevel | null, latencyMs?: number | null, reason?: string | null): void;
+  setChaos(state: NodeChaosState | null): void;
   sync(node: ComponentNode): void;
   destroy(): void;
 }
@@ -69,6 +76,28 @@ function injectNodeCardStyles(): void {
     .sdq-node--pressure-hot { outline: 2px solid var(--sdq-danger); animation: sdq-pulse 1s ease-in-out infinite; }
     @keyframes sdq-pulse {
       50% { outline-color: var(--sdq-danger); }
+    }
+    .sdq-node--chaos {
+      border-color: var(--sdq-danger);
+      box-shadow: 0 0 0 3px rgba(255, 92, 122, 0.25), 0 0 22px rgba(255, 92, 122, 0.45);
+      animation: sdq-chaos-glow 1.2s ease-in-out infinite;
+    }
+    .sdq-node--chaos[data-chaos="down"] { opacity: 0.72; filter: grayscale(0.6); }
+    @keyframes sdq-chaos-glow {
+      50% { box-shadow: 0 0 0 5px rgba(255, 92, 122, 0.12), 0 0 30px rgba(255, 92, 122, 0.6); }
+    }
+    .sdq-node__chaos {
+      margin: 0 8px 4px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--sdq-danger);
+      color: var(--sdq-bg);
+      font: 800 9px/1.4 var(--sdq-font-mono);
+      letter-spacing: 0.04em;
+      text-align: center;
+      text-transform: uppercase;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
     .sdq-node__load-label {
       font-size: 9px;
@@ -236,6 +265,12 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
   badgeEl.hidden = true;
   body.append(labelEl, badgeEl);
 
+  const chaosBadge = document.createElement('div');
+  chaosBadge.className = 'sdq-node__chaos';
+  chaosBadge.setAttribute('data-testid', `node-chaos-${node.id}`);
+  chaosBadge.setAttribute('role', 'status');
+  chaosBadge.hidden = true;
+
   const loadLabel = document.createElement('div');
   loadLabel.className = 'sdq-node__load-label';
   loadLabel.dataset.testid = 'load-label';
@@ -289,7 +324,7 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
 
   footer.append(minus, repsLabel, plus, tipBtn, details, del);
 
-  root.append(handleIn, handleOut, body, loadLabel, loadReason, msBar, tipBubble, footer);
+  root.append(handleIn, handleOut, body, chaosBadge, loadLabel, loadReason, msBar, tipBubble, footer);
 
   let latestNode = node;
 
@@ -429,6 +464,20 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
     root,
     setSelected(selected) {
       root.classList.toggle('sdq-node--selected', selected);
+    },
+    setChaos(state) {
+      root.classList.toggle('sdq-node--chaos', state !== null);
+      if (!state) {
+        delete root.dataset.chaos;
+        delete root.dataset.chaosTarget;
+        chaosBadge.hidden = true;
+        chaosBadge.textContent = '';
+        return;
+      }
+      root.dataset.chaos = state.severity;
+      root.dataset.chaosTarget = String(state.target);
+      chaosBadge.hidden = false;
+      chaosBadge.textContent = `${t(`chaos.node.${state.severity}`)} · ${state.eventLabel}`;
     },
     setPressure(level, latencyMs = null, reason = null) {
       root.classList.remove('sdq-node--pressure-warn', 'sdq-node--pressure-hot');

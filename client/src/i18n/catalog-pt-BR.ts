@@ -233,6 +233,8 @@ export const CATALOG_PT_BR: UiCatalog = {
   'metrics.missed': 'perdido',
   'metrics.hottest': 'Mais quente',
   'metrics.activeFailing': 'Ativos / falhando',
+  'chaos.node.down': 'Fora do ar',
+  'chaos.node.degraded': 'Degradado',
   'chaos.quickTitle': 'Quick Chaos',
   'chaos.clear': 'Limpar',
   'chaos.labTitle': 'Chaos Lab',

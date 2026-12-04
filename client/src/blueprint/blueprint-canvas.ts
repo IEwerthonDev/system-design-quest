@@ -3,8 +3,11 @@ import {
   applySimulationChange,
   DEFAULT_SIMULATION,
   evaluateSimulation,
+  getChaosEvent,
   normalizeGraph,
+  resolveChaosEffects,
   type ArchitectureGraph,
+  type ChaosContext,
   type ComponentConfig,
   type ComponentNode,
   type ComponentType,
@@ -15,6 +18,7 @@ import {
 } from '@sdq/shared';
 import { createGraphHistory } from '../canvas/history';
 import { t } from '../i18n/t';
+import { getLocale } from '../i18n/locale';
 import { PALETTE_DROP_EVENT, type PaletteDropDetail } from '../ui/palette';
 import { isCoarsePointer, PHONE_MAX_WIDTH } from '../ui/responsive';
 import { getGameState } from '../test-hook';
@@ -69,6 +73,9 @@ function injectBlueprintStyles(): void {
         linear-gradient(90deg, var(--sdq-canvas-grid) 1px, transparent 1px);
       background-size: 7px 7px, 24px 24px, 24px 24px;
       z-index: 0;
+    }
+    .sdq-blueprint--chaos {
+      box-shadow: inset 0 0 0 2px rgba(255, 92, 122, 0.55), inset 0 0 60px rgba(255, 92, 122, 0.18);
     }
     .sdq-blueprint-world {
       position: absolute;
@@ -435,6 +442,37 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     performRedo();
   });
 
+  const applyChaosHighlight = (chaos: ChaosContext | null): void => {
+    const def = chaos ? getChaosEvent(chaos.eventId) : undefined;
+    root.classList.toggle('sdq-blueprint--chaos', Boolean(chaos && def && graph.nodes.length > 0));
+    if (chaos && def) {
+      root.dataset.chaosEvent = chaos.eventId;
+    } else {
+      delete root.dataset.chaosEvent;
+    }
+    if (!chaos || !def || graph.nodes.length === 0) {
+      for (const card of cards.values()) {
+        card.setChaos(null);
+      }
+      return;
+    }
+    const effects = resolveChaosEffects(normalizeGraph(graph), chaos);
+    const eventLabel = getLocale() === 'pt-BR' ? def.labelPt : def.labelEn;
+    for (const [id, card] of cards) {
+      const capacity = effects.capacityMultiplierByNode[id] ?? 1;
+      const affected =
+        capacity < 1 ||
+        (effects.serviceMultiplierByNode[id] ?? 1) > 1 ||
+        (effects.errorRateByNode[id] ?? 0) > 0 ||
+        effects.targetNodeId === id;
+      card.setChaos(
+        affected
+          ? { eventLabel, severity: capacity <= 0 ? 'down' : 'degraded', target: effects.targetNodeId === id }
+          : null,
+      );
+    }
+  };
+
   const applyPressures = (): void => {
     const sim = graph.simulation ?? DEFAULT_SIMULATION;
     const gameState = getGameState();
@@ -445,6 +483,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
             targetNodeId: gameState.chaosTargetNodeId ?? undefined,
           }
         : null;
+    applyChaosHighlight(chaos);
     if (!sim.running && !chaos) {
       lastPressures = null;
       lastLatencyMs = null;
