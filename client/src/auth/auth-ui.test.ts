@@ -114,6 +114,35 @@ describe('auth-ui', () => {
     ui.destroy();
   });
 
+  it('replaces the guest nickname with the account nickname after sign-in', async () => {
+    storage.setItem('sdq-nickname', 'player_4821');
+    const ui = mountAuthUi(container, {
+      storage,
+      fetchMeFn: vi.fn().mockResolvedValue(signedIn),
+      loadLocalSessionsFn: () => [],
+      clearAuthQuery: vi.fn(),
+    });
+
+    await vi.waitFor(() => expect(storage.getItem('sdq-nickname')).toBe('Ada'));
+    ui.destroy();
+  });
+
+  it('keeps the guest nickname when signed out', async () => {
+    storage.setItem('sdq-nickname', 'player_4821');
+    const ui = mountAuthUi(container, {
+      storage,
+      fetchMeFn: vi.fn().mockResolvedValue({ authenticated: false }),
+      loadLocalSessionsFn: () => [],
+      clearAuthQuery: vi.fn(),
+    });
+
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-testid="auth-sign-in"]')).not.toBeNull(),
+    );
+    expect(storage.getItem('sdq-nickname')).toBe('player_4821');
+    ui.destroy();
+  });
+
   it('opens nick claim modal when ?auth=claim or me without nick', async () => {
     const clearAuthQuery = vi.fn();
     const ui = mountAuthUi(container, {
@@ -155,6 +184,7 @@ describe('auth-ui', () => {
       expect(document.querySelector('[data-testid="auth-nick-modal"]')).toBeNull(),
     );
     expect(claimNicknameFn).toHaveBeenCalledWith('Ada', expect.anything());
+    expect(storage.getItem('sdq-nickname')).toBe('Ada');
     expect(container.querySelector('[data-testid="auth-signed-in"]')?.textContent).toContain(
       'Ada',
     );

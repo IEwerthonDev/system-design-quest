@@ -25,7 +25,7 @@ import {
   loadEdgeFlags,
   type EdgeFlags,
 } from '../config/edge-flags';
-import { mountAuthUi, type AuthUi } from '../auth/auth-ui';
+import { mountAuthUi, type AuthUi, type MountAuthUiOptions } from '../auth/auth-ui';
 import { mountLeaderboardPanel } from './leaderboard-panel';
 
 export type LibraryFilter = Difficulty | 'all';
@@ -55,6 +55,7 @@ export interface ProblemLibraryCallbacks {
   loadEdgeFlagsFn?: () => Promise<EdgeFlags>;
   /** Skip mounting auth UI (tests that only exercise library chrome). */
   skipAuthUi?: boolean;
+  authUiOptions?: Omit<MountAuthUiOptions, 'storage' | 'onAuthChange'>;
 }
 
 export interface ProblemLibraryPanel {
@@ -521,8 +522,17 @@ export function mountProblemLibrary(
   header.append(headerText, headerActions);
 
   let authUi: AuthUi | null = null;
+  let lastContinueNickname: string | null = null;
   if (!callbacks.skipAuthUi) {
-    authUi = mountAuthUi(authHost, { storage });
+    authUi = mountAuthUi(authHost, {
+      ...callbacks.authUiOptions,
+      storage,
+      onAuthChange: (me) => {
+        if (me.authenticated && me.publicNickname && me.publicNickname !== lastContinueNickname) {
+          void resolveContinueSession();
+        }
+      },
+    });
   }
 
   const subtitle = document.createElement('p');
@@ -922,12 +932,13 @@ export function mountProblemLibrary(
       });
   }
 
-  const resolveContinueSession = async (): Promise<void> => {
+  async function resolveContinueSession(): Promise<void> {
     continueSession = null;
     continueBtn.hidden = true;
 
     const nickname =
       callbacks.getNickname?.() ?? loadNickname(storage);
+    lastContinueNickname = nickname;
     if (!nickname || nickname.trim() === '') {
       return;
     }
@@ -951,7 +962,7 @@ export function mountProblemLibrary(
       continueSession = null;
       continueBtn.hidden = true;
     }
-  };
+  }
 
   void resolveContinueSession();
 

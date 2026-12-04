@@ -1,6 +1,7 @@
 import type { AuthMeResponse, DesignSessionRecord } from '@sdq/shared';
 import { t } from '../i18n/t';
 import { loadLocalSessions } from '../sessions/local-sessions';
+import { saveNickname } from '../storage/nickname';
 import {
   AuthApiError,
   claimNickname,
@@ -270,6 +271,18 @@ export function mountAuthUi(
     }, 4200);
   };
 
+  const applyMe = (next: AuthMeResponse): void => {
+    me = next;
+    if (next.authenticated && next.publicNickname) {
+      try {
+        saveNickname(next.publicNickname, storage);
+      } catch {
+        // storage unavailable: queries fall back to the account nickname in memory
+      }
+    }
+    options.onAuthChange?.(next);
+  };
+
   const closeNickModal = (): void => {
     nickModal?.remove();
     nickModal = null;
@@ -332,8 +345,7 @@ export function mountAuthUi(
       submit.disabled = true;
       try {
         const next = await claimNicknameFn(input.value.trim(), apiOpts);
-        me = next;
-        options.onAuthChange?.(next);
+        applyMe(next);
         closeNickModal();
         renderControls();
         void maybePromptMerge(next);
@@ -515,12 +527,14 @@ export function mountAuthUi(
     if (destroyed) {
       return;
     }
+    let next: AuthMeResponse;
     try {
-      me = await fetchMeFn(apiOpts);
+      next = await fetchMeFn(apiOpts);
     } catch {
-      me = { authenticated: false };
+      next = { authenticated: false };
     }
-    options.onAuthChange?.(me);
+    applyMe(next);
+    const current = next;
     renderControls();
 
     const search =
@@ -540,15 +554,15 @@ export function mountAuthUi(
 
     const needsNick =
       authFlag === 'claim' ||
-      (me.authenticated && (!me.publicNickname || me.publicNickname === ''));
+      (current.authenticated && (!current.publicNickname || current.publicNickname === ''));
 
-    if (needsNick && me.authenticated) {
+    if (needsNick && current.authenticated) {
       openNickModal();
       return;
     }
 
-    if (me.authenticated && me.publicNickname) {
-      await maybePromptMerge(me);
+    if (current.authenticated && current.publicNickname) {
+      await maybePromptMerge(current);
     }
   };
 

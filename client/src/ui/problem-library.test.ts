@@ -337,6 +337,39 @@ describe('problem library UI', () => {
     expect(listSessionsFn).not.toHaveBeenCalled();
   });
 
+  it('looks up in-progress sessions under the account nickname after sign-in', async () => {
+    storage.setItem('sdq-nickname', 'player_4821');
+    const listSessionsFn = vi.fn().mockResolvedValue([]);
+
+    mountProblemLibrary(
+      container,
+      {
+        onSelect: () => undefined,
+        onContinueSession: () => undefined,
+        listSessionsFn,
+        authUiOptions: {
+          fetchMeFn: vi.fn().mockResolvedValue({
+            authenticated: true,
+            userId: 'u-1',
+            publicNickname: 'ewerthon',
+          }),
+          loadLocalSessionsFn: () => [],
+          clearAuthQuery: () => undefined,
+          locationSearch: '',
+        },
+      },
+      storage,
+    );
+
+    await vi.waitFor(() => {
+      expect(listSessionsFn).toHaveBeenLastCalledWith(
+        { nickname: 'ewerthon', status: 'in_progress' },
+        expect.anything(),
+      );
+    });
+    expect(storage.getItem('sdq-nickname')).toBe('ewerthon');
+  });
+
   it('hides continue-session when there is no in_progress session', async () => {
     const listSessionsFn = vi.fn().mockResolvedValue([]);
     mountProblemLibrary(
