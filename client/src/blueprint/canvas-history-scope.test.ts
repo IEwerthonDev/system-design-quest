@@ -61,4 +61,24 @@ describe('undo history scope', () => {
     pressUndo();
     expect(canvas.getGraph().nodes).toHaveLength(1);
   });
+
+  it('keeps simulation changes out of undo', () => {
+    placeComponentForTest(canvas, 'app_server', { x: 10, y: 10 });
+    canvas.updateSimulation({ running: true });
+    canvas.updateSimulation({ traffic: 3 });
+
+    expect(canvas.undo()).toBe(true);
+    expect(canvas.getGraph().nodes).toHaveLength(0);
+    expect(canvas.getGraph().simulation).toMatchObject({ running: true, rps: 8_000 });
+  });
+
+  it('undoes with Ctrl+Z while a slider has focus', () => {
+    placeComponentForTest(canvas, 'app_server', { x: 10, y: 10 });
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    document.body.append(slider);
+
+    pressUndo(slider);
+    expect(canvas.getGraph().nodes).toHaveLength(0);
+  });
 });

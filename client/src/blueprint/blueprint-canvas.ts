@@ -380,7 +380,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   };
 
   const applyHistorySnapshot = (next: ArchitectureGraph): void => {
-    graph = normalizeGraph(next);
+    graph = normalizeGraph({ ...next, simulation: graph.simulation });
     remountCards();
     persist({ recordHistory: false });
   };
@@ -810,6 +810,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   root.addEventListener(PALETTE_DROP_EVENT, onPaletteDrop as EventListener);
 
   let shortcutsEnabled = true;
+  const NON_TEXT_INPUTS = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color']);
 
   const onKeyDown = (ev: KeyboardEvent): void => {
     if (!shortcutsEnabled) {
@@ -817,7 +818,10 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     }
     const target = ev.target as HTMLElement;
     const typing =
-      target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
+      (target instanceof HTMLInputElement && !NON_TEXT_INPUTS.has(target.type)) ||
+      target.tagName === 'TEXTAREA' ||
+      target.tagName === 'SELECT' ||
+      target.isContentEditable;
 
     if (!typing && (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !ev.shiftKey) {
       ev.preventDefault();
@@ -848,7 +852,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       return;
     }
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && (selectedNodeId || selectedEdgeId)) {
-      if (typing) {
+      if (typing || target.tagName === 'INPUT') {
         return;
       }
       if (selectedEdgeId) {
@@ -897,7 +901,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
         ...graph,
         simulation: applySimulationChange(graph.simulation ?? DEFAULT_SIMULATION, partial),
       };
-      persist({ recordHistory: true });
+      persist({ recordHistory: false });
     },
     resetHistory() {
       history.clear();
