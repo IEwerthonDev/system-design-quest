@@ -7,6 +7,8 @@ export interface SessionHeader {
   /** Right of brand — e.g. settings during canvas. */
   trailingSlot: HTMLElement;
   controlsSlot: HTMLElement;
+  /** Far right — speedrun timer, never over the controls. */
+  timerSlot: HTMLElement;
   destroy(): void;
 }
 
@@ -86,6 +88,31 @@ function injectStyles(): void {
       flex-shrink: 0;
       gap: 8px;
     }
+    .sdq-session-header__timer {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .sdq-session-header__timer:empty { display: none; }
+    @media (min-width: 769px) {
+      .sdq-session-header { justify-content: flex-start; gap: 12px; }
+      .sdq-session-header__row {
+        flex: 1 1 auto;
+        width: auto;
+        justify-content: flex-start;
+        gap: 8px;
+      }
+      .sdq-session-header__brand {
+        flex: 1 1 auto;
+        min-width: 48px;
+        overflow: hidden;
+      }
+      .sdq-session-header__brand strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .sdq-session-header__controls { flex: 0 0 auto; }
+    }
     .sdq-session-header[hidden] { display: none !important; }
   `;
   document.head.append(style);
@@ -110,6 +137,7 @@ export function mountSessionHeader(container: HTMLElement, problemTitle: string)
   const titleEl = document.createElement('strong');
   titleEl.setAttribute('data-testid', 'session-title');
   titleEl.textContent = problemTitle;
+  titleEl.title = problemTitle;
   brand.append(titleEl);
 
   const trailingSlot = document.createElement('div');
@@ -121,7 +149,11 @@ export function mountSessionHeader(container: HTMLElement, problemTitle: string)
   const controlsSlot = document.createElement('div');
   controlsSlot.className = 'sdq-session-header__controls';
 
-  root.append(row, controlsSlot);
+  const timerSlot = document.createElement('div');
+  timerSlot.className = 'sdq-session-header__timer';
+  timerSlot.setAttribute('data-testid', 'session-header-timer');
+
+  root.append(row, controlsSlot, timerSlot);
   container.append(root);
 
   return {
@@ -129,10 +161,12 @@ export function mountSessionHeader(container: HTMLElement, problemTitle: string)
     leadingSlot,
     trailingSlot,
     controlsSlot,
+    timerSlot,
     setTitle(title) {
       const el = root.querySelector('[data-testid="session-title"]');
-      if (el) {
+      if (el instanceof HTMLElement) {
         el.textContent = title;
+        el.title = title;
       }
     },
     setVisible(visible) {

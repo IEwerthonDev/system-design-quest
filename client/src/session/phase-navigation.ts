@@ -134,7 +134,7 @@ export function getPhaseLayerVisibility(phase: GamePhase): PhaseLayerVisibility 
     palette: phase === 'canvas',
     submit: phase === 'canvas',
     result: phase === 'result',
-    showBack: phase !== 'result',
+    showBack: true,
   };
 }
 
@@ -147,6 +147,23 @@ function injectPhaseNavigationStyles(): void {
   style.id = 'sdq-phase-nav-styles';
   style.textContent = `
     /* phase-back styles live in theme/global.css */
+    .sdq-phase-result-bar {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 12px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sdq-phase-result-bar:empty { display: none; }
+    .sdq-phase-result-bar .sdq-phase-back,
+    .sdq-phase-result-bar .sdq-timer { position: static; }
+    @media (max-width: 768px) {
+      .sdq-phase-result-bar:not(:empty) ~ [data-testid="result-panel-host"] .sdq-result {
+        top: calc(64px + env(safe-area-inset-top, 0px));
+      }
+    }
     .sdq-phase-auth-notice {
       position: fixed;
       bottom: calc(16px + env(safe-area-inset-bottom));
@@ -239,6 +256,11 @@ export function mountPhaseNavigation(
   backButton.setAttribute('data-testid', 'phase-back');
   backButton.textContent = 'Início';
   shell.append(backButton);
+
+  const resultBar = document.createElement('div');
+  resultBar.className = 'sdq-phase-result-bar';
+  resultBar.setAttribute('data-testid', 'result-bar');
+  shell.append(resultBar);
 
   const resultHost = document.createElement('div');
   resultHost.setAttribute('data-testid', 'result-panel-host');
@@ -397,12 +419,27 @@ export function mountPhaseNavigation(
   });
   settingsPanel.setVisible(false);
 
-  const placeBackButton = (inHeader: boolean): void => {
+  const placeBackButton = (phase: GamePhase): void => {
+    const inHeader = phase === 'canvas';
     backButton.classList.toggle('sdq-phase-back--in-header', inHeader);
     if (inHeader) {
       sessionHeader.leadingSlot.append(backButton);
+    } else if (phase === 'result') {
+      resultBar.prepend(backButton);
     } else if (backButton.parentElement !== shell) {
       shell.append(backButton);
+    }
+  };
+
+  const placeTimer = (phase: GamePhase): void => {
+    const root = timerPanel.root;
+    root.classList.toggle('sdq-timer--docked', phase === 'canvas' || phase === 'result');
+    if (phase === 'canvas') {
+      sessionHeader.timerSlot.append(root);
+    } else if (phase === 'result') {
+      resultBar.append(root);
+    } else if (root.parentElement !== shell) {
+      shell.append(root);
     }
   };
 
@@ -737,7 +774,8 @@ export function mountPhaseNavigation(
     }
     backButton.hidden = !visibility.showBack;
     blueprint?.setShortcutsEnabled(phase === 'canvas');
-    placeBackButton(visibility.palette);
+    placeBackButton(phase);
+    placeTimer(phase);
     sessionHeader.setVisible(phase === 'canvas');
     settingsPanel.setVisible(phase === 'canvas');
     if (phase !== 'canvas') {
@@ -801,12 +839,13 @@ export function mountPhaseNavigation(
   };
 
   backButton.addEventListener('click', () => {
-    const phase = getSession()?.phase;
-    if (phase === 'result') {
-      void handleResultBack();
-      return;
-    }
-    options.onExitToLibrary?.();
+    void (async () => {
+      if (getSession()?.phase === 'result' && confirmModal) {
+        await handleResultConfirm();
+        destroyConfirmModal();
+      }
+      options.onExitToLibrary?.();
+    })();
   });
 
   sync();

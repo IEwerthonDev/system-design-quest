@@ -172,7 +172,7 @@ describe('phase navigation', () => {
         palette: false,
         submit: false,
         result: true,
-        showBack: false,
+        showBack: true,
       });
     });
   });
@@ -408,6 +408,39 @@ describe('phase navigation', () => {
         ),
       );
       expect(getSession()?.phase).toBe('result');
+    });
+
+    it('result screen keeps an Início button next to the timer, outside the result panel', async () => {
+      const onExitToLibrary = vi.fn();
+      const upsertSessionFn = vi.fn().mockResolvedValue({ id: 'x', status: 'partial' });
+      mountPhaseNavigation(container, {
+        mode: 'speedrun',
+        submitForJudging: vi.fn().mockResolvedValue(sampleJudgeResult),
+        upsertSessionFn,
+        getNickname: () => 'tester',
+        getAuth: vi.fn().mockResolvedValue({ authenticated: false }),
+        onExitToLibrary,
+      });
+
+      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
+      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      const timer = container.querySelector<HTMLElement>('[data-testid="speedrun-timer"]')!;
+      expect(timer.closest('[data-testid="session-header-timer"]')).not.toBeNull();
+
+      setGraph(sampleGraph);
+      container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
+
+      const bar = container.querySelector<HTMLElement>('[data-testid="result-bar"]')!;
+      const back = container.querySelector<HTMLButtonElement>('[data-testid="phase-back"]')!;
+      expect(back.hidden).toBe(false);
+      expect(bar.contains(back)).toBe(true);
+      expect(bar.contains(timer)).toBe(true);
+      expect(container.querySelector('[data-testid="result-panel-host"]')!.contains(timer)).toBe(false);
+
+      back.click();
+      await vi.waitFor(() => expect(onExitToLibrary).toHaveBeenCalledTimes(1));
+      expect(upsertSessionFn).toHaveBeenCalledWith(expect.objectContaining({ status: 'partial' }));
     });
 
     it('Voltar leaves the result screen even when saving fails', async () => {

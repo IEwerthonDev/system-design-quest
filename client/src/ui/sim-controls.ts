@@ -89,6 +89,12 @@ function injectStyles(): void {
       line-height: 1.3;
     }
 
+    @media (min-width: 769px) and (max-width: 1568px) {
+      .sdq-sim-controls { gap: 10px; padding: 6px 10px 6px 8px; }
+      .sdq-sim-controls__field { min-width: 92px; }
+      .sdq-sim-controls__hint { display: none; }
+    }
+
     @media (max-width: 768px) {
       .sdq-sim-controls {
         flex-direction: column;

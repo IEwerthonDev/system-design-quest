@@ -36,6 +36,11 @@ function injectTimerStyles(root: HTMLElement): void {
       letter-spacing: 0.04em;
       box-shadow: var(--sdq-shadow);
     }
+    .sdq-timer--docked {
+      position: static;
+      padding: 6px 12px;
+      box-shadow: none;
+    }
   `;
   root.append(style);
 }
