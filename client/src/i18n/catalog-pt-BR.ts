@@ -1,6 +1,7 @@
 import type { UiCatalog } from './catalog-en';
 
 export const CATALOG_PT_BR: UiCatalog = {
+  'palette.addAria': 'Adicionar {name} ao canvas',
   'difficulty.easy': 'Fácil',
   'difficulty.medium': 'Médio',
   'difficulty.hard': 'Difícil',

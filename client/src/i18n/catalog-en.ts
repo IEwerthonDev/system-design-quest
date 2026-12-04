@@ -2,6 +2,7 @@ import type { Locale } from './locale';
 
 /** Extensible UI chrome string keys (library, sessions, result, continue, share, undo). */
 export type UiStringKey =
+  | 'palette.addAria'
   | 'difficulty.easy'
   | 'difficulty.medium'
   | 'difficulty.hard'
@@ -347,6 +348,7 @@ export type UiStringKey =
 export type UiCatalog = Record<UiStringKey, string>;
 
 export const CATALOG_EN: UiCatalog = {
+  'palette.addAria': 'Add {name} to the canvas',
   'difficulty.easy': 'Easy',
   'difficulty.medium': 'Medium',
   'difficulty.hard': 'Hard',

@@ -94,6 +94,8 @@ export function mountLeaderboardPanel(
   const overlay = document.createElement('div');
   overlay.className = 'sdq-leaderboard';
   overlay.setAttribute('data-testid', 'leaderboard-panel');
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
   overlay.hidden = true;
 
   const card = document.createElement('div');
@@ -120,9 +122,24 @@ export function mountLeaderboardPanel(
   overlay.append(card);
   container.append(overlay);
 
+  let returnFocus: HTMLElement | null = null;
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && !overlay.hidden) {
+      event.preventDefault();
+      hide();
+    }
+  };
+
   const hide = (): void => {
+    const wasOpen = !overlay.hidden;
     overlay.hidden = true;
     body.replaceChildren();
+    document.removeEventListener('keydown', onKeyDown);
+    if (wasOpen && returnFocus?.isConnected) {
+      returnFocus.focus();
+    }
+    returnFocus = null;
   };
 
   closeButton.addEventListener('click', hide);
@@ -136,7 +153,12 @@ export function mountLeaderboardPanel(
 
   const show = async (problemId: string, problemTitle: string): Promise<void> => {
     title.textContent = tReplace('leaderboard.title', { title: problemTitle });
+    if (overlay.hidden) {
+      returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      document.addEventListener('keydown', onKeyDown);
+    }
     overlay.hidden = false;
+    closeButton.focus();
     body.textContent = t('leaderboard.loading');
 
     if (!options.fetchLeaderboard) {

@@ -1,4 +1,5 @@
 import { mountPhaseNavigation } from './session/phase-navigation';
+import { setCanvasInteractive } from './ui/canvas-interactivity';
 import { loadPreferences, type UserPreferences } from './storage/preferences';
 import { getProblem, type ArchitectureGraph, type DesignSessionStatus } from '@sdq/shared';
 import { fetchLeaderboard } from './leaderboard/leaderboard-api';
@@ -34,6 +35,7 @@ export function clearAppUi(
   if (blueprintHost && !container.contains(blueprintHost)) {
     container.prepend(blueprintHost);
   }
+  setCanvasInteractive(blueprintHost, false);
 }
 
 function startGame(
@@ -129,6 +131,7 @@ function showLibrary(
   blueprintHost: HTMLElement | null,
   preferences: UserPreferences,
 ): void {
+  setCanvasInteractive(blueprintHost, false);
   mountProblemLibrary(
     container,
     {

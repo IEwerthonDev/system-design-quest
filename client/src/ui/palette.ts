@@ -5,7 +5,7 @@ import {
   type ComponentType,
 } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
-import { t } from '../i18n/t';
+import { t, tReplace } from '../i18n/t';
 import { bindComponentTooltip } from './glossary';
 import {
   applyPaletteCollapsed,
@@ -98,6 +98,27 @@ export function dispatchPalettePlace(
   );
 }
 
+/** Center of the part of the canvas the player can see, excluding an open palette over its left edge. */
+export function visibleCenterOf(
+  target: HTMLElement,
+  palette?: HTMLElement | null,
+): { clientX: number; clientY: number } {
+  const rect = target.getBoundingClientRect();
+  const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : rect.right;
+  const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : rect.bottom;
+  let left = Math.max(rect.left, 0);
+  const right = Math.min(rect.right, viewportWidth || rect.right);
+  const top = Math.max(rect.top, 0);
+  const bottom = Math.min(rect.bottom, viewportHeight || rect.bottom);
+  if (palette && !palette.hidden && !palette.classList.contains('sdq-palette--collapsed')) {
+    const paletteRect = palette.getBoundingClientRect();
+    if (paletteRect.right > left && paletteRect.right < right) {
+      left = paletteRect.right;
+    }
+  }
+  return { clientX: left + (right - left) / 2, clientY: top + (bottom - top) / 2 };
+}
+
 function centerOf(el: HTMLElement): { clientX: number; clientY: number } {
   const rect = el.getBoundingClientRect();
   return {
@@ -183,6 +204,10 @@ function injectPaletteStyles(root: HTMLElement): void {
       user-select: none;
       -webkit-user-select: none;
       touch-action: manipulation;
+    }
+    .sdq-palette__item:focus-visible {
+      outline: 2px solid var(--sdq-focus-ring, #a77ff0);
+      outline-offset: 2px;
     }
     .sdq-palette__item:active {
       cursor: grabbing;
@@ -358,6 +383,25 @@ export function mountPalette(
   }
 
   let suppressClickUntil = 0;
+  const items: HTMLLIElement[] = [];
+
+  const placeFromKeyboard = (type: ComponentType): void => {
+    const target = resolvePaletteDropTarget(options.dropTarget);
+    if (!target) {
+      return;
+    }
+    const center = visibleCenterOf(target, palette);
+    dispatchPalettePlace(target, type, center.clientX, center.clientY, 'tap');
+  };
+
+  const focusItem = (index: number): void => {
+    if (items.length === 0) return;
+    const next = (index + items.length) % items.length;
+    for (const [i, el] of items.entries()) {
+      el.tabIndex = i === next ? 0 : -1;
+    }
+    items[next]?.focus();
+  };
 
   for (const category of PALETTE_CATEGORY_ORDER) {
     const components = grouped.get(category);
@@ -384,7 +428,42 @@ export function mountPalette(
       item.className = 'sdq-palette__item';
       item.draggable = true;
       item.setAttribute('data-component-type', meta.type);
+      item.setAttribute('role', 'button');
+      item.setAttribute('aria-label', tReplace('palette.addAria', { name: meta.label }));
+      item.tabIndex = items.length === 0 ? 0 : -1;
       item.textContent = meta.label;
+      items.push(item);
+
+      item.addEventListener('keydown', (event: KeyboardEvent) => {
+        const index = items.indexOf(item);
+        switch (event.key) {
+          case 'Enter':
+          case ' ':
+            event.preventDefault();
+            placeFromKeyboard(meta.type);
+            break;
+          case 'ArrowDown':
+          case 'ArrowRight':
+            event.preventDefault();
+            focusItem(index + 1);
+            break;
+          case 'ArrowUp':
+          case 'ArrowLeft':
+            event.preventDefault();
+            focusItem(index - 1);
+            break;
+          case 'Home':
+            event.preventDefault();
+            focusItem(0);
+            break;
+          case 'End':
+            event.preventDefault();
+            focusItem(items.length - 1);
+            break;
+          default:
+            break;
+        }
+      });
 
       item.addEventListener('dragstart', (event: DragEvent) => {
         if (!event.dataTransfer) {

@@ -45,6 +45,7 @@ import {
   setLiveMetrics,
 } from '../test-hook';
 import { mountBriefingPanel } from '../ui/briefing-panel';
+import { setCanvasInteractive } from '../ui/canvas-interactivity';
 import { sessionsErrorMessage } from '../ui/sessions-dashboard';
 import { bindGlossaryShortcut, openGlossaryPanel } from '../ui/glossary';
 import { mountPalette } from '../ui/palette';
@@ -639,6 +640,60 @@ export function mountPhaseNavigation(
   const glossaryPanel = openGlossaryPanel(isSandbox ? URL_SHORTENER_ID : problemId, shell);
   const unbindGlossaryShortcut = bindGlossaryShortcut(glossaryPanel);
 
+  const escapeTargets = (): Array<{
+    isOpen: () => boolean;
+    close: () => void;
+    trigger: () => HTMLElement | null;
+  }> => [
+    {
+      isOpen: () => settingsPanel.isOpen(),
+      close: () => settingsPanel.close(),
+      trigger: () => settingsPanel.root.querySelector<HTMLElement>('[data-testid="settings-open"]'),
+    },
+    ...[mentorPanel, workloadPanel, chaosLabPanel, liveMetricsPanel]
+      .filter((panel): panel is NonNullable<typeof panel> => panel !== null)
+      .map((panel) => ({
+        isOpen: () => panel.isOpen(),
+        close: () => panel.close(),
+        trigger: () => panel.fab,
+      })),
+    ...(problemDrawer
+      ? [
+          {
+            isOpen: () => problemDrawer.isOpen(),
+            close: () => problemDrawer.close(),
+            trigger: () => shell.querySelector<HTMLElement>('[data-testid="problem-tab"]'),
+          },
+        ]
+      : []),
+    {
+      isOpen: () => palette.isOpen() && isPhoneDrawerPalette(),
+      close: () => palette.close(),
+      trigger: () => palette.fab,
+    },
+  ];
+
+  const isPhoneDrawerPalette = (): boolean => !palette.fab.hidden && getComputedStyle(palette.fab).display !== 'none';
+
+  const onEscapeKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') {
+      return;
+    }
+    if (!shell.isConnected) {
+      document.removeEventListener('keydown', onEscapeKey);
+      return;
+    }
+    for (const target of escapeTargets()) {
+      if (target.isOpen()) {
+        event.preventDefault();
+        target.close();
+        target.trigger()?.focus();
+        return;
+      }
+    }
+  };
+  document.addEventListener('keydown', onEscapeKey);
+
   const timerPanel = mountTimerPanel(shell, {
     getMode: () => getSession()?.mode ?? mode,
     now,
@@ -788,6 +843,7 @@ export function mountPhaseNavigation(
     }
     backButton.hidden = !visibility.showBack;
     blueprint?.setShortcutsEnabled(phase === 'canvas');
+    setCanvasInteractive(options.canvas, phase === 'canvas');
     placeBackButton(phase);
     placeTimer(phase);
     sessionHeader.setVisible(phase === 'canvas');
@@ -870,6 +926,7 @@ export function mountPhaseNavigation(
     sync,
     destroy: () => {
       draftAutosave.dispose();
+      document.removeEventListener('keydown', onEscapeKey);
       window.removeEventListener(LOCALE_CHANGE_EVENT, refreshSessionTitle);
       blueprint?.setShortcutsEnabled(false);
       unbindAbandon();
