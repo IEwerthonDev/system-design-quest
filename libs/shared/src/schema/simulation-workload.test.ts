@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ArchitectureGraph, ComponentNode, SimulationSettings } from './architecture-graph';
-import { applySimulationChange, normalizeSimulation, resolveWorkload } from './normalize-graph';
+import { DEFAULT_SIMULATION, applySimulationChange, normalizeSimulation, resolveEffectiveWorkload, resolveWorkload } from './normalize-graph';
 import { evaluateSimulation } from '../simulation/evaluate-simulation';
 
 const sandboxSim: SimulationSettings = {
@@ -69,5 +69,19 @@ describe('simulation workload as a single source of truth', () => {
     const next = applySimulationChange(sandboxSim, { running: false });
     expect(next.running).toBe(false);
     expect(resolveWorkload(next)).toEqual({ rps: 1_000, readRps: 800, writeRps: 200 });
+  });
+});
+
+describe('resolveEffectiveWorkload', () => {
+  it('fills unset fields with the defaults the engine runs with', () => {
+    const effective = resolveEffectiveWorkload({ ...DEFAULT_SIMULATION, traffic: 2 });
+    expect(effective).toMatchObject({
+      rps: 2000,
+      readRps: 1600,
+      writeRps: 400,
+      networkLatencyMs: 30,
+      targetAvailability: 99.9,
+      growthFactor: 1,
+    });
   });
 });

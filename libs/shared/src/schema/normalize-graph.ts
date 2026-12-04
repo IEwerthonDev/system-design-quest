@@ -1,4 +1,4 @@
-import { profileOf, TRAFFIC_TIER_RPS } from '../simulation/component-profiles';
+import { DEFAULT_CLIENT_RTT_MS, profileOf, TRAFFIC_TIER_RPS } from '../simulation/component-profiles';
 import type { ComponentType } from './component-types';
 import type {
   AccessPattern,
@@ -69,6 +69,25 @@ export function resolveWorkload(simulation: SimulationSettings): ResolvedWorkloa
   }
   const readRps = Math.round((rps * sim.readRatio) / 100);
   return { rps, readRps, writeRps: rps - readRps };
+}
+
+export const DEFAULT_TARGET_AVAILABILITY = 99.9;
+
+export interface EffectiveWorkload extends ResolvedWorkload {
+  networkLatencyMs: number;
+  targetAvailability: number;
+  growthFactor: number;
+}
+
+/** The workload the engine runs with, filling unset fields with the engine defaults. */
+export function resolveEffectiveWorkload(simulation: SimulationSettings): EffectiveWorkload {
+  const sim = normalizeSimulation(simulation);
+  return {
+    ...resolveWorkload(sim),
+    networkLatencyMs: sim.networkLatencyMs ?? DEFAULT_CLIENT_RTT_MS,
+    targetAvailability: sim.targetAvailability ?? DEFAULT_TARGET_AVAILABILITY,
+    growthFactor: sim.growthFactor ?? 1,
+  };
 }
 
 /** Nearest traffic tier (1–5) for an ingress, on a log scale. */

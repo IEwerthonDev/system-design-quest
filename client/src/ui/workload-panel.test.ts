@@ -95,4 +95,29 @@ describe('workload-panel', () => {
     expect(panel.fab.hidden).toBe(false);
     panel.destroy();
   });
+
+  it('opens a problem session with the effective workload instead of empty fields', () => {
+    host = document.createElement('div');
+    document.body.append(host);
+    mountWorkloadPanel(host, { getSettings: () => ({ ...DEFAULT_SIMULATION }), onChange: () => undefined });
+    const value = (key: string) =>
+      (host.querySelector(`[data-testid="workload-${key}"]`) as HTMLInputElement).value;
+    expect(value('rps')).toBe('500');
+    expect(value('readRps')).toBe('400');
+    expect(value('writeRps')).toBe('100');
+    expect(value('networkLatencyMs')).toBe('30');
+    expect(value('targetAvailability')).toBe('99.9');
+    expect(value('growthFactor')).toBe('1');
+  });
+
+  it('keeps values the player set over engine defaults', () => {
+    host = document.createElement('div');
+    document.body.append(host);
+    mountWorkloadPanel(host, {
+      getSettings: () => ({ ...DEFAULT_SIMULATION, networkLatencyMs: 80, targetAvailability: 99.99 }),
+      onChange: () => undefined,
+    });
+    expect((host.querySelector('[data-testid="workload-networkLatencyMs"]') as HTMLInputElement).value).toBe('80');
+    expect((host.querySelector('[data-testid="workload-targetAvailability"]') as HTMLInputElement).value).toBe('99.99');
+  });
 });

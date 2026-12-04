@@ -9,6 +9,7 @@ import {
   getProblem,
   localizeProblem,
   normalizeGraph,
+  DEFAULT_TARGET_AVAILABILITY,
   pickChaosTarget,
   runResilienceProbe,
   SANDBOX_PROBLEM_ID,
@@ -462,7 +463,7 @@ export function mountPhaseNavigation(
   const resolveSloTargets = (): SloTargets => {
     const sim = getGraph().simulation;
     const targets: SloTargets = {
-      availabilityTarget: sim?.targetAvailability ?? 99.9,
+      availabilityTarget: sim?.targetAvailability ?? DEFAULT_TARGET_AVAILABILITY,
     };
     if (!isSandbox) {
       const nf = problem.suggestedRequirements?.nonFunctional ?? [];
