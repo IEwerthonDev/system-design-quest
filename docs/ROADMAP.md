@@ -151,7 +151,7 @@ Chat · News Feed · Search Autocomplete · Instagram · Google Drive · Yelp Ne
 
 ## Side feature — Chaos Lab (`feature/chaos-lab`)
 
-**Objetivo:** Paridade referência de falhas e métricas ao vivo (AD-037).
+**Objetivo:** Injeção de falhas e métricas ao vivo nos modos de design (AD-037).
 
 | Entrega | Status |
 | ------- | ------ |

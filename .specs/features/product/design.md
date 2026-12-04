@@ -113,7 +113,7 @@ sequenceDiagram
 | Vite multi-page labs | `client/vite.config.ts` | `component-lab.html` para iterar ícones 3D |
 | Spec-driven `.specs/` | `.specs/STATE.md` | Mesma estrutura TLC |
 
-### Patterns from ferramenta de referência
+### Product patterns
 
 | Pattern | Adaptation |
 | ------- | ---------- |

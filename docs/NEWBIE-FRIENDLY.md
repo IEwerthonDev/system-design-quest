@@ -1,19 +1,14 @@
 # Newbie-Friendly — Princípios e Requisitos
 
-**Referência:** Análise de ferramenta de system design  
-**Contexto:** Crítica ao uma ferramenta de referência — ferramenta poderosa, mas que **assusta iniciantes** que chegam no canvas sem saber por onde começar.
-
-É comum reconhecer no desenvolvimento do referência:
-
-> *"O que tá faltando aqui é um tutorial. Muita gente vai chegar aqui e vai travar."*
+**Princípio:** iniciante não pode travar no canvas. Ferramentas de system design com canvas aberto costumam ser poderosas, mas **assustam iniciantes** que chegam sem saber por onde começar. Sem tutorial, muita gente abre o canvas e trava.
 
 **Nossa resposta:** System Design Quest deve ser **newbie-friendly por padrão**, sem sacrificar profundidade para quem já é sênior (modo livre + problemas Hard permanecem disponíveis).
 
 ---
 
-## Problemas identificados no referência (e como evitamos)
+## Problemas comuns em canvas de system design (e como evitamos)
 
-| Problema no referência | Impacto no iniciante | Nossa solução |
+| Problema comum | Impacto no iniciante | Nossa solução |
 | ---------------------- | -------------------- | ------------- |
 | Canvas aberto sem orientação | Paralisia — "o que coloco primeiro?" | **Modo Guiado** com highlights passo a passo |
 | Lista enorme de componentes sem contexto | Não sabe o que é CDN, WAF, etc. | **Tooltips + glossário** em cada componente |

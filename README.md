@@ -4,8 +4,6 @@ Jogo educativo no browser para aprender **System Design** desenhando arquitetura
 
 Resolva problemas reais organizados em **3 níveis** — 🟢 Fácil, 🟡 Médio, 🔴 Difícil — desde URL Shortener até Netflix, Uber e Ticketmaster.
 
-**Inspirado por:** uma ferramenta de referência · padrões 3D do nj-mmo · diagramas Hayk Simonyan
-
 ## Para Iniciantes
 
 - **Onboarding** na primeira visita — escolha "Sou iniciante" para o tutorial guiado
@@ -16,9 +14,7 @@ Resolva problemas reais organizados em **3 níveis** — 🟢 Fácil, 🟡 Médi
 
 Detalhes em [docs/NEWBIE-FRIENDLY.md](docs/NEWBIE-FRIENDLY.md).
 
-## Inspiração e o que este projeto faz do seu jeito
-
-A ideia de treinar system design num canvas veio do uma ferramenta de referência. O crédito da ideia é dele. O código, o motor e a interface daqui foram escritos do zero, com outro foco:
+## O que diferencia o SDQ
 
 - O desenho é avaliado por um motor de simulação, que calcula latência, fila, erro, disponibilidade e custo a partir do grafo.
 - O tráfego vai de 500 a 80 mil RPS e cada conexão mostra o volume que passa por ela.

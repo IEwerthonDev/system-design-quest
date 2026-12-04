@@ -8,11 +8,9 @@
 
 ## Vision
 
-Jogo educativo no browser para aprender System Design desenhando arquiteturas em canvas **blueprint 2D** (paridade ferramenta de referência). O jogador lê um problema real (YouTube, Netflix, Uber, Ticketmaster…), levanta requisitos funcionais e não-funcionais, monta a arquitetura com cards conectados por fluxo animado, configura replicas/hit rate/shards, simula tráfego, e recebe julgamento detalhado de IA — incluindo o que faltou, o que está errado, e como melhorar (com o porquê).
+Jogo educativo no browser para aprender System Design desenhando arquiteturas em canvas **blueprint 2D**. O jogador lê um problema real (YouTube, Netflix, Uber, Ticketmaster…), levanta requisitos funcionais e não-funcionais, monta a arquitetura com cards conectados por fluxo animado, configura replicas/hit rate/shards, simula tráfego, e recebe julgamento detalhado de IA — incluindo o que faltou, o que está errado, e como melhorar (com o porquê).
 
 **Inspirações:**
-- uma ferramenta de referência — fluxo problema → canvas → juízes IA
-- Análise do referência (newbie-friendly) — o que evitar para iniciantes
 - [nj-mmo](../nj-mmo) — Three.js + Vite no browser, padrões de renderer e test hooks
 - Vídeos Hayk Simonyan — vocabulário visual de componentes de system design
 
@@ -82,7 +80,7 @@ Hobby preview = static Vite client + thin serverless `POST /api/judge` (not full
 
 ### AD-023 (active)
 
-Mobile web playability: phone layout uses left overlay drawer + COMPONENTS FAB (canvas-first, canvas-first); sim controls strip always shows Start, Speed, Traffic, and Reads vs Writes sliders; palette tap places nodes; canvas/nodes use `touch-action: none` for pan/drag; connection via out-handle + second tap; selected nodes expose delete control.
+Mobile web playability: phone layout uses left overlay drawer + COMPONENTS FAB (canvas-first); sim controls strip always shows Start, Speed, Traffic, and Reads vs Writes sliders; palette tap places nodes; canvas/nodes use `touch-action: none` for pan/drag; connection via out-handle + second tap; selected nodes expose delete control.
 
 ### AD-024 (active)
 
@@ -99,26 +97,26 @@ Hobby = static Vite client + thin serverless `api/*.js` (judge, sessions, leader
 | ID | Status | Decision | Rationale |
 | -- | ------ | -------- | --------- |
 | AD-001 | active | **Monorepo Nx** com `client/`, `server/`, `libs/shared/` | Separação clara entre canvas de sessão, API de julgamento e dados compartilhados |
-| AD-002 | superseded by AD-018 | **Three.js vanilla** para o canvas 3D | Substituído por blueprint DOM+SVG (paridade referência) |
+| AD-002 | superseded by AD-018 | **Three.js vanilla** para o canvas 3D | Substituído por blueprint DOM+SVG (canvas 2D) |
 | AD-003 | active | **UI em DOM vanilla** (painéis + agora o próprio canvas de sessão) | Consistente; canvas 2D é DOM/SVG |
 | AD-004 | active | **Estado do diagrama serializável em JSON** (`ArchitectureGraph`) | Permite salvar, enviar ao juiz, replay e speedrun verification sem depender do WebGL |
 | AD-005 | active | **Dois modos de jogo:** Study (sem timer) e Speedrun (com timer + ranking por categoria) | Requisito explícito do usuário; ranking só aceita soluções corretas |
-| AD-006 | active | **Juiz dual-LLM** (rigor vs pragmatismo → consenso) | Inspirado no ferramenta de referência; feedback mais rico |
+| AD-006 | active | **Juiz dual-LLM** (rigor vs pragmatismo → consenso) | Feedback mais rico com duas perspectivas |
 | AD-007 | active | **Requisitos como checklist editável + campos livres** antes do canvas | Força o jogador a praticar levantamento de requisitos, não só desenhar |
 | AD-008 | superseded by AD-018 | **Conexões com fluxo animado** via `TubeGeometry` shader | Substituído por SVG paths + packet animation CSS/JS |
 | AD-009 | superseded by AD-018 | **Catálogo 3D GLB** no canvas de sessão | Sessão usa ícones 2D; GLB/`component-lab` orphan ok |
 | AD-010 | active | **Testes:** lógica em unit (Vitest), canvas via `window.__GAME_STATE__` hook | Sem WebGL; assert grafo + estado de interação |
 | AD-011 | superseded by AD-024 | **Idioma UI: PT-BR** com termos técnicos em inglês quando padrão da indústria | Usuário brasileiro; termos como "Load Balancer" permanecem em inglês |
 | AD-012 | active | **Branch `main` = produção**; features em `feature/<story-slug>` | Fluxo Git solicitado pelo usuário |
-| AD-013 | active | **Newbie-friendly é pilar de produto**, não polish | Feedback do vídeo : iniciantes travam no canvas; tutorial + Modo Guiado desde o MVP |
+| AD-013 | active | **Newbie-friendly é pilar de produto**, não polish | Iniciantes travam num canvas sem orientação; tutorial + Modo Guiado desde o MVP |
 | AD-014 | active | **URL Shortener = primeiro problema (tutorial guiado)**; YouTube = Medium na biblioteca | Progressão Easy → Medium → Hard |
 | AD-015 | active | **Três níveis de dificuldade:** `easy`, `medium`, `hard` com filtros, badges e trilha recomendada | Biblioteca curada em `docs/PROBLEM-LIBRARY.md` (27 problemas no launch) |
 | AD-016 | active | **Critério de score e veredito** — verdeto `PASS` se score ≥ 80 e zero blockers críticos; `PARTIAL` se score ≥ 70 e zero blockers; `FAIL` caso contrário. Ranking speedrun aceita apenas `PASS` ou `PARTIAL` com score ≥ 70 e zero blockers. Canvas vazio = FAIL local sem LLM | Unifica product spec, judge prompts e leaderboard; decisão tomada antes da Fase 2 |
 | AD-017 | active | **Tiers de componentes:** Tier 1 = 15 tipos (MVP 1a, canvas jogável); Tier 2 = 25 tipos (MVP 1c, meta do canvas); Tier 3 = 36 tipos (catálogo completo, Fase 3); Tier 4 = GLB assets (Fase 5 polish) | Alinha goal "≥25" com roadmap; evita bloquear 1a por catálogo completo |
-| AD-018 | active | **Canvas de sessão = DOM node cards + SVG edges** sobre grid CSS blueprint; pan/zoom no world container | Paridade ferramenta de referência; supersede AD-002/008/009 no path de jogo |
+| AD-018 | active | **Canvas de sessão = DOM node cards + SVG edges** sobre grid CSS blueprint; pan/zoom no world container | Canvas 2D legível e leve; supersede AD-002/008/009 no path de jogo |
 | AD-019 | active (extended by AD-028) | **`ArchitectureGraph` inclui** `replicas`, `config` tipado, `implementationNotes`, `simulation` global; juiz recebe no prompt | Configuração e notes fazem parte do artefato julgado; AD-028 amplia kinds scale-critical |
 | AD-020 | active | **Simulação determinística client-side**; Start on/off; Speed só animação; Traffic + R/W + reps/configs → pressão `ok\|warn\|hot` | Pedagógico sem rede; testável em Vitest |
-| AD-021 | superseded by AD-026 (Hobby durable) | **Design sessions** persistem via Fastify `/api/sessions` + `SessionStore` (JSON file em prod, in-memory em testes); auth surrogate = nickname; status `approved\|rejected\|partial\|in_progress`; cap 50/nickname | referência-parity dashboard; reusa padrão DI do leaderboard |
+| AD-021 | superseded by AD-026 (Hobby durable) | **Design sessions** persistem via Fastify `/api/sessions` + `SessionStore` (JSON file em prod, in-memory em testes); auth surrogate = nickname; status `approved\|rejected\|partial\|in_progress`; cap 50/nickname | Dashboard de histórico de sessões; reusa padrão DI do leaderboard |
 | AD-022 | superseded by AD-025 | **Hobby preview** = Vite static + serverless `POST /api/judge` (esbuild CJS); hybrid LLM (key → real, else mock incl. production); sessions on Hobby via client `localStorage` fallback when `/api/sessions` missing; leaderboard still deferred | Unblocks AI judge + approved-session history on free preview without Fastify/durable DB |
 | AD-023 | active | **Mobile web canvas** = phone bottom dock + tap-to-add; `touch-action: none` drag/pan; arm+tap (or drag) connect; delete control on selected nodes | HTML5 DnD fails on touch; thumb-zone / 44px targets from mobile-app-ui-design + mobile-touch |
 | AD-024 | active | **Bilingual EN/PT-BR** — UI + problem copy + Judge narrative; `sdq-locale`; default `pt-BR`; jargon stays English; library locale buttons | Supersedes AD-011; user request full-system locale including AI Judge |
@@ -134,7 +132,7 @@ Hobby = static Vite client + thin serverless `api/*.js` (judge, sessions, leader
 | AD-034 | active | **Link validity + sim realism** — `assessConnectionPair` ok/warn/invalid; live preview colors; invalid blocked; warn yellow edges; findings always-on; async MQ write relief; primary write concentration; `QUEUE_BACKLOG` + `HOT_PARTITION` | Pedagogue canvas + interview-realistic bottlenecks without discrete-event sim |
 | AD-035 | active (extended) | **Workload + Mentor FAB/drawer** — collapsed by default; FAB opens; mutual exclusion with Chaos/Metrics; mounts in Sandbox **and** Practice; right-edge stack with Caos (AD-038) | Canvas-first design chrome |
 | AD-036 | active | **Cobertura de requisitos derivada do grafo** — `analyzeRequirementCoverage` classifica cada requisito em capabilities (write/read path, uniqueness, latency, throughput, availability, …) e avalia contra grafo + configs; LLM só pode **rebaixar** status (match por texto normalizado), nunca inventar `covered`; caminho estrutural usa o mesmo engine; itens de feedback string do LLM são coeridos para `FeedbackItem` sem `capability` | Tabela de cobertura era sempre `missing` no caminho LLM (match exato de string) e sempre `covered` no estrutural; AD-027 structural-first estendido ao relatório de requisitos |
-| AD-037 | active (clarified) | **Chaos Lab efêmero** — Quick Chaos + Live Metrics + Resilience Report in **design modes** (Sandbox + Practice); **not Speedrun** (ranking fairness); one active failure; probes isolated; state in `__GAME_STATE__` only | referência parity; ranking fairness preserved |
+| AD-037 | active (clarified) | **Chaos Lab efêmero** — Quick Chaos + Live Metrics + Resilience Report in **design modes** (Sandbox + Practice); **not Speedrun** (ranking fairness); one active failure; probes isolated; state in `__GAME_STATE__` only | Resilience practice in design modes; ranking fairness preserved |
 | AD-039 | active | **Quick Chaos vive no drawer** — chips Quick Chaos são a primeira seção do Chaos Lab (`quickSlot`), acima de Infra/Network; nenhuma faixa de caos fixa no header/canvas; toggle de evento único preservado (AD-037) | FAB CAOS é o único ponto de entrada; devolve altura ao canvas |
 | AD-038 | active | **Right-edge FAB stack** — CSS vars `--sdq-fab-stack-*`; bottom→top slots: Carga(0), Mentor(1), Caos(2), Metrics(3); gap 8px; inset 12px; ≥44px targets + safe-area | Study Mode minimized chrome; desktop + mobile |
 
@@ -152,14 +150,14 @@ Hobby = static Vite client + thin serverless `api/*.js` (judge, sessions, leader
 | 5 | `polish` | UX, tutoriais, partículas, sons |
 | — | `chaos-lab` | Quick Chaos + Live Metrics + Resilience Report (AD-037) |
 | — | `canvas-graph-dnd` | Grafo Obsidian-style + luz direcional | ✅ Verify PASS |
-| — | `blueprint-2d-canvas` | Canvas 2D referência + sim + configs | ✅ Merged (`4b8c87a`) |
+| — | `blueprint-2d-canvas` | Canvas 2D blueprint + sim + configs | ✅ Merged (`4b8c87a`) |
 | — | `session-ux-parity` | Sim labels + judge sidebar + session history | ✅ Verify PASS (+ Voltar hotfix) |
 | — | `connection-intent` | Edge label pill + CONNECTION INTENT menu | ✅ Tasks approved → Execute |
 
 Detalhes em `docs/ROADMAP.md`.
 
 ### AD-043: Headroom and per-connection traffic
-The engine reports how many requests cross each connection (`edgeRps`) and `findHeadroom` binary-searches the ingress at which the first node saturates, naming it. Headroom ignores active chaos on purpose: it describes the design, not the incident. The README credits o autor da referência's ferramenta de referência as the inspiration and states what this project does differently.
+The engine reports how many requests cross each connection (`edgeRps`) and `findHeadroom` binary-searches the ingress at which the first node saturates, naming it. Headroom ignores active chaos on purpose: it describes the design, not the incident. The README lists what the engine does in its own section ("O que diferencia o SDQ").
 
 ### AD-044: Logged store failures on serverless routes
 Every Hobby API route that answers 503/500 because KV or auth failed writes one JSON line to `console.error` with `route`, `errorName` and `errorMessage`, nothing else: no cookies, tokens, env values or request bodies. Sessions routes now answer 503 on store failure instead of crashing, like the leaderboard. Client errors (4xx) are not logged.

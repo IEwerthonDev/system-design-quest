@@ -5,13 +5,13 @@
 **Depends on:** session-ux-parity Verify PASS + Voltar hotfix (`11d8dc8`)  
 **Complexity:** Medium  
 **Context:** `.specs/features/connection-intent/context.md`  
-**Reference UX:** ferramenta de referência — pill label on edge + **CONNECTION INTENT** popover (screenshot 2026-07-27)
+**Reference UX:** pill label on edge + **CONNECTION INTENT** popover (screenshot 2026-07-27)
 
 ---
 
 ## Problem Statement
 
-Arestas do canvas blueprint guardam `label?: string` e sempre nascem como `REQ`, mas o jogador **não consegue** escolher o significado da conexão nem ver um label legível estilo referência. O estado `selectedEdgeId` existe no `__GAME_STATE__`, porém **não há** click-to-select na aresta nem menu de intent. Sem isso, o diagrama não comunica REQ vs CACHE vs DB (origin fallback) e a paridade visual com o referência fica incompleta — inclusive em mobile.
+Arestas do canvas blueprint guardam `label?: string` e sempre nascem como `REQ`, mas o jogador **não consegue** escolher o significado da conexão nem ver um label legível na aresta. O estado `selectedEdgeId` existe no `__GAME_STATE__`, porém **não há** click-to-select na aresta nem menu de intent. Sem isso, o diagrama não comunica REQ vs CACHE vs DB (origin fallback) e a leitura visual do diagrama fica incompleta — inclusive em mobile.
 
 ## Goals
 
@@ -62,7 +62,7 @@ Arestas do canvas blueprint guardam `label?: string` e sempre nascem como `REQ`,
 
 ### P1: Pill label na aresta ⭐ MVP
 
-**User Story:** Como jogador, quero ver o label da conexão como um pill no meio da linha, para ler REQ/DB/CACHE de relance como no referência.
+**User Story:** Como jogador, quero ver o label da conexão como um pill no meio da linha, para ler REQ/DB/CACHE de relance.
 
 **Why P1:** Pedido explícito (screenshot); base visual do intent.
 

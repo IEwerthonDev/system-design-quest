@@ -2,7 +2,7 @@
 
 ## Problem Statement
 
-Aprender System Design para entrevistas técnicas é difícil: é abstrato, pouco interativo, e feedback de qualidade é raro. Ferramentas como o uma ferramenta de referência mostram que desenhar arquiteturas com feedback de IA funciona — mas iniciantes **travam** ao chegar no canvas sem tutorial (análise do site). Falta a dimensão **gamificada** (speedrun, ranking), o **levantamento estruturado de requisitos**, experiência **3D imersiva**, e sobretudo um design **newbie-friendly** com guia passo a passo.
+Aprender System Design para entrevistas técnicas é difícil: é abstrato, pouco interativo, e feedback de qualidade é raro. Desenhar arquiteturas com feedback de IA funciona — mas iniciantes **travam** ao chegar num canvas sem tutorial. Falta a dimensão **gamificada** (speedrun, ranking), o **levantamento estruturado de requisitos**, experiência **3D imersiva**, e sobretudo um design **newbie-friendly** com guia passo a passo.
 
 ## Goals
 
@@ -22,7 +22,7 @@ Aprender System Design para entrevistas técnicas é difícil: é abstrato, pouc
 | Mobile nativo | Browser-first; responsive é P2 |
 | Geração automática de diagramas por IA | Jogador desenha; IA só julga |
 | Simulação de carga real (load test) | Feedback é qualitativo via LLM, não benchmark |
-| Editor Mermaid (como no referência) | Canvas 3D é o diferencial; Mermaid pode ser P3 |
+| Editor Mermaid | Canvas 3D é o diferencial; Mermaid pode ser P3 |
 
 ---
 
@@ -34,7 +34,7 @@ Aprender System Design para entrevistas técnicas é difícil: é abstrato, pouc
 | Autenticação para ranking | GitHub OAuth (opcional) + nickname anônimo | Ranking precisa de identidade mínima | n |
 | Persistência de sessões | SQLite local (dev) / Postgres (prod) | Simples para MVP; nj-mmo usa SQLite | n |
 | Assets 3D | CC0 packs (KayKit, Kenney) + primitivos Three.js | AD-004 do nj-mmo | y |
-| Primeiro problema do MVP | URL Shortener como **tutorial guiado**; YouTube como 2º problema Hard | Newbie-friendly (vídeo ) + pedido original do usuário | y |
+| Primeiro problema do MVP | URL Shortener como **tutorial guiado**; YouTube como 2º problema Hard | Newbie-friendly + pedido original do usuário | y |
 | Tom do feedback para iniciantes | Resumo em linguagem simples + seção técnica expandível | Evita desânimo de feedback excessivamente técnico | y |
 | Critério "correto" para ranking | Score ≥ 70, zero blockers críticos, veredito PASS ou PARTIAL — ver AD-016 | Evita ranking de designs quebrados | y |
 
@@ -50,7 +50,7 @@ Aprender System Design para entrevistas técnicas é difícil: é abstrato, pouc
 
 **User Story**: Como iniciante, quero entender o que é o jogo e como funciona antes de começar, para não me sentir perdido.
 
-**Why P1**: Crítica central do vídeo de análise — usuários travam sem orientação inicial.
+**Why P1**: Sem orientação inicial, usuários travam no canvas.
 
 **Acceptance Criteria**:
 
@@ -67,7 +67,7 @@ Aprender System Design para entrevistas técnicas é difícil: é abstrato, pouc
 
 **User Story**: Como iniciante, quero um tutorial passo a passo que me mostra o que fazer em cada fase, para aprender fazendo sem travar.
 
-**Why P1**: o autor da referência reconhece que "muita gente vai chegar e vai travar" sem tutorial (fonte).
+**Why P1**: Sem tutorial, muita gente abre o canvas e trava.
 
 **Acceptance Criteria**:
 

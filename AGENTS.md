@@ -6,7 +6,7 @@ Guidance for AI agents working in this repository.
 
 **System Design Quest** — a browser-based educational game for learning system design. Players read real-world problems, gather functional/non-functional requirements, draw 3D architecture diagrams with animated data-flow connections, and receive detailed AI judgment with improvement suggestions.
 
-Inspired by uma ferramenta de referência and the 3D patterns from nj-mmo.
+Draws on the 3D patterns from nj-mmo.
 
 ## How we work
 

@@ -10,7 +10,7 @@
 
 ## Problem Statement
 
-Learners can raise traffic and see pressure/findings, but cannot inject canvas-first failures (partition, crash, stampede, surge) or read live SLO-style metrics (RPS, p95/p99, availability, budget burn, hottest). Without a resilience report they cannot practice “does this design survive?” in Sandbox/Practice.
+Learners can raise traffic and see pressure/findings, but cannot inject structural failures (partition, crash, stampede, surge) or read live SLO-style metrics (RPS, p95/p99, availability, budget burn, hottest). Without a resilience report they cannot practice “does this design survive?” in Sandbox/Practice.
 
 ## Goals
 
@@ -39,7 +39,7 @@ Learners can raise traffic and see pressure/findings, but cannot inject canvas-f
 | SURVIVED | avail ≥ target AND p99 ≤ latency SLO when parseable; else no `hot` + avail ≥ 99 | Pedagogical | y |
 | Live Metrics | Always-on derived; phone collapsed FAB | AD-035 | y |
 | Empty graph | Chaos disabled; probe no-op | Safety | y |
-| Target node | Selected node, else hottest/`hot`, else first non-client | referência parity | y |
+| Target node | Selected node, else hottest/`hot`, else first non-client | Predictable default target | y |
 
 **Open questions:** none — all resolved.
 

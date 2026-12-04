@@ -60,7 +60,7 @@ Pill label na aresta SVG + popover **CONNECTION INTENT** (catálogo curado) + de
 
 ## Specific References
 
-- Screenshot referência: pill `DB` + menu CONNECTION INTENT com DB/DEFAULT, DB/ORIGIN FALLBACK, REQ/REQUEST
+- Referência visual: pill `DB` + menu CONNECTION INTENT com DB/DEFAULT, DB/ORIGIN FALLBACK, REQ/REQUEST
 - Pedido explícito: funcionar na versão mobile + subir na Vercel de graça via MCP
 
 ---

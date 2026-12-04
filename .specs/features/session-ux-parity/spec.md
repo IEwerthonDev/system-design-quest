@@ -10,7 +10,7 @@
 
 ## Problem Statement
 
-O canvas blueprint 2D já existe, mas ainda falta a paridade visual e de fluxo com o uma ferramenta de referência: labels **BOTTLENECK** / **QUEUEING**, barra de ms por nó, caps de Speed/Traffic em 5×, conexões curvas bem legíveis, juiz na lateral, modal de aprovação/reprovação que não estoura a viewport, e um dashboard de sessões (Approved / Rejected / In Progress) com persistência do grafo após confirmar ou voltar. Sem isso, a sessão parece incompleta frente ao produto de referência e o jogador perde o histórico do que desenhou.
+O canvas blueprint 2D já existe, mas ainda faltam peças visuais e de fluxo: labels **BOTTLENECK** / **QUEUEING**, barra de ms por nó, caps de Speed/Traffic em 5×, conexões curvas bem legíveis, juiz na lateral, modal de aprovação/reprovação que não estoura a viewport, e um dashboard de sessões (Approved / Rejected / In Progress) com persistência do grafo após confirmar ou voltar. Sem isso, a sessão parece incompleta e o jogador perde o histórico do que desenhou.
 
 ## Goals
 
@@ -25,7 +25,7 @@ O canvas blueprint 2D já existe, mas ainda falta a paridade visual e de fluxo c
 
 | Item | Reason |
 | ---- | ------ |
-| Chaos tab / Mermaid view | Prints do referência; pedido não inclui — backlog |
+| Chaos tab / Mermaid view | Pedido não inclui — backlog |
 | Simulação server-side / LLM de pressão | Continua AD-020 client determinístico |
 | Mudança da rubrica AD-016 (PASS/PARTIAL/FAIL thresholds) | Só mapeamento para status de sessão |
 | Auth obrigatória / contas multi-device sync | Depende de Discuss (persistência); se local → sem login |
@@ -44,7 +44,7 @@ O canvas blueprint 2D já existe, mas ainda falta a paridade visual e de fluxo c
 | PASS/PARTIAL/FAIL → status | PASS→`approved`; FAIL→`rejected`; PARTIAL→**`partial`**; Voltar→`in_progress` | Discuss “3 Partial” = status próprio | **y** |
 | Retenção | Cap **50** sessões / nickname; evict oldest `updatedAt` | Discuss | **y** |
 | Chaos / Mermaid | Fora de escopo | Pedido não inclui | y |
-| Labels BOTTLENECK/QUEUEING | `hot` → BOTTLENECK (red); `warn` → QUEUEING (yellow); `ok` → sem label de carga | Paridade referência + motor `PressureLevel` existente | y (pedido) |
+| Labels BOTTLENECK/QUEUEING | `hot` → BOTTLENECK (red); `warn` → QUEUEING (yellow); `ok` → sem label de carga | Leitura imediata de gargalo + motor `PressureLevel` existente | y (pedido) |
 | Barra ms | Estimativa **educativa** derivada da pressão/carga (não latência real); cores green/yellow/red = ok/warn/hot | Pedagógico; testável | y (pedido) |
 | Speed/Traffic max | Clamp UI + `normalizeGraph` para **1–5** (hoje 1–10) | Pedido explícito | y |
 | Remover Dicas | Desmontar `hints-panel` do canvas Study; não deletar conteúdo de produto forever (pode voltar em feature futura) | Pedido | y |
@@ -62,7 +62,7 @@ O canvas blueprint 2D já existe, mas ainda falta a paridade visual e de fluxo c
 
 ### P1: Labels BOTTLENECK / QUEUEING + barra ms ⭐ MVP
 
-**User Story:** Como jogador, quero ver BOTTLENECK (vermelho) e QUEUEING (amarelo) nos cards sob carga, com barra de ms colorida, para entender gargalos como no referência.
+**User Story:** Como jogador, quero ver BOTTLENECK (vermelho) e QUEUEING (amarelo) nos cards sob carga, com barra de ms colorida, para entender gargalos de relance.
 
 **Why P1:** Feedback visual central da simulação educativa; pedido explícito.
 
@@ -83,7 +83,7 @@ O canvas blueprint 2D já existe, mas ainda falta a paridade visual e de fluxo c
 
 ### P1: Speed + Traffic max 5× ⭐ MVP
 
-**User Story:** Como jogador, quero Speed e Traffic no máximo 5×, para controles alinhados ao referência.
+**User Story:** Como jogador, quero Speed e Traffic no máximo 5×, para controles simples e previsíveis.
 
 **Why P1:** Pedido explícito; hoje clamp é 10.
 
@@ -102,7 +102,7 @@ O canvas blueprint 2D já existe, mas ainda falta a paridade visual e de fluxo c
 
 ### P1: Remover painel Dicas do canvas ⭐ MVP
 
-**User Story:** Como jogador, quero o canvas sem o painel "Dicas", para a área de desenho ficar limpa como no referência.
+**User Story:** Como jogador, quero o canvas sem o painel "Dicas", para a área de desenho ficar limpa.
 
 **Why P1:** Pedido explícito; reduz clutter.
 
@@ -119,7 +119,7 @@ O canvas blueprint 2D já existe, mas ainda falta a paridade visual e de fluxo c
 
 ### P1: Conexões curvas entre componentes ⭐ MVP
 
-**User Story:** Como jogador, quero linhas de conexão **curvas** entre componentes, para o diagrama ler como o referência (não retas).
+**User Story:** Como jogador, quero linhas de conexão **curvas** entre componentes, para o diagrama ficar legível (não retas).
 
 **Why P1:** Pedido explícito neste Specify; reforça AD-018.
 
@@ -179,7 +179,7 @@ O canvas blueprint 2D já existe, mas ainda falta a paridade visual e de fluxo c
 
 ### P1: Dashboard de histórico de sessões ⭐ MVP
 
-**User Story:** Como jogador, quero uma página/dashboard com sessões Approved / Rejected / In Progress, para retomar ou revisar desenhos como no referência.
+**User Story:** Como jogador, quero uma página/dashboard com sessões Approved / Rejected / In Progress, para retomar ou revisar desenhos.
 
 **Why P1:** Fecha o loop do pedido; prints de referência.
 
@@ -261,7 +261,7 @@ O canvas blueprint 2D já existe, mas ainda falta a paridade visual e de fluxo c
 
 ## Success Criteria
 
-- [ ] Paridade visual referência nos nós sob carga (labels + ms) e caps 5×
+- [ ] Labels de carga nos nós sob pressão (labels + ms) e caps 5×
 - [ ] Canvas sem Dicas; edges curvas verificáveis em teste
 - [ ] Juiz lateral + modal sem overflow em mobile fixture
 - [ ] Sessões persistem nos 3 status e aparecem no dashboard
@@ -272,6 +272,5 @@ O canvas blueprint 2D já existe, mas ainda falta a paridade visual e de fluxo c
 
 ## References
 
-- referência: 
 - STATE Handoff pedido (2026-07-27)
 - Existing: `evaluateSimulation` pressures; `svg-edges.curvePath`; `hints-panel`; `result-panel`; `client/src/storage/progress.ts` pattern

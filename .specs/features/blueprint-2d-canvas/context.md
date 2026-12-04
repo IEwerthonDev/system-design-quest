@@ -13,7 +13,7 @@
 | Simulação | **1B** — educativa: pressão + animação a partir de traffic/speed/R/W, reps e configs | Usuário |
 | Configs tipadas | **2A** — MVP: Cache hit rate, CDN hit rate, SQL shards/partitioning/skew; resto = reps + notes | Usuário |
 | Replicas | Em **todos** os nós, UI igual aos prints (`−` / `N reps` / `+`) | Usuário + prints |
-| Visual | Esquecer 3D; blueprint 2D igual ferramenta de referência | Usuário |
+| Visual | Esquecer 3D; blueprint 2D com cards e conexões | Usuário |
 | Speed | Visual-only (não altera pressão) | Plano / AD-020 |
 
 ## Locked UX

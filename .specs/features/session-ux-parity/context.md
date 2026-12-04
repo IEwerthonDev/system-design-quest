@@ -8,7 +8,7 @@
 
 ## Feature Boundary
 
-Bring System Design Quest canvas/session UX to referência parity: BOTTLENECK/QUEUEING + ms bar, Speed/Traffic max 5×, remove Dicas, curved SVG edges, judge as right sidebar with viewport-safe approve/reject modal, persist sessions on Confirm/Back, and a session history dashboard. Chaos/Mermaid remain out of scope.
+Complete the System Design Quest canvas/session UX: BOTTLENECK/QUEUEING + ms bar, Speed/Traffic max 5×, remove Dicas, curved SVG edges, judge as right sidebar with viewport-safe approve/reject modal, persist sessions on Confirm/Back, and a session history dashboard. Chaos/Mermaid remain out of scope.
 
 ---
 
@@ -61,7 +61,7 @@ Bring System Design Quest canvas/session UX to referência parity: BOTTLENECK/QU
 
 ## Specific References
 
-- ferramenta de referência dashboard (Approved / Rejected / In Progress prints) — extended here with **Partial** bucket per Discuss
+- Session dashboard with Approved / Rejected / In Progress buckets — extended here with **Partial** bucket per Discuss
 - Speedrun nickname flow as auth surrogate
 - Existing dual-judge result panel → move/adapt to right sidebar
 
@@ -69,7 +69,7 @@ Bring System Design Quest canvas/session UX to referência parity: BOTTLENECK/QU
 
 ## Deferred Ideas
 
-- Chaos tab / Mermaid view (referência extras)
+- Chaos tab / Mermaid view (extras)
 - Full user accounts / multi-device sync beyond nickname
 - Manual session delete UI
 - localStorage offline cache of sessions (optional later hybrid)

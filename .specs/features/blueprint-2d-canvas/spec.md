@@ -10,7 +10,7 @@
 
 ## Problem Statement
 
-O canvas de sessão é isométrico 3D (Three.js), enquanto o produto de referência (uma ferramenta de referência) e a visão do usuário são um **blueprint 2D**: cards com replicas, popovers de config tipada, implementation notes, e controles de simulação (traffic / speed / reads vs writes) com feedback educativo de pressão. Sem essa paridade, o diferencial pedagógico (configurar hit rate/shards e ver gargalos) não existe.
+O canvas de sessão é isométrico 3D (Three.js), enquanto a visão do usuário é um **blueprint 2D**: cards com replicas, popovers de config tipada, implementation notes, e controles de simulação (traffic / speed / reads vs writes) com feedback educativo de pressão. Sem essa paridade, o diferencial pedagógico (configurar hit rate/shards e ver gargalos) não existe.
 
 ## Goals
 
@@ -24,7 +24,7 @@ O canvas de sessão é isométrico 3D (Three.js), enquanto o produto de referên
 
 | Item | Reason |
 | ---- | ------ |
-| Chaos tab / Mermaid view | referência extras; backlog |
+| Chaos tab / Mermaid view | Extras; backlog |
 | Configs tipadas para tipos além de cache/CDN/SQL | MVP 2A; resto = reps + notes |
 | Simulação server-side / LLM | AD-020 client determinístico |
 | Remover `component-lab` / GLBs do repo | Orphans ok; limpeza opcional no fim |
@@ -52,7 +52,7 @@ O canvas de sessão é isométrico 3D (Three.js), enquanto o produto de referên
 
 ### P1: Canvas blueprint 2D ⭐ MVP
 
-**User Story:** Como jogador, quero montar a arquitetura num canvas 2D estilo blueprint com cards e conexões SVG, para desenhar como no ferramenta de referência.
+**User Story:** Como jogador, quero montar a arquitetura num canvas 2D estilo blueprint com cards e conexões SVG, para desenhar de forma clara e leve.
 
 **Acceptance Criteria:**
 

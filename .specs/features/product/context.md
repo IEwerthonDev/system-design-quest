@@ -33,18 +33,16 @@ Jogo educativo no browser para aprender System Design. O jogador resolve problem
 5. **Resultado** → resumo simples + detalhes expandíveis + cobertura de requisitos
 6. (Speedrun) → tempo registrado se correto
 
-### Newbie-Friendly (feedback do vídeo)
+### Newbie-Friendly
 
-Referência: Análise de ferramenta de system design
-
-- **Problema do referência:** usuário chega no canvas e trava — lista de componentes sem contexto, problemas difíceis de cara, sem tutorial
+- **Problema comum em canvas de system design:** usuário chega no canvas e trava — lista de componentes sem contexto, problemas difíceis de cara, sem tutorial
 - **Nossa resposta:** Modo Guiado com URL Shortener como primeiro problema; tooltips em tudo; feedback em camadas
 - **Primeiro problema do MVP:** URL Shortener (Easy, tutorial guiado)
 - **YouTube, Netflix, Uber, Ticketmaster:** incluídos nos níveis Medium/Hard conforme `docs/PROBLEM-LIBRARY.md`
 
 ### Julgamento
 
-- Inspirado no uma ferramenta de referência: **dois juízes IA** (Rigoroso vs Pragmático) debatem e chegam a consenso
+- **Dois juízes IA** (Rigoroso vs Pragmático) debatem e chegam a consenso
 - Feedback deve sempre explicar: **o quê**, **como melhorar**, **por quê**
 - Verificar cobertura dos requisitos que o jogador declarou (não só requisitos "esperados" ocultos)
 
@@ -81,12 +79,10 @@ Catálogo completo em `docs/PROBLEM-LIBRARY.md` (27 problemas no launch).
 ## Specific References
 
 - **nj-mmo** (`~/spiralout/dev/nj-mmo`): Three.js + Vite, `createRenderer()` / `startRenderLoop()`, manifest-driven GLB, `window.__GAME_STATE__` para testes
-- **ferramenta de referência**: fluxo problema → canvas → dual AI judges → consenso
 - **Vídeos Hayk Simonyan**: vocabulário visual de componentes (client, LB, cache, DB, queue, CDN, etc.)
   - [Video 1](https://www.youtube.com/watch?v=oYxTTirKY8M&t=1678s)
   - [Video 2](https://www.youtube.com/watch?v=Rrd6xkyjPB8)
   - [Video 3](https://www.youtube.com/watch?v=n28iOV_Y_tQ&t=610s)
-- **Análise do referência (newbie-friendly)**: 
 
 ---
 

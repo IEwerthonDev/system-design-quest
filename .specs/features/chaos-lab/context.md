@@ -8,7 +8,7 @@
 
 ## Feature Boundary
 
-Deliver referência-parity Chaos Lab: Quick Chaos (7), Live Metrics + SLOs, full failure catalog, Resilience Report — in Sandbox and Practice only; ephemeral one-at-a-time experiments; mobile FAB/drawer UX. No Mermaid, no Speedrun, no persistence, no discrete-event sim.
+Deliver the Chaos Lab: Quick Chaos (7), Live Metrics + SLOs, full failure catalog, Resilience Report — in Sandbox and Practice only; ephemeral one-at-a-time experiments; mobile FAB/drawer UX. No Mermaid, no Speedrun, no persistence, no discrete-event sim.
 
 ---
 
@@ -67,7 +67,6 @@ Deliver referência-parity Chaos Lab: Quick Chaos (7), Live Metrics + SLOs, full
 ## Specific References
 
 - Screenshots: Quick Chaos strip, Live Metrics panel, Chaos tab Resilience Report + Infrastructure/Network cards, SQL replica tip
-- Inspiration: 
 
 ---
 
