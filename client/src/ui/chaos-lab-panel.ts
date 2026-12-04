@@ -51,9 +51,10 @@ function injectStyles(): void {
         var(--sdq-fab-stack-base, calc(16px + env(safe-area-inset-bottom, 0px))) +
           2 * (var(--sdq-fab-stack-size, 44px) + var(--sdq-fab-stack-gap, 8px))
       );
-      z-index: 19;
+      z-index: 22;
       min-height: var(--sdq-fab-stack-size, 44px);
-      min-width: var(--sdq-fab-stack-size, 44px);
+      min-width: var(--sdq-fab-stack-width, 96px);
+      justify-content: center;
       padding: 10px 14px;
       border-radius: var(--sdq-radius, 10px);
       border: 1px solid var(--sdq-accent-border, rgba(167, 127, 240,0.35));
@@ -68,7 +69,7 @@ function injectStyles(): void {
     .sdq-chaos-lab-fab[hidden] { display: none !important; }
     .sdq-chaos-lab {
       position: absolute;
-      right: var(--sdq-fab-stack-inset, 12px);
+      right: var(--sdq-drawer-right, 12px);
       top: 72px;
       z-index: 23;
       width: min(420px, calc(100vw - 24px));

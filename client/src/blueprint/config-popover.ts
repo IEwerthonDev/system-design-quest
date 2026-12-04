@@ -171,6 +171,7 @@ function appendRangeField(
   slider.max = String(opts.max);
   slider.value = String(opts.value);
   slider.setAttribute('data-testid', opts.testId);
+  slider.setAttribute('aria-label', opts.label);
   slider.addEventListener('input', () => {
     const v = Number(slider.value);
     valueEl.textContent = format(v);

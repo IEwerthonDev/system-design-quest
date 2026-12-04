@@ -38,12 +38,8 @@ function injectStyles(): void {
     }
     .sdq-quick-chaos__chips {
       display: flex;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       gap: 6px;
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: 2px;
     }
     .sdq-quick-chaos__chip {
       flex: 0 0 auto;

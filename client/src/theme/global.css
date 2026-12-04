@@ -38,6 +38,9 @@
   --sdq-fab-stack-gap: 8px;
   --sdq-fab-stack-size: 44px;
   --sdq-fab-stack-base: calc(16px + env(safe-area-inset-bottom, 0px));
+  --sdq-fab-stack-width: 96px;
+  /* Right-side drawers stop left of the FAB dock so every dock button stays reachable. */
+  --sdq-drawer-right: calc(var(--sdq-fab-stack-inset) + var(--sdq-fab-stack-width) + 12px);
 }
 
 html,
@@ -201,4 +204,20 @@ textarea:focus-visible {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --sdq-drawer-right: 12px;
+  }
+}
+
+/* An open design drawer replaces the findings card instead of clipping it. */
+.sdq-phase-shell:has(.sdq-chaos-lab:not(.sdq-chaos-lab--collapsed):not([hidden]))
+  .sdq-findings,
+.sdq-phase-shell:has(.sdq-workload:not(.sdq-workload--collapsed):not([hidden])) .sdq-findings,
+.sdq-phase-shell:has(.sdq-mentor:not(.sdq-mentor--collapsed):not([hidden])) .sdq-findings,
+.sdq-phase-shell:has(.sdq-live-metrics:not(.sdq-live-metrics--collapsed):not([hidden]))
+  .sdq-findings {
+  visibility: hidden;
 }

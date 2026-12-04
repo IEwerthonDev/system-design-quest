@@ -55,7 +55,7 @@ function injectNodeCardStyles(): void {
     .sdq-node {
       position: absolute;
       min-width: 140px;
-      max-width: 220px;
+      max-width: 240px;
       background: var(--sdq-bg-elevated);
       border: 2px solid var(--sdq-text-subtle);
       border-radius: var(--sdq-radius-sm);
@@ -137,8 +137,9 @@ function injectNodeCardStyles(): void {
       font-size: 10px; background: rgba(0,0,0,0.35); padding: 2px 6px; border-radius: 4px;
     }
     .sdq-node__footer {
-      display: flex; align-items: center; justify-content: center; gap: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
       padding: 6px 8px 8px; border-top: 1px solid var(--sdq-border);
+      white-space: nowrap;
     }
     .sdq-node__rep-btn {
       width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--sdq-border-strong);
@@ -158,7 +159,8 @@ function injectNodeCardStyles(): void {
       inset: -10px;
     }
     .sdq-node__delete {
-      display: none;
+      display: inline-flex;
+      visibility: hidden;
       align-items: center;
       justify-content: center;
       min-width: 36px;
@@ -173,7 +175,8 @@ function injectNodeCardStyles(): void {
       font-weight: 700;
     }
     .sdq-node__details {
-      display: none;
+      display: inline-flex;
+      visibility: hidden;
       align-items: center;
       justify-content: center;
       min-width: 28px;
@@ -227,10 +230,15 @@ function injectNodeCardStyles(): void {
       line-height: 1.35;
       box-shadow: var(--sdq-shadow);
     }
+    .sdq-node__tip:not([hidden]) {
+      display: inline-flex;
+      visibility: hidden;
+    }
     .sdq-node--selected .sdq-node__delete,
     .sdq-node--selected .sdq-node__details,
     .sdq-node--selected .sdq-node__tip:not([hidden]) {
       display: inline-flex;
+      visibility: visible;
     }
   `;
   document.head.append(style);
