@@ -21,6 +21,13 @@ export async function requireAuthedUserWithNick(
   | { ok: true; user: AuthUser }
   | { ok: false; status: number; body: Record<string, unknown> }
 > {
+  if (!cookieHeader?.trim()) {
+    return {
+      ok: false,
+      status: 401,
+      body: { error: 'UNAUTHORIZED', message: 'Authentication required' },
+    };
+  }
   try {
     const service = createAuthServiceFromEnv(env, authService);
     const user = await service.requireUser(cookieHeader);

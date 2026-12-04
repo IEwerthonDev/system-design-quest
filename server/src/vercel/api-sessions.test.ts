@@ -160,6 +160,7 @@ describe('handleSessionsRequest', () => {
       url: '/api/sessions',
       query: { nickname: 'alice' },
       body: null,
+      headers: { cookie: 'sdq_session=abc' },
       env: {},
     });
     expect(result.status).toBe(503);
