@@ -73,6 +73,11 @@ function isRemoteSessionsMissing(response: Response): boolean {
   return response.status === 404 || response.status === 405;
 }
 
+/** Guest (401), no public nickname (403) or store outage (5xx): keep the attempt locally. */
+function shouldSaveLocally(response: Response): boolean {
+  return response.status === 401 || response.status === 403 || response.status >= 500;
+}
+
 function notifyFallback(options: SessionsApiOptions): void {
   try {
     options.onFallbackNotice?.();
@@ -153,6 +158,15 @@ export async function upsertSession(
 
     if (isRemoteSessionsMissing(response)) {
       remoteSessionsUnavailable = true;
+      notifyFallback(options);
+      try {
+        return upsertLocalSession(input, { storage: options.storage, now: options.now });
+      } catch (err) {
+        return toApiErrorFromLocal(err);
+      }
+    }
+
+    if (shouldSaveLocally(response)) {
       notifyFallback(options);
       try {
         return upsertLocalSession(input, { storage: options.storage, now: options.now });

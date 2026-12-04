@@ -283,10 +283,7 @@ export function mountPhaseNavigation(
   };
 
   const handleResultBack = async (): Promise<void> => {
-    const ok = await persistDesignSession('in_progress');
-    if (!ok) {
-      return;
-    }
+    await persistDesignSession('in_progress');
     destroyConfirmModal();
     goBackPhase();
     sync();

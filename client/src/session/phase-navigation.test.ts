@@ -410,6 +410,59 @@ describe('phase navigation', () => {
       expect(getSession()?.phase).toBe('result');
     });
 
+    it('Voltar leaves the result screen even when saving fails', async () => {
+      const { SessionsApiError } = await import('../sessions/sessions-api');
+      const upsertSessionFn = vi
+        .fn()
+        .mockRejectedValue(new SessionsApiError('Authentication required', 401));
+
+      mountPhaseNavigation(container, {
+        submitForJudging: vi.fn().mockResolvedValue(sampleJudgeResult),
+        upsertSessionFn,
+        getNickname: () => 'tester',
+      });
+
+      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
+      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      setGraph(sampleGraph);
+      container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
+
+      container.querySelector<HTMLButtonElement>('[data-testid="session-confirm-back"]')!.click();
+      await vi.waitFor(() => expect(getSession()?.phase).toBe('canvas'));
+      expect(container.querySelector('[data-testid="session-confirm-modal"]')).toBeNull();
+    });
+
+    it('guest Confirmar saves locally and closes the modal when the API answers 401', async () => {
+      const { upsertSession, resetSessionsRemoteAvailabilityForTests } = await import(
+        '../sessions/sessions-api'
+      );
+      resetSessionsRemoteAvailabilityForTests();
+      const fetchFn = vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ message: 'Authentication required' }), { status: 401 }),
+      );
+      const storage = window.localStorage;
+      storage.removeItem('sdq-sessions');
+
+      mountPhaseNavigation(container, {
+        submitForJudging: vi.fn().mockResolvedValue(sampleJudgeResult),
+        upsertSessionFn: (input) => upsertSession(input, { fetchFn, baseUrl: '' }),
+        getNickname: () => 'player_4821',
+      });
+
+      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
+      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      setGraph(sampleGraph);
+      container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
+
+      container.querySelector<HTMLButtonElement>('[data-testid="session-confirm-confirm"]')!.click();
+      await vi.waitFor(() =>
+        expect(container.querySelector('[data-testid="session-confirm-modal"]')).toBeNull(),
+      );
+      expect(storage.getItem('sdq-sessions')).toContain(getSession()!.id);
+    });
+
     it('defaults beginner mode from session experienceLevel', async () => {
       mountPhaseNavigation(container, {
         experienceLevel: 'beginner',

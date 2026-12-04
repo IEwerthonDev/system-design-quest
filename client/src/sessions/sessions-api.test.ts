@@ -165,6 +165,27 @@ describe('sessions-api', () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
+  for (const status of [401, 403, 503]) {
+    it(`saves locally instead of failing when the server answers ${status}`, async () => {
+      const storage = memoryStorage();
+      const fetchFn = vi.fn().mockResolvedValue({
+        ok: false,
+        status,
+        json: async () => ({ message: 'Authentication required' }),
+      });
+
+      const record = await upsertSession(
+        { ...sampleInput, playerNickname: 'player_4821' },
+        { fetchFn, baseUrl: '', storage, now: () => '2026-07-27T12:00:00.000Z' },
+      );
+
+      expect(record.id).toBe('sess-1');
+      expect(storage.getItem(SESSIONS_STORAGE_KEY)).toContain('sess-1');
+      await upsertSession(sampleInput, { fetchFn, baseUrl: '', storage });
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+    });
+  }
+
   it('preferLocal skips remote fetch', async () => {
     const storage = memoryStorage();
     const fetchFn = vi.fn();
