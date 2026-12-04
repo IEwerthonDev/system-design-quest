@@ -161,7 +161,15 @@ export function mountResilienceReport(
       const card = document.createElement('article');
       card.className = 'sdq-resilience-report__card';
       card.setAttribute('data-testid', `resilience-card-${row.eventId}`);
-      card.innerHTML = `<strong>${label}</strong><div>${metrics}</div><div class="sdq-resilience-report__verdict" data-verdict="${row.verdict}">${row.verdict}</div>`;
+      const cardTitle = document.createElement('strong');
+      cardTitle.textContent = label;
+      const cardMetrics = document.createElement('div');
+      cardMetrics.textContent = metrics;
+      const cardVerdict = document.createElement('div');
+      cardVerdict.className = 'sdq-resilience-report__verdict';
+      cardVerdict.dataset.verdict = row.verdict;
+      cardVerdict.textContent = row.verdict;
+      card.append(cardTitle, cardMetrics, cardVerdict);
       cards.append(card);
     }
   };

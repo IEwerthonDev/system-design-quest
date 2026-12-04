@@ -65,6 +65,20 @@ describe('result panel', () => {
     document.getElementById('sdq-result-styles')?.remove();
   });
 
+  it('renders LLM text as plain text, never as HTML', () => {
+    const payload = '<img src=x onerror="window.__xss=1"><b>bold</b>';
+    mountResultPanel(
+      container,
+      { ...sampleResult, nextStep: payload, score: payload as unknown as number },
+      { beginnerMode: false, onToggleBeginner: () => undefined },
+    );
+
+    const nextStep = container.querySelector('[data-testid="result-next-step"]')!;
+    expect(nextStep.textContent).toContain(payload);
+    expect(nextStep.querySelector('img, b')).toBeNull();
+    expect(container.querySelector('[data-testid="result-score"] img')).toBeNull();
+  });
+
   it('renders verdict badge, score, summary, and next step in collapsed view', () => {
     mountResultPanel(container, sampleResult, {
       beginnerMode: true,

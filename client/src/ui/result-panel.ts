@@ -518,12 +518,17 @@ export function mountResultPanel(
   const renderHeader = (): void => {
     badge.className = verdictBadgeClass(currentResult.verdict);
     badge.textContent = VERDICT_LABELS[currentResult.verdict];
-    score.innerHTML = `<span>${currentResult.score}</span><span class="sdq-result__score-label">/ 100</span>`;
+    const scoreValue = document.createElement('span');
+    scoreValue.textContent = String(currentResult.score);
+    const scoreLabel = document.createElement('span');
+    scoreLabel.className = 'sdq-result__score-label';
+    scoreLabel.textContent = '/ 100';
+    score.replaceChildren(scoreValue, scoreLabel);
     summary.textContent = getCollapsedSummary(currentResult, beginnerMode);
-    nextStep.innerHTML = `
-      <span class="sdq-result__next-step-label">Próximo passo sugerido</span>
-      ${currentResult.nextStep}
-    `;
+    const nextStepLabel = document.createElement('span');
+    nextStepLabel.className = 'sdq-result__next-step-label';
+    nextStepLabel.textContent = 'Próximo passo sugerido';
+    nextStep.replaceChildren(nextStepLabel, document.createTextNode(currentResult.nextStep));
     beginnerToggle.checked = beginnerMode;
 
     const narrative = currentResult.scaleNarrative?.trim() ?? '';
