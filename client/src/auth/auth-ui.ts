@@ -1,5 +1,6 @@
 import type { AuthMeResponse, DesignSessionRecord } from '@sdq/shared';
 import { t } from '../i18n/t';
+import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { loadLocalSessions } from '../sessions/local-sessions';
 import { saveNickname } from '../storage/nickname';
 import {
@@ -569,12 +570,22 @@ export function mountAuthUi(
   renderControls();
   void refresh();
 
+  const onLocaleChange = (): void => {
+    if (!root.isConnected) {
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
+      return;
+    }
+    renderControls();
+  };
+  window.addEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
+
   return {
     root,
     getMe: () => me,
     refresh,
     destroy: () => {
       destroyed = true;
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
       if (toastTimer) {
         window.clearTimeout(toastTimer);
       }

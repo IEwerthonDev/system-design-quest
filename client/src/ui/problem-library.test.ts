@@ -220,6 +220,17 @@ describe('problem library UI', () => {
     ).toBe('Encurtador de URL');
   });
 
+  it('switches the sign-in button language with the locale buttons', () => {
+    mountProblemLibrary(container, { onSelect: () => undefined }, storage);
+    const signIn = () => container.querySelector('[data-testid="auth-sign-in"]')?.textContent;
+    expect(signIn()).toBe('Entrar com Google');
+    container.querySelector<HTMLButtonElement>('[data-testid="locale-en"]')?.click();
+    expect(signIn()).toBe('Sign in with Google');
+    expect(document.documentElement.lang).toBe('en');
+    container.querySelector<HTMLButtonElement>('[data-testid="locale-pt-BR"]')?.click();
+    expect(signIn()).toBe('Entrar com Google');
+  });
+
   it('clicking EN updates chrome strings and localized titles; PT-BR restores', () => {
     mountProblemLibrary(container, { onSelect: () => undefined }, storage);
 

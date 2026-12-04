@@ -34,7 +34,7 @@ import { unlockProblemLibrary } from '../storage/preferences';
 import { isQualifyingCompletion, recordCompletion } from '../storage/progress';
 import { getOrCreateNickname } from '../storage/nickname';
 import { submitLeaderboardScore } from '../leaderboard/leaderboard-api';
-import { SessionsApiError, upsertSession } from '../sessions/sessions-api';
+import { upsertSession } from '../sessions/sessions-api';
 import type { GameMode, GamePhase } from '../test-hook';
 import {
   appendResilienceResult,
@@ -45,6 +45,7 @@ import {
   setLiveMetrics,
 } from '../test-hook';
 import { mountBriefingPanel } from '../ui/briefing-panel';
+import { sessionsErrorMessage } from '../ui/sessions-dashboard';
 import { bindGlossaryShortcut, openGlossaryPanel } from '../ui/glossary';
 import { mountPalette } from '../ui/palette';
 import { mountRequirementsPanel } from '../ui/requirements-panel';
@@ -270,7 +271,7 @@ export function mountPhaseNavigation(
   backButton.type = 'button';
   backButton.className = 'sdq-phase-back';
   backButton.setAttribute('data-testid', 'phase-back');
-  backButton.textContent = 'Início';
+  backButton.textContent = t('phase.home');
   shell.append(backButton);
 
   const resultBar = document.createElement('div');
@@ -310,13 +311,7 @@ export function mountPhaseNavigation(
       confirmModal?.setError(null);
       return true;
     } catch (err) {
-      const message =
-        err instanceof SessionsApiError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : 'Falha ao salvar sessão';
-      confirmModal?.setError(message);
+      confirmModal?.setError(sessionsErrorMessage(err, 'sessions.saveFailed'));
       return false;
     }
   };
@@ -364,7 +359,7 @@ export function mountPhaseNavigation(
       sync();
     },
   });
-  briefingPanel.render(problem);
+  briefingPanel.render(localizeProblem(problem, getLocale()));
 
   const requirementsPanel = mountRequirementsPanel(
     shell,

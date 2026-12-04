@@ -1,5 +1,5 @@
 import type { FeedbackItem, JudgeResult, ReqCoverageItem, Verdict } from '@sdq/shared';
-import { t } from '../i18n/t';
+import { t, tReplace } from '../i18n/t';
 
 export const VERDICT_LABELS: Record<Verdict, string> = {
   PASS: 'Aprovado',
@@ -305,7 +305,7 @@ function createFeedbackItems(
   if (items.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'sdq-result__empty';
-    empty.textContent = 'Nenhum item nesta seção.';
+    empty.textContent = t('result.emptySection');
     section.append(empty);
     return section;
   }
@@ -329,7 +329,7 @@ function createFeedbackItems(
         const how = document.createElement('p');
         how.className = 'sdq-result__item-meta';
         how.setAttribute('data-testid', 'result-improvement-how');
-        how.textContent = `Como melhorar: ${item.howToImprove}`;
+        how.textContent = tReplace('result.howToImprove', { text: item.howToImprove });
         card.append(how);
       }
 
@@ -337,7 +337,7 @@ function createFeedbackItems(
         const why = document.createElement('p');
         why.className = 'sdq-result__item-meta';
         why.setAttribute('data-testid', 'result-improvement-why');
-        why.textContent = `Por quê: ${item.whyItMatters}`;
+        why.textContent = tReplace('result.why', { text: item.whyItMatters });
         card.append(why);
       }
     }
@@ -359,24 +359,21 @@ function createRequirementCoverage(items: ReqCoverageItem[]): HTMLElement {
 
   const title = document.createElement('h3');
   title.className = 'sdq-result__section-title';
-  title.textContent = 'Cobertura de requisitos';
+  title.textContent = t('coverage.title');
 
   const table = document.createElement('table');
   table.className = 'sdq-result__coverage';
 
-  table.innerHTML = `
-    <thead>
-      <tr>
-        <th>Requisito</th>
-        <th>Tipo</th>
-        <th>Status</th>
-        <th>Explicação</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  `;
-
-  const tbody = table.querySelector('tbody')!;
+  const head = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  for (const key of ['coverage.colRequirement', 'coverage.colType', 'coverage.colStatus', 'coverage.colExplanation']) {
+    const th = document.createElement('th');
+    th.textContent = t(key);
+    headRow.append(th);
+  }
+  head.append(headRow);
+  const tbody = document.createElement('tbody');
+  table.append(head, tbody);
 
   for (const item of items) {
     const row = document.createElement('tr');
@@ -385,10 +382,10 @@ function createRequirementCoverage(items: ReqCoverageItem[]): HTMLElement {
     requirementCell.textContent = item.requirement;
 
     const typeCell = document.createElement('td');
-    typeCell.textContent = REQUIREMENT_TYPE_LABELS[item.type];
+    typeCell.textContent = t(`coverage.${item.type}`);
 
     const statusCell = document.createElement('td');
-    statusCell.textContent = REQUIREMENT_STATUS_LABELS[item.status];
+    statusCell.textContent = t(`coverage.${item.status}`);
 
     const explanationCell = document.createElement('td');
     explanationCell.textContent = item.explanation;
@@ -408,12 +405,12 @@ function createDebateSection(result: JudgeResult): HTMLElement {
 
   const title = document.createElement('h3');
   title.className = 'sdq-result__section-title';
-  title.textContent = 'Debate dos juízes';
+  title.textContent = t('result.debate');
 
   const blocks: Array<{ testId: string; label: string; text: string }> = [
-    { testId: 'result-debate-rigorous', label: 'Juiz rigoroso', text: result.judgeDebate.rigorous },
-    { testId: 'result-debate-pragmatic', label: 'Juiz pragmático', text: result.judgeDebate.pragmatic },
-    { testId: 'result-debate-consensus', label: 'Consenso', text: result.judgeDebate.consensus },
+    { testId: 'result-debate-rigorous', label: t('result.judgeRigorous'), text: result.judgeDebate.rigorous },
+    { testId: 'result-debate-pragmatic', label: t('result.judgePragmatic'), text: result.judgeDebate.pragmatic },
+    { testId: 'result-debate-consensus', label: t('result.consensus'), text: result.judgeDebate.consensus },
   ];
 
   for (const block of blocks) {
@@ -473,7 +470,7 @@ export function mountResultPanel(
   beginnerToggle.className = 'sdq-result__toggle';
   beginnerToggle.setAttribute('data-testid', 'result-beginner-toggle');
   beginnerToggle.checked = beginnerMode;
-  toggleLabel.append(beginnerToggle, document.createTextNode(' Modo iniciante'));
+  toggleLabel.append(beginnerToggle, document.createTextNode(` ${t('result.beginner')}`));
   controls.append(toggleLabel);
 
   header.append(badge, score, controls);
@@ -495,7 +492,7 @@ export function mountResultPanel(
   detailsToggle.type = 'button';
   detailsToggle.className = 'sdq-result__details-toggle';
   detailsToggle.setAttribute('data-testid', 'result-details-toggle');
-  detailsToggle.textContent = 'Detalhes técnicos';
+  detailsToggle.textContent = t('result.details');
 
   const details = document.createElement('div');
   details.className = 'sdq-result__details';
@@ -505,7 +502,7 @@ export function mountResultPanel(
   sessionsBtn.type = 'button';
   sessionsBtn.className = 'sdq-result__sessions-btn';
   sessionsBtn.setAttribute('data-testid', 'result-open-sessions');
-  sessionsBtn.textContent = 'Ver em Minhas sessões';
+  sessionsBtn.textContent = t('result.openSessions');
   sessionsBtn.hidden = true;
   sessionsBtn.addEventListener('click', () => {
     void options.onOpenSessions?.();
@@ -517,7 +514,7 @@ export function mountResultPanel(
 
   const renderHeader = (): void => {
     badge.className = verdictBadgeClass(currentResult.verdict);
-    badge.textContent = VERDICT_LABELS[currentResult.verdict];
+    badge.textContent = t(`verdict.${currentResult.verdict}`);
     const scoreValue = document.createElement('span');
     scoreValue.textContent = String(currentResult.score);
     const scoreLabel = document.createElement('span');
@@ -527,7 +524,7 @@ export function mountResultPanel(
     summary.textContent = getCollapsedSummary(currentResult, beginnerMode);
     const nextStepLabel = document.createElement('span');
     nextStepLabel.className = 'sdq-result__next-step-label';
-    nextStepLabel.textContent = 'Próximo passo sugerido';
+    nextStepLabel.textContent = t('result.nextStep');
     nextStep.replaceChildren(nextStepLabel, document.createTextNode(currentResult.nextStep));
     beginnerToggle.checked = beginnerMode;
 
@@ -554,14 +551,14 @@ export function mountResultPanel(
 
     const strengthsTitle = document.createElement('h3');
     strengthsTitle.className = 'sdq-result__section-title';
-    strengthsTitle.textContent = 'Pontos fortes';
+    strengthsTitle.textContent = t('result.strengths');
 
     const strengths = createFeedbackItems(currentResult.strengths, 'result-strengths');
     strengths.prepend(strengthsTitle);
 
     const criticalTitle = document.createElement('h3');
     criticalTitle.className = 'sdq-result__section-title';
-    criticalTitle.textContent = 'Problemas críticos';
+    criticalTitle.textContent = t('result.critical');
 
     const criticalIssues = createFeedbackItems(
       currentResult.criticalIssues,
@@ -571,7 +568,7 @@ export function mountResultPanel(
 
     const improvementsTitle = document.createElement('h3');
     improvementsTitle.className = 'sdq-result__section-title';
-    improvementsTitle.textContent = 'Melhorias sugeridas';
+    improvementsTitle.textContent = t('result.improvements');
 
     const improvements = createFeedbackItems(currentResult.improvements, 'result-improvements');
     improvements.prepend(improvementsTitle);
@@ -588,8 +585,8 @@ export function mountResultPanel(
   const syncDetailsVisibility = (): void => {
     details.classList.toggle('sdq-result__details--expanded', detailsExpanded);
     detailsToggle.textContent = detailsExpanded
-      ? 'Ocultar detalhes técnicos'
-      : 'Detalhes técnicos';
+      ? t('result.detailsHide')
+      : t('result.details');
     sessionsBtn.hidden = !detailsExpanded || !options.onOpenSessions;
   };
 

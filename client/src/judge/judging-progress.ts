@@ -1,3 +1,4 @@
+import { t } from '../i18n/t';
 import type { JudgingStep } from '../test-hook';
 
 export const JUDGING_STEP_LABELS: Record<JudgingStep, string> = {
@@ -6,6 +7,10 @@ export const JUDGING_STEP_LABELS: Record<JudgingStep, string> = {
   pragmatic: 'Juiz pragmático avaliando…',
   consensus: 'Chegando ao consenso…',
 };
+
+export function judgingStepLabel(step: JudgingStep): string {
+  return t(`judging.${step}`);
+}
 
 export const JUDGING_STEP_ORDER: JudgingStep[] = [
   'analyzing',
@@ -142,7 +147,7 @@ export function mountJudgingProgress(container: HTMLElement): JudgingProgress {
 
   const title = document.createElement('h2');
   title.className = 'sdq-judging-card__title';
-  title.textContent = 'Julgando sua arquitetura';
+  title.textContent = t('judging.title');
 
   const stepsList = document.createElement('ul');
   stepsList.className = 'sdq-judging-steps';
@@ -158,7 +163,7 @@ export function mountJudgingProgress(container: HTMLElement): JudgingProgress {
     marker.className = 'sdq-judging-step__marker';
 
     const label = document.createElement('span');
-    label.textContent = JUDGING_STEP_LABELS[step];
+    label.textContent = judgingStepLabel(step);
 
     item.append(marker, label);
     stepsList.append(item);
@@ -176,7 +181,7 @@ export function mountJudgingProgress(container: HTMLElement): JudgingProgress {
   retryButton.type = 'button';
   retryButton.className = 'sdq-judging-error__retry';
   retryButton.setAttribute('data-testid', 'judging-retry-button');
-  retryButton.textContent = 'Tentar novamente';
+  retryButton.textContent = t('judging.retry');
 
   errorPanel.append(errorMessage, retryButton);
   card.append(title, stepsList, errorPanel);

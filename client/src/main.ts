@@ -1,6 +1,7 @@
 import './theme/global.css';
 import { mountBlueprintCanvas, type BlueprintCanvas } from './blueprint/blueprint-canvas';
 import { bootstrapApp } from './bootstrap';
+import { applyDocumentLanguage, getLocale } from './i18n/locale';
 import { startResponsiveLayout } from './ui/responsive';
 import { installE2eHooks } from './e2e-hooks';
 
@@ -25,6 +26,7 @@ try {
   // UI still boots for tests / headless
 }
 
+applyDocumentLanguage(getLocale());
 startResponsiveLayout();
 installE2eHooks();
 

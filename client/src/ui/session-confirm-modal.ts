@@ -1,3 +1,4 @@
+import { t } from '../i18n/t';
 import type { DesignSessionStatus } from '@sdq/shared';
 
 export const SESSION_STATUS_COPY: Record<
@@ -119,7 +120,10 @@ export function mountSessionConfirmModal(
 ): SessionConfirmModal {
   injectStyles();
 
-  const copy = SESSION_STATUS_COPY[options.status];
+  const copy = {
+    title: t(`confirm.${options.status}.title`),
+    body: t(`confirm.${options.status}.body`),
+  };
   const root = document.createElement('div');
   root.className = 'sdq-session-confirm';
   root.setAttribute('data-testid', 'session-confirm-modal');
@@ -159,7 +163,7 @@ export function mountSessionConfirmModal(
   backBtn.type = 'button';
   backBtn.className = 'sdq-session-confirm__btn';
   backBtn.setAttribute('data-testid', 'session-confirm-back');
-  backBtn.textContent = 'Voltar';
+  backBtn.textContent = t('confirm.back');
   backBtn.addEventListener('click', () => {
     void options.onBack();
   });
@@ -168,7 +172,7 @@ export function mountSessionConfirmModal(
   confirmBtn.type = 'button';
   confirmBtn.className = 'sdq-session-confirm__btn sdq-session-confirm__btn--primary';
   confirmBtn.setAttribute('data-testid', 'session-confirm-confirm');
-  confirmBtn.textContent = 'Confirmar';
+  confirmBtn.textContent = t('confirm.confirm');
   confirmBtn.addEventListener('click', () => {
     void options.onConfirm();
   });

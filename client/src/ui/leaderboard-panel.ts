@@ -1,3 +1,4 @@
+import { t, tReplace } from '../i18n/t';
 import type { LeaderboardEntry } from '@sdq/shared';
 import { formatElapsedMs } from './timer-panel';
 
@@ -108,7 +109,7 @@ export function mountLeaderboardPanel(
   closeButton.type = 'button';
   closeButton.className = 'sdq-leaderboard__close';
   closeButton.setAttribute('data-testid', 'leaderboard-close');
-  closeButton.textContent = 'Fechar';
+  closeButton.textContent = t('leaderboard.close');
 
   header.append(title, closeButton);
 
@@ -126,13 +127,20 @@ export function mountLeaderboardPanel(
 
   closeButton.addEventListener('click', hide);
 
+  const emptyMessage = (text: string): HTMLElement => {
+    const empty = document.createElement('p');
+    empty.className = 'sdq-leaderboard__empty';
+    empty.textContent = text;
+    return empty;
+  };
+
   const show = async (problemId: string, problemTitle: string): Promise<void> => {
-    title.textContent = `Ranking — ${problemTitle}`;
+    title.textContent = tReplace('leaderboard.title', { title: problemTitle });
     overlay.hidden = false;
-    body.textContent = 'Carregando...';
+    body.textContent = t('leaderboard.loading');
 
     if (!options.fetchLeaderboard) {
-      body.innerHTML = '<p class="sdq-leaderboard__empty">Ranking indisponível.</p>';
+      body.replaceChildren(emptyMessage(t('leaderboard.unavailable')));
       return;
     }
 
@@ -141,25 +149,21 @@ export function mountLeaderboardPanel(
       body.replaceChildren();
 
       if (response.entries.length === 0) {
-        const empty = document.createElement('p');
-        empty.className = 'sdq-leaderboard__empty';
-        empty.textContent = 'Nenhum tempo registrado ainda. Seja o primeiro!';
-        body.append(empty);
+        body.append(emptyMessage(t('leaderboard.empty')));
         return;
       }
 
       const table = document.createElement('table');
       table.className = 'sdq-leaderboard__table';
-      table.innerHTML = `
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Jogador</th>
-            <th>Tempo</th>
-            <th>Score</th>
-          </tr>
-        </thead>
-      `;
+      const head = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      for (const label of ['#', t('leaderboard.colPlayer'), t('leaderboard.colTime'), t('leaderboard.colScore')]) {
+        const th = document.createElement('th');
+        th.textContent = label;
+        headRow.append(th);
+      }
+      head.append(headRow);
+      table.append(head);
 
       const tbody = document.createElement('tbody');
       response.entries.forEach((entry, index) => {
@@ -175,8 +179,7 @@ export function mountLeaderboardPanel(
       table.append(tbody);
       body.append(table);
     } catch {
-      body.innerHTML =
-        '<p class="sdq-leaderboard__empty">Não foi possível carregar o ranking.</p>';
+      body.replaceChildren(emptyMessage(t('leaderboard.failed')));
     }
   };
 

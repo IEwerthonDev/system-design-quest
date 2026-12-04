@@ -20,6 +20,12 @@ function isLocale(value: string): value is Locale {
   return VALID_LOCALES.has(value as Locale);
 }
 
+export function applyDocumentLanguage(locale: Locale): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = locale;
+  }
+}
+
 export function getLocale(storage?: Storage): Locale {
   const raw = resolveStorage(storage).getItem(LOCALE_STORAGE_KEY);
   if (!raw || !isLocale(raw)) {
@@ -33,6 +39,7 @@ export function setLocale(locale: Locale, storage?: Storage): void {
     return;
   }
   resolveStorage(storage).setItem(LOCALE_STORAGE_KEY, locale);
+  applyDocumentLanguage(locale);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(LOCALE_CHANGE_EVENT, { detail: { locale } }));
   }

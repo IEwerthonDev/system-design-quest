@@ -412,7 +412,7 @@ describe('phase navigation', () => {
       container.querySelector<HTMLButtonElement>('[data-testid="session-confirm-confirm"]')!.click();
       await vi.waitFor(() =>
         expect(container.querySelector('[data-testid="session-confirm-error"]')?.textContent).toBe(
-          'save failed',
+          'Falha ao salvar sessão.',
         ),
       );
       expect(getSession()?.phase).toBe('result');
@@ -670,7 +670,7 @@ describe('phase navigation', () => {
 
       await vi.waitFor(() =>
         expect(container.querySelector('[data-testid="session-confirm-error"]')?.textContent).toBe(
-          'save failed',
+          'Falha ao salvar sessão.',
         ),
       );
       expect(onOpenSessions).not.toHaveBeenCalled();

@@ -2,6 +2,90 @@ import type { Locale } from './locale';
 
 /** Extensible UI chrome string keys (library, sessions, result, continue, share, undo). */
 export type UiStringKey =
+  | 'difficulty.easy'
+  | 'difficulty.medium'
+  | 'difficulty.hard'
+  | 'briefing.metrics'
+  | 'briefing.tags'
+  | 'briefing.start'
+  | 'briefing.peak'
+  | 'briefing.explain'
+  | 'req.title'
+  | 'req.subtitle'
+  | 'req.functional'
+  | 'req.nonFunctional'
+  | 'req.placeholder'
+  | 'req.add'
+  | 'req.remove'
+  | 'req.advance'
+  | 'req.advanceAnyway'
+  | 'req.short'
+  | 'req.emptyWarning'
+  | 'sugg.title'
+  | 'sugg.functional'
+  | 'sugg.nonFunctional'
+  | 'phase.home'
+  | 'settings.title'
+  | 'settings.sound'
+  | 'submit.cta'
+  | 'submit.empty'
+  | 'submit.invalid'
+  | 'judging.title'
+  | 'judging.analyzing'
+  | 'judging.rigorous'
+  | 'judging.pragmatic'
+  | 'judging.consensus'
+  | 'judging.retry'
+  | 'verdict.PASS'
+  | 'verdict.PARTIAL'
+  | 'verdict.FAIL'
+  | 'coverage.covered'
+  | 'coverage.partial'
+  | 'coverage.missing'
+  | 'coverage.functional'
+  | 'coverage.nonFunctional'
+  | 'coverage.title'
+  | 'coverage.colRequirement'
+  | 'coverage.colType'
+  | 'coverage.colStatus'
+  | 'coverage.colExplanation'
+  | 'result.emptySection'
+  | 'result.howToImprove'
+  | 'result.why'
+  | 'result.debate'
+  | 'result.judgeRigorous'
+  | 'result.judgePragmatic'
+  | 'result.consensus'
+  | 'result.nextStep'
+  | 'result.beginner'
+  | 'leaderboard.close'
+  | 'leaderboard.title'
+  | 'leaderboard.loading'
+  | 'leaderboard.unavailable'
+  | 'leaderboard.empty'
+  | 'leaderboard.colPlayer'
+  | 'leaderboard.colTime'
+  | 'leaderboard.colScore'
+  | 'leaderboard.failed'
+  | 'confirm.approved.title'
+  | 'confirm.approved.body'
+  | 'confirm.rejected.title'
+  | 'confirm.rejected.body'
+  | 'confirm.partial.title'
+  | 'confirm.partial.body'
+  | 'confirm.back'
+  | 'confirm.confirm'
+  | 'sessions.tab.approved'
+  | 'sessions.tab.rejected'
+  | 'sessions.tab.partial'
+  | 'sessions.tab.in_progress'
+  | 'sessions.badge.approved'
+  | 'sessions.badge.rejected'
+  | 'sessions.badge.partial'
+  | 'sessions.badge.in_progress'
+  | 'sessions.loadFailed'
+  | 'sessions.saveFailed'
+  | 'error.authRequired'
   | 'library.title'
   | 'library.subtitle'
   | 'library.sessions'
@@ -263,6 +347,90 @@ export type UiStringKey =
 export type UiCatalog = Record<UiStringKey, string>;
 
 export const CATALOG_EN: UiCatalog = {
+  'difficulty.easy': 'Easy',
+  'difficulty.medium': 'Medium',
+  'difficulty.hard': 'Hard',
+  'briefing.metrics': 'Scale metrics',
+  'briefing.tags': 'Technical domains',
+  'briefing.start': 'Start',
+  'briefing.peak': 'peak',
+  'briefing.explain': 'Explain {label}',
+  'req.title': 'Requirements gathering',
+  'req.subtitle': 'List functional requirements (what the system does) and non-functional ones (scale, latency, availability).',
+  'req.functional': 'Functional (FR)',
+  'req.nonFunctional': 'Non-functional (NFR)',
+  'req.placeholder': 'Describe the requirement...',
+  'req.add': 'Add',
+  'req.remove': 'Remove requirement',
+  'req.advance': 'Go to canvas',
+  'req.advanceAnyway': 'Continue anyway',
+  'req.short': 'Type at least {n} characters',
+  'req.emptyWarning': 'You have not listed requirements in one or both lists yet. We recommend adding FRs and NFRs before drawing.',
+  'sugg.title': 'Suggestions',
+  'sugg.functional': 'Functional',
+  'sugg.nonFunctional': 'Non-functional',
+  'phase.home': 'Home',
+  'settings.title': 'Settings',
+  'settings.sound': 'Sounds',
+  'submit.cta': 'Submit',
+  'submit.empty': 'Add at least one component',
+  'submit.invalid': 'Invalid graph',
+  'judging.title': 'Judging your architecture',
+  'judging.analyzing': 'Analyzing architecture…',
+  'judging.rigorous': 'Rigorous judge reviewing…',
+  'judging.pragmatic': 'Pragmatic judge reviewing…',
+  'judging.consensus': 'Reaching consensus…',
+  'judging.retry': 'Try again',
+  'verdict.PASS': 'Approved',
+  'verdict.PARTIAL': 'Partial',
+  'verdict.FAIL': 'Failed',
+  'coverage.covered': 'Covered',
+  'coverage.partial': 'Partial',
+  'coverage.missing': 'Missing',
+  'coverage.functional': 'Functional',
+  'coverage.nonFunctional': 'Non-functional',
+  'coverage.title': 'Requirement coverage',
+  'coverage.colRequirement': 'Requirement',
+  'coverage.colType': 'Type',
+  'coverage.colStatus': 'Status',
+  'coverage.colExplanation': 'Explanation',
+  'result.emptySection': 'No items in this section.',
+  'result.howToImprove': 'How to improve: {text}',
+  'result.why': 'Why: {text}',
+  'result.debate': 'Judges\' debate',
+  'result.judgeRigorous': 'Rigorous judge',
+  'result.judgePragmatic': 'Pragmatic judge',
+  'result.consensus': 'Consensus',
+  'result.nextStep': 'Suggested next step',
+  'result.beginner': 'Beginner mode',
+  'leaderboard.close': 'Close',
+  'leaderboard.title': 'Ranking — {title}',
+  'leaderboard.loading': 'Loading...',
+  'leaderboard.unavailable': 'Ranking unavailable.',
+  'leaderboard.empty': 'No times recorded yet. Be the first!',
+  'leaderboard.colPlayer': 'Player',
+  'leaderboard.colTime': 'Time',
+  'leaderboard.colScore': 'Score',
+  'leaderboard.failed': 'Could not load the ranking.',
+  'confirm.approved.title': 'Design approved',
+  'confirm.approved.body': 'Confirm saves this session as approved in your history.',
+  'confirm.rejected.title': 'Design failed',
+  'confirm.rejected.body': 'Confirm saves this session as failed in your history.',
+  'confirm.partial.title': 'Partial design',
+  'confirm.partial.body': 'Confirm saves this session as partial in your history.',
+  'confirm.back': 'Back',
+  'confirm.confirm': 'Confirm',
+  'sessions.tab.approved': 'Approved',
+  'sessions.tab.rejected': 'Failed',
+  'sessions.tab.partial': 'Partial',
+  'sessions.tab.in_progress': 'In progress',
+  'sessions.badge.approved': 'Approved',
+  'sessions.badge.rejected': 'Failed',
+  'sessions.badge.partial': 'Partial',
+  'sessions.badge.in_progress': 'In progress',
+  'sessions.loadFailed': 'Could not load your sessions.',
+  'sessions.saveFailed': 'Could not save the session.',
+  'error.authRequired': 'Sign in to sync your sessions. Your attempts stay saved in this browser.',
   'library.title': 'Problems',
   'library.subtitle':
     'Design the system design of real features from known companies — Bit.ly, Uber, Netflix, WhatsApp, and more.',

@@ -1,6 +1,9 @@
-import { getProblem, type DesignSessionRecord, type DesignSessionStatus } from '@sdq/shared';
+import { getLocale } from '../i18n/locale';
+import { t } from '../i18n/t';
+import { getProblem, localizeProblem, type DesignSessionRecord, type DesignSessionStatus } from '@sdq/shared';
 import { getOrCreateNickname } from '../storage/nickname';
 import {
+  SessionsApiError,
   listSessions,
   type ListSessionsQuery,
   type SessionsApiOptions,
@@ -164,7 +167,8 @@ function injectStyles(): void {
 }
 
 function problemTitle(problemId: string): string {
-  return getProblem(problemId)?.title ?? problemId;
+  const problem = getProblem(problemId);
+  return problem ? localizeProblem(problem, getLocale()).title : problemId;
 }
 
 function formatUpdatedAt(iso: string): string {
@@ -176,16 +180,14 @@ function formatUpdatedAt(iso: string): string {
 }
 
 function statusBadgeLabel(status: DesignSessionStatus): string {
-  switch (status) {
-    case 'approved':
-      return 'Aprovada';
-    case 'rejected':
-      return 'Reprovada';
-    case 'partial':
-      return 'Parcial';
-    case 'in_progress':
-      return 'Em progresso';
+  return t(`sessions.badge.${status}`);
+}
+
+export function sessionsErrorMessage(err: unknown, fallbackKey = 'sessions.loadFailed'): string {
+  if (err instanceof SessionsApiError && (err.status === 401 || err.status === 403)) {
+    return t('error.authRequired');
   }
+  return t(fallbackKey);
 }
 
 export function mountSessionsDashboard(
@@ -214,12 +216,12 @@ export function mountSessionsDashboard(
   const heading = document.createElement('div');
   const title = document.createElement('h1');
   title.className = 'sdq-sessions__title';
-  title.textContent = 'Minhas sessões';
+  title.textContent = t('sessions.title');
 
   const nickEl = document.createElement('p');
   nickEl.className = 'sdq-sessions__nickname';
   nickEl.setAttribute('data-testid', 'sessions-nickname');
-  nickEl.textContent = `Jogador: ${nickname}`;
+  nickEl.textContent = `${t('sessions.player')}: ${nickname}`;
 
   heading.append(title, nickEl);
 
@@ -227,7 +229,7 @@ export function mountSessionsDashboard(
   backButton.type = 'button';
   backButton.className = 'sdq-sessions__back';
   backButton.setAttribute('data-testid', 'sessions-back');
-  backButton.textContent = 'Voltar';
+  backButton.textContent = t('sessions.back');
   backButton.addEventListener('click', () => {
     options.onBack?.();
   });
@@ -265,7 +267,7 @@ export function mountSessionsDashboard(
         currentFilter === status ? ' sdq-sessions__tab--active' : ''
       }`;
       button.setAttribute('data-testid', `sessions-tab-${status}`);
-      button.textContent = SESSION_STATUS_LABELS[status];
+      button.textContent = t(`sessions.tab.${status}`);
       button.addEventListener('click', () => {
         currentFilter = status;
         renderTabs();
@@ -281,7 +283,7 @@ export function mountSessionsDashboard(
 
     if (filtered.length === 0) {
       empty.hidden = false;
-      empty.textContent = 'Nenhuma sessão neste status.';
+      empty.textContent = t('sessions.empty');
       return;
     }
 
@@ -328,8 +330,7 @@ export function mountSessionsDashboard(
     } catch (err) {
       sessions = [];
       errorEl.hidden = false;
-      errorEl.textContent =
-        err instanceof Error ? err.message : 'Não foi possível carregar as sessões.';
+      errorEl.textContent = sessionsErrorMessage(err);
     }
     renderTabs();
     renderList();

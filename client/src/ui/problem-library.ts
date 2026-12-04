@@ -12,7 +12,7 @@ import { getLocale, setLocale, type Locale } from '../i18n/locale';
 import { t } from '../i18n/t';
 import type { GameMode } from '../test-hook';
 import { SANDBOX_PROBLEM_ID } from '@sdq/shared';
-import { DIFFICULTY_LABELS } from './briefing-panel';
+import { difficultyLabel } from './briefing-panel';
 import {
   completionPercentByDifficulty,
   countCompletedByDifficulty,
@@ -730,16 +730,8 @@ export function mountProblemLibrary(
       item.className = 'sdq-library__progress-item';
       item.setAttribute('data-testid', `library-progress-${difficulty}`);
       item.setAttribute('data-progress-percent', String(percent));
-      const difficultyLabel =
-        currentLocale === 'en'
-          ? difficulty === 'easy'
-            ? 'Easy'
-            : difficulty === 'medium'
-              ? 'Medium'
-              : 'Hard'
-          : DIFFICULTY_LABELS[difficulty];
       item.dataset.difficulty = difficulty;
-      item.textContent = `${DIFFICULTY_BADGES[difficulty]} ${completed}/${total} (${percent}%) ${difficultyLabel}`;
+      item.textContent = `${DIFFICULTY_BADGES[difficulty]} ${completed}/${total} (${percent}%) ${difficultyLabel(difficulty)}`;
       progressRow.append(item);
       void tiers[difficulty];
     }
@@ -870,7 +862,7 @@ export function mountProblemLibrary(
     const difficultyBadge = document.createElement('span');
     difficultyBadge.className = `sdq-library__difficulty sdq-library__difficulty--${problem.difficulty}`;
     difficultyBadge.textContent = DIFFICULTY_BADGES[problem.difficulty];
-    difficultyBadge.setAttribute('aria-label', DIFFICULTY_LABELS[problem.difficulty]);
+    difficultyBadge.setAttribute('aria-label', difficultyLabel(problem.difficulty));
 
     cardHeader.append(titleBlock, difficultyBadge);
 

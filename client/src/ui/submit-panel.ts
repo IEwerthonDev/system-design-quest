@@ -1,3 +1,4 @@
+import { t } from '../i18n/t';
 import type { ArchitectureGraph, JudgeInput, JudgeResult } from '@sdq/shared';
 import { validateGraph } from '@sdq/shared';
 import {
@@ -40,12 +41,12 @@ export function validateLocalSubmit(graph: ArchitectureGraph): LocalSubmitResult
 
   const emptyGraph = validation.errors.find((error) => error.code === 'EMPTY_GRAPH');
   if (emptyGraph) {
-    return { success: false, error: EMPTY_GRAPH_MESSAGE };
+    return { success: false, error: t('submit.empty') };
   }
 
   return {
     success: false,
-    error: validation.errors[0]?.message ?? 'Grafo inválido',
+    error: t('submit.invalid'),
   };
 }
 
@@ -121,7 +122,7 @@ export function mountSubmitPanel(
   button.type = 'button';
   button.className = 'sdq-submit-bar__button';
   button.setAttribute('data-testid', 'submit-button');
-  button.textContent = 'Submeter';
+  button.textContent = t('submit.cta');
 
   bar.append(errorEl, button);
   container.append(bar);
@@ -153,7 +154,7 @@ export function mountSubmitPanel(
     const validation = validateLocalSubmit(graph);
 
     if (!validation.success || !validation.graph) {
-      showError(validation.error ?? EMPTY_GRAPH_MESSAGE);
+      showError(validation.error ?? t('submit.empty'));
       return validation;
     }
 

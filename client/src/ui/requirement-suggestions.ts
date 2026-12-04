@@ -1,4 +1,6 @@
-import { getProblem, type SuggestedRequirements } from '@sdq/shared';
+import { t } from '../i18n/t';
+import { getProblem, localizeProblem, type SuggestedRequirements } from '@sdq/shared';
+import { getLocale } from '../i18n/locale';
 import type { RequirementKind } from './requirements-panel';
 
 export type SuggestionKind = RequirementKind;
@@ -23,7 +25,7 @@ export function getSuggestions(problemId: string): RequirementSuggestions {
     return { functional: [], nonFunctional: [] };
   }
 
-  return cloneSuggestions(problem.suggestedRequirements);
+  return cloneSuggestions(localizeProblem(problem, getLocale()).suggestedRequirements);
 }
 
 function cloneSuggestions(suggestions: SuggestedRequirements): RequirementSuggestions {
@@ -155,13 +157,13 @@ export function mountSuggestionCards(
 
   const title = document.createElement('div');
   title.className = 'sdq-suggestions__title';
-  title.textContent = 'Sugestões';
+  title.textContent = t('sugg.title');
 
   root.append(title);
-  renderSuggestionGroup(root, 'Funcionais', 'functional', suggestions.functional, options.onAdd);
+  renderSuggestionGroup(root, t('sugg.functional'), 'functional', suggestions.functional, options.onAdd);
   renderSuggestionGroup(
     root,
-    'Não-funcionais',
+    t('sugg.nonFunctional'),
     'nonFunctional',
     suggestions.nonFunctional,
     options.onAdd,

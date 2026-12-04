@@ -1,12 +1,13 @@
+import { t, tReplace } from '../i18n/t';
 export const MIN_REQUIREMENT_LENGTH = 10;
 
 export const SHORT_REQUIREMENT_MESSAGE = `Digite pelo menos ${MIN_REQUIREMENT_LENGTH} caracteres`;
 
+const shortRequirementMessage = (): string => tReplace('req.short', { n: MIN_REQUIREMENT_LENGTH });
+
 export const EMPTY_REQUIREMENTS_WARNING =
   'Você ainda não listou requisitos em uma ou ambas as listas. Recomendamos adicionar FRs e NFRs antes de desenhar.';
 
-const ADVANCE_LABEL = 'Ir para o canvas';
-const ADVANCE_ANYWAY_LABEL = 'Avançar mesmo assim';
 
 export type RequirementKind = 'functional' | 'nonFunctional';
 
@@ -30,7 +31,7 @@ export interface RequirementsPanel {
 export function validateRequirementText(text: string): { valid: boolean; error?: string } {
   const trimmed = text.trim();
   if (trimmed.length < MIN_REQUIREMENT_LENGTH) {
-    return { valid: false, error: SHORT_REQUIREMENT_MESSAGE };
+    return { valid: false, error: shortRequirementMessage() };
   }
   return { valid: true };
 }
@@ -218,19 +219,18 @@ export function mountRequirementsPanel(
 
   const title = document.createElement('h1');
   title.className = 'sdq-requirements__title';
-  title.textContent = 'Levantamento de Requisitos';
+  title.textContent = t('req.title');
 
   const subtitle = document.createElement('p');
   subtitle.className = 'sdq-requirements__subtitle';
-  subtitle.textContent =
-    'Liste requisitos funcionais (o que o sistema faz) e não-funcionais (escala, latência, disponibilidade).';
+  subtitle.textContent = t('req.subtitle');
 
   const warning = document.createElement('div');
   warning.className = 'sdq-requirements__warning';
   warning.hidden = true;
   warning.setAttribute('data-testid', 'requirements-warning');
   warning.setAttribute('role', 'alert');
-  warning.textContent = EMPTY_REQUIREMENTS_WARNING;
+  warning.textContent = t('req.emptyWarning');
 
   const columns = document.createElement('div');
   columns.className = 'sdq-requirements__columns';
@@ -239,7 +239,7 @@ export function mountRequirementsPanel(
   advanceButton.type = 'button';
   advanceButton.className = 'sdq-requirements__advance';
   advanceButton.setAttribute('data-testid', 'requirements-advance');
-  advanceButton.textContent = ADVANCE_LABEL;
+  advanceButton.textContent = t('req.advance');
 
   card.append(title, subtitle, columns, warning, advanceButton);
   panel.append(card);
@@ -250,7 +250,7 @@ export function mountRequirementsPanel(
   const resetEmptyConfirmation = (): void => {
     confirmEmptyPending = false;
     warning.hidden = true;
-    advanceButton.textContent = ADVANCE_LABEL;
+    advanceButton.textContent = t('req.advance');
   };
 
   const notifyChange = (): void => {
@@ -281,7 +281,7 @@ export function mountRequirementsPanel(
       const removeButton = document.createElement('button');
       removeButton.type = 'button';
       removeButton.className = 'sdq-requirements__remove';
-      removeButton.setAttribute('aria-label', 'Remover requisito');
+      removeButton.setAttribute('aria-label', t('req.remove'));
       removeButton.setAttribute('data-testid', `requirements-remove-${section.kind}-${index}`);
       removeButton.textContent = '×';
 
@@ -289,7 +289,7 @@ export function mountRequirementsPanel(
         const validation = validateRequirementText(text.value);
         if (!validation.valid) {
           text.value = items[index];
-          section.error.textContent = validation.error ?? SHORT_REQUIREMENT_MESSAGE;
+          section.error.textContent = validation.error ?? shortRequirementMessage();
           section.error.hidden = false;
           return;
         }
@@ -328,13 +328,13 @@ export function mountRequirementsPanel(
     input.type = 'text';
     input.className = 'sdq-requirements__input';
     input.setAttribute('data-testid', `requirements-input-${kind}`);
-    input.placeholder = 'Descreva o requisito...';
+    input.placeholder = t('req.placeholder');
 
     const addButton = document.createElement('button');
     addButton.type = 'button';
     addButton.className = 'sdq-requirements__add';
     addButton.setAttribute('data-testid', `requirements-add-${kind}`);
-    addButton.textContent = 'Adicionar';
+    addButton.textContent = t('req.add');
 
     const error = document.createElement('div');
     error.className = 'sdq-requirements__field-error';
@@ -350,7 +350,7 @@ export function mountRequirementsPanel(
     const addRequirement = (): void => {
       const validation = validateRequirementText(input.value);
       if (!validation.valid) {
-        error.textContent = validation.error ?? SHORT_REQUIREMENT_MESSAGE;
+        error.textContent = validation.error ?? shortRequirementMessage();
         error.hidden = false;
         return;
       }
@@ -374,14 +374,14 @@ export function mountRequirementsPanel(
     return section;
   };
 
-  const functionalSection = createSection('functional', 'Funcionais (FR)');
-  const nonFunctionalSection = createSection('nonFunctional', 'Não-funcionais (NFR)');
+  const functionalSection = createSection('functional', t('req.functional'));
+  const nonFunctionalSection = createSection('nonFunctional', t('req.nonFunctional'));
 
   advanceButton.addEventListener('click', () => {
     if (shouldWarnEmptyRequirements(state) && !confirmEmptyPending) {
       confirmEmptyPending = true;
       warning.hidden = false;
-      advanceButton.textContent = ADVANCE_ANYWAY_LABEL;
+      advanceButton.textContent = t('req.advanceAnyway');
       return;
     }
     resetEmptyConfirmation();
@@ -400,7 +400,7 @@ export function mountRequirementsPanel(
     const validation = validateRequirementText(text);
     const section = kind === 'functional' ? functionalSection : nonFunctionalSection;
     if (!validation.valid) {
-      section.error.textContent = validation.error ?? SHORT_REQUIREMENT_MESSAGE;
+      section.error.textContent = validation.error ?? shortRequirementMessage();
       section.error.hidden = false;
       return false;
     }

@@ -137,6 +137,17 @@ describe('sessions-api', () => {
     );
   });
 
+  it('lists the sessions saved in this browser for a guest instead of failing with 401', async () => {
+    const fetchFn = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ message: 'Authentication required' }),
+    });
+    await expect(listSessions({ nickname: 'guest' }, { fetchFn, baseUrl: '', preferLocal: false })).resolves.toEqual(
+      expect.any(Array),
+    );
+  });
+
   it('falls back to localStorage when remote sessions API is missing (Hobby 404)', async () => {
     const storage = memoryStorage();
     const fetchFn = vi.fn().mockResolvedValue({

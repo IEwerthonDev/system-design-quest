@@ -1,3 +1,4 @@
+import { t, tReplace } from '../i18n/t';
 import type { Difficulty, Problem, ProblemMetrics } from '@sdq/shared';
 import { getMetricExplanation } from './glossary';
 
@@ -54,6 +55,14 @@ export function buildMetricEntries(metrics: ProblemMetrics): Array<{ label: stri
   return entries;
 }
 
+export function difficultyLabel(difficulty: Difficulty): string {
+  return t(`difficulty.${difficulty}`);
+}
+
+function displayMetricLabel(label: string): string {
+  return label.replace('(pico)', `(${t('briefing.peak')})`);
+}
+
 export function metricLabelToTestId(label: string): string {
   return label
     .toLowerCase()
@@ -71,7 +80,7 @@ function createMetricCard(entry: { label: string; value: string }): HTMLElement 
 
   const label = document.createElement('span');
   label.className = 'sdq-briefing__metric-label';
-  label.textContent = entry.label;
+  label.textContent = displayMetricLabel(entry.label);
   labelRow.append(label);
 
   const explanation = getMetricExplanation(entry.label);
@@ -80,7 +89,7 @@ function createMetricCard(entry: { label: string; value: string }): HTMLElement 
     helpButton.type = 'button';
     helpButton.className = 'sdq-briefing__metric-help';
     helpButton.setAttribute('data-testid', `briefing-metric-help-${metricLabelToTestId(entry.label)}`);
-    helpButton.setAttribute('aria-label', `Explicação de ${entry.label}`);
+    helpButton.setAttribute('aria-label', tReplace('briefing.explain', { label: displayMetricLabel(entry.label) }));
     helpButton.setAttribute('aria-expanded', 'false');
     helpButton.textContent = '?';
 
@@ -305,7 +314,7 @@ export function mountBriefingPanel(
 
   const metricsTitle = document.createElement('div');
   metricsTitle.className = 'sdq-briefing__section-title';
-  metricsTitle.textContent = 'Métricas de escala';
+  metricsTitle.textContent = t('briefing.metrics');
 
   const metricsGrid = document.createElement('div');
   metricsGrid.className = 'sdq-briefing__metrics';
@@ -313,7 +322,7 @@ export function mountBriefingPanel(
 
   const tagsTitle = document.createElement('div');
   tagsTitle.className = 'sdq-briefing__section-title';
-  tagsTitle.textContent = 'Domínios técnicos';
+  tagsTitle.textContent = t('briefing.tags');
 
   const tagsContainer = document.createElement('div');
   tagsContainer.className = 'sdq-briefing__tags';
@@ -323,7 +332,7 @@ export function mountBriefingPanel(
   startButton.type = 'button';
   startButton.className = 'sdq-briefing__start';
   startButton.setAttribute('data-testid', 'briefing-start');
-  startButton.textContent = 'Começar';
+  startButton.textContent = t('briefing.start');
 
   card.append(
     badge,
@@ -345,7 +354,7 @@ export function mountBriefingPanel(
 
   const render = (problem: Problem): void => {
     badge.className = `sdq-briefing__badge sdq-briefing__badge--${problem.difficulty}`;
-    badge.textContent = DIFFICULTY_LABELS[problem.difficulty];
+    badge.textContent = difficultyLabel(problem.difficulty);
     company.textContent = problem.company;
     title.textContent = problem.title;
     description.textContent = problem.description;

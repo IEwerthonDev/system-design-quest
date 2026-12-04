@@ -232,6 +232,11 @@ export async function listSessions(
       return listLocalSessions(query, { storage: options.storage });
     }
 
+    if (shouldSaveLocally(response)) {
+      notifyFallback(options);
+      return listLocalSessions(query, { storage: options.storage });
+    }
+
     if (!response.ok) {
       throw new SessionsApiError(
         await readErrorMessage(response, 'Session list failed'),

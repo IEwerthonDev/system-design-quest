@@ -1,3 +1,4 @@
+import { t } from '../i18n/t';
 import { loadPreferences, setSoundEnabled, type UserPreferences } from '../storage/preferences';
 
 export interface SettingsPanelCallbacks {
@@ -112,7 +113,7 @@ export function mountSettingsPanel(
   openBtn.type = 'button';
   openBtn.className = inline ? 'sdq-settings-btn--in-header' : 'sdq-settings-fab';
   openBtn.setAttribute('data-testid', 'settings-open');
-  openBtn.textContent = 'Configurações';
+  openBtn.textContent = t('settings.title');
 
   const panel = document.createElement('div');
   panel.className = inline ? 'sdq-settings-panel sdq-settings-panel--anchored' : 'sdq-settings-panel';
@@ -120,13 +121,13 @@ export function mountSettingsPanel(
   panel.hidden = true;
 
   const title = document.createElement('h2');
-  title.textContent = 'Configurações';
+  title.textContent = t('settings.title');
 
   const soundRow = document.createElement('div');
   soundRow.className = 'sdq-settings-panel__row';
   const soundLabel = document.createElement('label');
   soundLabel.htmlFor = 'sdq-sound-toggle';
-  soundLabel.textContent = 'Sons';
+  soundLabel.textContent = t('settings.sound');
   const soundToggle = document.createElement('input');
   soundToggle.type = 'checkbox';
   soundToggle.id = 'sdq-sound-toggle';

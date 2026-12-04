@@ -359,3 +359,30 @@ describe('reopen persisted design session (PP-08)', () => {
     nav.destroy();
   });
 });
+
+describe('sessions dashboard i18n', () => {
+  afterEach(() => {
+    localStorage.removeItem('sdq-locale');
+    document.body.replaceChildren();
+  });
+
+  it('renders English chrome and a translated auth message instead of the raw API error', async () => {
+    const { setLocale } = await import('../i18n/locale');
+    const { SessionsApiError } = await import('../sessions/sessions-api');
+    setLocale('en');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const dashboard = mountSessionsDashboard(host, {
+      getNickname: () => 'ana',
+      listSessionsFn: async () => {
+        throw new SessionsApiError('Authentication required', 401);
+      },
+    });
+    await dashboard.ready;
+    expect(host.querySelector('.sdq-sessions__title')?.textContent).toBe('My sessions');
+    expect(host.querySelector('[data-testid="sessions-tab-in_progress"]')?.textContent).toBe('In progress');
+    const error = host.querySelector('[data-testid="sessions-error"]')?.textContent ?? '';
+    expect(error).not.toContain('Authentication required');
+    expect(error).toMatch(/Sign in/);
+  });
+});
