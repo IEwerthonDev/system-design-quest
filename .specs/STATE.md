@@ -22,17 +22,27 @@ Jogo educativo no browser para aprender System Design desenhando arquiteturas em
 
 | Campo | Valor |
 | ----- | ----- |
-| **Fase atual** | `palette-drop-lifecycle` bug fix shipped |
+| **Fase atual** | `realistic-simulation` + `own-model-mentor` shipped |
 | **Próximo passo** | Pick next roadmap feature |
 | **Feature ativa** | (none) |
 | **Branch** | `main` |
 | **Bloqueios** | None |
-| **Decisões** | AD-031·032·033·034·035·036·037·038·**039** |
-| **Gate** | `nx run-many -t lint test --skip-nx-cache` green (shared 175 · client 456 · server 153) |
-| **Verify** | PASS — `.specs/features/palette-drop-lifecycle/validation.md`; 2/2 mutants killed |
-| **PR** | [#12](https://github.com/IEwerthonDev/system-design-quest/pull/12) squash-merged |
+| **Decisões** | AD-031·032·033·034·035·036·037·038·039·**040**·**041**·**042** |
+| **Gate** | `nx run-many -t lint test --skip-nx-cache` green (shared 193 · client 464 · server 153) |
 | **Production URL** | https://system-design-quest.vercel.app |
-| **Deploy** | `dpl_AB5y6VZWQkSnfvPFwbeFZjZs6DPa` READY · sha `23be062` |
+| **Deploy** | Vercel Git integration: every push to `main` deploys |
+
+### AD-040 (active)
+
+Simulation is a request-flow model (`.specs/features/realistic-simulation/spec.md`): per-type service time, capacity, availability and cost; role-aware routing; cache-aside; M/M/c queueing delay; load shedding; gateway retries; queue lag; path latency percentiles and path availability. Supersedes the fixed 35/120/280 ms pressure latencies of AD-020 and the pedagogical units of AD-031. Traffic levels 1–5 map to 500 / 2k / 8k / 25k / 80k RPS.
+
+### AD-041 (active)
+
+Chaos changes the system, never the score: events set capacity, service time, per-node error rate, RTT and packet loss, and the engine derives availability. A design that survives the incident in production survives it here. Supersedes the fixed `errorRate` / `availabilityCap` of AD-037.
+
+### AD-042 (active)
+
+Own-model mentor (`.specs/features/own-model-mentor/spec.md`): the player's API key stays in the browser and requests go straight to the provider. The mentor prompt lives in `libs/shared` and carries the simulated numbers.
 
 ### Context Checkpoint (2026-07-29 palette drop fix)
 
