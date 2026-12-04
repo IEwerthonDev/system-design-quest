@@ -103,3 +103,34 @@ describe('simulation workload controls drive the engine', () => {
     expect(container.querySelector<HTMLInputElement>('[data-testid="workload-writeRps"]')!.value).toBe('500');
   });
 });
+
+describe('simulation controls follow a loaded graph', () => {
+  beforeEach(() => {
+    resetSessionStore();
+    initGameState();
+    document.body.innerHTML = '';
+  });
+
+  it('resyncs Start/Stop, traffic and workload when a saved or shared graph is loaded', () => {
+    const host = document.createElement('div');
+    const container = document.createElement('div');
+    document.body.append(host, container);
+    const blueprint = mountBlueprintCanvas(host);
+    (window as BlueprintWindow).__BLUEPRINT__ = blueprint;
+    const nav = mountPhaseNavigation(container, { mode: 'sandbox', problemId: '__sandbox__', canvas: host });
+
+    blueprint.setGraph({
+      ...twoTier(getGraph()),
+      simulation: { running: true, speed: 2, traffic: 1, readRatio: 70, rps: 25_000 },
+    });
+
+    expect(container.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Stop');
+    expect(container.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!.value).toBe('4');
+    expect(container.querySelector<HTMLInputElement>('[data-testid="sim-read-ratio"]')!.value).toBe('70');
+    expect(container.querySelector<HTMLInputElement>('[data-testid="workload-rps"]')!.value).toBe('25000');
+
+    nav.destroy();
+    blueprint.destroy();
+    delete (window as BlueprintWindow).__BLUEPRINT__;
+  });
+});

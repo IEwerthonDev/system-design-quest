@@ -616,7 +616,10 @@ export function mountPhaseNavigation(
   let guidedOverlay: ReturnType<typeof mountGuidedOverlay> | null = null;
   let unsubscribeGraphChanges: (() => void) | null = null;
 
-  unsubscribeGraphChanges = subscribeGraphChanges(() => {
+  unsubscribeGraphChanges = subscribeGraphChanges((graph) => {
+    const simulation = graph.simulation ?? DEFAULT_SIMULATION;
+    simControls.sync(simulation);
+    workloadPanel?.sync(simulation);
     refreshFindings();
     if (guidedMode) {
       sync();

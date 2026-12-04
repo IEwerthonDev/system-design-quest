@@ -1,5 +1,10 @@
 import type { SimulationSettings } from '@sdq/shared';
-import { DEFAULT_SIMULATION, resolveIngressRps } from '@sdq/shared';
+import {
+  DEFAULT_SIMULATION,
+  hasAbsoluteWorkload,
+  resolveIngressRps,
+  trafficTierForRps,
+} from '@sdq/shared';
 
 export interface SimControls {
   root: HTMLElement;
@@ -232,8 +237,9 @@ export function mountSimControls(
     start.textContent = s.running ? 'Stop' : 'Start';
     speed.input.value = String(s.speed);
     speed.valueEl.textContent = `${s.speed}x`;
-    traffic.input.value = String(s.traffic);
-    traffic.valueEl.textContent = formatRps(resolveIngressRps(s));
+    const ingress = resolveIngressRps(s);
+    traffic.input.value = String(hasAbsoluteWorkload(s) ? trafficTierForRps(ingress) : s.traffic);
+    traffic.valueEl.textContent = formatRps(ingress);
     rw.input.value = String(s.readRatio);
     rw.valueEl.textContent = `${s.readRatio}% read`;
     if (s.readRatio >= 70) {
