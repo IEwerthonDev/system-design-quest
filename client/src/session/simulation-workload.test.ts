@@ -6,6 +6,14 @@ import { getGameState, initGameState } from '../test-hook';
 import { mountPhaseNavigation, type PhaseNavigation } from './phase-navigation';
 import { getGraph, resetSessionStore } from './session-store';
 
+function clickAdvanceRequirements(root: ParentNode = document): void {
+  const advance = root.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!;
+  advance.click();
+  if (root.querySelector('[data-testid="requirements-warning"]:not([hidden])')) {
+    advance.click();
+  }
+}
+
 type BlueprintWindow = Window & { __BLUEPRINT__?: BlueprintCanvas };
 
 function twoTier(graph: ArchitectureGraph): ArchitectureGraph {
@@ -37,7 +45,7 @@ describe('simulation workload controls drive the engine', () => {
     });
     if (mode === 'study') {
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
     }
     blueprint.setGraph(twoTier(getGraph()));
   };

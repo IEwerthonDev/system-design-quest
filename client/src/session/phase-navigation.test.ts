@@ -27,6 +27,14 @@ import {
   setRequirements,
 } from './session-store';
 
+function clickAdvanceRequirements(root: ParentNode = document): void {
+  const advance = root.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!;
+  advance.click();
+  if (root.querySelector('[data-testid="requirements-warning"]:not([hidden])')) {
+    advance.click();
+  }
+}
+
 const sampleJudgeResult: JudgeResult = {
   verdict: 'PARTIAL',
   score: 75,
@@ -231,7 +239,7 @@ describe('phase navigation', () => {
         container.querySelector('[data-testid="requirements-panel"]')?.hasAttribute('hidden'),
       ).toBe(false);
 
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       expect(getSession()?.phase).toBe('canvas');
       expect(container.querySelector('[data-testid="component-palette"]')?.hasAttribute('hidden')).toBe(
         false,
@@ -252,7 +260,7 @@ describe('phase navigation', () => {
     it('does not mount hints-panel on study canvas phase', () => {
       mountPhaseNavigation(container, { mode: 'study' });
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       expect(getSession()?.phase).toBe('canvas');
       expect(document.querySelector('[data-testid="hints-panel"]')).toBeNull();
       expect(container.querySelector('[data-testid="hints-panel"]')).toBeNull();
@@ -271,7 +279,7 @@ describe('phase navigation', () => {
         true,
       );
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       expect(container.querySelector('[data-testid="palette-fab"]')?.hasAttribute('hidden')).toBe(
         false,
       );
@@ -282,7 +290,7 @@ describe('phase navigation', () => {
       mountPhaseNavigation(container, { onExitToLibrary });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       expect(getSession()?.phase).toBe('canvas');
 
       container.querySelector<HTMLButtonElement>('[data-testid="phase-back"]')!.click();
@@ -301,7 +309,7 @@ describe('phase navigation', () => {
       });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
 
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
@@ -342,7 +350,7 @@ describe('phase navigation', () => {
       });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
@@ -371,7 +379,7 @@ describe('phase navigation', () => {
         getNickname: () => 'tester',
       });
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
@@ -396,7 +404,7 @@ describe('phase navigation', () => {
       });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
@@ -423,7 +431,7 @@ describe('phase navigation', () => {
       });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       const timer = container.querySelector<HTMLElement>('[data-testid="speedrun-timer"]')!;
       expect(timer.closest('[data-testid="session-header-timer"]')).not.toBeNull();
 
@@ -456,7 +464,7 @@ describe('phase navigation', () => {
       });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
@@ -484,7 +492,7 @@ describe('phase navigation', () => {
       });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
@@ -503,7 +511,7 @@ describe('phase navigation', () => {
       });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
 
@@ -553,7 +561,7 @@ describe('phase navigation', () => {
         mountPhaseNavigation(container);
 
         container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-        container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+        clickAdvanceRequirements(container);
         setGraph(getGoldenGraph('bad'));
         container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
 
@@ -591,7 +599,7 @@ describe('phase navigation', () => {
       });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
@@ -619,7 +627,7 @@ describe('phase navigation', () => {
       });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
@@ -652,7 +660,7 @@ describe('phase navigation', () => {
       });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
@@ -693,7 +701,7 @@ describe('phase navigation', () => {
       try {
         mountPhaseNavigation(container);
         container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-        container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+        clickAdvanceRequirements(container);
         setGraph(getGoldenGraph('good'));
         container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
 
@@ -723,7 +731,7 @@ describe('phase navigation', () => {
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
       expect(trackFn).toHaveBeenCalledWith('phase_requirements', { problemId: 'url-shortener' });
 
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       expect(trackFn).toHaveBeenCalledWith('phase_canvas', { problemId: 'url-shortener' });
 
       window.dispatchEvent(new Event('pagehide'));
@@ -752,7 +760,7 @@ describe('phase navigation', () => {
       });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
@@ -782,7 +790,7 @@ describe('phase navigation', () => {
       });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
@@ -795,7 +803,7 @@ describe('phase navigation', () => {
     it('shows topology findings on canvas even when simulation is not running', () => {
       mountPhaseNavigation(container, { mode: 'study' });
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       setGraph({
         ...sampleGraph,
         simulation: {
@@ -815,7 +823,7 @@ describe('phase navigation', () => {
     it('mounts Carga/Mentor/Chaos/Metrics chrome in Practice study canvas', () => {
       mountPhaseNavigation(container, { mode: 'study' });
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       expect(getSession()?.phase).toBe('canvas');
       expect(container.querySelector('[data-testid="workload-fab"]')).toBeTruthy();
       expect(container.querySelector('[data-testid="mentor-fab"]')).toBeTruthy();
@@ -827,7 +835,7 @@ describe('phase navigation', () => {
     it('renders Quick Chaos inside the Chaos Lab drawer, not over the canvas', () => {
       mountPhaseNavigation(container, { mode: 'study' });
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       const toolbar = container.querySelector('[data-testid="quick-chaos-toolbar"]')!;
       const drawer = container.querySelector('[data-testid="chaos-lab-panel"]')!;
       expect(drawer.contains(toolbar)).toBe(true);
@@ -875,7 +883,7 @@ describe('phase navigation', () => {
     it('does not mount design chrome FABs in speedrun', () => {
       mountPhaseNavigation(container, { mode: 'speedrun' });
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       expect(getSession()?.phase).toBe('canvas');
       expect(container.querySelector('[data-testid="workload-fab"]')).toBeNull();
       expect(container.querySelector('[data-testid="mentor-fab"]')).toBeNull();
@@ -887,7 +895,7 @@ describe('phase navigation', () => {
     it('closes other design drawers when Chaos Lab opens in Practice', () => {
       mountPhaseNavigation(container, { mode: 'study' });
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+      clickAdvanceRequirements(container);
       const workloadFab = container.querySelector<HTMLButtonElement>('[data-testid="workload-fab"]')!;
       const chaosFab = container.querySelector<HTMLButtonElement>('[data-testid="chaos-lab-fab"]')!;
       workloadFab.click();

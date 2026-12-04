@@ -5,6 +5,9 @@ export const SHORT_REQUIREMENT_MESSAGE = `Digite pelo menos ${MIN_REQUIREMENT_LE
 export const EMPTY_REQUIREMENTS_WARNING =
   'Você ainda não listou requisitos em uma ou ambas as listas. Recomendamos adicionar FRs e NFRs antes de desenhar.';
 
+const ADVANCE_LABEL = 'Ir para o canvas';
+const ADVANCE_ANYWAY_LABEL = 'Avançar mesmo assim';
+
 export type RequirementKind = 'functional' | 'nonFunctional';
 
 export interface RequirementsState {
@@ -226,6 +229,7 @@ export function mountRequirementsPanel(
   warning.className = 'sdq-requirements__warning';
   warning.hidden = true;
   warning.setAttribute('data-testid', 'requirements-warning');
+  warning.setAttribute('role', 'alert');
   warning.textContent = EMPTY_REQUIREMENTS_WARNING;
 
   const columns = document.createElement('div');
@@ -235,13 +239,24 @@ export function mountRequirementsPanel(
   advanceButton.type = 'button';
   advanceButton.className = 'sdq-requirements__advance';
   advanceButton.setAttribute('data-testid', 'requirements-advance');
-  advanceButton.textContent = 'Ir para o canvas';
+  advanceButton.textContent = ADVANCE_LABEL;
 
   card.append(title, subtitle, columns, warning, advanceButton);
   panel.append(card);
   container.append(panel);
 
+  let confirmEmptyPending = false;
+
+  const resetEmptyConfirmation = (): void => {
+    confirmEmptyPending = false;
+    warning.hidden = true;
+    advanceButton.textContent = ADVANCE_LABEL;
+  };
+
   const notifyChange = (): void => {
+    if (confirmEmptyPending && !shouldWarnEmptyRequirements(state)) {
+      resetEmptyConfirmation();
+    }
     callbacks.onChange?.(cloneRequirements(state));
   };
 
@@ -363,14 +378,20 @@ export function mountRequirementsPanel(
   const nonFunctionalSection = createSection('nonFunctional', 'Não-funcionais (NFR)');
 
   advanceButton.addEventListener('click', () => {
-    warning.hidden = !shouldWarnEmptyRequirements(state);
+    if (shouldWarnEmptyRequirements(state) && !confirmEmptyPending) {
+      confirmEmptyPending = true;
+      warning.hidden = false;
+      advanceButton.textContent = ADVANCE_ANYWAY_LABEL;
+      return;
+    }
+    resetEmptyConfirmation();
     callbacks.onAdvance(cloneRequirements(state));
   });
 
   const setRequirements = (next: RequirementsState): void => {
     state.functional = [...next.functional];
     state.nonFunctional = [...next.nonFunctional];
-    warning.hidden = true;
+    resetEmptyConfirmation();
     renderList(functionalSection);
     renderList(nonFunctionalSection);
   };

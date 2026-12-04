@@ -23,6 +23,14 @@ import {
 import { mountPhaseNavigation } from '../session/phase-navigation';
 import { getSession, resetSessionStore, setGraph } from '../session/session-store';
 
+function clickAdvanceRequirements(root: ParentNode = document): void {
+  const advance = root.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!;
+  advance.click();
+  if (root.querySelector('[data-testid="requirements-warning"]:not([hidden])')) {
+    advance.click();
+  }
+}
+
 const emptyGraph: ArchitectureGraph = { nodes: [], edges: [] };
 
 function node(id: string, type: ArchitectureGraph['nodes'][number]['type']) {
@@ -240,7 +248,7 @@ describe('guided overlay integration', () => {
     });
 
     container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-    container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+    clickAdvanceRequirements(container);
 
     const overlay = container.querySelector('[data-testid="guided-overlay"]');
     expect(overlay).toBeTruthy();

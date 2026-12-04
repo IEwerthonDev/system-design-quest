@@ -113,16 +113,40 @@ describe('requirements panel', () => {
     expect(panel.getRequirements().functional).toEqual([]);
   });
 
-  it('shows warning but still advances when lists are empty', () => {
+  it('shows the empty-lists warning and waits for confirmation before advancing', () => {
     const onAdvance = vi.fn();
     mountRequirementsPanel(container, { onAdvance });
+    const advance = container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!;
 
-    container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+    advance.click();
 
     const warning = container.querySelector('[data-testid="requirements-warning"]');
     expect(warning?.textContent).toBe(EMPTY_REQUIREMENTS_WARNING);
     expect(warning?.hasAttribute('hidden')).toBe(false);
+    expect(onAdvance).not.toHaveBeenCalled();
+
+    advance.click();
     expect(onAdvance).toHaveBeenCalledWith({ functional: [], nonFunctional: [] });
+  });
+
+  it('asks again after the lists change and stop being empty', () => {
+    const onAdvance = vi.fn();
+    mountRequirementsPanel(container, { onAdvance });
+    const advance = container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!;
+    advance.click();
+
+    const add = (kind: string, text: string) => {
+      container.querySelector<HTMLInputElement>(`[data-testid="requirements-input-${kind}"]`)!.value = text;
+      container.querySelector<HTMLButtonElement>(`[data-testid="requirements-add-${kind}"]`)!.click();
+    };
+    add('functional', 'Gerar slug único para cada URL');
+    add('nonFunctional', 'Latência de redirect abaixo de 50ms');
+    expect(container.querySelector('[data-testid="requirements-warning"]')?.hasAttribute('hidden')).toBe(true);
+
+    container.querySelector<HTMLButtonElement>('[data-testid="requirements-remove-nonFunctional-0"]')!.click();
+    advance.click();
+    expect(onAdvance).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-testid="requirements-warning"]')?.hasAttribute('hidden')).toBe(false);
   });
 
   it('advances without warning when both lists have items', () => {
@@ -183,6 +207,7 @@ describe('requirements panel', () => {
       },
     });
 
+    container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
     container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
 
     expect(getSession()?.phase).toBe('canvas');
