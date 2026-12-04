@@ -5,6 +5,7 @@ import type { FeedbackItem, JudgePartialResult } from '@sdq/shared';
 import {
   assertScaleNarrative,
   buildRequirementCoverage,
+  buildStructuralOnlyResult,
   coerceFeedbackItems,
   judgeStructuralOnly,
   judgeSubmission,
@@ -411,6 +412,49 @@ describe('judgeSubmission with malformed LLM JSON shape', () => {
 });
 
 describe('judgeStructuralOnly', () => {
+  it('names missing components readably and never ends the next step with a loose dash', () => {
+    for (const locale of ['en', 'pt-BR'] as const) {
+      const result = judgeStructuralOnly({
+        problemId: URL_SHORTENER_ID,
+        requirements: { functional: [], nonFunctional: [] },
+        graph: { nodes: [{ id: 'c', type: 'client_web', label: 'Client', position: { x: 0, y: 0 } }], edges: [] },
+        mode: 'study',
+        locale,
+      });
+      const texts = [
+        result.nextStep,
+        ...result.criticalIssues.flatMap((i) => [i.title, i.explanation, i.howToImprove]),
+      ].join('\n');
+      expect(texts).not.toMatch(/\b(load_balancer|app_server|sql_db|cache_redis|nosql_db)\b/);
+      expect(result.nextStep.trim()).not.toMatch(/—$/);
+    }
+  });
+
+  it('omits the dash when the first critical issue has no how-to-improve text', () => {
+    const input: JudgeInput = {
+      problemId: URL_SHORTENER_ID,
+      requirements: { functional: [], nonFunctional: [] },
+      graph: getGoldenGraph('good'),
+      mode: 'study',
+      locale: 'en',
+    };
+    const result = buildStructuralOnlyResult(
+      {
+        problemId: URL_SHORTENER_ID,
+        depth: 'baseline',
+        scoreHint: 40,
+        detailBonus: 0,
+        blockers: [{ title: 'No cache', explanation: 'x', howToImprove: '', whyItMatters: 'y', severity: 'blocker' }],
+        majors: [],
+        strengths: [],
+        scaleChecklistLines: ['line'],
+        codes: [],
+      },
+      input,
+    );
+    expect(result.nextStep).toBe('Start with: No cache');
+  });
+
   it('FAILS shortener-good graph on zoom-conference with missing_component codes', () => {
     const result = judgeStructuralOnly({
       problemId: 'zoom-conference',

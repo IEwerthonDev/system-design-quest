@@ -164,6 +164,7 @@ export {
 } from './problems/index';
 export type { ProblemFilter } from './problems/index';
 export {
+  componentDisplayName,
   getComponentMeta,
   getComponentsByCategory,
   getComponentsForTier,

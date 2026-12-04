@@ -33,6 +33,19 @@ export function getComponentMeta(type: ComponentType): ComponentTypeMeta {
   return meta;
 }
 
+/** Player-facing name for a component type; unknown ids are turned into words instead of shown raw. */
+export function componentDisplayName(type: string): string {
+  const meta = metaByType.get(type as ComponentType);
+  if (meta) {
+    return meta.label;
+  }
+  return type
+    .split(/[_-]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
 export function getComponentsByCategory(
   tier: CatalogTier,
 ): ReadonlyMap<ComponentCategory, readonly ComponentTypeMeta[]> {

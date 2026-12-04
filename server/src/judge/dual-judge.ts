@@ -214,13 +214,19 @@ function buildSummary(verdict: Verdict, score: number, locale: Locale): string {
   return `Seu design fez ${score}/100. Problemas críticos de layering ou escalabilidade precisam ser corrigidos antes desta solução ser viável.`;
 }
 
+function firstIssueStep(issue: FeedbackItem): string {
+  const title = issue.title.trim();
+  const how = issue.howToImprove?.trim() ?? '';
+  return how ? `${title} — ${how}` : title;
+}
+
 function buildNextStep(verdict: Verdict, criticalIssues: FeedbackItem[], locale: Locale): string {
   if (locale === 'en') {
     if (verdict === 'PASS') {
       return 'Review improvements for polish, then try a harder problem or add redundancy details.';
     }
     if (criticalIssues.length > 0) {
-      return `Start with: ${criticalIssues[0]!.title} — ${criticalIssues[0]!.howToImprove}`;
+      return `Start with: ${firstIssueStep(criticalIssues[0]!)}`;
     }
     return 'Add missing tiers (cache, load balancing, or app layer) and reconnect the data flow.';
   }
@@ -229,7 +235,7 @@ function buildNextStep(verdict: Verdict, criticalIssues: FeedbackItem[], locale:
     return 'Revise as melhorias para polir o design e depois tente um problema mais difícil ou detalhe a redundância.';
   }
   if (criticalIssues.length > 0) {
-    return `Comece por: ${criticalIssues[0]!.title} — ${criticalIssues[0]!.howToImprove}`;
+    return `Comece por: ${firstIssueStep(criticalIssues[0]!)}`;
   }
   return 'Adicione camadas faltantes (cache, load balancing ou app) e reconecte o fluxo de dados.';
 }

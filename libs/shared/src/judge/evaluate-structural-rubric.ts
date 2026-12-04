@@ -10,6 +10,7 @@ import type {
 } from '../schema/problem';
 import { isCoreRealismProblem } from '../problems/structural-depth';
 import { defaultConfigForType } from '../schema/normalize-graph';
+import { componentDisplayName } from '../catalog/component-catalog';
 
 export interface StructuralReport {
   problemId: string;
@@ -42,20 +43,21 @@ function presentTypes(graph: ArchitectureGraph): Set<string> {
 }
 
 function missingComponentMessage(type: string, locale: Locale): FeedbackItem {
+  const name = componentDisplayName(type);
   if (locale === 'en') {
     return {
-      title: `Missing ${type}`,
-      explanation: `This problem expects a ${type} component in the architecture.`,
-      howToImprove: `Add a ${type} component and connect it on the request path.`,
+      title: `Missing ${name}`,
+      explanation: `This problem expects a ${name} component in the architecture.`,
+      howToImprove: `Add a ${name} component and connect it on the request path.`,
       whyItMatters: 'Must-have components are part of the Baseline structural gate for this problem.',
       severity: 'blocker',
       relatedComponents: [type],
     };
   }
   return {
-    title: `Falta ${type}`,
-    explanation: `Este problema espera um componente ${type} na arquitetura.`,
-    howToImprove: `Adicione um componente ${type} e conecte-o no caminho da requisição.`,
+    title: `Falta ${name}`,
+    explanation: `Este problema espera um componente ${name} na arquitetura.`,
+    howToImprove: `Adicione um componente ${name} e conecte-o no caminho da requisição.`,
     whyItMatters: 'Componentes obrigatórios fazem parte do gate estrutural Baseline deste problema.',
     severity: 'blocker',
     relatedComponents: [type],
@@ -63,18 +65,19 @@ function missingComponentMessage(type: string, locale: Locale): FeedbackItem {
 }
 
 function presentComponentStrength(type: string, locale: Locale): FeedbackItem {
+  const name = componentDisplayName(type);
   if (locale === 'en') {
     return {
-      title: `Includes ${type}`,
-      explanation: `The graph includes the expected ${type} component.`,
+      title: `Includes ${name}`,
+      explanation: `The graph includes the expected ${name} component.`,
       howToImprove: 'Keep this component on the critical path as you refine scale.',
       whyItMatters: 'Expected components are Baseline must-haves for this problem.',
       relatedComponents: [type],
     };
   }
   return {
-    title: `Inclui ${type}`,
-    explanation: `O grafo inclui o componente esperado ${type}.`,
+    title: `Inclui ${name}`,
+    explanation: `O grafo inclui o componente esperado ${name}.`,
     howToImprove: 'Mantenha este componente no caminho crítico ao refinar escala.',
     whyItMatters: 'Componentes esperados são must-haves Baseline deste problema.',
     relatedComponents: [type],

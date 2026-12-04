@@ -1,3 +1,4 @@
+import { componentDisplayName } from '../catalog/component-catalog';
 import type {
   ArchitectureFinding,
   ArchitectureGraph,
@@ -37,6 +38,8 @@ function nodesOf(nodes: ComponentNode[], ...types: ComponentType[]): ComponentNo
   const set = new Set(types);
   return nodes.filter((n) => set.has(n.type));
 }
+
+const nameOf = (node: ComponentNode): string => node.label || componentDisplayName(node.type);
 
 function buildAdj(graph: ArchitectureGraph): Map<string, string[]> {
   const adj = new Map<string, string[]>();
@@ -170,8 +173,8 @@ export function analyzeTopology(
           'BOTTLENECK',
           'blocker',
           [node.id],
-          `${node.label || node.type} está acima da capacidade sob a carga simulada.`,
-          `${node.label || node.type} is over capacity under the simulated load.`,
+          `${nameOf(node)} está acima da capacidade sob a carga simulada.`,
+          `${nameOf(node)} is over capacity under the simulated load.`,
         ),
       );
     }
@@ -185,8 +188,8 @@ export function analyzeTopology(
           'QUEUE_BACKLOG',
           'major',
           [node.id],
-          `${node.label || node.type} está perto da capacidade (queueing) — latência sobe antes do colapso.`,
-          `${node.label || node.type} is near capacity (queueing) — latency rises before collapse.`,
+          `${nameOf(node)} está perto da capacidade (queueing) — latência sobe antes do colapso.`,
+          `${nameOf(node)} is near capacity (queueing) — latency rises before collapse.`,
         ),
       );
     }
@@ -202,8 +205,8 @@ export function analyzeTopology(
         'HOT_PARTITION',
         'major',
         [node.id],
-        `${node.label || node.type} com keySkew=${node.config.keySkew}% sob carga — partição quente (celebrity key).`,
-        `${node.label || node.type} with keySkew=${node.config.keySkew}% under load — hot partition (celebrity key).`,
+        `${nameOf(node)} com keySkew=${node.config.keySkew}% sob carga — partição quente (celebrity key).`,
+        `${nameOf(node)} with keySkew=${node.config.keySkew}% under load — hot partition (celebrity key).`,
       ),
     );
   }
@@ -219,8 +222,8 @@ export function analyzeTopology(
           'SPOF',
           'major',
           [node.id],
-          `${node.label || node.type} com 1 réplica é um single point of failure.`,
-          `${node.label || node.type} with 1 replica is a single point of failure.`,
+          `${nameOf(node)} com 1 réplica é um single point of failure.`,
+          `${nameOf(node)} with 1 replica is a single point of failure.`,
         ),
       );
     }
