@@ -1,27 +1,43 @@
-export type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'openai_compatible';
+export type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'groq' | 'mistral' | 'deepseek' | 'local';
 
 export interface ByokConfig {
   provider: ProviderId;
   model: string;
   apiKey: string;
-  baseUrl?: string;
+  /** Only for `local`: port of an OpenAI-compatible server on this machine (Ollama, LM Studio). */
+  localPort?: number;
 }
 
 export interface ProviderMeta {
   id: ProviderId;
   label: string;
   defaultModel: string;
-  modelHint: string;
   keyHint: string;
-  needsBaseUrl: boolean;
+  needsKey: boolean;
 }
 
 export const PROVIDERS: readonly ProviderMeta[] = [
-  { id: 'anthropic', label: 'Anthropic (Claude)', defaultModel: 'claude-sonnet-5-5', modelHint: 'claude-sonnet-5-5', keyHint: 'sk-ant-…', needsBaseUrl: false },
-  { id: 'openai', label: 'OpenAI', defaultModel: '', modelHint: 'nome do modelo na sua conta', keyHint: 'sk-…', needsBaseUrl: false },
-  { id: 'gemini', label: 'Google Gemini', defaultModel: '', modelHint: 'nome do modelo no AI Studio', keyHint: 'AIza…', needsBaseUrl: false },
-  { id: 'openai_compatible', label: 'Compatível com OpenAI (OpenRouter, Groq, Ollama…)', defaultModel: '', modelHint: 'ex.: o id do modelo no provedor', keyHint: 'chave do provedor', needsBaseUrl: true },
+  { id: 'anthropic', label: 'Anthropic (Claude)', defaultModel: 'claude-sonnet-5-5', keyHint: 'sk-ant-…', needsKey: true },
+  { id: 'openai', label: 'OpenAI', defaultModel: '', keyHint: 'sk-…', needsKey: true },
+  { id: 'gemini', label: 'Google Gemini', defaultModel: '', keyHint: 'AIza…', needsKey: true },
+  { id: 'openrouter', label: 'OpenRouter', defaultModel: '', keyHint: 'sk-or-…', needsKey: true },
+  { id: 'groq', label: 'Groq', defaultModel: '', keyHint: 'gsk_…', needsKey: true },
+  { id: 'mistral', label: 'Mistral', defaultModel: '', keyHint: '', needsKey: true },
+  { id: 'deepseek', label: 'DeepSeek', defaultModel: '', keyHint: 'sk-…', needsKey: true },
+  { id: 'local', label: 'Local (Ollama, LM Studio)', defaultModel: '', keyHint: '', needsKey: false },
 ] as const;
+
+/**
+ * Every host the vault may talk to. The same list is enforced by the vault page's
+ * Content-Security-Policy, so a key cannot be sent anywhere else even by injected code.
+ */
+const CHAT_COMPLETIONS_BASE: Partial<Record<ProviderId, string>> = {
+  openai: 'https://api.openai.com/v1',
+  openrouter: 'https://openrouter.ai/api/v1',
+  groq: 'https://api.groq.com/openai/v1',
+  mistral: 'https://api.mistral.ai/v1',
+  deepseek: 'https://api.deepseek.com/v1',
+};
 
 export class ProviderError extends Error {
   constructor(
@@ -42,10 +58,6 @@ interface ProviderRequest {
 
 const MAX_OUTPUT_TOKENS = 1_200;
 
-function trimSlash(url: string): string {
-  return url.replace(/\/+$/, '');
-}
-
 function at(json: unknown, path: (string | number)[]): unknown {
   let cur: unknown = json;
   for (const key of path) {
@@ -53,6 +65,20 @@ function at(json: unknown, path: (string | number)[]): unknown {
     cur = (cur as Record<string | number, unknown>)[key];
   }
   return cur;
+}
+
+export type ConfigProblem = 'missing_key' | 'missing_model' | 'invalid_port' | 'unknown_provider';
+
+export function validateConfig(config: ByokConfig): ConfigProblem | null {
+  const meta = PROVIDERS.find((p) => p.id === config.provider);
+  if (!meta) return 'unknown_provider';
+  if (meta.needsKey && !config.apiKey.trim()) return 'missing_key';
+  if (!config.model.trim()) return 'missing_model';
+  if (config.provider === 'local') {
+    const port = config.localPort ?? 0;
+    if (!Number.isInteger(port) || port < 1 || port > 65_535) return 'invalid_port';
+  }
+  return null;
 }
 
 export function buildProviderRequest(config: ByokConfig, prompt: string): ProviderRequest {
@@ -86,13 +112,18 @@ export function buildProviderRequest(config: ByokConfig, prompt: string): Provid
           return typeof text === 'string' ? text : undefined;
         },
       };
-    case 'openai':
-    case 'openai_compatible': {
-      const base = config.provider === 'openai' ? 'https://api.openai.com/v1' : trimSlash(config.baseUrl ?? '');
+    default: {
+      const base =
+        config.provider === 'local'
+          ? `http://localhost:${config.localPort}/v1`
+          : CHAT_COMPLETIONS_BASE[config.provider];
+      if (!base) throw new ProviderError('Unknown provider', null);
+      const headers: Record<string, string> = { 'content-type': 'application/json' };
+      if (config.apiKey) headers.authorization = `Bearer ${config.apiKey}`;
       return {
         url: `${base}/chat/completions`,
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${config.apiKey}` },
-        body: { model: config.model, messages: [{ role: 'user', content: prompt }], max_completion_tokens: MAX_OUTPUT_TOKENS },
+        headers,
+        body: { model: config.model, messages: [{ role: 'user', content: prompt }], max_tokens: MAX_OUTPUT_TOKENS },
         extract: (json) => {
           const text = at(json, ['choices', 0, 'message', 'content']);
           return typeof text === 'string' ? text : undefined;
@@ -100,21 +131,6 @@ export function buildProviderRequest(config: ByokConfig, prompt: string): Provid
       };
     }
   }
-}
-
-export function validateConfig(config: ByokConfig): string | null {
-  if (!config.apiKey.trim()) return 'missing_key';
-  if (!config.model.trim()) return 'missing_model';
-  if (config.provider === 'openai_compatible') {
-    try {
-      const url = new URL(config.baseUrl ?? '');
-      const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-      if (url.protocol !== 'https:' && !local) return 'insecure_base_url';
-    } catch {
-      return 'invalid_base_url';
-    }
-  }
-  return null;
 }
 
 export async function complete(
@@ -131,11 +147,13 @@ export async function complete(
     signal,
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
+    cache: 'no-store',
+    redirect: 'error',
   });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const message = at(json, ['error', 'message']);
-    throw new ProviderError(typeof message === 'string' ? message : `HTTP ${response.status}`, response.status);
+    throw new ProviderError(typeof message === 'string' ? message.slice(0, 300) : `HTTP ${response.status}`, response.status);
   }
   const text = req.extract(json);
   if (!text) throw new ProviderError('Empty response from provider', response.status);

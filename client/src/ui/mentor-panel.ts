@@ -3,9 +3,8 @@ import { MENTOR_ACTIONS } from '@sdq/shared';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
 import { askMentor } from '../mentor/mentor-api';
-import { createKeyVault, type KeyVault } from '../mentor/byok/key-vault';
 import { askOwnModel } from '../mentor/byok/own-model-mentor';
-import { PROVIDERS, validateConfig, type ByokConfig, type ProviderId } from '../mentor/byok/providers';
+import { mountVault } from '../mentor/byok/vault-client';
 import { getGraph } from '../session/session-store';
 
 export interface MentorPanel {
@@ -23,9 +22,8 @@ export interface MountMentorPanelOptions {
   getFindings(): ArchitectureFinding[];
   askMentorFn?: typeof askMentor;
   onOpen?: () => void;
-  vault?: KeyVault;
+  mountVaultFn?: typeof mountVault;
   getProblemBrief?: () => string | undefined;
-  fetchFn?: typeof fetch;
 }
 
 const ACTION_KEYS: Record<MentorAction, string> = {
@@ -211,8 +209,6 @@ export function mountMentorPanel(
 ): MentorPanel {
   injectStyles();
   const serverAsk = options.askMentorFn ?? askMentor;
-  const vault = options.vault ?? createKeyVault();
-  let ownConfig: ByokConfig | null = null;
 
   const backdrop = document.createElement('div');
   backdrop.className = 'sdq-mentor-backdrop';
@@ -317,137 +313,34 @@ export function mountMentorPanel(
   const ownSummary = document.createElement('summary');
   const ownNote = document.createElement('p');
   ownNote.className = 'sdq-mentor__own-note';
-  const form = document.createElement('form');
-  form.className = 'sdq-mentor__own-form';
-  form.autocomplete = 'off';
-
-  const field = (control: HTMLElement): { wrap: HTMLLabelElement; caption: HTMLSpanElement } => {
-    const wrap = document.createElement('label');
-    const caption = document.createElement('span');
-    wrap.append(caption, control);
-    return { wrap, caption };
-  };
-  const providerSelect = document.createElement('select');
-  providerSelect.setAttribute('data-testid', 'mentor-own-provider');
-  for (const p of PROVIDERS) {
-    const opt = document.createElement('option');
-    opt.value = p.id;
-    opt.textContent = p.label;
-    providerSelect.append(opt);
-  }
-  const modelInput = document.createElement('input');
-  modelInput.setAttribute('data-testid', 'mentor-own-model');
-  modelInput.spellcheck = false;
-  const baseInput = document.createElement('input');
-  baseInput.type = 'url';
-  baseInput.setAttribute('data-testid', 'mentor-own-base');
-  baseInput.placeholder = 'https://openrouter.ai/api/v1';
-  const keyInput = document.createElement('input');
-  keyInput.type = 'password';
-  keyInput.autocomplete = 'off';
-  keyInput.spellcheck = false;
-  keyInput.setAttribute('data-testid', 'mentor-own-key');
-  const remember = document.createElement('input');
-  remember.type = 'checkbox';
-  const rememberWrap = document.createElement('label');
-  rememberWrap.className = 'sdq-mentor__check';
-  const rememberText = document.createElement('span');
-  rememberWrap.append(remember, rememberText);
-
-  const providerField = field(providerSelect);
-  const modelField = field(modelInput);
-  const baseField = field(baseInput);
-  const keyField = field(keyInput);
-
-  const saveBtn = document.createElement('button');
-  saveBtn.type = 'submit';
-  saveBtn.className = 'sdq-mentor__btn';
-  saveBtn.setAttribute('data-testid', 'mentor-own-save');
-  const removeBtn = document.createElement('button');
-  removeBtn.type = 'button';
-  removeBtn.className = 'sdq-btn';
-  removeBtn.setAttribute('data-testid', 'mentor-own-remove');
-  const row = document.createElement('div');
-  row.className = 'sdq-mentor__own-row';
-  row.append(saveBtn, removeBtn);
+  const vaultHost = document.createElement('div');
   const status = document.createElement('p');
   status.className = 'sdq-mentor__status';
   status.setAttribute('data-testid', 'mentor-own-status');
   status.setAttribute('role', 'status');
+  own.append(ownSummary, ownNote, vaultHost, status);
 
-  form.append(providerField.wrap, modelField.wrap, baseField.wrap, keyField.wrap, rememberWrap, row);
-  own.append(ownSummary, ownNote, form, status);
-
-  const providerMeta = () => PROVIDERS.find((p) => p.id === providerSelect.value) ?? PROVIDERS[0]!;
-  const syncProviderFields = (): void => {
-    const meta = providerMeta();
-    baseField.wrap.hidden = !meta.needsBaseUrl;
-    modelInput.placeholder = meta.modelHint;
-    keyInput.placeholder = meta.keyHint;
-  };
-  providerSelect.addEventListener('change', () => {
-    const meta = providerMeta();
-    if (!modelInput.value || PROVIDERS.some((p) => p.defaultModel === modelInput.value)) modelInput.value = meta.defaultModel;
-    syncProviderFields();
-  });
+  const vault = (options.mountVaultFn ?? mountVault)(vaultHost, { locale: getLocale() === 'en' ? 'en' : 'pt-BR' });
+  const ownActive = (): boolean => vault.state().active;
 
   const renderStatus = (message?: string): void => {
-    status.dataset.active = ownConfig ? 'true' : 'false';
-    status.textContent = message ?? (ownConfig ? `${t('mentor.own.active')}: ${providerMeta().label} · ${ownConfig.model}` : t('mentor.own.inactive'));
-    removeBtn.hidden = !ownConfig;
+    const state = vault.state();
+    status.dataset.active = state.active ? 'true' : 'false';
+    status.textContent =
+      message ?? (state.active ? `${t('mentor.own.active')}: ${state.model ?? ''}` : state.locked ? t('mentor.own.locked') : t('mentor.own.inactive'));
   };
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const config: ByokConfig = {
-      provider: providerSelect.value as ProviderId,
-      model: modelInput.value.trim(),
-      apiKey: keyInput.value.trim() || ownConfig?.apiKey || '',
-      baseUrl: providerMeta().needsBaseUrl ? baseInput.value.trim() : undefined,
-    };
-    const problem = validateConfig(config);
-    if (problem) {
-      renderStatus(t(`mentor.own.${problem}` as Parameters<typeof t>[0]));
-      return;
-    }
-    void vault.save(config, remember.checked).then(() => {
-      ownConfig = config;
-      keyInput.value = '';
-      renderStatus();
-    });
-  });
-  removeBtn.addEventListener('click', () => {
-    void vault.clear().then(() => {
-      ownConfig = null;
-      keyInput.value = '';
-      renderStatus();
-    });
-  });
-
-  void vault.load().then((config) => {
-    ownConfig = config;
-    if (config) {
-      providerSelect.value = config.provider;
-      modelInput.value = config.model;
-      baseInput.value = config.baseUrl ?? '';
-      remember.checked = vault.isRemembered();
-    } else {
-      modelInput.value = providerMeta().defaultModel;
-    }
-    syncProviderFields();
-    renderStatus();
-  });
+  vault.onState(() => renderStatus());
 
   function run(input: Parameters<typeof serverAsk>[0]): Promise<MentorResult> {
-    if (ownConfig) {
-      return askOwnModel(input, ownConfig, t('mentor.title'), options.fetchFn ?? fetch);
+    if (ownActive()) {
+      return askOwnModel(input, (prompt) => vault.ask(prompt), t('mentor.title'));
     }
     return serverAsk(input);
   }
 
   askBtn.addEventListener('click', () => {
     if (busy || !question.value.trim()) return;
-    if (!ownConfig) {
+    if (!ownActive()) {
       own.open = true;
       renderStatus(t('mentor.ask.needsOwn'));
       return;
@@ -510,13 +403,7 @@ export function mountMentorPanel(
     askBtn.textContent = t('mentor.ask.send');
     ownSummary.textContent = t('mentor.own.title');
     ownNote.textContent = t('mentor.own.note');
-    providerField.caption.textContent = t('mentor.own.provider');
-    modelField.caption.textContent = t('mentor.own.model');
-    baseField.caption.textContent = t('mentor.own.baseUrl');
-    keyField.caption.textContent = t('mentor.own.key');
-    rememberText.textContent = t('mentor.own.remember');
-    saveBtn.textContent = t('mentor.own.save');
-    removeBtn.textContent = t('mentor.own.remove');
+    vault.setLocale(getLocale() === 'en' ? 'en' : 'pt-BR');
     renderStatus();
   };
   refreshChrome();
@@ -550,6 +437,7 @@ export function mountMentorPanel(
       if (typeof window !== 'undefined') {
         window.removeEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
       }
+      vault.destroy();
       backdrop.remove();
       fab.remove();
       root.remove();

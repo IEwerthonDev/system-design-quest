@@ -107,7 +107,10 @@ export function mountSessionHeader(container: HTMLElement, problemTitle: string)
 
   const brand = document.createElement('div');
   brand.className = 'sdq-session-header__brand';
-  brand.innerHTML = `<strong data-testid="session-title">${problemTitle}</strong>`;
+  const titleEl = document.createElement('strong');
+  titleEl.setAttribute('data-testid', 'session-title');
+  titleEl.textContent = problemTitle;
+  brand.append(titleEl);
 
   const trailingSlot = document.createElement('div');
   trailingSlot.className = 'sdq-session-header__trailing';

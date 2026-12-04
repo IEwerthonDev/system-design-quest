@@ -1,20 +1,30 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSession, resetSessionStore } from '../session/session-store';
 import { mountMentorPanel } from './mentor-panel';
-import type { KeyVault } from '../mentor/byok/key-vault';
-import type { ByokConfig } from '../mentor/byok/providers';
+import type { VaultClient, VaultState } from '../mentor/byok/vault-client';
 
-function memoryVault(initial: ByokConfig | null = null): KeyVault {
-  let stored = initial;
+function fakeVault(reply = '{"title":"Sua IA","body":"Olhe o Postgres."}') {
+  let state: VaultState = { active: false, locked: false, provider: null, model: null };
+  const listeners: Array<(s: VaultState) => void> = [];
+  const ask = vi.fn(async () => reply);
+  const client: VaultClient = {
+    frame: document.createElement('iframe'),
+    state: () => state,
+    onState: (l) => void listeners.push(l),
+    setLocale: () => undefined,
+    ask,
+    destroy: () => undefined,
+  };
   return {
-    load: async () => stored,
-    save: async (c) => {
-      stored = c;
+    mount: (container: HTMLElement) => {
+      container.append(client.frame);
+      return client;
     },
-    clear: async () => {
-      stored = null;
+    ask,
+    activate() {
+      state = { active: true, locked: false, provider: 'openai', model: 'model-x' };
+      listeners.forEach((l) => l(state));
     },
-    isRemembered: () => false,
   };
 }
 
@@ -41,6 +51,7 @@ describe('mentor-panel', () => {
       panel: mountMentorPanel(host, {
         getFindings: () => [],
         askMentorFn,
+        mountVaultFn: fakeVault().mount,
       }),
       askMentorFn,
     };
@@ -115,57 +126,36 @@ describe('mentor-panel', () => {
     panel.destroy();
   });
 
-  it('uses the player\'s own model for actions and free questions once a key is saved', async () => {
+  it('uses the vault for actions and free questions once a key is active, and never sees the key', async () => {
     resetSessionStore();
     createSession('__sandbox__', 'sandbox');
     host = document.createElement('div');
     document.body.append(host);
     const askMentorFn = vi.fn();
-    const fetchFn = vi.fn(async () =>
-      new Response(JSON.stringify({ choices: [{ message: { content: '{"title":"Sua IA","body":"Olhe o Postgres."}' } }] }), { status: 200 }),
-    );
-    const panel = mountMentorPanel(host, { getFindings: () => [], askMentorFn, vault: memoryVault(), fetchFn: fetchFn as unknown as typeof fetch });
-    await flush();
+    const vault = fakeVault();
+    const panel = mountMentorPanel(host, { getFindings: () => [], askMentorFn, mountVaultFn: vault.mount });
     const q = <T extends HTMLElement>(id: string) => panel.root.querySelector(`[data-testid="${id}"]`) as T;
 
     q<HTMLTextAreaElement>('mentor-question').value = 'Por que o p99 subiu?';
     q<HTMLButtonElement>('mentor-ask').click();
-    expect(fetchFn).not.toHaveBeenCalled();
+    expect(vault.ask).not.toHaveBeenCalled();
     expect(q('mentor-own-status').textContent).toMatch(/sua IA|your own AI/i);
+    expect(panel.root.querySelector('input[type="password"]')).toBeNull();
 
-    q<HTMLSelectElement>('mentor-own-provider').value = 'openai';
-    q<HTMLSelectElement>('mentor-own-provider').dispatchEvent(new Event('change'));
-    q<HTMLInputElement>('mentor-own-model').value = 'model-x';
-    q<HTMLInputElement>('mentor-own-key').value = 'sk-test';
-    (panel.root.querySelector('form') as HTMLFormElement).requestSubmit();
-    await flush();
+    vault.activate();
     expect(q('mentor-own-status').dataset.active).toBe('true');
-    expect(q<HTMLInputElement>('mentor-own-key').value).toBe('');
 
     q<HTMLButtonElement>('mentor-ask').click();
     await flush();
     await flush();
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('https://api.openai.com/v1/chat/completions');
-    expect(JSON.parse(init.body as string).messages[0].content).toContain('Por que o p99 subiu?');
+    expect(vault.ask).toHaveBeenCalledTimes(1);
+    expect(vault.ask.mock.calls[0]![0]).toContain('Por que o p99 subiu?');
     expect(q('mentor-result-title').textContent).toBe('Sua IA');
-    expect(askMentorFn).not.toHaveBeenCalled();
-    panel.destroy();
-  });
 
-  it('rejects a key-less configuration with a clear message', async () => {
-    resetSessionStore();
-    createSession('__sandbox__', 'sandbox');
-    host = document.createElement('div');
-    document.body.append(host);
-    const panel = mountMentorPanel(host, { getFindings: () => [], vault: memoryVault() });
+    q<HTMLButtonElement>('mentor-action-hint').click();
     await flush();
-    (panel.root.querySelector('form') as HTMLFormElement).requestSubmit();
-    await flush();
-    const status = panel.root.querySelector('[data-testid="mentor-own-status"]') as HTMLElement;
-    expect(status.dataset.active).toBe('false');
-    expect(status.textContent).toMatch(/chave|key/i);
+    expect(vault.ask).toHaveBeenCalledTimes(2);
+    expect(askMentorFn).not.toHaveBeenCalled();
     panel.destroy();
   });
 });

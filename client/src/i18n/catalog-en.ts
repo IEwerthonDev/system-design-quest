@@ -201,6 +201,7 @@ export type UiStringKey =
   | 'mentor.ask.placeholder'
   | 'mentor.ask.send'
   | 'mentor.ask.needsOwn'
+  | 'mentor.own.locked'
   | 'mentor.error'
   | 'metrics.title'
   | 'metrics.fab'
@@ -430,7 +431,7 @@ export const CATALOG_EN: UiCatalog = {
   'mentor.improve': 'How to improve?',
   'mentor.missing': 'Am I missing something?',
   'mentor.own.title': 'Use my own AI',
-  'mentor.own.note': 'Paste the key of the model you subscribe to. It stays in this browser and goes straight to the provider; it never touches the System Design Quest server.',
+  'mentor.own.note': 'The key is typed into a vault isolated from the rest of the game and goes straight to the provider. The game never sees the key.',
   'mentor.own.provider': 'Provider',
   'mentor.own.model': 'Model',
   'mentor.own.baseUrl': 'API base URL',
@@ -447,6 +448,7 @@ export const CATALOG_EN: UiCatalog = {
   'mentor.ask.placeholder': 'Ask about your design (e.g. why did p99 blow up under Instance Crash?)',
   'mentor.ask.send': 'Ask',
   'mentor.ask.needsOwn': 'Free-form questions use your own AI. Set it up under "Use my own AI".',
+  'mentor.own.locked': 'Key stored. Unlock it with the vault passphrase.',
   'mentor.error': 'Mentor error',
   'metrics.title': 'Live Metrics',
   'metrics.fab': 'Metrics',

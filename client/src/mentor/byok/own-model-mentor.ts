@@ -1,8 +1,5 @@
 import type { MentorInput, MentorResult } from '@sdq/shared';
 import { analyzeTopology, buildMentorPrompt } from '@sdq/shared';
-import { complete, type ByokConfig } from './providers';
-
-const TIMEOUT_MS = 60_000;
 
 export function parseMentorReply(text: string, fallbackTitle: string): { title: string; body: string } {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
@@ -24,18 +21,10 @@ export function parseMentorReply(text: string, fallbackTitle: string): { title: 
 
 export async function askOwnModel(
   input: MentorInput,
-  config: ByokConfig,
+  ask: (prompt: string) => Promise<string>,
   fallbackTitle: string,
-  fetchFn: typeof fetch = fetch,
 ): Promise<MentorResult> {
   const findings = input.findings ?? analyzeTopology(input.graph);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const text = await complete(config, buildMentorPrompt(input, findings), fetchFn, controller.signal);
-    const reply = parseMentorReply(text, fallbackTitle);
-    return { action: input.action, title: reply.title, body: reply.body, relatedFindings: findings.map((f) => f.code) };
-  } finally {
-    clearTimeout(timer);
-  }
+  const reply = parseMentorReply(await ask(buildMentorPrompt(input, findings)), fallbackTitle);
+  return { action: input.action, title: reply.title, body: reply.body, relatedFindings: findings.map((f) => f.code) };
 }

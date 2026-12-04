@@ -164,12 +164,11 @@ export function mountLeaderboardPanel(
       const tbody = document.createElement('tbody');
       response.entries.forEach((entry, index) => {
         const row = document.createElement('tr');
-        row.innerHTML = `
-          <td>${index + 1}</td>
-          <td>${entry.playerNickname}</td>
-          <td>${formatElapsedMs(entry.elapsedMs)}</td>
-          <td>${entry.score}</td>
-        `;
+        for (const value of [String(index + 1), entry.playerNickname, formatElapsedMs(entry.elapsedMs), String(entry.score)]) {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.append(cell);
+        }
         tbody.append(row);
       });
 

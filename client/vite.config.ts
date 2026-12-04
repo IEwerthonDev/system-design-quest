@@ -12,6 +12,7 @@ export default defineConfig(() => ({
   server: {
     port: 4200,
     host: 'localhost',
+    cors: { origin: [/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, 'null'] },
     proxy: {
       '/api': {
         target: 'http://localhost:3000',
@@ -30,6 +31,7 @@ export default defineConfig(() => ({
       input: {
         main: path.join(root, 'index.html'),
         componentLab: path.join(root, 'component-lab.html'),
+        vault: path.join(root, 'vault.html'),
       },
     },
   },
