@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createSvgEdgeLayer,
   curvePath,
+  edgeLabelCenter,
   pointOnEdgeCurve,
+  type EdgeEndpoints,
 } from './svg-edges';
 
 describe('svg-edges curvePath', () => {
@@ -299,5 +301,72 @@ describe('svg-edges pill labels + edge activation (CI-01 / CI-02)', () => {
     firePointerDown(pill!);
     expect(activated).toEqual(['e1', 'e1']);
     layer.destroy();
+  });
+});
+
+describe('edge label placement on curves', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  const curves: Record<string, EdgeEndpoints> = {
+    steepDown: { from: { x: 0, y: 0 }, to: { x: 120, y: 320 } },
+    steepUp: { from: { x: 0, y: 300 }, to: { x: 90, y: 0 } },
+    shallow: { from: { x: 0, y: 0 }, to: { x: 400, y: 60 } },
+    straight: { from: { x: 0, y: 50 }, to: { x: 300, y: 50 } },
+  };
+
+  const samples = (ep: EdgeEndpoints) =>
+    Array.from({ length: 201 }, (_, i) => pointOnEdgeCurve(ep.from, ep.to, i / 200));
+
+  const inside = (p: { x: number; y: number }, box: { x: number; y: number; w: number; h: number }) =>
+    p.x > box.x && p.x < box.x + box.w && p.y > box.y && p.y < box.y + box.h;
+
+  for (const [name, ep] of Object.entries(curves)) {
+    it(`keeps the label pill and the traffic text off the line (${name})`, () => {
+      const world = document.createElement('div');
+      document.body.append(world);
+      const layer = createSvgEdgeLayer(world);
+      layer.sync(
+        [{ id: 'e1', from: 'a', to: 'b', direction: 'forward', label: 'CACHE' }],
+        { e1: ep },
+        false,
+        1,
+        {},
+        { e1: 1000 },
+      );
+
+      const rect = world.querySelector('[data-testid="edge-label"] rect')!;
+      const pill = {
+        x: Number(rect.getAttribute('x')),
+        y: Number(rect.getAttribute('y')),
+        w: Number(rect.getAttribute('width')),
+        h: Number(rect.getAttribute('height')),
+      };
+      const text = world.querySelector('[data-testid="edge-traffic"]')!;
+      const tw = text.textContent!.length * 6.2;
+      const traffic = {
+        x: Number(text.getAttribute('x')) - tw / 2,
+        y: Number(text.getAttribute('y')) - 9.5,
+        w: tw,
+        h: 12,
+      };
+
+      for (const p of samples(ep)) {
+        expect(inside(p, pill)).toBe(false);
+        expect(inside(p, traffic)).toBe(false);
+      }
+      layer.destroy();
+    });
+  }
+
+  it('places the label on the opposite side of the traffic text', () => {
+    const ep = curves.steepDown;
+    const mid = pointOnEdgeCurve(ep.from, ep.to, 0.5);
+    const a = edgeLabelCenter(ep.from, ep.to, 40, 16, 1);
+    const b = edgeLabelCenter(ep.from, ep.to, 40, 12, -1);
+    const da = { x: a.x - mid.x, y: a.y - mid.y };
+    const db = { x: b.x - mid.x, y: b.y - mid.y };
+    expect(da.x * db.x + da.y * db.y).toBeLessThan(0);
   });
 });

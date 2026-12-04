@@ -64,6 +64,49 @@ export function pointOnEdgeCurve(
   };
 }
 
+function tangentOnEdgeCurve(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  t: number,
+): { x: number; y: number } {
+  const { p0, p1, p2, p3 } = edgeCurveControls(from, to);
+  const u = 1 - t;
+  return {
+    x: 3 * u * u * (p1.x - p0.x) + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x),
+    y: 3 * u * u * (p1.y - p0.y) + 6 * u * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y),
+  };
+}
+
+const LABEL_GAP_PX = 4;
+
+/**
+ * Centre for a box of `width`×`height` beside the curve midpoint, pushed along the normal of the
+ * tangent far enough that the box clears the line. `side` 1 = above/left, -1 = below/right.
+ */
+export function edgeLabelCenter(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  width: number,
+  height: number,
+  side: 1 | -1 = 1,
+): { x: number; y: number } {
+  const mid = pointOnEdgeCurve(from, to, 0.5);
+  const tangent = tangentOnEdgeCurve(from, to, 0.5);
+  const length = Math.hypot(tangent.x, tangent.y);
+  let nx = 0;
+  let ny = -1;
+  if (length > 1e-6) {
+    nx = tangent.y / length;
+    ny = -tangent.x / length;
+    if (ny > 0 || (ny === 0 && nx > 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+  }
+  const clearance = (Math.abs(nx) * width) / 2 + (Math.abs(ny) * height) / 2 + LABEL_GAP_PX;
+  return { x: mid.x + side * nx * clearance, y: mid.y + side * ny * clearance };
+}
+
 /** Cubic Bezier path between edge anchors (PP-04 — must not be straight-only L). */
 export function curvePath(from: { x: number; y: number }, to: { x: number; y: number }): string {
   const { p0, p1, p2, p3 } = edgeCurveControls(from, to);
@@ -208,9 +251,11 @@ export function createSvgEdgeLayer(
       g.append(path);
 
       if (edge.label) {
-        const mid = pointOnEdgeCurve(ep.from, ep.to, 0.5);
-        const midX = mid.x;
-        const midY = mid.y - 10;
+        const labelText = edge.label;
+        const padX = 6;
+        const approxW = Math.max(28, labelText.length * 7 + padX * 2);
+        const h = 16;
+        const { x: midX, y: midY } = edgeLabelCenter(ep.from, ep.to, approxW, h, 1);
         const pill = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         pill.setAttribute('data-testid', 'edge-label');
         pill.setAttribute('data-edge-id', edge.id);
@@ -221,10 +266,6 @@ export function createSvgEdgeLayer(
         pill.style.pointerEvents = 'all';
         pill.style.cursor = 'pointer';
 
-        const labelText = edge.label;
-        const padX = 6;
-        const approxW = Math.max(28, labelText.length * 7 + padX * 2);
-        const h = 16;
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         rect.setAttribute('x', String(midX - approxW / 2));
         rect.setAttribute('y', String(midY - h / 2));
@@ -252,18 +293,19 @@ export function createSvgEdgeLayer(
 
       const rps = traffic?.[edge.id];
       if (rps != null && rps > 0) {
-        const mid = pointOnEdgeCurve(ep.from, ep.to, 0.5);
+        const flowText = formatEdgeRps(rps);
+        const flowCenter = edgeLabelCenter(ep.from, ep.to, flowText.length * 6.2, 12, -1);
         const flow = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         flow.setAttribute('data-testid', 'edge-traffic');
-        flow.setAttribute('x', String(mid.x));
-        flow.setAttribute('y', String(mid.y + 14));
+        flow.setAttribute('x', String(flowCenter.x));
+        flow.setAttribute('y', String(flowCenter.y + 3.5));
         flow.setAttribute('text-anchor', 'middle');
         flow.setAttribute('fill', SDQ_COLORS.text);
         flow.setAttribute('opacity', '0.75');
         flow.setAttribute('font-size', '10');
         flow.setAttribute('font-family', 'ui-monospace, monospace');
         flow.style.pointerEvents = 'none';
-        flow.textContent = formatEdgeRps(rps);
+        flow.textContent = flowText;
         g.append(flow);
       }
 
