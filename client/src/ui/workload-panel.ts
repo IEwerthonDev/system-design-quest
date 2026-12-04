@@ -57,8 +57,7 @@ function injectStyles(): void {
       position: fixed;
       inset: 0;
       z-index: 21;
-      background: rgba(2, 8, 23, 0.45);
-      backdrop-filter: blur(2px);
+      background: rgba(6, 5, 9, 0.45);
     }
     .sdq-workload-backdrop.is-open {
       display: block;
@@ -78,10 +77,10 @@ function injectStyles(): void {
       min-width: var(--sdq-fab-stack-size, 44px);
       padding: 10px 14px;
       border-radius: var(--sdq-radius, 10px);
-      border: 1px solid var(--sdq-accent-border, rgba(201,169,98,0.35));
-      background: var(--sdq-bg-elevated, #141416);
-      color: var(--sdq-accent, #c9a962);
-      font: 600 11px var(--sdq-font-mono, monospace);
+      border: 1px solid var(--sdq-accent-border, rgba(167, 127, 240,0.35));
+      background: var(--sdq-bg-elevated, #0f0c15);
+      color: var(--sdq-accent, #a77ff0);
+      font: 600 12px var(--sdq-font);
       letter-spacing: 0.06em;
       cursor: pointer;
       touch-action: manipulation;
@@ -122,8 +121,7 @@ function injectStyles(): void {
     .sdq-workload__title {
       font-weight: 700;
       margin: 0;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       font-size: 10px;
       color: var(--sdq-text-subtle);
     }

@@ -30,7 +30,8 @@ function injectStyles(): void {
       gap: 16px;
       padding: 0 16px;
       pointer-events: none;
-      background: linear-gradient(180deg, rgba(12,12,14,0.9), transparent);
+      background: rgba(6, 5, 9, 0.92);
+      border-bottom: 1px solid var(--sdq-border);
       transition: left 0.18s ease;
     }
     html.sdq-palette-is-collapsed .sdq-session-header {
@@ -51,7 +52,7 @@ function injectStyles(): void {
       min-width: 0;
     }
     .sdq-session-header__brand {
-      font-family: var(--sdq-font-mono, ui-monospace, monospace);
+      font-family: var(--sdq-font);
       font-size: 10px;
       letter-spacing: 0.08em;
       color: var(--sdq-text-subtle, #71717a);
@@ -59,9 +60,9 @@ function injectStyles(): void {
     }
     .sdq-session-header__brand strong {
       display: block;
-      font-size: 13px;
-      font-family: var(--sdq-font, system-ui, sans-serif);
-      font-weight: 600;
+      font-size: 15px;
+      font-family: var(--sdq-font-display);
+      font-weight: 800;
       color: var(--sdq-text, #f4f4f5);
       letter-spacing: -0.01em;
     }
@@ -106,7 +107,7 @@ export function mountSessionHeader(container: HTMLElement, problemTitle: string)
 
   const brand = document.createElement('div');
   brand.className = 'sdq-session-header__brand';
-  brand.innerHTML = `<span class="sdq-session-header__brand-sub">SYSTEM DESIGN QUEST</span><strong data-testid="session-title">${problemTitle}</strong>`;
+  brand.innerHTML = `<strong data-testid="session-title">${problemTitle}</strong>`;
 
   const trailingSlot = document.createElement('div');
   trailingSlot.className = 'sdq-session-header__trailing';

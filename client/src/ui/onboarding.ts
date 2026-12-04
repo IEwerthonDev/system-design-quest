@@ -85,8 +85,7 @@ function injectOnboardingStyles(root: HTMLElement): void {
     .sdq-onboarding__step {
       font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       color: var(--sdq-text-muted);
     }
     .sdq-onboarding__skip {
@@ -130,12 +129,12 @@ function injectOnboardingStyles(root: HTMLElement): void {
       text-align: left;
     }
     .sdq-onboarding__choice--secondary {
-      background: rgba(51, 65, 85, 0.85);
+      background: rgba(58, 46, 78, 0.85);
       border-color: var(--sdq-border-strong);
     }
     .sdq-onboarding__next:hover,
     .sdq-onboarding__choice:hover {
-      background: rgba(37, 99, 235, 0.95);
+      background: rgba(106, 47, 201, 0.95);
     }
     .sdq-onboarding__choice--secondary:hover {
       background: rgba(71, 85, 105, 0.95);

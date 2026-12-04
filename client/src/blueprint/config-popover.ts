@@ -88,7 +88,7 @@ function injectStyles(): void {
       width: 300px;
       z-index: 40;
       background: var(--sdq-bg-elevated);
-      border: 1px solid rgba(148,163,184,0.35);
+      border: 1px solid rgba(164, 156, 178,0.35);
       border-radius: var(--sdq-radius);
       color: var(--sdq-text);
       font-family: ui-monospace, Menlo, monospace;
@@ -114,7 +114,7 @@ function injectStyles(): void {
     }
     .sdq-config-popover input[type="range"] { width: 100%; }
     .sdq-config-popover select, .sdq-config-popover input[type="text"], .sdq-config-popover textarea {
-      width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(148,163,184,0.3);
+      width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(164, 156, 178,0.3);
       color: var(--sdq-text); border-radius: var(--sdq-radius-sm); padding: 6px 8px; font: inherit;
     }
     .sdq-config-popover textarea { min-height: 64px; resize: vertical; }
@@ -122,7 +122,7 @@ function injectStyles(): void {
     .sdq-config-popover__hint { font-size: 10px; color: var(--sdq-text-subtle); margin-top: 8px; }
     .sdq-config-popover__advanced-toggle {
       width: 100%; margin: 4px 0 10px; padding: 6px 8px; font: inherit; font-size: 11px;
-      background: rgba(0,0,0,0.25); border: 1px solid rgba(148,163,184,0.3); border-radius: var(--sdq-radius-sm);
+      background: rgba(0,0,0,0.25); border: 1px solid rgba(164, 156, 178,0.3); border-radius: var(--sdq-radius-sm);
       color: var(--sdq-text-muted); cursor: pointer; text-align: left;
     }
     .sdq-config-popover__advanced-toggle:hover { color: var(--sdq-text); }

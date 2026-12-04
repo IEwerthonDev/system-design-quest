@@ -47,8 +47,7 @@ function injectSuggestionStyles(root: HTMLElement): void {
     .sdq-suggestions__title {
       font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       color: var(--sdq-text-muted);
       margin-bottom: 10px;
     }
@@ -70,7 +69,7 @@ function injectSuggestionStyles(root: HTMLElement): void {
       border: 1px solid var(--sdq-accent-border);
       background: var(--sdq-accent-muted);
       color: var(--sdq-accent);
-      border-radius: 999px;
+      border-radius: var(--sdq-radius-sm);
       padding: 6px 12px;
       font: 12px/1.4 system-ui, sans-serif;
       cursor: pointer;
@@ -78,7 +77,7 @@ function injectSuggestionStyles(root: HTMLElement): void {
       max-width: 100%;
     }
     .sdq-suggestions__card:hover:not(:disabled) {
-      background: rgba(201, 169, 98, 0.22);
+      background: rgba(167, 127, 240, 0.22);
       color: var(--sdq-text);
     }
     .sdq-suggestions__card--used,

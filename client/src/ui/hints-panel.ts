@@ -88,7 +88,7 @@ function injectHintsStyles(root: HTMLElement): void {
       background: var(--sdq-bg-elevated);
       color: var(--sdq-text);
       font-family: var(--sdq-font);
-      box-shadow: 0 10px 24px rgba(2, 6, 23, 0.35);
+      box-shadow: 0 10px 24px rgba(6, 5, 9, 0.35);
     }
     .sdq-hints__title {
       margin: 0;
@@ -110,7 +110,7 @@ function injectHintsStyles(root: HTMLElement): void {
       font-size: 12px;
       line-height: 1.45;
       color: var(--sdq-text-muted);
-      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      border-top: 1px solid rgba(164, 156, 178, 0.12);
     }
     .sdq-hints__item:first-child {
       border-top: none;

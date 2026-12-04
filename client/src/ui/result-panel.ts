@@ -86,12 +86,11 @@ function injectResultStyles(root: HTMLElement): void {
     .sdq-result__badge {
       display: inline-flex;
       align-items: center;
-      border-radius: 999px;
+      border-radius: var(--sdq-radius-sm);
       padding: 4px 12px;
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      letter-spacing: 0;
     }
     .sdq-result__badge--pass {
       background: rgba(34, 197, 94, 0.18);
@@ -148,8 +147,7 @@ function injectResultStyles(root: HTMLElement): void {
       display: block;
       font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       color: var(--sdq-accent);
       margin-bottom: 6px;
     }
@@ -187,7 +185,7 @@ function injectResultStyles(root: HTMLElement): void {
       touch-action: manipulation;
     }
     .sdq-result__sessions-btn:hover {
-      background: rgba(201, 169, 98, 0.22);
+      background: rgba(167, 127, 240, 0.22);
     }
     .sdq-result__sessions-btn[hidden] {
       display: none !important;
@@ -199,8 +197,7 @@ function injectResultStyles(root: HTMLElement): void {
       margin: 0 0 10px;
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       color: var(--sdq-text-muted);
     }
     .sdq-result__item {
@@ -244,8 +241,7 @@ function injectResultStyles(root: HTMLElement): void {
       background: var(--sdq-bg-surface);
       color: var(--sdq-text-muted);
       font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0;
     }
     .sdq-result__debate-block {
       margin-bottom: 10px;
@@ -259,8 +255,7 @@ function injectResultStyles(root: HTMLElement): void {
       margin-bottom: 6px;
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       color: var(--sdq-accent);
     }
     .sdq-result__scale {
@@ -275,8 +270,7 @@ function injectResultStyles(root: HTMLElement): void {
       margin-bottom: 8px;
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       color: var(--sdq-text-muted);
     }
     .sdq-result__scale-body {

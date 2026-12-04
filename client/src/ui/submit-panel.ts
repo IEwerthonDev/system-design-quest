@@ -78,7 +78,7 @@ function injectSubmitStyles(root: HTMLElement): void {
       cursor: pointer;
     }
     .sdq-submit-bar__button:hover:not(:disabled) {
-      background: rgba(37, 99, 235, 0.95);
+      background: rgba(106, 47, 201, 0.95);
     }
     .sdq-submit-bar__button:disabled {
       opacity: 0.6;

@@ -90,8 +90,7 @@ function injectRequirementsStyles(root: HTMLElement): void {
     .sdq-requirements__section-title {
       font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       color: var(--sdq-text-muted);
       margin-bottom: 10px;
     }
@@ -183,7 +182,7 @@ function injectRequirementsStyles(root: HTMLElement): void {
       cursor: pointer;
     }
     .sdq-requirements__advance:hover {
-      background: rgba(37, 99, 235, 0.95);
+      background: rgba(106, 47, 201, 0.95);
     }
   `;
   root.append(style);

@@ -189,6 +189,11 @@ export type UiStringKey =
   | 'metrics.collapse'
   | 'metrics.empty'
   | 'metrics.totalRps'
+  | 'metrics.servedRps'
+  | 'metrics.readPath'
+  | 'metrics.writePath'
+  | 'metrics.queueLag'
+  | 'metrics.monthlyCost'
   | 'metrics.avgLatency'
   | 'metrics.p95p99'
   | 'metrics.errorRate'
@@ -222,9 +227,9 @@ export const CATALOG_EN: UiCatalog = {
     'Design the system design of real features from known companies — Bit.ly, Uber, Netflix, WhatsApp, and more.',
   'library.sessions': 'My sessions',
   'library.filter.all': 'All',
-  'library.filter.easy': '🟢 Easy',
-  'library.filter.medium': '🟡 Medium',
-  'library.filter.hard': '🔴 Hard',
+  'library.filter.easy': '◇ Easy',
+  'library.filter.medium': '◈ Medium',
+  'library.filter.hard': '◆ Hard',
   'library.badge.recommended': 'Recommended',
   'library.badge.tutorial': 'Tutorial',
   'library.badge.completed': 'Completed',
@@ -235,7 +240,7 @@ export const CATALOG_EN: UiCatalog = {
   'library.sandbox.blurb':
     'Freeform canvas — set RPS, users, and NFRs, then ask the AI mentor on demand.',
   'library.warn.hard':
-    'This is a hard problem — we recommend completing at least one 🟢 Easy first. You can continue anyway.',
+    'This is a hard problem — we recommend completing at least one ◇ Easy first. You can continue anyway.',
   'library.warn.speedrunMedium':
     'Speedrun on Medium problems works better after completing 2 Easy in Practice. Full timer arrives in Phase 4.',
   'library.locale.en': 'EN',
@@ -379,13 +384,13 @@ export const CATALOG_EN: UiCatalog = {
   'canvas.aria.delete': 'Remove component',
   'canvas.aria.config': 'Component settings',
   'palette.title': 'Components',
-  'palette.fab': 'COMPONENTS',
+  'palette.fab': 'Components',
   'palette.hint':
     'Tap a component to place it on the canvas. Drag cards and use the ○→ handle to connect.',
   'palette.collapse': 'Minimize components',
   'findings.title': 'Findings',
   'workload.title': 'Workload',
-  'workload.fab': 'WORKLOAD',
+  'workload.fab': 'Workload',
   'workload.collapse': 'Minimize workload',
   'workload.rps': 'RPS',
   'workload.readRps': 'Reads/s',
@@ -399,7 +404,7 @@ export const CATALOG_EN: UiCatalog = {
   'workload.growthFactor': 'Growth factor',
   'workload.dailyDataGb': 'Daily data (GB)',
   'mentor.title': 'AI Mentor',
-  'mentor.fab': 'MENTOR',
+  'mentor.fab': 'Mentor',
   'mentor.collapse': 'Minimize mentor',
   'mentor.evaluate': 'Evaluate architecture',
   'mentor.hint': 'Give me a hint',
@@ -408,10 +413,15 @@ export const CATALOG_EN: UiCatalog = {
   'mentor.missing': 'Am I missing something?',
   'mentor.error': 'Mentor error',
   'metrics.title': 'Live Metrics',
-  'metrics.fab': 'METRICS',
+  'metrics.fab': 'Metrics',
   'metrics.collapse': 'Minimize metrics',
   'metrics.empty': 'Start the simulation or add components to see live metrics.',
   'metrics.totalRps': 'Total RPS',
+  'metrics.servedRps': 'Served RPS',
+  'metrics.readPath': 'Read p50 / p99',
+  'metrics.writePath': 'Write p50 / p99',
+  'metrics.queueLag': 'Queue lag (1 min)',
+  'metrics.monthlyCost': 'Estimated cost/month',
   'metrics.avgLatency': 'Avg latency',
   'metrics.p95p99': 'p95 / p99',
   'metrics.errorRate': 'Error rate',
@@ -425,7 +435,7 @@ export const CATALOG_EN: UiCatalog = {
   'chaos.quickTitle': 'Quick Chaos',
   'chaos.clear': 'Clear',
   'chaos.labTitle': 'Chaos Lab',
-  'chaos.fab': 'CHAOS',
+  'chaos.fab': 'Chaos',
   'chaos.collapse': 'Minimize chaos lab',
   'chaos.blurb':
     'Inject failures into your design. Targeted failures apply to the bottleneck node. Global events affect everything.',

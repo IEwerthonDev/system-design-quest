@@ -128,14 +128,14 @@ function injectBriefingStyles(root: HTMLElement): void {
       align-items: center;
       justify-content: center;
       padding: max(16px, env(safe-area-inset-top)) 16px 24px;
-      background: var(--sdq-bg-overlay, rgba(12,12,14,0.94));
+      background: var(--sdq-bg-overlay, rgba(6, 5, 9,0.94));
       z-index: 15;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
     }
     .sdq-briefing__card {
       width: min(560px, 100%);
-      background: var(--sdq-bg-elevated, #141416);
+      background: var(--sdq-bg-elevated, #0f0c15);
       border: 1px solid var(--sdq-border, rgba(255,255,255,0.08));
       border-radius: var(--sdq-radius-lg, 14px);
       padding: 24px 22px 28px;
@@ -144,20 +144,18 @@ function injectBriefingStyles(root: HTMLElement): void {
       box-shadow: var(--sdq-shadow);
     }
     .sdq-briefing__company {
-      font: 500 11px var(--sdq-font-mono, monospace);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--sdq-accent, #c9a962);
+      font: 500 12px var(--sdq-font);
+      letter-spacing: 0;
+      color: var(--sdq-accent, #a77ff0);
       margin: 0 0 8px;
     }
     .sdq-briefing__badge {
       display: inline-block;
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       padding: 4px 10px;
-      border-radius: 999px;
+      border-radius: var(--sdq-radius-sm);
       margin-bottom: 12px;
     }
     .sdq-briefing__badge--easy {
@@ -191,8 +189,7 @@ function injectBriefingStyles(root: HTMLElement): void {
     .sdq-briefing__section-title {
       font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       color: var(--sdq-text-muted);
       margin-bottom: 10px;
     }
@@ -231,8 +228,8 @@ function injectBriefingStyles(root: HTMLElement): void {
       cursor: pointer;
     }
     .sdq-briefing__metric-help:hover {
-      background: rgba(51, 65, 85, 0.95);
-      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(58, 46, 78, 0.95);
+      border-color: rgba(167, 127, 240, 0.55);
     }
     .sdq-briefing__metric-explanation {
       margin: 0 0 8px;
@@ -253,7 +250,7 @@ function injectBriefingStyles(root: HTMLElement): void {
     .sdq-briefing__tag {
       font-size: 12px;
       padding: 4px 10px;
-      border-radius: 999px;
+      border-radius: var(--sdq-radius-sm);
       background: var(--sdq-accent-muted);
       color: var(--sdq-accent);
       border: 1px solid var(--sdq-accent-border);
@@ -271,7 +268,7 @@ function injectBriefingStyles(root: HTMLElement): void {
       touch-action: manipulation;
     }
     .sdq-briefing__start:hover {
-      background: rgba(201, 169, 98, 0.22);
+      background: rgba(167, 127, 240, 0.22);
     }
   `;
   root.append(style);

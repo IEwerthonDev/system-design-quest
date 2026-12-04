@@ -32,7 +32,7 @@ function injectStyles(): void {
       border-left: none;
       border-radius: 0 var(--sdq-radius-sm) var(--sdq-radius-sm) 0;
       padding: 14px 8px;
-      font: 700 11px var(--sdq-font-mono);
+      font: 700 12px var(--sdq-font);
       letter-spacing: 0.08em;
       cursor: pointer;
       touch-action: manipulation;

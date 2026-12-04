@@ -32,9 +32,8 @@ function injectStyles(): void {
     }
     .sdq-quick-chaos__title {
       margin: 0;
-      font: 700 10px var(--sdq-font-mono);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      font: 700 11px var(--sdq-font);
+      letter-spacing: 0;
       color: var(--sdq-text-subtle);
     }
     .sdq-quick-chaos__chips {
@@ -61,9 +60,9 @@ function injectStyles(): void {
       white-space: nowrap;
     }
     .sdq-quick-chaos__chip[data-active="true"] {
-      border-color: var(--sdq-accent, #c9a962);
-      background: rgba(201, 169, 98, 0.15);
-      color: var(--sdq-accent, #c9a962);
+      border-color: var(--sdq-accent, #a77ff0);
+      background: rgba(167, 127, 240, 0.15);
+      color: var(--sdq-accent, #a77ff0);
     }
     .sdq-quick-chaos__chip:disabled {
       opacity: 0.45;
@@ -78,7 +77,7 @@ function injectStyles(): void {
       border: 1px solid var(--sdq-border);
       background: transparent;
       color: var(--sdq-text-subtle);
-      font: 600 11px var(--sdq-font-mono);
+      font: 600 12px var(--sdq-font);
       cursor: pointer;
       touch-action: manipulation;
     }

@@ -23,9 +23,9 @@ describe('sandbox drawer i18n chrome', () => {
       expect(catalog['mentor.fab'].length).toBeGreaterThan(0);
       expect(catalog['mentor.collapse'].length).toBeGreaterThan(0);
     }
-    expect(CATALOG_EN['workload.fab']).toBe('WORKLOAD');
-    expect(CATALOG_PT_BR['workload.fab']).toBe('CARGA');
-    expect(CATALOG_EN['mentor.fab']).toBe('MENTOR');
+    expect(CATALOG_EN['workload.fab']).toBe('Workload');
+    expect(CATALOG_PT_BR['workload.fab']).toBe('Carga');
+    expect(CATALOG_EN['mentor.fab']).toBe('Mentor');
     expect(CATALOG_PT_BR['mentor.title']).toBe('Mentor IA');
   });
 
@@ -42,14 +42,14 @@ describe('sandbox drawer i18n chrome', () => {
     });
     const mentor = mountMentorPanel(host, { getFindings: () => [] });
 
-    expect(workload.fab.textContent).toBe('WORKLOAD');
-    expect(mentor.fab.textContent).toBe('MENTOR');
+    expect(workload.fab.textContent).toBe('Workload');
+    expect(mentor.fab.textContent).toBe('Mentor');
 
     setLocale('pt-BR');
     window.dispatchEvent(new CustomEvent(LOCALE_CHANGE_EVENT, { detail: { locale: 'pt-BR' } }));
 
-    expect(workload.fab.textContent).toBe('CARGA');
-    expect(mentor.fab.textContent).toBe('MENTOR');
+    expect(workload.fab.textContent).toBe('Carga');
+    expect(mentor.fab.textContent).toBe('Mentor');
 
     workload.destroy();
     mentor.destroy();

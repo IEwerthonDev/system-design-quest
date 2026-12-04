@@ -64,9 +64,9 @@ export interface ProblemLibraryPanel {
 }
 
 export const DIFFICULTY_BADGES: Record<Difficulty, string> = {
-  easy: '🟢',
-  medium: '🟡',
-  hard: '🔴',
+  easy: '◇',
+  medium: '◈',
+  hard: '◆',
 };
 
 export function shouldWarnHardSelection(
@@ -101,7 +101,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       inset: 0;
       display: flex;
       flex-direction: column;
-      background: var(--sdq-bg, #0c0c0e);
+      background: var(--sdq-bg, #060509);
       z-index: 20;
       overflow: hidden;
       font-family: var(--sdq-font, system-ui, sans-serif);
@@ -128,19 +128,16 @@ function injectLibraryStyles(root: HTMLElement): void {
       border-bottom: 1px solid var(--sdq-border, rgba(255,255,255,0.08));
     }
     .sdq-library__eyebrow {
-      font: 500 11px var(--sdq-font-mono, monospace);
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--sdq-accent, #c9a962);
-      margin: 0 0 6px;
+      font: 800 clamp(1.3rem, 2.6vw, 1.9rem)/1 var(--sdq-font-display);
+      letter-spacing: -0.01em;
+      color: var(--sdq-text);
+      margin: 0 0 10px;
     }
     .sdq-library__title {
       margin: 0;
-      font-size: clamp(1.5rem, 4vw, 2rem);
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      color: var(--sdq-text);
-      line-height: 1.15;
+      font: 500 15px/1.3 var(--sdq-font);
+      letter-spacing: 0;
+      color: var(--sdq-text-muted);
     }
     .sdq-library__header-actions {
       display: flex;
@@ -161,14 +158,14 @@ function injectLibraryStyles(root: HTMLElement): void {
       color: var(--sdq-text-muted);
       border-radius: 4px;
       padding: 8px 12px;
-      font: 600 12px var(--sdq-font-mono, monospace);
+      font: 600 13px var(--sdq-font);
       letter-spacing: 0.04em;
       cursor: pointer;
       min-height: 36px;
       touch-action: manipulation;
     }
     .sdq-library__locale-btn--active {
-      background: var(--sdq-accent-muted, rgba(201,169,98,0.15));
+      background: var(--sdq-accent-muted, rgba(167, 127, 240,0.15));
       border-color: var(--sdq-accent-border);
       color: var(--sdq-accent);
     }
@@ -205,7 +202,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       border: 1px solid var(--sdq-border);
       background: transparent;
       color: var(--sdq-text-muted);
-      border-radius: 999px;
+      border-radius: var(--sdq-radius-sm);
       padding: 8px 16px;
       font: 500 13px var(--sdq-font);
       cursor: pointer;
@@ -214,7 +211,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       transition: border-color 0.15s, color 0.15s;
     }
     .sdq-library__filter--active {
-      background: var(--sdq-accent-muted, rgba(201,169,98,0.15));
+      background: var(--sdq-accent-muted, rgba(167, 127, 240,0.15));
       border-color: var(--sdq-accent-border);
       color: var(--sdq-accent);
     }
@@ -235,7 +232,7 @@ function injectLibraryStyles(root: HTMLElement): void {
     }
     .sdq-library__progress-item {
       padding: 6px 12px;
-      border-radius: 999px;
+      border-radius: var(--sdq-radius-sm);
       background: var(--sdq-bg-surface);
       border: 1px solid var(--sdq-border);
     }
@@ -280,10 +277,8 @@ function injectLibraryStyles(root: HTMLElement): void {
       gap: 10px;
     }
     .sdq-library__company {
-      font: 500 10px var(--sdq-font-mono);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--sdq-accent);
+      font: 500 13px var(--sdq-font);
+      color: var(--sdq-text-subtle);
       margin: 0 0 4px;
     }
     .sdq-library__problem-title {
@@ -295,10 +290,13 @@ function injectLibraryStyles(root: HTMLElement): void {
       letter-spacing: -0.01em;
     }
     .sdq-library__difficulty {
-      font-size: 16px;
+      font-size: 18px;
       flex-shrink: 0;
       line-height: 1;
     }
+    .sdq-library__difficulty--easy, [data-difficulty='easy'] { color: var(--sdq-success); }
+    .sdq-library__difficulty--medium, [data-difficulty='medium'] { color: var(--sdq-warning); }
+    .sdq-library__difficulty--hard, [data-difficulty='hard'] { color: var(--sdq-danger); }
     .sdq-library__badges {
       display: flex;
       flex-wrap: wrap;
@@ -307,12 +305,11 @@ function injectLibraryStyles(root: HTMLElement): void {
     .sdq-library__badge {
       display: inline-flex;
       align-items: center;
-      border-radius: 999px;
+      border-radius: var(--sdq-radius-sm);
       padding: 3px 9px;
       font-size: 10px;
       font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       border: 1px solid var(--sdq-border);
       color: var(--sdq-text-muted);
     }
@@ -383,7 +380,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       width: 100%;
       margin: 0 0 8px;
       border: 1px solid var(--sdq-accent-border);
-      background: var(--sdq-accent-muted, rgba(201,169,98,0.15));
+      background: var(--sdq-accent-muted, rgba(167, 127, 240,0.15));
       color: var(--sdq-accent);
       border-radius: var(--sdq-radius-sm);
       padding: 12px 14px;
@@ -414,7 +411,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       color: #fecaca;
     }
     .sdq-library__badge--new {
-      background: rgba(56, 189, 248, 0.2);
+      background: rgba(167, 127, 240, 0.2);
       color: #7dd3fc;
     }
     .sdq-library__action:disabled {
@@ -430,8 +427,8 @@ function injectLibraryStyles(root: HTMLElement): void {
       margin: 0 0 16px;
       padding: 14px 16px;
       border-radius: 12px;
-      border: 1px solid var(--sdq-accent-border, rgba(56, 189, 248, 0.35));
-      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid var(--sdq-accent-border, rgba(167, 127, 240, 0.35));
+      background: rgba(167, 127, 240, 0.08);
     }
     .sdq-library__sandbox-blurb {
       margin: 0;
@@ -665,6 +662,7 @@ export function mountProblemLibrary(
               ? 'Medium'
               : 'Hard'
           : DIFFICULTY_LABELS[difficulty];
+      item.dataset.difficulty = difficulty;
       item.textContent = `${DIFFICULTY_BADGES[difficulty]} ${completed}/${total} (${percent}%) ${difficultyLabel}`;
       progressRow.append(item);
       void tiers[difficulty];
@@ -794,7 +792,7 @@ export function mountProblemLibrary(
     titleBlock.append(company, problemTitle);
 
     const difficultyBadge = document.createElement('span');
-    difficultyBadge.className = 'sdq-library__difficulty';
+    difficultyBadge.className = `sdq-library__difficulty sdq-library__difficulty--${problem.difficulty}`;
     difficultyBadge.textContent = DIFFICULTY_BADGES[problem.difficulty];
     difficultyBadge.setAttribute('aria-label', DIFFICULTY_LABELS[problem.difficulty]);
 

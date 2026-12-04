@@ -74,7 +74,7 @@ describe('svg-edges curvePath', () => {
     const layer = createSvgEdgeLayer(world);
     layer.setPreview({ x: 0, y: 0 }, { x: 80, y: 40 }, 'warn');
     expect(world.querySelector('[data-testid="edge-preview"]')?.getAttribute('stroke')).toBe(
-      '#fbbf24',
+      '#f5c451',
     );
     expect(
       world.querySelector('[data-testid="edge-preview"]')?.getAttribute('data-pair-status'),
@@ -85,7 +85,7 @@ describe('svg-edges curvePath', () => {
     expect(preview?.getAttribute('data-pair-status')).toBe('warn');
     layer.setPreview({ x: 0, y: 0 }, { x: 80, y: 40 }, 'invalid');
     expect(world.querySelector('[data-testid="edge-preview"]')?.getAttribute('stroke')).toBe(
-      '#f87171',
+      '#ff5c7a',
     );
     layer.destroy();
   });
@@ -103,7 +103,7 @@ describe('svg-edges curvePath', () => {
     );
     const g = world.querySelector('g[data-edge-id="e1"]');
     expect(g?.getAttribute('data-pair-status')).toBe('warn');
-    expect(g?.querySelector('path')?.getAttribute('stroke')).toBe('#fbbf24');
+    expect(g?.querySelector('path')?.getAttribute('stroke')).toBe('#f5c451');
     layer.destroy();
   });
 });
@@ -260,7 +260,7 @@ describe('svg-edges pill labels + edge activation (CI-01 / CI-02)', () => {
     );
     const path = world.querySelector('path');
     const pill = world.querySelector('[data-testid="edge-label"]');
-    expect(path!.getAttribute('stroke')).toBe('#c9a962');
+    expect(path!.getAttribute('stroke')).toBe('#a77ff0');
     expect(path!.getAttribute('stroke-width')).toBe('2.5');
     expect(pill!.classList.contains('is-selected') || pill!.getAttribute('data-selected') === 'true').toBe(
       true,

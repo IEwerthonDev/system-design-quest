@@ -38,7 +38,7 @@ function injectStyles(): void {
       max-height: min(70vh, 100%);
       overflow-y: auto;
       background: var(--sdq-bg-elevated);
-      border: 1px solid rgba(148,163,184,0.35);
+      border: 1px solid rgba(164, 156, 178,0.35);
       border-radius: var(--sdq-radius);
       color: var(--sdq-text);
       font-family: ui-monospace, Menlo, monospace;
@@ -73,7 +73,7 @@ function injectStyles(): void {
     }
     .sdq-connection-intent__option {
       display: block; width: 100%; text-align: left;
-      background: rgba(0,0,0,0.25); border: 1px solid rgba(148,163,184,0.25);
+      background: rgba(0,0,0,0.25); border: 1px solid rgba(164, 156, 178,0.25);
       color: inherit; font: inherit; border-radius: var(--sdq-radius-sm); padding: 10px 12px;
       margin-bottom: 8px; cursor: pointer;
     }

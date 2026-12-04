@@ -769,7 +769,7 @@ describe('config popover mount', () => {
     const edgeG = host.querySelector('g[data-pair-status="warn"]');
     expect(edgeG).toBeTruthy();
     const path = edgeG?.querySelector('path');
-    expect(path?.getAttribute('stroke')).toBe('#fbbf24');
+    expect(path?.getAttribute('stroke')).toBe('#f5c451');
     canvas.destroy();
   });
 });

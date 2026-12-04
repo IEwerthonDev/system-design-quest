@@ -30,9 +30,15 @@ export interface LiveMetrics {
   slo: SloStatus[];
   tipEn: string;
   tipPt: string;
+  readLatency: { p50: number; p95: number; p99: number };
+  writeLatency: { p50: number; p95: number; p99: number };
+  servedRps: number;
+  monthlyCostUsd: number;
+  maxQueueLagSeconds: number;
 }
 
-function pressurePct(level: PressureLevel | undefined): number {
+function pressurePct(level: PressureLevel | undefined, utilization: number | undefined): number {
+  if (utilization != null && Number.isFinite(utilization)) return Math.round(utilization * 100);
   if (level === 'hot') return 92;
   if (level === 'warn') return 72;
   return 18;
@@ -47,8 +53,8 @@ function findHottest(
   for (const node of graph.nodes) {
     const level = evaluation.nodes[node.id];
     const score = level === 'hot' ? 3 : level === 'warn' ? 2 : 1;
-    const lat = evaluation.latencyMs[node.id] ?? 0;
-    const combined = score * 1000 + lat;
+    const util = evaluation.runtime?.[node.id]?.utilization ?? 0;
+    const combined = score * 1e6 + util * 1000 + (evaluation.latencyMs[node.id] ?? 0) / 1000;
     if (combined > bestScore) {
       bestScore = combined;
       bestId = node.id;
@@ -59,7 +65,7 @@ function findHottest(
   return {
     id: bestId,
     label: node?.label ?? node?.type ?? null,
-    pct: pressurePct(level),
+    pct: pressurePct(level, bestId ? evaluation.runtime?.[bestId]?.utilization : undefined),
   };
 }
 
@@ -120,5 +126,10 @@ export function deriveLiveMetrics(
     ],
     tipEn,
     tipPt,
+    readLatency: evaluation.readLatency,
+    writeLatency: evaluation.writeLatency,
+    servedRps: evaluation.servedRps,
+    monthlyCostUsd: evaluation.monthlyCostUsd,
+    maxQueueLagSeconds: Math.max(0, ...Object.values(evaluation.runtime ?? {}).map((r) => r.queueLagSeconds)),
   };
 }

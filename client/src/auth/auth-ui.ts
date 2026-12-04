@@ -117,9 +117,9 @@ function injectAuthStyles(): void {
       color: var(--sdq-text);
     }
     .sdq-auth__btn--primary {
-      background: var(--sdq-accent, #c9a962);
-      border-color: var(--sdq-accent, #c9a962);
-      color: #0c0c0e;
+      background: var(--sdq-accent, #a77ff0);
+      border-color: var(--sdq-accent, #a77ff0);
+      color: #060509;
     }
     .sdq-auth__chip {
       display: inline-flex;
@@ -170,13 +170,13 @@ function injectAuthStyles(): void {
       align-items: center;
       justify-content: center;
       padding: 12px;
-      background: rgba(2, 6, 23, 0.55);
+      background: rgba(6, 5, 9, 0.55);
       box-sizing: border-box;
     }
     .sdq-auth-modal__dialog {
       width: min(420px, 100%);
       background: var(--sdq-bg-elevated);
-      border: 1px solid rgba(148, 163, 184, 0.3);
+      border: 1px solid rgba(164, 156, 178, 0.3);
       border-radius: var(--sdq-radius-lg, 12px);
       color: var(--sdq-text);
       font-family: var(--sdq-font);
@@ -202,7 +202,7 @@ function injectAuthStyles(): void {
       padding: 10px 12px;
       border-radius: var(--sdq-radius-sm, 6px);
       border: 1px solid var(--sdq-border-strong);
-      background: var(--sdq-bg-surface, #141416);
+      background: var(--sdq-bg-surface, #0f0c15);
       color: var(--sdq-text);
       font: 500 14px var(--sdq-font);
       margin-bottom: 8px;
@@ -220,7 +220,7 @@ function injectAuthStyles(): void {
       justify-content: flex-end;
       padding: 12px 18px 16px;
       border-top: 1px solid var(--sdq-border);
-      background: var(--sdq-bg-surface, #141416);
+      background: var(--sdq-bg-surface, #0f0c15);
     }
   `;
   document.head.append(style);

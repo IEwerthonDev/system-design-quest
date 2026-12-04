@@ -29,9 +29,8 @@ function injectStyles(): void {
     }
     .sdq-resilience-report__title {
       margin: 0;
-      font: 700 10px var(--sdq-font-mono);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      font: 700 11px var(--sdq-font);
+      letter-spacing: 0;
       color: var(--sdq-text-subtle);
     }
     .sdq-resilience-report__clear {
@@ -42,7 +41,7 @@ function injectStyles(): void {
       border: 1px solid var(--sdq-border);
       background: var(--sdq-bg);
       color: var(--sdq-text);
-      font: 600 11px var(--sdq-font-mono);
+      font: 600 12px var(--sdq-font);
       cursor: pointer;
       touch-action: manipulation;
     }

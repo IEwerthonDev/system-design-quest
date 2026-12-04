@@ -57,7 +57,7 @@ function injectLeaderboardStyles(root: HTMLElement): void {
     }
     .sdq-leaderboard__close {
       border: 1px solid var(--sdq-border-strong);
-      background: rgba(51, 65, 85, 0.9);
+      background: rgba(58, 46, 78, 0.9);
       color: var(--sdq-text);
       border-radius: var(--sdq-radius-sm);
       padding: 6px 12px;

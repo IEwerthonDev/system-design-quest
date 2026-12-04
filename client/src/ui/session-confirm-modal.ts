@@ -47,7 +47,7 @@ function injectStyles(): void {
       align-items: center;
       justify-content: center;
       padding: 12px;
-      background: rgba(2, 6, 23, 0.55);
+      background: rgba(6, 5, 9, 0.55);
       box-sizing: border-box;
     }
     .sdq-session-confirm__dialog {
@@ -56,7 +56,7 @@ function injectStyles(): void {
       display: flex;
       flex-direction: column;
       background: var(--sdq-bg-elevated);
-      border: 1px solid rgba(148, 163, 184, 0.3);
+      border: 1px solid rgba(164, 156, 178, 0.3);
       border-radius: var(--sdq-radius-lg);
       color: var(--sdq-text);
       font-family: var(--sdq-font);

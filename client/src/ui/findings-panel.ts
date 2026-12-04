@@ -34,8 +34,7 @@ function injectStyles(): void {
     .sdq-findings__title {
       font-weight: 700;
       margin: 0 0 8px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       font-size: 10px;
       color: var(--sdq-text-subtle);
     }

@@ -61,9 +61,10 @@ function injectBlueprintStyles(): void {
       touch-action: none;
       background-color: var(--sdq-canvas-bg);
       background-image:
+        radial-gradient(rgba(205, 180, 255, 0.06) 1px, transparent 1.4px),
         linear-gradient(var(--sdq-canvas-grid) 1px, transparent 1px),
         linear-gradient(90deg, var(--sdq-canvas-grid) 1px, transparent 1px);
-      background-size: 24px 24px;
+      background-size: 7px 7px, 24px 24px, 24px 24px;
       z-index: 0;
     }
     .sdq-blueprint-world {
@@ -150,6 +151,12 @@ function cardAnchor(card: HTMLElement): { out: { x: number; y: number }; in: { x
     out: { x: x + w, y: y + h / 2 },
     in: { x, y: y + h / 2 },
   };
+}
+
+let activeCanvas: BlueprintCanvas | null = null;
+
+export function getActiveCanvas(): BlueprintCanvas | null {
+  return activeCanvas;
 }
 
 export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
@@ -866,7 +873,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   history.push(graph);
   syncHistoryButtons();
 
-  return {
+  const api: BlueprintCanvas = {
     root,
     getGraph: () => graph,
     setGraph(next) {
@@ -906,6 +913,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       world.remove();
     },
   };
+  activeCanvas = api;
+  return api;
 }
 
 interface GameStateWithPressure {

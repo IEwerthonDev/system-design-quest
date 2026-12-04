@@ -48,6 +48,7 @@ function injectNodeCardStyles(): void {
     .sdq-node {
       position: absolute;
       min-width: 140px;
+      max-width: 220px;
       background: var(--sdq-bg-elevated);
       border: 2px solid var(--sdq-text-subtle);
       border-radius: var(--sdq-radius-sm);
@@ -79,13 +80,13 @@ function injectNodeCardStyles(): void {
     .sdq-node__load-label--hot { color: var(--sdq-danger); }
     .sdq-node__load-label--warn { color: var(--sdq-warning); }
     .sdq-node__load-reason {
-      font-size: 9px;
-      font-weight: 500;
+      font: 500 10px/1.3 var(--sdq-font);
+      white-space: normal;
+      overflow-wrap: anywhere;
       letter-spacing: 0;
       text-align: center;
       padding: 0 8px 2px;
       color: var(--sdq-text-muted);
-      line-height: 1.25;
     }
     .sdq-node__ms-bar {
       display: block;

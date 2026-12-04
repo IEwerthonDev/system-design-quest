@@ -28,8 +28,7 @@ function injectStyles(): void {
       position: fixed;
       inset: 0;
       z-index: 21;
-      background: rgba(2, 8, 23, 0.45);
-      backdrop-filter: blur(2px);
+      background: rgba(6, 5, 9, 0.45);
     }
     .sdq-live-metrics-backdrop.is-open { display: block; }
     .sdq-live-metrics-fab {
@@ -47,10 +46,10 @@ function injectStyles(): void {
       min-width: var(--sdq-fab-stack-size, 44px);
       padding: 10px 14px;
       border-radius: var(--sdq-radius, 10px);
-      border: 1px solid var(--sdq-accent-border, rgba(201,169,98,0.35));
-      background: var(--sdq-bg-elevated, #141416);
-      color: var(--sdq-accent, #c9a962);
-      font: 600 11px var(--sdq-font-mono, monospace);
+      border: 1px solid var(--sdq-accent-border, rgba(167, 127, 240,0.35));
+      background: var(--sdq-bg-elevated, #0f0c15);
+      color: var(--sdq-accent, #a77ff0);
+      font: 600 12px var(--sdq-font);
       letter-spacing: 0.06em;
       cursor: pointer;
       touch-action: manipulation;
@@ -90,8 +89,7 @@ function injectStyles(): void {
     .sdq-live-metrics__title {
       font-weight: 700;
       margin: 0;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       font-size: 10px;
       color: var(--sdq-text-subtle);
     }
@@ -141,7 +139,7 @@ function injectStyles(): void {
       padding: 8px;
       border-radius: 8px;
       border: 1px solid var(--sdq-border);
-      background: rgba(201, 169, 98, 0.08);
+      background: rgba(167, 127, 240, 0.08);
       line-height: 1.4;
     }
     @media (max-width: 768px) {
@@ -228,8 +226,13 @@ export function mountLiveMetricsPanel(
     }
     const rows: [string, string][] = [
       [t('metrics.totalRps'), formatRps(latest.totalRps)],
+      [t('metrics.servedRps'), formatRps(latest.servedRps)],
       [t('metrics.avgLatency'), `${latest.avgLatencyMs}ms`],
       [t('metrics.p95p99'), `${latest.p95LatencyMs} / ${latest.p99LatencyMs}ms`],
+      [t('metrics.readPath'), `${latest.readLatency.p50} / ${latest.readLatency.p99}ms`],
+      [t('metrics.writePath'), `${latest.writeLatency.p50} / ${latest.writeLatency.p99}ms`],
+      ...(latest.maxQueueLagSeconds > 0 ? ([[t('metrics.queueLag'), `${latest.maxQueueLagSeconds}s`]] as [string, string][]) : []),
+      [t('metrics.monthlyCost'), `US$ ${latest.monthlyCostUsd.toLocaleString(locale === 'en' ? 'en-US' : 'pt-BR')}`],
       [t('metrics.errorRate'), `${(latest.errorRate * 100).toFixed(1)}%`],
       [t('metrics.availability'), `${latest.availability.toFixed(1)}%`],
       [t('metrics.budgetBurn'), `${latest.budgetBurn.toFixed(1)}x`],

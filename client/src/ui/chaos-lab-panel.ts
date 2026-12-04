@@ -38,8 +38,7 @@ function injectStyles(): void {
       position: fixed;
       inset: 0;
       z-index: 21;
-      background: rgba(2, 8, 23, 0.45);
-      backdrop-filter: blur(2px);
+      background: rgba(6, 5, 9, 0.45);
     }
     .sdq-chaos-lab-backdrop.is-open { display: block; }
     .sdq-chaos-lab-fab {
@@ -57,10 +56,10 @@ function injectStyles(): void {
       min-width: var(--sdq-fab-stack-size, 44px);
       padding: 10px 14px;
       border-radius: var(--sdq-radius, 10px);
-      border: 1px solid var(--sdq-accent-border, rgba(201,169,98,0.35));
-      background: var(--sdq-bg-elevated, #141416);
-      color: var(--sdq-accent, #c9a962);
-      font: 600 11px var(--sdq-font-mono, monospace);
+      border: 1px solid var(--sdq-accent-border, rgba(167, 127, 240,0.35));
+      background: var(--sdq-bg-elevated, #0f0c15);
+      color: var(--sdq-accent, #a77ff0);
+      font: 600 12px var(--sdq-font);
       letter-spacing: 0.06em;
       cursor: pointer;
       touch-action: manipulation;
@@ -97,8 +96,7 @@ function injectStyles(): void {
     .sdq-chaos-lab__title {
       margin: 0;
       font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       font-size: 10px;
       color: var(--sdq-text-subtle);
     }
@@ -127,9 +125,8 @@ function injectStyles(): void {
     }
     .sdq-chaos-lab__section-title {
       margin: 12px 0 6px;
-      font: 700 10px var(--sdq-font-mono);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      font: 700 11px var(--sdq-font);
+      letter-spacing: 0;
       color: var(--sdq-text-subtle);
     }
     .sdq-chaos-lab__grid {
@@ -150,8 +147,8 @@ function injectStyles(): void {
       font: inherit;
     }
     .sdq-chaos-lab__card[data-active="true"] {
-      border-color: var(--sdq-accent, #c9a962);
-      background: rgba(201, 169, 98, 0.12);
+      border-color: var(--sdq-accent, #a77ff0);
+      background: rgba(167, 127, 240, 0.12);
     }
     .sdq-chaos-lab__card:disabled { opacity: 0.45; cursor: not-allowed; }
     .sdq-chaos-lab__card strong { display: block; margin-bottom: 4px; }

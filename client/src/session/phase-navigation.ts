@@ -154,7 +154,7 @@ function injectPhaseNavigationStyles(): void {
       max-width: min(420px, calc(100vw - 24px));
       padding: 12px 16px;
       border-radius: var(--sdq-radius-sm, 6px);
-      background: var(--sdq-bg-elevated, #1a1a1e);
+      background: var(--sdq-bg-elevated, #16121e);
       border: 1px solid var(--sdq-border, rgba(255,255,255,0.12));
       color: var(--sdq-text, #f4f4f5);
       font: 500 13px var(--sdq-font, system-ui, sans-serif);

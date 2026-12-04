@@ -52,7 +52,7 @@ function injectJudgingStyles(root: HTMLElement): void {
       padding: 24px;
       color: var(--sdq-text);
       font-family: var(--sdq-font);
-      box-shadow: 0 12px 40px rgba(2, 6, 23, 0.45);
+      box-shadow: 0 12px 40px rgba(6, 5, 9, 0.45);
     }
     .sdq-judging-card__title {
       margin: 0 0 16px;

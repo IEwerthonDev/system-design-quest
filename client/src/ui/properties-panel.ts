@@ -68,8 +68,7 @@ function injectPropertiesStyles(root: HTMLElement): void {
     .sdq-properties__title {
       font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       color: var(--sdq-text-muted);
       margin-bottom: 14px;
     }
@@ -122,7 +121,7 @@ function injectPropertiesStyles(root: HTMLElement): void {
       color: var(--sdq-text);
     }
     .sdq-properties__action:hover {
-      background: rgba(51, 65, 85, 0.9);
+      background: rgba(58, 46, 78, 0.9);
     }
     .sdq-properties__action--active {
       border-color: rgba(96, 165, 250, 0.55);

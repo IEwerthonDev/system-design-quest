@@ -39,8 +39,8 @@ function injectGuidedStyles(root: HTMLElement): void {
     .sdq-guided-spotlight {
       position: fixed;
       border-radius: var(--sdq-radius);
-      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.62);
-      outline: 2px solid rgba(56, 189, 248, 0.95);
+      box-shadow: 0 0 0 9999px rgba(6, 5, 9, 0.62);
+      outline: 2px solid rgba(167, 127, 240, 0.95);
       outline-offset: 2px;
       transition: top 120ms ease, left 120ms ease, width 120ms ease, height 120ms ease;
       pointer-events: none;
@@ -52,13 +52,13 @@ function injectGuidedStyles(root: HTMLElement): void {
       transform: translateX(-50%);
       width: min(520px, calc(100% - 32px));
       background: var(--sdq-bg-overlay);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      border: 1px solid rgba(167, 127, 240, 0.35);
       border-radius: var(--sdq-radius-lg);
       padding: 16px 18px 14px;
       color: var(--sdq-text);
       font-family: var(--sdq-font);
       pointer-events: auto;
-      box-shadow: 0 12px 40px rgba(2, 6, 23, 0.45);
+      box-shadow: 0 12px 40px rgba(6, 5, 9, 0.45);
     }
     .sdq-guided-hint__title {
       margin: 0 0 8px;
@@ -88,7 +88,7 @@ function injectGuidedStyles(root: HTMLElement): void {
       cursor: pointer;
     }
     .sdq-guided-hint__dismiss:hover {
-      background: rgba(51, 65, 85, 0.95);
+      background: rgba(58, 46, 78, 0.95);
     }
     .sdq-guided-target {
       position: relative;

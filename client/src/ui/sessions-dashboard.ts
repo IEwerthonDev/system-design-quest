@@ -109,7 +109,7 @@ function injectStyles(): void {
       border: 1px solid var(--sdq-border-strong);
       background: var(--sdq-bg-surface);
       color: var(--sdq-text);
-      border-radius: 999px;
+      border-radius: var(--sdq-radius-sm);
       padding: 6px 14px;
       font: 600 13px var(--sdq-font);
       cursor: pointer;

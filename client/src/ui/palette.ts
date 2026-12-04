@@ -122,7 +122,7 @@ function injectPaletteStyles(root: HTMLElement): void {
       height: 100%;
       overflow-y: auto;
       overscroll-behavior: contain;
-      background: var(--sdq-bg-elevated, #141416);
+      background: var(--sdq-bg-elevated, #0f0c15);
       border-right: 1px solid var(--sdq-border, rgba(255,255,255,0.08));
       color: var(--sdq-text, #f4f4f5);
       font-family: var(--sdq-font, system-ui, sans-serif);
@@ -140,8 +140,7 @@ function injectPaletteStyles(root: HTMLElement): void {
     .sdq-palette__title {
       font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       color: var(--sdq-text-muted);
       margin-bottom: 0;
       flex: 1;
@@ -166,8 +165,7 @@ function injectPaletteStyles(root: HTMLElement): void {
     .sdq-palette__category {
       font-size: 10px;
       font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      letter-spacing: 0;
       margin-bottom: 6px;
     }
     .sdq-palette__list {
@@ -387,8 +385,6 @@ export function mountPalette(
       item.draggable = true;
       item.setAttribute('data-component-type', meta.type);
       item.textContent = meta.label;
-      item.style.borderLeftColor = CATEGORY_COLORS[category];
-      item.style.borderLeftWidth = '3px';
 
       item.addEventListener('dragstart', (event: DragEvent) => {
         if (!event.dataTransfer) {

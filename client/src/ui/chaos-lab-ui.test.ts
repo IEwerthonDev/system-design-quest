@@ -31,6 +31,11 @@ const sampleMetrics: LiveMetrics = {
   ],
   tipEn: 'Design is healthy at this load.',
   tipPt: 'Design saudável nesta carga.',
+  readLatency: { p50: 46, p95: 48, p99: 52 },
+  writeLatency: { p50: 60, p95: 66, p99: 72 },
+  servedRps: 1200,
+  monthlyCostUsd: 919,
+  maxQueueLagSeconds: 0,
 };
 
 describe('chaos lab UI panels', () => {

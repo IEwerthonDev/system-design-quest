@@ -1,5 +1,5 @@
 import type { SimulationSettings } from '@sdq/shared';
-import { DEFAULT_SIMULATION } from '@sdq/shared';
+import { DEFAULT_SIMULATION, TRAFFIC_TIER_RPS } from '@sdq/shared';
 
 export interface SimControls {
   root: HTMLElement;
@@ -26,10 +26,10 @@ function injectStyles(): void {
       background: var(--sdq-bg-elevated);
       color: var(--sdq-text);
       border: 1px solid var(--sdq-border);
-      border-radius: 999px;
+      border-radius: var(--sdq-radius-sm);
       padding: 6px 14px 6px 8px;
-      font-family: var(--sdq-font-mono);
-      font-size: 11px;
+      font-family: var(--sdq-font);
+      font-size: 12px;
       box-shadow: var(--sdq-shadow);
     }
     .sdq-sim-controls__top,
@@ -40,7 +40,7 @@ function injectStyles(): void {
       background: var(--sdq-accent-muted);
       color: var(--sdq-accent);
       border: 1px solid var(--sdq-accent-border);
-      border-radius: 999px;
+      border-radius: var(--sdq-radius-sm);
       padding: 6px 14px;
       font-weight: 700;
       cursor: pointer;
@@ -49,31 +49,37 @@ function injectStyles(): void {
     }
     .sdq-sim-controls__start[data-running="true"] {
       background: var(--sdq-danger);
-      color: #0c0c0e;
+      color: #060509;
       border-color: rgba(0, 0, 0, 0.25);
     }
     .sdq-sim-controls__field {
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      min-width: 90px;
+      gap: 4px;
+      min-width: 112px;
     }
     .sdq-sim-controls__field label {
       display: flex;
       justify-content: space-between;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--sdq-text-muted);
+    }
+    .sdq-sim-controls__field label span:last-child {
+      color: var(--sdq-text);
+      font-variant-numeric: tabular-nums;
     }
     .sdq-sim-controls input[type="range"] {
       width: 100%;
       accent-color: var(--sdq-accent);
     }
     .sdq-sim-controls__hint {
-      font-size: 10px;
+      font-size: 11px;
       color: var(--sdq-text-subtle);
-      max-width: 110px;
-      line-height: 1.2;
+      min-width: 118px;
+      max-width: 140px;
+      line-height: 1.3;
     }
 
     @media (max-width: 768px) {
@@ -119,8 +125,7 @@ function injectStyles(): void {
       }
       .sdq-sim-controls__field label {
         font-size: 9px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        letter-spacing: 0;
         color: var(--sdq-text-muted);
       }
       .sdq-sim-controls__field label span:last-child {
@@ -220,7 +225,8 @@ export function mountSimControls(
     speed.input.value = String(s.speed);
     speed.valueEl.textContent = `${s.speed}x`;
     traffic.input.value = String(s.traffic);
-    traffic.valueEl.textContent = `${s.traffic}x`;
+    const tierRps = TRAFFIC_TIER_RPS[Math.round(s.traffic)] ?? 0;
+    traffic.valueEl.textContent = tierRps >= 1000 ? `${tierRps / 1000}k RPS` : `${tierRps} RPS`;
     rw.input.value = String(s.readRatio);
     rw.valueEl.textContent = `${s.readRatio}% read`;
     if (s.readRatio >= 70) {
