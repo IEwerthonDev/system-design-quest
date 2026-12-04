@@ -3,6 +3,7 @@ import { DEFAULT_SIMULATION, SANDBOX_PROBLEM_ID } from '@sdq/shared';
 import type { ExperienceLevel } from '../storage/preferences';
 import type { GameMode, GamePhase } from '../test-hook';
 import { initGameState } from '../test-hook';
+import { generateSessionId } from './session-id';
 import { advancePhase as computeNextPhase, retreatPhase as computePreviousPhase } from './phase-machine';
 
 type GraphChangeListener = (graph: ArchitectureGraph) => void;
@@ -34,7 +35,6 @@ export interface Session {
 }
 
 let activeSession: Session | null = null;
-let sessionIdCounter = 0;
 
 function cloneGraph(graph: ArchitectureGraph): ArchitectureGraph {
   return {
@@ -103,10 +103,9 @@ export function createSession(
   options: CreateSessionOptions = {},
   now: () => number = Date.now,
 ): Session {
-  sessionIdCounter += 1;
   const isSandbox = mode === 'sandbox' || problemId === SANDBOX_PROBLEM_ID;
   activeSession = {
-    id: `session-${sessionIdCounter}`,
+    id: generateSessionId(),
     problemId: isSandbox ? SANDBOX_PROBLEM_ID : problemId,
     mode: isSandbox ? 'sandbox' : mode,
     phase: isSandbox ? 'canvas' : 'briefing',
@@ -284,5 +283,4 @@ export function clearJudgeResult(): void {
 /** Test helper — clears module session state between tests */
 export function resetSessionStore(): void {
   activeSession = null;
-  sessionIdCounter = 0;
 }

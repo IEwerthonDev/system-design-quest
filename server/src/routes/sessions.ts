@@ -120,7 +120,7 @@ export async function registerSessionRoutes(
 
       const result = await service.upsert(parsed.input);
       if (!result.ok) {
-        return reply.code(400).send({
+        return reply.code(result.code === 'SESSION_CONFLICT' ? 409 : 400).send({
           error: 'Invalid request',
           message: result.message,
           code: result.code,

@@ -1,5 +1,6 @@
 import type { ArchitectureGraph, DesignSessionRecord } from '@sdq/shared';
 import { t } from '../i18n/t';
+import { generateSessionId } from '../session/session-id';
 import {
   applyShareHash,
   encodeShare,
@@ -68,7 +69,7 @@ export function sharedPayloadToDesignSession(
 ): DesignSessionRecord {
   const ts = now();
   return {
-    id: `share-${payload.problemId}`,
+    id: generateSessionId(),
     problemId: payload.problemId,
     playerNickname: '',
     status: 'in_progress',

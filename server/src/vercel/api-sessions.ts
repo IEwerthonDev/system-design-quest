@@ -186,7 +186,7 @@ async function dispatchSessionsRequest({
     });
     if (!result.ok) {
       return {
-        status: 400,
+        status: result.code === 'SESSION_CONFLICT' ? 409 : 400,
         body: {
           error: 'Invalid request',
           message: result.message,

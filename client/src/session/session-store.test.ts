@@ -30,6 +30,16 @@ describe('session store', () => {
     resetSessionStore();
   });
 
+  it('gives each attempt a unique id, even across page reloads', () => {
+    const first = createSession('url-shortener', 'study').id;
+    const second = createSession('url-shortener', 'study').id;
+    resetSessionStore();
+    const afterReload = createSession('url-shortener', 'study').id;
+
+    expect(new Set([first, second, afterReload]).size).toBe(3);
+    expect(first).not.toMatch(/^session-\d+$/);
+  });
+
   it('createSession(problemId, mode) starts at briefing with empty graph', () => {
     const session = createSession('url-shortener', 'study');
 

@@ -34,6 +34,26 @@ describe('createSessionService', () => {
     });
   });
 
+  it('refuses to overwrite a session id owned by another account', async () => {
+    expect((await service.upsert(upsertInput({ id: 'shared', userId: 'u-alice' }))).ok).toBe(true);
+
+    const result = await service.upsert(
+      upsertInput({ id: 'shared', userId: 'u-bob', playerNickname: 'bob', status: 'approved' }),
+    );
+
+    expect(result).toMatchObject({ ok: false, code: 'SESSION_CONFLICT' });
+    expect(await service.get('shared')).toMatchObject({ userId: 'u-alice', status: 'in_progress' });
+  });
+
+  it('refuses to overwrite a guest session id owned by another nickname', async () => {
+    expect((await service.upsert(upsertInput({ id: 'guest-1' }))).ok).toBe(true);
+
+    const result = await service.upsert(upsertInput({ id: 'guest-1', playerNickname: 'bob' }));
+
+    expect(result).toMatchObject({ ok: false, code: 'SESSION_CONFLICT' });
+    expect(await service.list('bob')).toHaveLength(0);
+  });
+
   it('re-upserting the same id does not inflate the count', async () => {
     const now = () => '2026-07-27T12:00:00.000Z';
     expect((await service.upsert(upsertInput({ id: 'same' }), now)).ok).toBe(true);

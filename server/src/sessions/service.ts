@@ -24,7 +24,7 @@ export interface UpsertSessionResult {
 
 export interface UpsertSessionError {
   ok: false;
-  code: 'INVALID_NICKNAME' | 'INVALID_BODY';
+  code: 'INVALID_NICKNAME' | 'INVALID_BODY' | 'SESSION_CONFLICT';
   message: string;
 }
 
@@ -34,6 +34,17 @@ export interface SessionService {
   upsert(input: DesignSessionUpsertInput, now?: () => string): Promise<UpsertSessionOutcome>;
   list(nickname: string, status?: DesignSessionStatus): Promise<DesignSessionRecord[]>;
   get(id: string): Promise<DesignSessionRecord | null>;
+}
+
+function isSameOwner(
+  existing: DesignSessionRecord,
+  userId: string | undefined,
+  nickname: string,
+): boolean {
+  if (existing.userId) {
+    return existing.userId === userId;
+  }
+  return existing.playerNickname === nickname;
 }
 
 export function createSessionService(store: SessionStore): SessionService {
@@ -81,6 +92,13 @@ export function createSessionService(store: SessionStore): SessionService {
       }
 
       const existing = await store.getById(input.id);
+      if (existing && !isSameOwner(existing, input.userId, nickname)) {
+        return {
+          ok: false,
+          code: 'SESSION_CONFLICT',
+          message: 'session id already belongs to another player',
+        };
+      }
       const timestamp = now();
       let status = input.status;
       if (input.judgeResult?.verdict) {

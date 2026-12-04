@@ -141,6 +141,38 @@ describe('handleSessionsRequest', () => {
     });
   });
 
+  it('PUT answers 409 when another account already owns the session id', async () => {
+    const put = (body: Record<string, unknown>) =>
+      handleSessionsRequest({
+        method: 'PUT',
+        url: '/api/sessions/session-1',
+        query: {},
+        headers: { cookie: cookieHeader.split(';')[0]! },
+        body,
+        service,
+        authService,
+      });
+    await service.upsert({
+      id: 'session-1',
+      problemId: 'url-shortener',
+      playerNickname: 'bob',
+      userId: 'u-bob',
+      status: 'approved',
+      graph: emptyGraph,
+    });
+
+    const result = await put({
+      id: 'session-1',
+      problemId: 'url-shortener',
+      playerNickname: 'alice',
+      status: 'in_progress',
+      graph: emptyGraph,
+    });
+
+    expect(result.status).toBe(409);
+    expect(await service.get('session-1')).toMatchObject({ userId: 'u-bob', status: 'approved' });
+  });
+
   it('GET by id returns 404 when missing', async () => {
     const result = await handleSessionsRequest({
       method: 'GET',

@@ -78,4 +78,11 @@ describe('shareDesign', () => {
     expect(record.graph.nodes).toHaveLength(1);
     expect(record.status).toBe('in_progress');
   });
+
+  it('opens each shared link as a distinct session id', () => {
+    const payload = { v: 1 as const, problemId: 'url-shortener', graph: sampleGraph };
+    expect(sharedPayloadToDesignSession(payload).id).not.toBe(
+      sharedPayloadToDesignSession(payload).id,
+    );
+  });
 });
