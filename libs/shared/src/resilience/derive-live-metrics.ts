@@ -1,5 +1,6 @@
 import type { ArchitectureGraph, PressureLevel } from '../schema/architecture-graph';
 import type { SimulationEvaluation } from '../simulation/evaluate-simulation';
+import { findHeadroom, type Headroom } from '../simulation/headroom';
 
 export interface SloTargets {
   availabilityTarget?: number;
@@ -35,6 +36,7 @@ export interface LiveMetrics {
   servedRps: number;
   monthlyCostUsd: number;
   maxQueueLagSeconds: number;
+  headroom: Headroom | null;
 }
 
 function pressurePct(level: PressureLevel | undefined, utilization: number | undefined): number {
@@ -131,5 +133,6 @@ export function deriveLiveMetrics(
     servedRps: evaluation.servedRps,
     monthlyCostUsd: evaluation.monthlyCostUsd,
     maxQueueLagSeconds: Math.max(0, ...Object.values(evaluation.runtime ?? {}).map((r) => r.queueLagSeconds)),
+    headroom: findHeadroom(graph),
   };
 }

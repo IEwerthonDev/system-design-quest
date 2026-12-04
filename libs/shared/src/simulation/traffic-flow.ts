@@ -226,6 +226,7 @@ function emitCompute(ctx: FlowContext, node: ComponentNode, served: Rw, edges: C
 export interface FlowResult {
   ctx: FlowContext;
   flows: Record<string, NodeFlow>;
+  edgeRps: Record<string, number>;
 }
 
 export function propagate(
@@ -246,6 +247,7 @@ export function propagate(
   }
 
   const flows: Record<string, NodeFlow> = {};
+  const edgeRps: Record<string, number> = {};
 
   for (const id of ctx.order) {
     const node = ctx.nodes.get(id)!;
@@ -268,6 +270,7 @@ export function propagate(
     for (const { edge, load } of emit(ctx, node, served)) {
       offered[edge.to]!.r += load.r;
       offered[edge.to]!.w += load.w;
+      edgeRps[edge.id] = (edgeRps[edge.id] ?? 0) + load.r + load.w;
     }
   }
 
@@ -294,5 +297,5 @@ export function propagate(
     }
   }
 
-  return { ctx, flows };
+  return { ctx, flows, edgeRps };
 }

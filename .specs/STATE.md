@@ -157,3 +157,6 @@ Hobby = static Vite client + thin serverless `api/*.js` (judge, sessions, leader
 | — | `connection-intent` | Edge label pill + CONNECTION INTENT menu | ✅ Tasks approved → Execute |
 
 Detalhes em `docs/ROADMAP.md`.
+
+### AD-043: Headroom and per-connection traffic
+The engine reports how many requests cross each connection (`edgeRps`) and `findHeadroom` binary-searches the ingress at which the first node saturates, naming it. Headroom ignores active chaos on purpose: it describes the design, not the incident. The README credits o autor da referência's ferramenta de referência as the inspiration and states what this project does differently.

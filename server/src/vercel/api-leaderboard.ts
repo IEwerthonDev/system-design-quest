@@ -117,10 +117,21 @@ export async function handleLeaderboardRequest(
       };
     }
 
-    const result = await service.submit({
-      ...parsed.input,
-      playerNickname: authed.user.publicNickname!,
-    });
+    let result;
+    try {
+      result = await service.submit({
+        ...parsed.input,
+        playerNickname: authed.user.publicNickname!,
+      });
+    } catch (err) {
+      return {
+        status: 503,
+        body: {
+          error: 'Service unavailable',
+          message: err instanceof Error ? err.message : 'Leaderboard store unavailable',
+        },
+      };
+    }
     if (!result.ok) {
       if (result.code === 'NOT_QUALIFYING') {
         return {
@@ -180,7 +191,18 @@ export async function handleLeaderboardRequest(
       limit = Math.min(Math.floor(parsedLimit), LEADERBOARD_DEFAULT_LIMIT);
     }
 
-    const entries = await service.list(problemId, limit);
+    let entries;
+    try {
+      entries = await service.list(problemId, limit);
+    } catch (err) {
+      return {
+        status: 503,
+        body: {
+          error: 'Service unavailable',
+          message: err instanceof Error ? err.message : 'Leaderboard store unavailable',
+        },
+      };
+    }
     return {
       status: 200,
       body: { problemId, entries },

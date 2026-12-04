@@ -16,6 +16,19 @@ Resolva problemas reais organizados em **3 níveis** — 🟢 Fácil, 🟡 Médi
 
 Detalhes em [docs/NEWBIE-FRIENDLY.md](docs/NEWBIE-FRIENDLY.md).
 
+## Inspiração e o que é diferente aqui
+
+A ideia de treinar system design num canvas veio do uma ferramenta de referência. O crédito é dele. O código, o motor e a interface deste projeto foram escritos do zero, e a proposta é outra:
+
+| | ferramenta de referência | System Design Quest |
+|---|---|---|
+| O que avalia o desenho | Juízes de IA leem o diagrama | Um motor de simulação calcula latência, fila, erro, disponibilidade e custo a partir do grafo |
+| Carga | Diagrama estático | Tráfego de 500 a 80 mil RPS, com o volume que passa em cada conexão |
+| Capacidade | Não calcula | Diz até quantos RPS o desenho aguenta e qual componente satura primeiro |
+| Falhas | Aba de caos | Falhas estruturais: nó fora, partição, retry storm, região fora, com efeito em cascata calculado |
+| IA | Análise paga | Mentor opcional com a chave do próprio jogador, guardada num cofre isolado ([como funciona](docs/SECURITY-KEY-VAULT.md)) |
+| Código | Fechado | Aberto |
+
 ## Modos de Jogo
 
 | Modo | Timer | Ranking | Para quem |

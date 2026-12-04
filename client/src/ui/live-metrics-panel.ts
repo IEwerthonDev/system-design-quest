@@ -157,6 +157,11 @@ function injectStyles(): void {
   document.head.append(style);
 }
 
+function headroomText(h: NonNullable<LiveMetrics['headroom']>): string {
+  const limit = `${formatRps(h.maxRps)} (${h.factor.toFixed(1)}x)`;
+  return h.bottleneckLabel ? `${limit} · ${h.bottleneckLabel}` : limit;
+}
+
 function formatRps(n: number): string {
   if (n >= 1000) {
     return `${(n / 1000).toFixed(1)}K`;
@@ -233,6 +238,7 @@ export function mountLiveMetricsPanel(
       [t('metrics.writePath'), `${latest.writeLatency.p50} / ${latest.writeLatency.p99}ms`],
       ...(latest.maxQueueLagSeconds > 0 ? ([[t('metrics.queueLag'), `${latest.maxQueueLagSeconds}s`]] as [string, string][]) : []),
       [t('metrics.monthlyCost'), `US$ ${latest.monthlyCostUsd.toLocaleString(locale === 'en' ? 'en-US' : 'pt-BR')}`],
+      ...(latest.headroom ? ([[t('metrics.headroom'), headroomText(latest.headroom)]] as [string, string][]) : []),
       [t('metrics.errorRate'), `${(latest.errorRate * 100).toFixed(1)}%`],
       [t('metrics.availability'), `${latest.availability.toFixed(1)}%`],
       [t('metrics.budgetBurn'), `${latest.budgetBurn.toFixed(1)}x`],

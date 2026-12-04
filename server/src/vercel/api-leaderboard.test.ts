@@ -189,4 +189,15 @@ describe('handleLeaderboardRequest', () => {
     });
     expect(result.status).toBe(503);
   });
+
+  it('answers 503 instead of crashing when the store fails while listing', async () => {
+    const result = await handleLeaderboardRequest({
+      method: 'GET',
+      url: `/api/leaderboard/${URL_SHORTENER_ID}`,
+      query: { problemId: URL_SHORTENER_ID },
+      service: { ...service, list: async () => Promise.reject(new Error('KV timeout')) },
+    });
+    expect(result.status).toBe(503);
+    expect(result.body).toMatchObject({ error: 'Service unavailable', message: 'KV timeout' });
+  });
 });

@@ -213,6 +213,7 @@ export type UiStringKey =
   | 'metrics.writePath'
   | 'metrics.queueLag'
   | 'metrics.monthlyCost'
+  | 'metrics.headroom'
   | 'metrics.avgLatency'
   | 'metrics.p95p99'
   | 'metrics.errorRate'
@@ -460,6 +461,7 @@ export const CATALOG_EN: UiCatalog = {
   'metrics.writePath': 'Write p50 / p99',
   'metrics.queueLag': 'Queue lag (1 min)',
   'metrics.monthlyCost': 'Estimated cost/month',
+  'metrics.headroom': 'Holds up to · first to saturate',
   'metrics.avgLatency': 'Avg latency',
   'metrics.p95p99': 'p95 / p99',
   'metrics.errorRate': 'Error rate',

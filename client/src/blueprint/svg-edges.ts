@@ -14,6 +14,7 @@ export interface SvgEdgeLayer {
     running: boolean,
     speed: number,
     pairStatus?: Record<string, ConnectionPairStatus>,
+    traffic?: Record<string, number> | null,
   ): void;
   setSelected(edgeId: string | null): void;
   setPreview(
@@ -83,6 +84,12 @@ export function strokeForPairStatus(
     return SDQ_COLORS.danger;
   }
   return SDQ_COLORS.edgeStroke;
+}
+
+export function formatEdgeRps(rps: number): string {
+  if (rps >= 10_000) return `${Math.round(rps / 1000)}k/s`;
+  if (rps >= 1000) return `${(rps / 1000).toFixed(1)}k/s`;
+  return `${Math.round(rps)}/s`;
 }
 
 export interface SvgEdgeLayerOptions {
@@ -171,6 +178,7 @@ export function createSvgEdgeLayer(
     running: boolean,
     speed: number,
     pairStatus: Record<string, ConnectionPairStatus> = {},
+    traffic: Record<string, number> | null = null,
   ): void => {
     svg.innerHTML = '';
     packetEls.length = 0;
@@ -240,6 +248,23 @@ export function createSvgEdgeLayer(
 
         pill.append(rect, text);
         g.append(pill);
+      }
+
+      const rps = traffic?.[edge.id];
+      if (rps != null && rps > 0) {
+        const mid = pointOnEdgeCurve(ep.from, ep.to, 0.5);
+        const flow = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        flow.setAttribute('data-testid', 'edge-traffic');
+        flow.setAttribute('x', String(mid.x));
+        flow.setAttribute('y', String(mid.y + 14));
+        flow.setAttribute('text-anchor', 'middle');
+        flow.setAttribute('fill', SDQ_COLORS.text);
+        flow.setAttribute('opacity', '0.75');
+        flow.setAttribute('font-size', '10');
+        flow.setAttribute('font-family', 'ui-monospace, monospace');
+        flow.style.pointerEvents = 'none';
+        flow.textContent = formatEdgeRps(rps);
+        g.append(flow);
       }
 
       if (running) {

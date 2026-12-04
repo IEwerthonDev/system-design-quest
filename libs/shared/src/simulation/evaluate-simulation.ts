@@ -49,6 +49,8 @@ export interface SimulationEvaluation {
   writeLatency: PathLatency;
   servedRps: number;
   monthlyCostUsd: number;
+  /** Requests per second flowing through each connection. */
+  edgeRps: Record<string, number>;
 }
 
 const BACKLOG_WINDOW_SECONDS = 60;
@@ -213,7 +215,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
 
   const firstPass = propagate(normalized, offered, capMult);
   const amplification = retryAmplification(firstPass.ctx, firstPass.flows);
-  const { ctx, flows } = Object.keys(amplification).length > 0
+  const { ctx, flows, edgeRps } = Object.keys(amplification).length > 0
     ? propagate(normalized, offered, capMult, amplification)
     : firstPass;
 
@@ -301,6 +303,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     writeLatency: latencyOf(writeDist),
     servedRps: Math.round(servedAtSources * Math.max(0, success)),
     monthlyCostUsd: monthlyCost(normalized, flows),
+    edgeRps: Object.fromEntries(Object.entries(edgeRps).map(([id, rps]) => [id, Math.round(rps)])),
   };
 }
 

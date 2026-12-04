@@ -336,6 +336,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
 
   let lastPressures: Record<string, PressureLevel> | null = null;
   let lastLatencyMs: Record<string, number> | null = null;
+  let lastEdgeRps: Record<string, number> | null = null;
   let lastPressureReasons: Record<string, string> | null = null;
 
   const history = createGraphHistory();
@@ -353,8 +354,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     const state = getGameState();
     state.graph = graph;
     publishInteraction();
-    renderEdges();
     applyPressures();
+    renderEdges();
     syncHistoryButtons();
   };
 
@@ -444,6 +445,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     if (!sim.running && !chaos) {
       lastPressures = null;
       lastLatencyMs = null;
+      lastEdgeRps = null;
       lastPressureReasons = null;
       for (const card of cards.values()) {
         card.setPressure(null);
@@ -457,6 +459,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     const result = evaluateSimulation(graph, chaos);
     lastPressures = result.nodes;
     lastLatencyMs = result.latencyMs;
+    lastEdgeRps = result.edgeRps;
     lastPressureReasons = result.reasons;
     for (const [id, card] of cards) {
       const level = result.nodes[id] ?? 'ok';
@@ -490,7 +493,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     }
     const sim = graph.simulation ?? DEFAULT_SIMULATION;
     edgeLayer.setSelected(selectedEdgeId);
-    edgeLayer.sync(graph.edges, endpoints, sim.running, sim.speed, pairStatus);
+    edgeLayer.sync(graph.edges, endpoints, sim.running, sim.speed, pairStatus, lastEdgeRps);
   };
 
   const remountCards = (): void => {
@@ -501,8 +504,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     for (const node of graph.nodes) {
       addCard(node);
     }
-    renderEdges();
     applyPressures();
+    renderEdges();
   };
 
   const openNodeDetails = (id: string): void => {
@@ -893,6 +896,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     },
     refreshPressures() {
       applyPressures();
+      renderEdges();
     },
     undo: () => performUndo(),
     redo: () => performRedo(),

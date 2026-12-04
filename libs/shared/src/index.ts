@@ -57,6 +57,8 @@ export {
 export { evaluateSimulation } from './simulation/evaluate-simulation';
 export type { SimulationEvaluation, ChaosContext, NodeRuntime, PathLatency } from './simulation/evaluate-simulation';
 export { COMPONENT_PROFILES, TRAFFIC_TIER_RPS } from './simulation/component-profiles';
+export { findHeadroom } from './simulation/headroom';
+export type { Headroom } from './simulation/headroom';
 export { analyzeTopology } from './simulation/analyze-topology';
 export {
   getChaosEvent,

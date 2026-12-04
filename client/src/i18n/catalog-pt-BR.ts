@@ -222,6 +222,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'metrics.writePath': 'Escrita p50 / p99',
   'metrics.queueLag': 'Lag da fila (1 min)',
   'metrics.monthlyCost': 'Custo estimado/mês',
+  'metrics.headroom': 'Aguenta até · primeiro a saturar',
   'metrics.avgLatency': 'Latência média',
   'metrics.p95p99': 'p95 / p99',
   'metrics.errorRate': 'Taxa de erro',
