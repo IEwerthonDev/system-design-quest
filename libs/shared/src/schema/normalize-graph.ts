@@ -1,4 +1,4 @@
-import { TRAFFIC_TIER_RPS } from '../simulation/component-profiles';
+import { profileOf, TRAFFIC_TIER_RPS } from '../simulation/component-profiles';
 import type { ComponentType } from './component-types';
 import type {
   AccessPattern,
@@ -300,7 +300,7 @@ export function defaultConfigForType(type: ComponentType): ComponentConfig | und
     return {
       kind: 'compute',
       stateless: true,
-      maxRpsPerReplica: 200,
+      maxRpsPerReplica: profileOf(type).readCapacityRps,
     };
   }
   if (type === 'worker') {

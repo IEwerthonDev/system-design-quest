@@ -164,3 +164,6 @@ Every Hobby API route that answers 503/500 because KV or auth failed writes one 
 
 ### AD-045: One workload source of truth
 Total RPS (`rps`) plus `readRatio` define the workload; `readRps`/`writeRps` are derived from them. Every control goes through `applySimulationChange`: the Traffic slider sets `rps` to its tier (500 / 2k / 8k / 25k / 80k), the RPS field sets `rps` and moves the slider to the nearest tier, Reads vs Writes re-splits the same total, and Reads/s or Writes/s set the total to their sum and the ratio to their share. `normalizeSimulation` keeps a split only when it adds up to `rps`; a stale split never overrides the total. Graphs without any absolute field keep the tier-only behaviour of AD-031.
+
+### AD-046: Compute "Max RPS per replica" is literal
+`ComputeConfig.maxRpsPerReplica` is the capacity of one replica, exactly as the config popover labels it (stateful replicas serve 70%). It used to be a multiplier over the 2,000 RPS profile (`maxRpsPerReplica / 200`, clamped 0.25–3), so a value of 200 meant 2,000 RPS. New nodes default to the profile capacity (app server 2,000, microservice 2,500). Saved graphs that still carry the old default of 200 now simulate at 200 RPS per replica, which is what the card shows.

@@ -27,8 +27,6 @@ function configModifier(node: ComponentNode): number {
       return c.algorithm === 'least_conn' ? 1.08 : c.algorithm === 'ip_hash' ? 0.92 : 1;
     case 'nosql_db':
       return Math.max(c.shardCount, 1);
-    case 'compute':
-      return clamp(c.maxRpsPerReplica / 200, 0.25, 3) * (c.stateless ? 1 : 0.7);
     case 'search':
       return Math.max(c.shardCount, 1);
     case 'worker':
@@ -68,6 +66,14 @@ export function capacityOf(node: ComponentNode, multiplier = 1): CapacitySplit {
     return {
       readRps: profile.readCapacityRps * mod * (1 + c.replicaCount) * replicas * multiplier,
       writeRps: profile.writeCapacityRps * mod * replicas * multiplier,
+    };
+  }
+  if (c?.kind === 'compute') {
+    const perReplica = Math.max(1, c.maxRpsPerReplica) * (c.stateless ? 1 : 0.7);
+    const writeShare = profile.writeCapacityRps / profile.readCapacityRps;
+    return {
+      readRps: perReplica * replicas * multiplier,
+      writeRps: perReplica * writeShare * replicas * multiplier,
     };
   }
   const mod = configModifier(node) * replicas * multiplier;
