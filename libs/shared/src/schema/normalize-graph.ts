@@ -43,15 +43,92 @@ export function hasAbsoluteWorkload(sim: SimulationSettings): boolean {
 }
 
 export function resolveIngressRps(sim: SimulationSettings): number {
+  if (sim.rps != null && sim.rps > 0) {
+    return sim.rps;
+  }
   const read = sim.readRps ?? 0;
   const write = sim.writeRps ?? 0;
   if (read + write > 0) {
     return read + write;
   }
-  if (sim.rps != null && sim.rps > 0) {
-    return sim.rps;
-  }
   return TRAFFIC_TIER_RPS[Math.round(sim.traffic)] ?? BASE_RPS * sim.traffic;
+}
+
+export interface ResolvedWorkload {
+  rps: number;
+  readRps: number;
+  writeRps: number;
+}
+
+/** Total ingress and its read/write split, as the engine sees them. */
+export function resolveWorkload(simulation: SimulationSettings): ResolvedWorkload {
+  const sim = normalizeSimulation(simulation);
+  const rps = resolveIngressRps(sim);
+  if (hasAbsoluteWorkload(sim) && sim.readRps != null && sim.writeRps != null) {
+    return { rps, readRps: sim.readRps, writeRps: sim.writeRps };
+  }
+  const readRps = Math.round((rps * sim.readRatio) / 100);
+  return { rps, readRps, writeRps: rps - readRps };
+}
+
+/** Nearest traffic tier (1–5) for an ingress, on a log scale. */
+export function trafficTierForRps(rps: number): number {
+  let best = 1;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const [tier, tierRps] of Object.entries(TRAFFIC_TIER_RPS)) {
+    const distance = Math.abs(Math.log(Math.max(rps, 1)) - Math.log(tierRps));
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = Number(tier);
+    }
+  }
+  return best;
+}
+
+/**
+ * Applies one control change (traffic slider, Reads vs Writes slider, RPS or Reads/s / Writes/s
+ * fields) keeping total RPS and read ratio as the single source of truth.
+ */
+export function applySimulationChange(
+  current: SimulationSettings | undefined,
+  partial: Partial<SimulationSettings>,
+): SimulationSettings {
+  const base = normalizeSimulation(current);
+  const next: SimulationSettings = { ...base, ...partial };
+  const touchesSplit = partial.rps == null && (partial.readRps != null || partial.writeRps != null);
+
+  if (touchesSplit) {
+    const derived = resolveWorkload(base);
+    const read = Math.max(0, partial.readRps ?? derived.readRps);
+    const write = Math.max(0, partial.writeRps ?? derived.writeRps);
+    const total = read + write;
+    if (total > 0) {
+      next.rps = total;
+      next.readRps = read;
+      next.writeRps = write;
+      next.traffic = trafficTierForRps(total);
+    }
+    return normalizeSimulation(next);
+  }
+
+  let rps: number | undefined;
+  if (partial.rps != null && partial.rps > 0) {
+    rps = partial.rps;
+  } else if (partial.traffic != null) {
+    rps = TRAFFIC_TIER_RPS[clamp(Math.round(partial.traffic), 1, 5)];
+  } else if (hasAbsoluteWorkload(base)) {
+    rps = resolveIngressRps(base);
+  }
+  if (rps == null) {
+    return normalizeSimulation(next);
+  }
+  next.rps = rps;
+  delete next.readRps;
+  delete next.writeRps;
+  if (partial.traffic == null) {
+    next.traffic = trafficTierForRps(rps);
+  }
+  return normalizeSimulation(next);
 }
 
 export const DEFAULT_CDN_TTL_SECONDS = 3600;
@@ -467,12 +544,23 @@ function optionalPositive(value: unknown, max: number): number | undefined {
 export function normalizeSimulation(
   simulation?: Partial<SimulationSettings> | null,
 ): SimulationSettings {
-  const readRps = optionalPositive(simulation?.readRps, 10_000_000);
-  const writeRps = optionalPositive(simulation?.writeRps, 10_000_000);
+  const readRpsIn = optionalPositive(simulation?.readRps, 10_000_000);
+  const writeRpsIn = optionalPositive(simulation?.writeRps, 10_000_000);
+  const rpsIn = optionalPositive(simulation?.rps, 10_000_000);
   let readRatio = clamp(simulation?.readRatio ?? DEFAULT_SIMULATION.readRatio, 0, 100);
-  if ((readRps ?? 0) + (writeRps ?? 0) > 0) {
-    const total = (readRps ?? 0) + (writeRps ?? 0);
-    readRatio = clamp(Math.round((100 * (readRps ?? 0)) / total), 0, 100);
+  const split = (readRpsIn ?? 0) + (writeRpsIn ?? 0);
+  const splitMatchesTotal =
+    split > 0 && (rpsIn == null || rpsIn === 0 || Math.abs(rpsIn - split) <= split * 1e-6);
+
+  let rps = rpsIn;
+  let readRps = readRpsIn;
+  let writeRps = writeRpsIn;
+  if (splitMatchesTotal) {
+    if (rpsIn != null) rps = split;
+    readRatio = clamp(Math.round((100 * (readRpsIn ?? 0)) / split), 0, 100);
+  } else if (rpsIn != null && rpsIn > 0) {
+    readRps = Math.round((rpsIn * readRatio) / 100);
+    writeRps = rpsIn - readRps;
   }
 
   const result: SimulationSettings = {
@@ -482,7 +570,6 @@ export function normalizeSimulation(
     readRatio,
   };
 
-  const rps = optionalPositive(simulation?.rps, 10_000_000);
   if (rps != null) result.rps = rps;
   const concurrentUsers = optionalPositive(simulation?.concurrentUsers, 100_000_000);
   if (concurrentUsers != null) result.concurrentUsers = concurrentUsers;

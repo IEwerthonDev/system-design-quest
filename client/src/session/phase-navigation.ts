@@ -1,6 +1,7 @@
 import type { AuthMeResponse } from '@sdq/shared';
 import {
   analyzeTopology,
+  applySimulationChange,
   DEFAULT_SIMULATION,
   deriveLiveMetrics,
   evaluateSimulation,
@@ -515,7 +516,7 @@ export function mountPhaseNavigation(
       const g = getGraph();
       setGraph({
         ...g,
-        simulation: { ...(g.simulation ?? DEFAULT_SIMULATION), ...partial },
+        simulation: applySimulationChange(g.simulation ?? DEFAULT_SIMULATION, partial),
       });
     }
     simControlsRef.current?.sync(getGraph().simulation ?? DEFAULT_SIMULATION);

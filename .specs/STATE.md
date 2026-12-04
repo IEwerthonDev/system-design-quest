@@ -161,3 +161,6 @@ The engine reports how many requests cross each connection (`edgeRps`) and `find
 
 ### AD-044: Logged store failures on serverless routes
 Every Hobby API route that answers 503/500 because KV or auth failed writes one JSON line to `console.error` with `route`, `errorName` and `errorMessage`, nothing else: no cookies, tokens, env values or request bodies. Sessions routes now answer 503 on store failure instead of crashing, like the leaderboard. Client errors (4xx) are not logged.
+
+### AD-045: One workload source of truth
+Total RPS (`rps`) plus `readRatio` define the workload; `readRps`/`writeRps` are derived from them. Every control goes through `applySimulationChange`: the Traffic slider sets `rps` to its tier (500 / 2k / 8k / 25k / 80k), the RPS field sets `rps` and moves the slider to the nearest tier, Reads vs Writes re-splits the same total, and Reads/s or Writes/s set the total to their sum and the ratio to their share. `normalizeSimulation` keeps a split only when it adds up to `rps`; a stale split never overrides the total. Graphs without any absolute field keep the tier-only behaviour of AD-031.

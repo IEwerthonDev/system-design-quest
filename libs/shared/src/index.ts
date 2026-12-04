@@ -52,8 +52,12 @@ export {
   normalizeGraph,
   normalizeNode,
   normalizeSimulation,
+  applySimulationChange,
   resolveIngressRps,
+  resolveWorkload,
+  trafficTierForRps,
 } from './schema/normalize-graph';
+export type { ResolvedWorkload } from './schema/normalize-graph';
 export { evaluateSimulation } from './simulation/evaluate-simulation';
 export type { SimulationEvaluation, ChaosContext, NodeRuntime, PathLatency } from './simulation/evaluate-simulation';
 export { COMPONENT_PROFILES, TRAFFIC_TIER_RPS } from './simulation/component-profiles';

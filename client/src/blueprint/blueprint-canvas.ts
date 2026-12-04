@@ -1,5 +1,6 @@
 import {
   assessConnectionPair,
+  applySimulationChange,
   DEFAULT_SIMULATION,
   evaluateSimulation,
   normalizeGraph,
@@ -887,10 +888,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     updateSimulation(partial) {
       graph = {
         ...graph,
-        simulation: {
-          ...(graph.simulation ?? DEFAULT_SIMULATION),
-          ...partial,
-        },
+        simulation: applySimulationChange(graph.simulation ?? DEFAULT_SIMULATION, partial),
       };
       persist({ recordHistory: true });
     },

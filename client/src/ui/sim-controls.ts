@@ -1,5 +1,5 @@
 import type { SimulationSettings } from '@sdq/shared';
-import { DEFAULT_SIMULATION, TRAFFIC_TIER_RPS } from '@sdq/shared';
+import { DEFAULT_SIMULATION, resolveIngressRps } from '@sdq/shared';
 
 export interface SimControls {
   root: HTMLElement;
@@ -151,6 +151,14 @@ function injectStyles(): void {
   document.head.append(style);
 }
 
+export function formatRps(rps: number): string {
+  if (rps >= 1000) {
+    const k = rps / 1000;
+    return `${Number.isInteger(k) ? k : k.toFixed(1)}k RPS`;
+  }
+  return `${Math.round(rps)} RPS`;
+}
+
 export function mountSimControls(
   container: HTMLElement,
   options: MountSimControlsOptions,
@@ -225,8 +233,7 @@ export function mountSimControls(
     speed.input.value = String(s.speed);
     speed.valueEl.textContent = `${s.speed}x`;
     traffic.input.value = String(s.traffic);
-    const tierRps = TRAFFIC_TIER_RPS[Math.round(s.traffic)] ?? 0;
-    traffic.valueEl.textContent = tierRps >= 1000 ? `${tierRps / 1000}k RPS` : `${tierRps} RPS`;
+    traffic.valueEl.textContent = formatRps(resolveIngressRps(s));
     rw.input.value = String(s.readRatio);
     rw.valueEl.textContent = `${s.readRatio}% read`;
     if (s.readRatio >= 70) {

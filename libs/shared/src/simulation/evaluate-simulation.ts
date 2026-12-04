@@ -131,7 +131,7 @@ function applyChaosToGraph(graph: ArchitectureGraph, effects: ChaosEffects): Arc
     const base = resolveIngressRps(normalized.simulation as SimulationSettings);
     if (sim.readRps != null && sim.readRps > 0) sim.readRps *= m;
     if (sim.writeRps != null && sim.writeRps > 0) sim.writeRps *= m;
-    if (!(sim.readRps || sim.writeRps)) sim.rps = base * m;
+    sim.rps = base * m;
   }
   const nodes = normalized.nodes.map((node) => {
     if (effects.hitRateOverride != null && (node.config?.kind === 'cache' || node.config?.kind === 'cdn')) {
@@ -143,10 +143,10 @@ function applyChaosToGraph(graph: ArchitectureGraph, effects: ChaosEffects): Arc
 }
 
 function ingressSplit(sim: SimulationSettings): { r: number; w: number } {
+  const total = resolveIngressRps(sim);
   const read = sim.readRps ?? 0;
   const write = sim.writeRps ?? 0;
-  if (read + write > 0) return { r: read, w: write };
-  const total = resolveIngressRps(sim);
+  if (read + write > 0 && Math.abs(read + write - total) <= total * 1e-6) return { r: read, w: write };
   const frac = sim.readRatio / 100;
   return { r: total * frac, w: total * (1 - frac) };
 }

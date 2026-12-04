@@ -1,4 +1,5 @@
 import type { SimulationSettings } from '@sdq/shared';
+import { resolveWorkload } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
 
@@ -270,9 +271,10 @@ export function mountWorkloadPanel(
 
   const sync = (settings: SimulationSettings): void => {
     refreshChrome();
+    const resolved = { ...settings, ...resolveWorkload(settings) };
     for (const field of FIELDS) {
       const input = inputs.get(field.key)!;
-      const value = settings[field.key];
+      const value = resolved[field.key];
       input.value = value == null ? '' : String(value);
     }
   };

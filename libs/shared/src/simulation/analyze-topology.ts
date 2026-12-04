@@ -5,7 +5,7 @@ import type {
   FindingCode,
 } from '../schema/architecture-graph';
 import type { ComponentType } from '../schema/component-types';
-import { hasAbsoluteWorkload, normalizeGraph, resolveIngressRps } from '../schema/normalize-graph';
+import { normalizeGraph, resolveIngressRps, resolveWorkload } from '../schema/normalize-graph';
 import type { SimulationEvaluation } from './evaluate-simulation';
 import { evaluateSimulation } from './evaluate-simulation';
 
@@ -145,8 +145,7 @@ export function analyzeTopology(
   const readFrac = sim.readRatio / 100;
   const writeFrac = 1 - readFrac;
   const ingress = resolveIngressRps(sim);
-  const writeRps =
-    sim.writeRps ?? (hasAbsoluteWorkload(sim) ? ingress * writeFrac : sim.traffic * writeFrac * 200);
+  const writeRps = resolveWorkload(sim).writeRps;
   const targetAvail = sim.targetAvailability ?? 99.0;
 
   // BOTTLENECK from pressure

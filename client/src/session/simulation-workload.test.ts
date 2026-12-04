@@ -1,0 +1,105 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { ArchitectureGraph } from '@sdq/shared';
+import { mountBlueprintCanvas, type BlueprintCanvas } from '../blueprint/blueprint-canvas';
+import { getGameState, initGameState } from '../test-hook';
+import { mountPhaseNavigation, type PhaseNavigation } from './phase-navigation';
+import { getGraph, resetSessionStore } from './session-store';
+
+type BlueprintWindow = Window & { __BLUEPRINT__?: BlueprintCanvas };
+
+function twoTier(graph: ArchitectureGraph): ArchitectureGraph {
+  return {
+    ...graph,
+    nodes: [
+      { id: 'client', type: 'client_web', label: 'Client', position: { x: 0, y: 0 } },
+      { id: 'lb', type: 'load_balancer', label: 'LB', position: { x: 300, y: 0 } },
+    ],
+    edges: [{ id: 'client-lb', from: 'client', to: 'lb', direction: 'forward' }],
+    simulation: { ...graph.simulation!, running: true },
+  };
+}
+
+describe('simulation workload controls drive the engine', () => {
+  let host: HTMLElement;
+  let container: HTMLElement;
+  let blueprint: BlueprintCanvas;
+  let nav: PhaseNavigation;
+
+  const edgeTraffic = (): string | null | undefined =>
+    host.querySelector('g[data-edge-id="client-lb"] [data-testid="edge-traffic"]')?.textContent;
+
+  const mount = (mode: 'sandbox' | 'study'): void => {
+    nav = mountPhaseNavigation(container, {
+      mode,
+      problemId: mode === 'sandbox' ? '__sandbox__' : 'url-shortener',
+      canvas: host,
+    });
+    if (mode === 'study') {
+      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
+      container.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!.click();
+    }
+    blueprint.setGraph(twoTier(getGraph()));
+  };
+
+  beforeEach(() => {
+    resetSessionStore();
+    initGameState();
+    document.body.innerHTML = '';
+    host = document.createElement('div');
+    container = document.createElement('div');
+    document.body.append(host, container);
+    blueprint = mountBlueprintCanvas(host);
+    (window as BlueprintWindow).__BLUEPRINT__ = blueprint;
+  });
+
+  afterEach(() => {
+    nav.destroy();
+    blueprint.destroy();
+    delete (window as BlueprintWindow).__BLUEPRINT__;
+  });
+
+  for (const mode of ['sandbox', 'study'] as const) {
+    it(`header traffic slider changes totalRps and edge traffic (${mode})`, () => {
+      mount(mode);
+      const slider = container.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!;
+      slider.value = '3';
+      slider.dispatchEvent(new Event('input'));
+
+      expect(getGameState().liveMetrics?.totalRps).toBe(8_000);
+      expect(edgeTraffic()).toBe('8.0k/s');
+      expect(container.querySelector<HTMLInputElement>('[data-testid="workload-rps"]')!.value).toBe(
+        '8000',
+      );
+
+      slider.value = '5';
+      slider.dispatchEvent(new Event('input'));
+      expect(getGameState().liveMetrics?.totalRps).toBe(80_000);
+      expect(edgeTraffic()).toBe('80k/s');
+    });
+
+    it(`workload RPS field changes totalRps, edge traffic and the slider (${mode})`, () => {
+      mount(mode);
+      const rps = container.querySelector<HTMLInputElement>('[data-testid="workload-rps"]')!;
+      rps.value = '25000';
+      rps.dispatchEvent(new Event('change'));
+
+      expect(getGameState().liveMetrics?.totalRps).toBe(25_000);
+      expect(edgeTraffic()).toBe('25k/s');
+      expect(container.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!.value).toBe('4');
+      expect(container.querySelector<HTMLInputElement>('[data-testid="workload-readRps"]')!.value).toBe(
+        '20000',
+      );
+    });
+  }
+
+  it('Reads vs Writes slider re-splits the total shown in the workload panel', () => {
+    mount('sandbox');
+    const rw = container.querySelector<HTMLInputElement>('[data-testid="sim-read-ratio"]')!;
+    rw.value = '50';
+    rw.dispatchEvent(new Event('input'));
+
+    expect(getGameState().liveMetrics?.totalRps).toBe(1_000);
+    expect(container.querySelector<HTMLInputElement>('[data-testid="workload-readRps"]')!.value).toBe('500');
+    expect(container.querySelector<HTMLInputElement>('[data-testid="workload-writeRps"]')!.value).toBe('500');
+  });
+});
