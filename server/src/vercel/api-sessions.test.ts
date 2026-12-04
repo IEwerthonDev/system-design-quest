@@ -141,7 +141,7 @@ describe('handleSessionsRequest', () => {
     });
   });
 
-  it('PUT answers 409 when another account already owns the session id', async () => {
+  it('PUT never overwrites another account session with the same id', async () => {
     const put = (body: Record<string, unknown>) =>
       handleSessionsRequest({
         method: 'PUT',
@@ -169,8 +169,12 @@ describe('handleSessionsRequest', () => {
       graph: emptyGraph,
     });
 
-    expect(result.status).toBe(409);
-    expect(await service.get('session-1')).toMatchObject({ userId: 'u-bob', status: 'approved' });
+    expect(result.status).toBe(200);
+    expect(await service.get('session-1', 'u-bob')).toMatchObject({ userId: 'u-bob', status: 'approved' });
+    expect(await service.get('session-1', 'u-alice')).toMatchObject({
+      userId: 'u-alice',
+      status: 'in_progress',
+    });
   });
 
   it('GET by id returns 404 when missing', async () => {

@@ -248,7 +248,7 @@ export function createAuthService(deps: AuthServiceDeps) {
       let merged = 0;
       for (const raw of sessions) {
         try {
-          const existing = await deps.sessions.getById(raw.id);
+          const existing = await deps.sessions.getById(raw.id, user.userId);
           const incoming: DesignSessionRecord = {
             ...raw,
             userId: user.userId,

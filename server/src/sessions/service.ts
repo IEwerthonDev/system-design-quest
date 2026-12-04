@@ -33,7 +33,7 @@ export type UpsertSessionOutcome = UpsertSessionResult | UpsertSessionError;
 export interface SessionService {
   upsert(input: DesignSessionUpsertInput, now?: () => string): Promise<UpsertSessionOutcome>;
   list(nickname: string, status?: DesignSessionStatus): Promise<DesignSessionRecord[]>;
-  get(id: string): Promise<DesignSessionRecord | null>;
+  get(id: string, userId?: string): Promise<DesignSessionRecord | null>;
 }
 
 function isSameOwner(
@@ -91,7 +91,7 @@ export function createSessionService(store: SessionStore): SessionService {
         };
       }
 
-      const existing = await store.getById(input.id);
+      const existing = await store.getById(input.id, input.userId);
       if (existing && !isSameOwner(existing, input.userId, nickname)) {
         return {
           ok: false,
@@ -139,20 +139,20 @@ export function createSessionService(store: SessionStore): SessionService {
         for (let i = 0; i < excess; i += 1) {
           const victim = others[i];
           if (victim) {
-            await store.delete(victim.id);
+            await store.delete(victim.id, victim.userId);
           }
         }
       }
 
-      return { ok: true, record: (await store.getById(record.id))! };
+      return { ok: true, record: (await store.getById(record.id, record.userId))! };
     },
 
     async list(nickname, status) {
       return store.listByNickname(normalizeNickname(nickname), status);
     },
 
-    async get(id) {
-      return store.getById(id);
+    async get(id, userId) {
+      return store.getById(id, userId);
     },
   };
 }

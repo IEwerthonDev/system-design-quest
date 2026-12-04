@@ -199,7 +199,7 @@ async function dispatchSessionsRequest({
 
   if (method === 'GET') {
     if (sessionId) {
-      const session = await service.get(sessionId);
+      const session = await service.get(sessionId, userId);
       if (!session || session.userId !== userId) {
         return {
           status: 404,

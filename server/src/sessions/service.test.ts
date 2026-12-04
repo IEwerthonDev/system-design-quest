@@ -34,15 +34,16 @@ describe('createSessionService', () => {
     });
   });
 
-  it('refuses to overwrite a session id owned by another account', async () => {
+  it('keeps sessions of two accounts apart even when they share an id', async () => {
     expect((await service.upsert(upsertInput({ id: 'shared', userId: 'u-alice' }))).ok).toBe(true);
 
     const result = await service.upsert(
       upsertInput({ id: 'shared', userId: 'u-bob', playerNickname: 'bob', status: 'approved' }),
     );
 
-    expect(result).toMatchObject({ ok: false, code: 'SESSION_CONFLICT' });
-    expect(await service.get('shared')).toMatchObject({ userId: 'u-alice', status: 'in_progress' });
+    expect(result.ok).toBe(true);
+    expect(await service.get('shared', 'u-alice')).toMatchObject({ userId: 'u-alice', status: 'in_progress' });
+    expect(await service.get('shared', 'u-bob')).toMatchObject({ userId: 'u-bob', status: 'approved' });
   });
 
   it('refuses to overwrite a guest session id owned by another nickname', async () => {

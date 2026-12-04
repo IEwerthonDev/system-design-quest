@@ -99,6 +99,33 @@ describe('KvSessionStore', () => {
     expect(await store.listByNickname('alice')).toHaveLength(1);
   });
 
+  it('scopes keys by user so two accounts never share a record', async () => {
+    await store.upsert(record({ id: 'session-1', userId: 'u-alice', status: 'approved' }));
+    await store.upsert(record({ id: 'session-1', userId: 'u-bob', playerNickname: 'bob' }));
+
+    expect(kv.store.has('sess:u-alice:session-1')).toBe(true);
+    expect(kv.store.has('sess:u-bob:session-1')).toBe(true);
+    expect((await store.getById('session-1', 'u-alice'))?.status).toBe('approved');
+    expect((await store.getById('session-1', 'u-bob'))?.playerNickname).toBe('bob');
+    expect(await store.listByNickname('alice')).toHaveLength(1);
+  });
+
+  it('reads legacy sess:{id} records of the same user and migrates them on write', async () => {
+    const legacy = record({ id: 'old', userId: 'u-alice', status: 'approved' });
+    kv.store.set('sess:old', legacy);
+    await kv.sadd('sessidx:alice', 'old');
+
+    expect((await store.getById('old', 'u-alice'))?.status).toBe('approved');
+    expect(await store.getById('old', 'u-bob')).toBeNull();
+    expect(await store.listByNickname('alice')).toHaveLength(1);
+
+    await store.upsert({ ...legacy, status: 'rejected' });
+    expect(kv.store.has('sess:old')).toBe(false);
+    expect(kv.store.has('sess:u-alice:old')).toBe(true);
+    expect(await kv.smembers('sessidx:alice')).toEqual(['u-alice:old']);
+    expect((await store.listByNickname('alice'))[0]?.status).toBe('rejected');
+  });
+
   it('listByNickname filters by nickname and optional status', async () => {
     await store.upsert(record({ id: '1', playerNickname: 'alice', status: 'approved' }));
     await store.upsert(record({ id: '2', playerNickname: 'alice', status: 'rejected' }));

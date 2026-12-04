@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { DesignSessionRecord, DesignSessionStatus } from '@sdq/shared';
-import type { SessionStore } from './store';
+import { sessionStoreKey, type SessionStore } from './store';
 
 interface SessionsFilePayload {
   sessions: DesignSessionRecord[];
@@ -25,7 +25,7 @@ export class JsonFileSessionStore implements SessionStore {
       const raw = readFileSync(this.filePath, 'utf8');
       const parsed = JSON.parse(raw) as unknown;
       const sessions = extractSessions(parsed);
-      this.byId = new Map(sessions.map((s) => [s.id, cloneRecord(s)]));
+      this.byId = new Map(sessions.map((s) => [sessionStoreKey(s.id, s.userId), cloneRecord(s)]));
     } catch {
       this.byId = new Map();
     }
@@ -44,13 +44,13 @@ export class JsonFileSessionStore implements SessionStore {
 
   upsert(record: DesignSessionRecord): DesignSessionRecord {
     const copy = cloneRecord(record);
-    this.byId.set(copy.id, copy);
+    this.byId.set(sessionStoreKey(copy.id, copy.userId), copy);
     this.persist();
     return cloneRecord(copy);
   }
 
-  getById(id: string): DesignSessionRecord | null {
-    const found = this.byId.get(id);
+  getById(id: string, userId?: string): DesignSessionRecord | null {
+    const found = this.byId.get(sessionStoreKey(id, userId));
     return found ? cloneRecord(found) : null;
   }
 
@@ -61,11 +61,12 @@ export class JsonFileSessionStore implements SessionStore {
       .map(cloneRecord);
   }
 
-  delete(id: string): void {
-    if (!this.byId.has(id)) {
+  delete(id: string, userId?: string): void {
+    const key = sessionStoreKey(id, userId);
+    if (!this.byId.has(key)) {
       return;
     }
-    this.byId.delete(id);
+    this.byId.delete(key);
     this.persist();
   }
 
