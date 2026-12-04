@@ -1,0 +1,104 @@
+import type { ComponentNode } from '../schema/architecture-graph';
+import { profileOf } from './component-profiles';
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function configModifier(node: ComponentNode): number {
+  const c = node.config;
+  if (!c) return 1;
+  switch (c.kind) {
+    case 'mq': {
+      const durability = c.durability === 'memory' ? 1.6 : 1;
+      const partitions = Math.sqrt(Math.max(c.partitionCount, 1) / 3);
+      const delivery = c.delivery === 'exactly_once' ? 0.6 : c.delivery === 'at_most_once' ? 1.15 : 1;
+      return durability * partitions * delivery;
+    }
+    case 'kafka': {
+      const durability = c.durability === 'memory' ? 1.3 : 1;
+      const partitions = Math.sqrt(Math.max(c.partitionCount, 1) / 3);
+      const acks = clamp(1.25 - c.replicationFactor * 0.08, 0.8, 1.2);
+      return durability * partitions * acks;
+    }
+    case 'ws':
+      return clamp(c.fanOutLimit / 10_000, 0.15, 2) * (c.stickySessions ? 1 : 0.9);
+    case 'lb':
+      return c.algorithm === 'least_conn' ? 1.08 : c.algorithm === 'ip_hash' ? 0.92 : 1;
+    case 'nosql_db':
+      return Math.max(c.shardCount, 1);
+    case 'compute':
+      return clamp(c.maxRpsPerReplica / 200, 0.25, 3) * (c.stateless ? 1 : 0.7);
+    case 'search':
+      return Math.max(c.shardCount, 1);
+    case 'worker':
+      return clamp(c.concurrency / 4, 0.25, 8);
+    case 'object_storage':
+      return c.storageClass === 'hot' ? 1 : 0.4;
+    case 'cache':
+      return clamp(Math.log10(Math.max(c.maxMemoryGb, 1) + 1) / Math.log10(5), 0.5, 1.5);
+    case 'cdn':
+      return clamp(c.edgeRegions / 10, 0.3, 3);
+    default:
+      return 1;
+  }
+}
+
+export interface CapacitySplit {
+  readRps: number;
+  writeRps: number;
+}
+
+/** Per-operation capacity of the whole node (all replicas, shards and replicas of data). */
+export function capacityOf(node: ComponentNode, multiplier = 1): CapacitySplit {
+  const profile = profileOf(node.type);
+  const replicas = Math.max(1, node.replicas ?? 1);
+  const c = node.config;
+  if (c?.kind === 'sql_db') {
+    const shards = Math.max(1, c.shardCount);
+    const skew = 1 - (c.keySkew / 100) * 0.5;
+    const readReplicas = Math.max(1, c.replicationFactor);
+    return {
+      readRps: profile.readCapacityRps * shards * skew * readReplicas * replicas * multiplier,
+      writeRps: profile.writeCapacityRps * shards * skew * multiplier,
+    };
+  }
+  if (c?.kind === 'search') {
+    const mod = configModifier(node);
+    return {
+      readRps: profile.readCapacityRps * mod * (1 + c.replicaCount) * replicas * multiplier,
+      writeRps: profile.writeCapacityRps * mod * replicas * multiplier,
+    };
+  }
+  const mod = configModifier(node) * replicas * multiplier;
+  let read = profile.readCapacityRps * mod;
+  let write = profile.writeCapacityRps * mod;
+  if (c?.kind === 'rate_limiter' && c.scope === 'global') {
+    read = Math.min(read, c.limitPerSec);
+    write = Math.min(write, c.limitPerSec);
+  }
+  return { readRps: read, writeRps: write };
+}
+
+/** Effective capacity for a given read/write mix (time-sharing of one resource). */
+export function blendedCapacity(cap: CapacitySplit, readRps: number, writeRps: number): number {
+  const total = readRps + writeRps;
+  if (total <= 0) {
+    return Math.min(cap.readRps, cap.writeRps);
+  }
+  const fr = readRps / total;
+  const fw = writeRps / total;
+  const denom =
+    (Number.isFinite(cap.readRps) ? fr / cap.readRps : 0) +
+    (Number.isFinite(cap.writeRps) ? fw / cap.writeRps : 0);
+  return denom <= 0 ? Number.POSITIVE_INFINITY : 1 / denom;
+}
+
+export function serversOf(node: ComponentNode): number {
+  const replicas = Math.max(1, node.replicas ?? 1);
+  const c = node.config;
+  if (c?.kind === 'sql_db') return replicas * Math.max(1, c.shardCount) * Math.max(1, c.replicationFactor);
+  if (c?.kind === 'nosql_db' || c?.kind === 'search') return replicas * Math.max(1, c.shardCount);
+  if (c?.kind === 'worker') return replicas * Math.max(1, c.concurrency);
+  return replicas;
+}

@@ -304,9 +304,9 @@ describe('normalizeGraph', () => {
     expect(resolveIngressRps(sim)).toBe(50_000);
   });
 
-  it('resolveIngressRps falls back to BASE_RPS × traffic when absolute unset', () => {
+  it('resolveIngressRps maps traffic levels to realistic RPS tiers when absolute unset', () => {
     const sim = normalizeSimulation({ traffic: 2, readRatio: 80 });
     expect(hasAbsoluteWorkload(sim)).toBe(false);
-    expect(resolveIngressRps(sim)).toBe(400);
+    expect(resolveIngressRps(sim)).toBe(2_000);
   });
 });

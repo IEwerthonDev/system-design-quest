@@ -1,0 +1,127 @@
+import type { ComponentType } from '../schema/component-types';
+
+export type FlowRole =
+  | 'source'
+  | 'distributor'
+  | 'edge_cache'
+  | 'cache'
+  | 'compute'
+  | 'store'
+  | 'queue'
+  | 'consumer'
+  | 'sink';
+
+export interface ComponentProfile {
+  role: FlowRole;
+  readServiceMs: number;
+  writeServiceMs: number;
+  readCapacityRps: number;
+  writeCapacityRps: number;
+  instanceAvailability: number;
+  monthlyCostUsd: number;
+  costPerMillionRequestsUsd: number;
+}
+
+const UNLIMITED = Number.POSITIVE_INFINITY;
+
+function uniform(
+  role: FlowRole,
+  serviceMs: number,
+  capacityRps: number,
+  instanceAvailability: number,
+  monthlyCostUsd: number,
+  costPerMillionRequestsUsd = 0,
+): ComponentProfile {
+  return {
+    role,
+    readServiceMs: serviceMs,
+    writeServiceMs: serviceMs,
+    readCapacityRps: capacityRps,
+    writeCapacityRps: capacityRps,
+    instanceAvailability,
+    monthlyCostUsd,
+    costPerMillionRequestsUsd,
+  };
+}
+
+export const COMPONENT_PROFILES: Record<ComponentType, ComponentProfile> = {
+  client_web: uniform('source', 0, UNLIMITED, 1, 0),
+  client_mobile: uniform('source', 0, UNLIMITED, 1, 0),
+  dns: uniform('distributor', 1, 200_000, 0.99999, 1, 0.4),
+  cdn: { ...uniform('edge_cache', 8, 100_000, 0.9999, 20, 0.75), writeServiceMs: 2 },
+  waf: uniform('distributor', 1, 40_000, 0.9999, 25, 0.6),
+  load_balancer: uniform('distributor', 0.5, 50_000, 0.9999, 25, 0.2),
+  api_gateway: uniform('distributor', 4, 10_000, 0.9995, 10, 1),
+  reverse_proxy: uniform('distributor', 1, 30_000, 0.999, 30),
+  rate_limiter: uniform('distributor', 1, 50_000, 0.9995, 30),
+  app_server: { ...uniform('compute', 12, 2_000, 0.999, 62), writeServiceMs: 18 },
+  microservice: { ...uniform('compute', 8, 2_500, 0.999, 62), writeServiceMs: 12 },
+  serverless: { ...uniform('compute', 20, 10_000, 0.9995, 0, 3.5), writeServiceMs: 25 },
+  auth_service: uniform('compute', 3, 5_000, 0.999, 62),
+  websocket_gateway: uniform('compute', 2, 10_000, 0.999, 62),
+  worker: uniform('consumer', 40, 400, 0.999, 62),
+  cache_redis: { ...uniform('cache', 0.5, 100_000, 0.999, 110), writeServiceMs: 0.6 },
+  sql_db: {
+    role: 'store',
+    readServiceMs: 2,
+    writeServiceMs: 8,
+    readCapacityRps: 5_000,
+    writeCapacityRps: 1_200,
+    instanceAvailability: 0.999,
+    monthlyCostUsd: 190,
+    costPerMillionRequestsUsd: 0,
+  },
+  nosql_db: {
+    role: 'store',
+    readServiceMs: 3,
+    writeServiceMs: 4,
+    readCapacityRps: 10_000,
+    writeCapacityRps: 5_000,
+    instanceAvailability: 0.9995,
+    monthlyCostUsd: 150,
+    costPerMillionRequestsUsd: 0.25,
+  },
+  object_storage: {
+    role: 'store',
+    readServiceMs: 40,
+    writeServiceMs: 60,
+    readCapacityRps: 5_500,
+    writeCapacityRps: 3_500,
+    instanceAvailability: 0.9999,
+    monthlyCostUsd: 25,
+    costPerMillionRequestsUsd: 0.4,
+  },
+  search_engine: {
+    role: 'store',
+    readServiceMs: 20,
+    writeServiceMs: 50,
+    readCapacityRps: 2_000,
+    writeCapacityRps: 500,
+    instanceAvailability: 0.999,
+    monthlyCostUsd: 180,
+    costPerMillionRequestsUsd: 0,
+  },
+  message_queue: { ...uniform('queue', 2, 10_000, 0.9995, 30, 0.4), writeServiceMs: 4 },
+  kafka: { ...uniform('queue', 3, 50_000, 0.999, 220), writeServiceMs: 6 },
+  pub_sub: uniform('queue', 5, 30_000, 0.9995, 20, 0.4),
+  monitoring: uniform('sink', 0, 100_000, 0.999, 40),
+  logging: uniform('sink', 0, 100_000, 0.999, 60),
+  notification: uniform('sink', 0, 1_000, 0.999, 20, 0.5),
+};
+
+export const TRAFFIC_TIER_RPS: Record<number, number> = {
+  1: 500,
+  2: 2_000,
+  3: 8_000,
+  4: 25_000,
+  5: 80_000,
+};
+
+export const INTRA_DC_HOP_MS = 0.5;
+export const DEFAULT_CLIENT_RTT_MS = 30;
+export const CDN_EDGE_RTT_MS = 12;
+export const SECONDS_PER_MONTH = 2_592_000;
+
+export function profileOf(type: ComponentType): ComponentProfile {
+  return COMPONENT_PROFILES[type];
+}

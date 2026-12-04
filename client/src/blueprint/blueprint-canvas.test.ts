@@ -6,6 +6,7 @@ import {
   mountBlueprintCanvas,
   placeComponentForTest,
   setNodeConfigForTest,
+  setReplicasForTest,
 } from './blueprint-canvas';
 import { mountConfigPopover } from './config-popover';
 import { PALETTE_DROP_EVENT, type PaletteDropDetail } from '../ui/palette';
@@ -218,6 +219,7 @@ describe('blueprint canvas', () => {
     connectForTest(canvas, cache, db, 'DB');
     connectForTest(canvas, app, db, 'DB');
     setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 10 });
+    setReplicasForTest(canvas, app, 50);
     canvas.updateSimulation({ running: true, traffic: 5, readRatio: 90, speed: 2 });
     expect(canvas.getGraph().simulation?.running).toBe(true);
     const pressures = (window.__GAME_STATE__ as { pressures?: Record<string, string> }).pressures;
@@ -240,6 +242,7 @@ describe('blueprint canvas', () => {
     connectForTest(canvas, cache, db, 'DB');
     connectForTest(canvas, app, db, 'DB');
     setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 10 });
+    setReplicasForTest(canvas, app, 50);
 
     canvas.updateSimulation({ running: true, traffic: 5, readRatio: 90, speed: 1 });
     const hotCard = host.querySelector(`[data-testid="blueprint-node-${db}"]`) as HTMLElement;
@@ -254,20 +257,23 @@ describe('blueprint canvas', () => {
     expect(hotBar).toBeTruthy();
     expect(hotBar.hidden).toBe(false);
     expect(hotBar.className).toMatch(/ms-bar--hot|ms-bar--red/);
-    expect(hotBar.textContent).toMatch(/280/);
+    const hotMs = (window.__GAME_STATE__ as { latencyMs?: Record<string, number> }).latencyMs?.[db] ?? 0;
+    expect(hotBar.textContent).toContain(String(Math.round(hotMs)));
     const gs = window.__GAME_STATE__ as {
       pressures?: Record<string, string>;
       latencyMs?: Record<string, number> | null;
       pressureReasons?: Record<string, string> | null;
     };
     expect(gs.pressures?.[db]).toBe('hot');
-    expect(gs.latencyMs?.[db]).toBe(280);
+    expect(gs.latencyMs?.[db]).toBeGreaterThan(20);
     expect(gs.pressureReasons?.[db]).toContain('hit rate baixo');
 
-    canvas.updateSimulation({ running: true, traffic: 1, readRatio: 90, speed: 1 });
-    const warnLabel = hotCard.querySelector('[data-testid="load-label"]') as HTMLElement;
-    const warnBar = hotCard.querySelector('[data-testid="ms-bar"]') as HTMLElement;
-    const warnReason = hotCard.querySelector('[data-testid="load-reason"]') as HTMLElement;
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 80 });
+    canvas.updateSimulation({ running: true, traffic: 3, readRatio: 90, speed: 1 });
+    const warnCard = host.querySelector(`[data-testid="blueprint-node-${db}"]`) as HTMLElement;
+    const warnLabel = warnCard.querySelector('[data-testid="load-label"]') as HTMLElement;
+    const warnBar = warnCard.querySelector('[data-testid="ms-bar"]') as HTMLElement;
+    const warnReason = warnCard.querySelector('[data-testid="load-reason"]') as HTMLElement;
     const warnState = window.__GAME_STATE__ as {
       pressures?: Record<string, string>;
       latencyMs?: Record<string, number>;
@@ -280,8 +286,8 @@ describe('blueprint canvas', () => {
     expect(warnReason?.textContent?.length ?? 0).toBeGreaterThan(0);
     expect(warnState.pressureReasons?.[db]).toEqual(expect.any(String));
     expect(warnBar.className).toMatch(/ms-bar--warn|ms-bar--yellow/);
-    expect(warnBar.textContent).toMatch(/120/);
-    expect(warnState.latencyMs?.[db]).toBe(120);
+    expect(warnState.latencyMs?.[db]).toBeLessThan(hotMs);
+    expect(warnBar.textContent).toContain(String(Math.round(warnState.latencyMs?.[db] ?? 0)));
 
     setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 95 });
     canvas.updateSimulation({ running: true, traffic: 1, readRatio: 90, speed: 1 });

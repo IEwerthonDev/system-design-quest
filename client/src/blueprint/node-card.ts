@@ -476,7 +476,7 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
 
       msBar.hidden = false;
       msBar.classList.add(`sdq-node__ms-bar--${level}`);
-      msBar.textContent = latencyMs != null ? `${latencyMs}ms` : '';
+      msBar.textContent = latencyMs != null ? `${latencyMs < 10 ? latencyMs.toFixed(1) : Math.round(latencyMs)}ms` : '';
     },
     sync,
     destroy() {

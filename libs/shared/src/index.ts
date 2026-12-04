@@ -54,8 +54,9 @@ export {
   normalizeSimulation,
   resolveIngressRps,
 } from './schema/normalize-graph';
-export { edgeReadWeight, evaluateSimulation } from './simulation/evaluate-simulation';
-export type { SimulationEvaluation, ChaosContext } from './simulation/evaluate-simulation';
+export { evaluateSimulation } from './simulation/evaluate-simulation';
+export type { SimulationEvaluation, ChaosContext, NodeRuntime, PathLatency } from './simulation/evaluate-simulation';
+export { COMPONENT_PROFILES, TRAFFIC_TIER_RPS } from './simulation/component-profiles';
 export { analyzeTopology } from './simulation/analyze-topology';
 export {
   getChaosEvent,

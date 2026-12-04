@@ -1,0 +1,294 @@
+import type { ConnectionEdge, ArchitectureGraph, ComponentNode } from '../schema/architecture-graph';
+import { profileOf, type FlowRole } from './component-profiles';
+import { blendedCapacity, capacityOf } from './node-capacity';
+
+export interface Rw {
+  r: number;
+  w: number;
+}
+
+export interface NodeFlow {
+  offered: Rw;
+  served: Rw;
+  capacityRps: number;
+  utilization: number;
+  droppedRps: number;
+  /** Messages per second the consumers cannot keep up with (queues only). */
+  backlogGrowthRps: number;
+}
+
+export interface FlowContext {
+  nodes: Map<string, ComponentNode>;
+  out: Map<string, ConnectionEdge[]>;
+  incoming: Map<string, ConnectionEdge[]>;
+  order: string[];
+  backEdges: Set<string>;
+  sources: string[];
+}
+
+export function roleOf(node: ComponentNode): FlowRole {
+  return profileOf(node.type).role;
+}
+
+export function hitRateOf(node: ComponentNode): number {
+  const c = node.config;
+  if (c?.kind === 'cache') return clamp01(c.hitRate / 100);
+  if (c?.kind === 'cdn') {
+    const ttlFactor = Math.min(1, Math.max(0.25, Math.log10(Math.max(c.ttlSeconds, 1)) / Math.log10(3600)));
+    return clamp01((c.hitRate / 100) * ttlFactor);
+  }
+  return 0.9;
+}
+
+function clamp01(v: number): number {
+  return Math.min(1, Math.max(0, v));
+}
+
+export function buildFlowContext(graph: ArchitectureGraph): FlowContext {
+  const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
+  const out = new Map<string, ConnectionEdge[]>();
+  const incoming = new Map<string, ConnectionEdge[]>();
+  for (const e of graph.edges) {
+    if (!nodes.has(e.from) || !nodes.has(e.to) || e.from === e.to) continue;
+    (out.get(e.from) ?? out.set(e.from, []).get(e.from)!).push(e);
+    (incoming.get(e.to) ?? incoming.set(e.to, []).get(e.to)!).push(e);
+  }
+
+  const clients = graph.nodes.filter((n) => roleOf(n) === 'source').map((n) => n.id);
+  const roots = graph.nodes.filter((n) => !(incoming.get(n.id)?.length)).map((n) => n.id);
+  const sources = clients.length > 0 ? clients : roots.length > 0 ? roots : graph.nodes.slice(0, 1).map((n) => n.id);
+
+  const state = new Map<string, 'visiting' | 'done'>();
+  const backEdges = new Set<string>();
+  const post: string[] = [];
+  const visit = (id: string): void => {
+    state.set(id, 'visiting');
+    for (const e of out.get(id) ?? []) {
+      const s = state.get(e.to);
+      if (s === 'visiting') {
+        backEdges.add(e.id);
+      } else if (!s) {
+        visit(e.to);
+      }
+    }
+    state.set(id, 'done');
+    post.push(id);
+  };
+  for (const s of sources) if (!state.has(s)) visit(s);
+  for (const n of graph.nodes) if (!state.has(n.id)) visit(n.id);
+
+  return { nodes, out, incoming, order: post.reverse(), backEdges, sources };
+}
+
+export function forwardEdges(ctx: FlowContext, id: string): ConnectionEdge[] {
+  return (ctx.out.get(id) ?? []).filter((e) => !ctx.backEdges.has(e.id));
+}
+
+function isStore(node: ComponentNode | undefined): boolean {
+  return node?.type === 'sql_db' || node?.type === 'nosql_db';
+}
+
+function storeAccepts(node: ComponentNode): { reads: boolean; writes: boolean } {
+  const c = node.config;
+  if (c?.kind === 'sql_db' || c?.kind === 'nosql_db') {
+    const writes = c.accessPattern !== 'read' && c.topologyRole !== 'replica';
+    const reads = c.accessPattern !== 'write';
+    return { reads, writes };
+  }
+  return { reads: true, writes: true };
+}
+
+/** Cache this compute node reads through, keyed by the store it fronts. */
+export function cacheFronting(ctx: FlowContext, computeId: string): Map<string, ComponentNode> {
+  const fronted = new Map<string, ComponentNode>();
+  for (const e of forwardEdges(ctx, computeId)) {
+    const cache = ctx.nodes.get(e.to);
+    if (cache?.type !== 'cache_redis') continue;
+    for (const ce of forwardEdges(ctx, cache.id)) {
+      if (isStore(ctx.nodes.get(ce.to))) fronted.set(ce.to, cache);
+    }
+  }
+  return fronted;
+}
+
+export function asideCache(ctx: FlowContext, computeId: string): ComponentNode | undefined {
+  for (const e of forwardEdges(ctx, computeId)) {
+    const n = ctx.nodes.get(e.to);
+    if (n?.type === 'cache_redis') return n;
+  }
+  return undefined;
+}
+
+export interface EdgeLoad {
+  edge: ConnectionEdge;
+  load: Rw;
+}
+
+/** How a node turns the traffic it served into traffic on each outgoing edge. */
+export function emit(ctx: FlowContext, node: ComponentNode, served: Rw): EdgeLoad[] {
+  const edges = forwardEdges(ctx, node.id);
+  if (edges.length === 0) return [];
+  const role = roleOf(node);
+  const target = (e: ConnectionEdge) => ctx.nodes.get(e.to)!;
+  const sinks = edges.filter((e) => roleOf(target(e)) === 'sink');
+  const rest = edges.filter((e) => roleOf(target(e)) !== 'sink');
+  const loads: EdgeLoad[] = sinks.map((edge) => ({ edge, load: { r: served.r, w: served.w } }));
+
+  const split = (list: ConnectionEdge[], r: number, w: number) => {
+    if (list.length === 0) return;
+    for (const edge of list) loads.push({ edge, load: { r: r / list.length, w: w / list.length } });
+  };
+
+  switch (role) {
+    case 'source':
+    case 'distributor':
+      split(rest, served.r, served.w);
+      break;
+    case 'edge_cache':
+      split(rest, served.r * (1 - hitRateOf(node)), served.w);
+      break;
+    case 'cache':
+      for (const edge of rest) {
+        const t = target(edge);
+        loads.push({ edge, load: isStore(t) || roleOf(t) === 'store' ? { r: served.r * (1 - hitRateOf(node)), w: 0 } : { r: 0, w: 0 } });
+      }
+      break;
+    case 'store':
+      for (const edge of rest) loads.push({ edge, load: { r: 0, w: served.w } });
+      break;
+    case 'queue': {
+      const consumers = rest;
+      const msgs = served.r + served.w;
+      if (node.type === 'message_queue') {
+        split(consumers, 0, msgs);
+      } else {
+        for (const edge of consumers) loads.push({ edge, load: { r: 0, w: msgs } });
+      }
+      break;
+    }
+    case 'consumer':
+      for (const edge of rest) loads.push({ edge, load: { r: 0, w: served.r + served.w } });
+      break;
+    case 'compute':
+      loads.push(...emitCompute(ctx, node, served, rest));
+      break;
+    default:
+      break;
+  }
+  return loads;
+}
+
+function emitCompute(ctx: FlowContext, node: ComponentNode, served: Rw, edges: ConnectionEdge[]): EdgeLoad[] {
+  const loads: EdgeLoad[] = [];
+  const fronted = cacheFronting(ctx, node.id);
+  const aside = asideCache(ctx, node.id);
+  const missRate = aside ? 1 - hitRateOf(aside) : 1;
+
+  const stores = edges.filter((e) => isStore(ctx.nodes.get(e.to)));
+  const readers = stores.filter((e) => storeAccepts(ctx.nodes.get(e.to)!).reads);
+  const writers = stores.filter((e) => storeAccepts(ctx.nodes.get(e.to)!).writes);
+  const writeTargets = writers.length > 0 ? writers : stores;
+
+  for (const edge of stores) {
+    const store = ctx.nodes.get(edge.to)!;
+    const readsHere = readers.includes(edge) ? 1 / readers.length : 0;
+    const readLoad = fronted.has(store.id) ? 0 : served.r * missRate * readsHere;
+    const writeLoad = writeTargets.includes(edge) ? served.w / writeTargets.length : 0;
+    loads.push({ edge, load: { r: readLoad, w: writeLoad } });
+  }
+
+  for (const edge of edges) {
+    if (stores.includes(edge)) continue;
+    const t = ctx.nodes.get(edge.to)!;
+    switch (t.type) {
+      case 'cache_redis':
+        loads.push({ edge, load: { r: served.r, w: served.w } });
+        break;
+      case 'search_engine':
+        loads.push({ edge, load: { r: served.r, w: 0 } });
+        break;
+      case 'message_queue':
+      case 'kafka':
+      case 'pub_sub':
+        loads.push({ edge, load: { r: 0, w: served.w } });
+        break;
+      case 'cdn':
+        loads.push({ edge, load: { r: 0, w: served.w } });
+        break;
+      default:
+        loads.push({ edge, load: { r: served.r, w: served.w } });
+    }
+  }
+  return loads;
+}
+
+export interface FlowResult {
+  ctx: FlowContext;
+  flows: Record<string, NodeFlow>;
+}
+
+export function propagate(
+  graph: ArchitectureGraph,
+  ingress: Rw,
+  capacityMultiplier: Record<string, number>,
+  amplification: Record<string, number> = {},
+): FlowResult {
+  const ctx = buildFlowContext(graph);
+  const offered: Record<string, Rw> = {};
+  for (const n of graph.nodes) offered[n.id] = { r: 0, w: 0 };
+  for (const s of ctx.sources) {
+    offered[s]!.r += ingress.r / ctx.sources.length;
+    offered[s]!.w += ingress.w / ctx.sources.length;
+  }
+
+  const flows: Record<string, NodeFlow> = {};
+
+  for (const id of ctx.order) {
+    const node = ctx.nodes.get(id)!;
+    const amp = amplification[id] ?? 1;
+    const off = { r: offered[id]!.r * amp, w: offered[id]!.w * amp };
+    const cap = capacityOf(node, capacityMultiplier[id] ?? 1);
+    const capacity = blendedCapacity(cap, off.r, off.w);
+    const total = off.r + off.w;
+    const rho = Number.isFinite(capacity) ? total / Math.max(capacity, 1e-9) : 0;
+    const servedFrac = rho > 1 ? 1 / rho : 1;
+    const served = { r: off.r * servedFrac, w: off.w * servedFrac };
+    flows[id] = {
+      offered: off,
+      served,
+      capacityRps: capacity,
+      utilization: rho,
+      droppedRps: total - (served.r + served.w),
+      backlogGrowthRps: 0,
+    };
+    for (const { edge, load } of emit(ctx, node, served)) {
+      offered[edge.to]!.r += load.r;
+      offered[edge.to]!.w += load.w;
+    }
+  }
+
+  for (const id of ctx.order) {
+    const node = ctx.nodes.get(id)!;
+    if (roleOf(node) !== 'queue') continue;
+    const consumers = forwardEdges(ctx, id).map((e) => e.to);
+    const accepted = flows[id]!.served.r + flows[id]!.served.w;
+    if (consumers.length === 0) {
+      flows[id]!.backlogGrowthRps = accepted;
+      continue;
+    }
+    const drainOf = (cid: string) => {
+      const f = flows[cid]!;
+      return Math.min(f.offered.r + f.offered.w, f.capacityRps);
+    };
+    const drained =
+      node.type === 'message_queue'
+        ? consumers.reduce((s, cid) => s + drainOf(cid), 0)
+        : Math.min(...consumers.map(drainOf));
+    flows[id]!.backlogGrowthRps = Math.max(0, accepted - drained);
+    for (const cid of consumers) {
+      flows[cid]!.droppedRps = 0;
+    }
+  }
+
+  return { ctx, flows };
+}

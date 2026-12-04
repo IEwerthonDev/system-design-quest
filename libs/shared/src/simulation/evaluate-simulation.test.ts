@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ArchitectureGraph } from '../schema/architecture-graph';
 import { evaluateSimulation } from './evaluate-simulation';
 
-function urlShortenerFixture(hitRate: number, traffic: number): ArchitectureGraph {
+function urlShortenerFixture(hitRate: number, traffic: number, appReplicas = 1): ArchitectureGraph {
   return {
     nodes: [
       {
@@ -16,7 +16,7 @@ function urlShortenerFixture(hitRate: number, traffic: number): ArchitectureGrap
         id: 'app',
         type: 'app_server',
         label: 'App',
-        replicas: 1,
+        replicas: appReplicas,
         position: { x: 100, y: 0 },
       },
       {
@@ -62,13 +62,13 @@ function urlShortenerFixture(hitRate: number, traffic: number): ArchitectureGrap
 
 describe('evaluateSimulation', () => {
   it('marks sql hot under high traffic when cache hitRate is low', () => {
-    const low = evaluateSimulation(urlShortenerFixture(10, 5));
+    const low = evaluateSimulation(urlShortenerFixture(10, 5, 50));
     expect(low.nodes.db).toBe('hot');
     expect(low.reasons.db).toContain('hit rate baixo');
   });
 
   it('includes a PT-BR reason for QUEUEING (warn) pressure', () => {
-    const warn = evaluateSimulation(urlShortenerFixture(10, 1));
+    const warn = evaluateSimulation(urlShortenerFixture(80, 3, 10));
     expect(warn.nodes.db).toBe('warn');
     expect(warn.reasons.db).toEqual(expect.any(String));
     expect(warn.reasons.db!.length).toBeGreaterThan(0);
@@ -93,8 +93,8 @@ describe('evaluateSimulation', () => {
   });
 
   it('improves sql pressure when cache hitRate is high', () => {
-    const low = evaluateSimulation(urlShortenerFixture(10, 5));
-    const high = evaluateSimulation(urlShortenerFixture(95, 5));
+    const low = evaluateSimulation(urlShortenerFixture(10, 3, 10));
+    const high = evaluateSimulation(urlShortenerFixture(95, 3, 10));
     const order = { ok: 0, warn: 1, hot: 2 } as const;
     expect(order[high.nodes.db!]).toBeLessThan(order[low.nodes.db!]);
   });
@@ -105,30 +105,11 @@ describe('evaluateSimulation', () => {
     expect(evaluateSimulation(a).nodes).toEqual(evaluateSimulation(b).nodes);
   });
 
-  it('maps pressure levels to educational latencyMs', () => {
-    const hot = evaluateSimulation(urlShortenerFixture(10, 5));
-    expect(hot.nodes.db).toBe('hot');
-    expect(hot.latencyMs.db).toBe(280);
-
-    const warn = evaluateSimulation(urlShortenerFixture(10, 1));
-    expect(warn.nodes.db).toBe('warn');
-    expect(warn.latencyMs.db).toBe(120);
-
-    const idle = evaluateSimulation({
-      nodes: [
-        {
-          id: 'lonely',
-          type: 'monitoring',
-          label: 'Mon',
-          replicas: 1,
-          position: { x: 0, y: 0 },
-        },
-      ],
-      edges: [],
-      simulation: { running: true, speed: 1, traffic: 1, readRatio: 80 },
-    });
-    expect(idle.nodes.lonely).toBe('ok');
-    expect(idle.latencyMs.lonely).toBe(35);
+  it('grows node latency with utilization (queueing delay)', () => {
+    const busy = evaluateSimulation(urlShortenerFixture(80, 3, 10));
+    const calm = evaluateSimulation(urlShortenerFixture(95, 3, 10));
+    expect(busy.runtime.db!.utilization).toBeGreaterThan(calm.runtime.db!.utilization);
+    expect(busy.latencyMs.db!).toBeGreaterThan(calm.latencyMs.db!);
   });
 
   it('does not change latencyMs when only speed changes', () => {
@@ -191,7 +172,7 @@ describe('evaluateSimulation', () => {
             id: 'origin',
             type: 'app_server',
             label: 'Origin',
-            replicas: 1,
+            replicas: 30,
             position: { x: 100, y: 0 },
           },
         ],
@@ -208,7 +189,7 @@ describe('evaluateSimulation', () => {
     expect(order[lowTtl.nodes.origin!]).toBeGreaterThan(order[defaultTtl.nodes.origin!]);
   });
 
-  it('raises MQ pressure for memory durability vs disk (JR-19)', () => {
+  it('gives an in-memory broker more throughput headroom than a durable one (JR-19)', () => {
     function mqGraph(durability: 'memory' | 'disk'): ArchitectureGraph {
       return {
         nodes: [
@@ -216,7 +197,7 @@ describe('evaluateSimulation', () => {
             id: 'app',
             type: 'app_server',
             label: 'App',
-            replicas: 1,
+            replicas: 10,
             position: { x: 0, y: 0 },
           },
           {
@@ -237,10 +218,9 @@ describe('evaluateSimulation', () => {
         simulation: { running: true, speed: 1, traffic: 3, readRatio: 20 },
       };
     }
-    const order = { ok: 0, warn: 1, hot: 2 } as const;
     const memory = evaluateSimulation(mqGraph('memory'));
     const disk = evaluateSimulation(mqGraph('disk'));
-    expect(order[memory.nodes.mq!]).toBeGreaterThan(order[disk.nodes.mq!]);
+    expect(memory.runtime.mq!.utilization).toBeLessThan(disk.runtime.mq!.utilization);
   });
 
   it('raises WebSocket Gateway pressure when fan-out is low (JR-19)', () => {
@@ -287,7 +267,7 @@ describe('evaluateSimulation', () => {
           id: 'app',
           type: 'app_server',
           label: 'App',
-          replicas: 1,
+          replicas: 30,
           position: { x: 100, y: 0 },
         },
         {

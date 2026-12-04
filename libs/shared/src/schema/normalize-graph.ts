@@ -1,3 +1,4 @@
+import { TRAFFIC_TIER_RPS } from '../simulation/component-profiles';
 import type { ComponentType } from './component-types';
 import type {
   AccessPattern,
@@ -50,7 +51,7 @@ export function resolveIngressRps(sim: SimulationSettings): number {
   if (sim.rps != null && sim.rps > 0) {
     return sim.rps;
   }
-  return BASE_RPS * sim.traffic;
+  return TRAFFIC_TIER_RPS[Math.round(sim.traffic)] ?? BASE_RPS * sim.traffic;
 }
 
 export const DEFAULT_CDN_TTL_SECONDS = 3600;
