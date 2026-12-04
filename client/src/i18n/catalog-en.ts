@@ -2,6 +2,9 @@ import type { Locale } from './locale';
 
 /** Extensible UI chrome string keys (library, sessions, result, continue, share, undo). */
 export type UiStringKey =
+  | 'notFound.title'
+  | 'notFound.body'
+  | 'notFound.home'
   | 'share.copyFailed'
   | 'share.linkLabel'
   | 'palette.addAria'
@@ -350,6 +353,9 @@ export type UiStringKey =
 export type UiCatalog = Record<UiStringKey, string>;
 
 export const CATALOG_EN: UiCatalog = {
+  'notFound.title': 'Page not found',
+  'notFound.body': 'This address does not exist in System Design Quest.',
+  'notFound.home': 'Go to the problem library',
   'share.copyFailed': 'Could not copy automatically. Copy the link below:',
   'share.linkLabel': 'Share link',
   'palette.addAria': 'Add {name} to the canvas',

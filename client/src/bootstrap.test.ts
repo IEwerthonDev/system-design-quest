@@ -229,4 +229,28 @@ describe('bootstrapApp', () => {
       expect.objectContaining({ problemId: 'url-shortener', guidedMode: true }),
     );
   });
+
+  it('shows a not-found screen for unknown paths and goes home from it', () => {
+    const replaceState = vi.fn();
+    bootstrapApp(container, null, {
+      storage,
+      location: { hash: '', pathname: '/does-not-exist', search: '' } as Location,
+      history: { replaceState },
+    });
+    expect(container.querySelector('[data-testid="not-found"]')).not.toBeNull();
+    expect(mountProblemLibrary).not.toHaveBeenCalled();
+
+    container.querySelector<HTMLButtonElement>('[data-testid="not-found-home"]')!.click();
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/');
+    expect(container.querySelector('[data-testid="not-found"]')).toBeNull();
+    expect(mountProblemLibrary).toHaveBeenCalled();
+  });
+
+  it('serves the library for the app root and index.html', () => {
+    for (const pathname of ['/', '/index.html']) {
+      vi.mocked(mountProblemLibrary).mockClear();
+      bootstrapApp(container, null, { storage, location: { hash: '', pathname, search: '' } as Location });
+      expect(mountProblemLibrary).toHaveBeenCalled();
+    }
+  });
 });

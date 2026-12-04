@@ -7,6 +7,7 @@ import { mountProblemLibrary, type LibrarySelection } from './ui/problem-library
 import { mountSessionsDashboard } from './ui/sessions-dashboard';
 import { clearShareHash, inspectShareHash } from './share/codec';
 import { showAppNotice } from './ui/app-notice';
+import { isKnownAppPath, mountNotFound } from './ui/not-found';
 import { t } from './i18n/t';
 import { clearDraft, loadDraft } from './session/draft';
 import { sharedPayloadToDesignSession } from './share/share-design';
@@ -197,6 +198,15 @@ export function bootstrapApp(
   const preferences = loadPreferences(storage);
   const loc = options.location ?? (typeof window !== 'undefined' ? window.location : undefined);
   const history = options.history ?? (typeof window !== 'undefined' ? window.history : undefined);
+  if (loc && !isKnownAppPath(loc.pathname)) {
+    setCanvasInteractive(blueprintHost, false);
+    mountNotFound(container, () => {
+      history?.replaceState(null, '', '/');
+      clearAppUi(container, blueprintHost);
+      showLibrary(container, blueprintHost, preferences);
+    });
+    return;
+  }
   const inspection = loc ? inspectShareHash(loc.hash) : { status: 'none' as const };
   if (inspection.status === 'none' || !loc) {
     showLibrary(container, blueprintHost, preferences);

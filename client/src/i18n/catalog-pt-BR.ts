@@ -1,6 +1,9 @@
 import type { UiCatalog } from './catalog-en';
 
 export const CATALOG_PT_BR: UiCatalog = {
+  'notFound.title': 'Página não encontrada',
+  'notFound.body': 'Este endereço não existe no System Design Quest.',
+  'notFound.home': 'Ir para a biblioteca de problemas',
   'share.copyFailed': 'Não foi possível copiar automaticamente. Copie o link abaixo:',
   'share.linkLabel': 'Link para compartilhar',
   'palette.addAria': 'Adicionar {name} ao canvas',
