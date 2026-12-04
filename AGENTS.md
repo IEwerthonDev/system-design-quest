@@ -62,3 +62,7 @@ docs/            # Roadmap, component catalog
 ## Current phase
 
 **Fases 0–4 complete** — active feature: `polish` (Fase 5). See `.specs/STATE.md` Handoff.
+
+## Audit before handing back
+
+`.claude/settings.json` registers a Stop hook (`.claude/hooks/audit-stop.mjs`). When a turn used tools, the agent must list what it skipped, what failed and what it assumed without checking, fix what it can, and end with `AUDITORIA: COMPLETO` or `AUDITORIA: PENDENTE`. Pending items send it back to work, up to three rounds.
