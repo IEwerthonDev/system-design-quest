@@ -194,9 +194,13 @@ describe('phase navigation', () => {
       const setGraphMock = vi.fn();
       (
         window as Window & {
-          __BLUEPRINT__?: { setGraph: (g: ArchitectureGraph) => void };
+          __BLUEPRINT__?: {
+            setGraph: (g: ArchitectureGraph) => void;
+            resetHistory: () => void;
+            setShortcutsEnabled: (enabled: boolean) => void;
+          };
         }
-      ).__BLUEPRINT__ = { setGraph: setGraphMock };
+      ).__BLUEPRINT__ = { setGraph: setGraphMock, resetHistory: vi.fn(), setShortcutsEnabled: vi.fn() };
 
       mountPhaseNavigation(container, { problemId: 'url-shortener' });
 

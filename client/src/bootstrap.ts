@@ -20,6 +20,8 @@ export function clearAppUi(
   container: HTMLElement,
   blueprintHost: HTMLElement | null,
 ): void {
+  (window as Window & { __BLUEPRINT__?: { setShortcutsEnabled(enabled: boolean): void } })
+    .__BLUEPRINT__?.setShortcutsEnabled(false);
   for (const child of [...container.children]) {
     if (child !== blueprintHost) {
       child.remove();

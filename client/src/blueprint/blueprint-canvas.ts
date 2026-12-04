@@ -36,6 +36,8 @@ export interface BlueprintCanvas {
   getGraph(): ArchitectureGraph;
   setGraph(graph: ArchitectureGraph): void;
   updateSimulation(partial: Partial<SimulationSettings>): void;
+  resetHistory(): void;
+  setShortcutsEnabled(enabled: boolean): void;
   refreshPressures(): void;
   undo(): boolean;
   redo(): boolean;
@@ -807,7 +809,12 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   window.addEventListener('pointerup', onPointerUp);
   root.addEventListener(PALETTE_DROP_EVENT, onPaletteDrop as EventListener);
 
+  let shortcutsEnabled = true;
+
   const onKeyDown = (ev: KeyboardEvent): void => {
+    if (!shortcutsEnabled) {
+      return;
+    }
     const target = ev.target as HTMLElement;
     const typing =
       target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
@@ -891,6 +898,14 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
         simulation: applySimulationChange(graph.simulation ?? DEFAULT_SIMULATION, partial),
       };
       persist({ recordHistory: true });
+    },
+    resetHistory() {
+      history.clear();
+      history.push(graph);
+      syncHistoryButtons();
+    },
+    setShortcutsEnabled(enabled) {
+      shortcutsEnabled = enabled;
     },
     refreshPressures() {
       applyPressures();

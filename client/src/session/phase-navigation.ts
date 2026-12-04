@@ -205,6 +205,7 @@ export function mountPhaseNavigation(
   ).__BLUEPRINT__;
   if (bootBlueprint) {
     bootBlueprint.setGraph(getGraph());
+    bootBlueprint.resetHistory();
   }
 
   const submitScore = options.submitLeaderboardScoreFn ?? submitLeaderboardScore;
@@ -729,6 +730,7 @@ export function mountPhaseNavigation(
       quickChaos.root.hidden = phase !== 'canvas';
     }
     backButton.hidden = !visibility.showBack;
+    blueprint?.setShortcutsEnabled(phase === 'canvas');
     placeBackButton(visibility.palette);
     sessionHeader.setVisible(phase === 'canvas');
     settingsPanel.setVisible(phase === 'canvas');
@@ -807,6 +809,7 @@ export function mountPhaseNavigation(
     root: shell,
     sync,
     destroy: () => {
+      blueprint?.setShortcutsEnabled(false);
       unbindAbandon();
       unbindGlossaryShortcut();
       glossaryPanel.destroy();
