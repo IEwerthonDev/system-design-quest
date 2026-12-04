@@ -64,6 +64,15 @@ describe('deriveLiveMetrics', () => {
   });
 });
 
+describe('deriveLiveMetrics with nothing served', () => {
+  it('does not count the p99 target as met when availability is zero', () => {
+    const graph = simpleGraph(false);
+    const evaluation = { ...evaluateSimulation(graph), availability: 0, p99LatencyMs: 0 };
+    const metrics = deriveLiveMetrics(graph, evaluation, { latencyP99TargetMs: 200 });
+    expect(metrics.slo.find((s) => s.id === 'latency_p99')?.met).toBe(false);
+  });
+});
+
 describe('runResilienceProbe', () => {
   it('returns null for empty graph', () => {
     expect(

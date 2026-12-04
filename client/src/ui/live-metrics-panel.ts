@@ -1,3 +1,4 @@
+import { formatLatencyMs, formatLatencyPair } from './format-latency';
 import type { LiveMetrics } from '@sdq/shared';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
@@ -233,10 +234,10 @@ export function mountLiveMetricsPanel(
     const rows: [string, string][] = [
       [t('metrics.totalRps'), formatRps(latest.totalRps)],
       [t('metrics.servedRps'), formatRps(latest.servedRps)],
-      [t('metrics.avgLatency'), `${latest.avgLatencyMs}ms`],
-      [t('metrics.p95p99'), `${latest.p95LatencyMs} / ${latest.p99LatencyMs}ms`],
-      [t('metrics.readPath'), `${latest.readLatency.p50} / ${latest.readLatency.p99}ms`],
-      [t('metrics.writePath'), `${latest.writeLatency.p50} / ${latest.writeLatency.p99}ms`],
+      [t('metrics.avgLatency'), formatLatencyMs(latest.avgLatencyMs, latest.availability)],
+      [t('metrics.p95p99'), formatLatencyPair(latest.p95LatencyMs, latest.p99LatencyMs, latest.availability)],
+      [t('metrics.readPath'), formatLatencyPair(latest.readLatency.p50, latest.readLatency.p99, latest.availability)],
+      [t('metrics.writePath'), formatLatencyPair(latest.writeLatency.p50, latest.writeLatency.p99, latest.availability)],
       ...(latest.maxQueueLagSeconds > 0 ? ([[t('metrics.queueLag'), `${latest.maxQueueLagSeconds}s`]] as [string, string][]) : []),
       [t('metrics.monthlyCost'), `US$ ${latest.monthlyCostUsd.toLocaleString(locale === 'en' ? 'en-US' : 'pt-BR')}`],
       ...(latest.headroom ? ([[t('metrics.headroom'), headroomText(latest.headroom)]] as [string, string][]) : []),

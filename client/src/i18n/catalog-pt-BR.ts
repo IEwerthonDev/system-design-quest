@@ -338,7 +338,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'problem.tab': 'PROBLEMA',
   'problem.heading': 'Problema',
   'problem.constraints': 'Restrições',
-  'chaos.report.metrics': 'disp. mín. {avail}% · p99 {p99}ms',
+  'chaos.report.metrics': 'disp. mín. {avail}% · p99 {p99}',
   'chaos.node.down': 'Fora do ar',
   'chaos.node.degraded': 'Degradado',
   'chaos.quickTitle': 'Caos rápido',

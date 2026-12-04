@@ -80,7 +80,7 @@ export function deriveLiveMetrics(
   const latencyTarget = sloTargets.latencyP99TargetMs ?? 200;
 
   const availMet = evaluation.availability >= availabilityTarget;
-  const latencyMet = evaluation.p99LatencyMs <= latencyTarget;
+  const latencyMet = evaluation.availability > 0 && evaluation.p99LatencyMs <= latencyTarget;
   const budgetDenom = Math.max(0.01, 100 - availabilityTarget);
   const budgetBurn = Math.max(0, (availabilityTarget - evaluation.availability) / budgetDenom);
 
