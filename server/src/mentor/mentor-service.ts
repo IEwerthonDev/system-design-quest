@@ -159,43 +159,4 @@ export function buildMockMentorResult(input: MentorInput): MentorResult {
   };
 }
 
-export function buildMentorPrompt(input: MentorInput, findings: ArchitectureFinding[]): string {
-  const locale = input.locale ?? 'pt-BR';
-  const lang = locale === 'en' ? 'English' : 'Portuguese (Brazil)';
-  const actionGuide: Record<MentorAction, string> = {
-    evaluate: 'Give a senior system-design review of the whole architecture.',
-    hint: 'Give ONE actionable hint — the highest-leverage next fix.',
-    bottlenecks: 'Focus only on bottlenecks, capacity limits, and hot paths.',
-    improve: 'Suggest concrete improvements with why each matters.',
-    missing: 'List missing components/patterns a FAANG interviewer would expect.',
-  };
-  return [
-    `You are a senior distributed-systems mentor. Reply in ${lang}.`,
-    `Action: ${input.action} — ${actionGuide[input.action]}`,
-    'Be specific to THIS graph. Explain why. No fluff.',
-    'Industry jargon stays in English (Load Balancer, SPOF, quorum, etc.).',
-    '',
-    'Deterministic findings JSON:',
-    JSON.stringify(findings, null, 2),
-    '',
-    'Graph JSON:',
-    JSON.stringify(
-      {
-        nodes: input.graph.nodes.map((n) => ({
-          id: n.id,
-          type: n.type,
-          label: n.label,
-          replicas: n.replicas,
-          config: n.config,
-          notes: n.implementationNotes ?? n.note,
-        })),
-        edges: input.graph.edges,
-        simulation: input.graph.simulation,
-      },
-      null,
-      2,
-    ),
-    '',
-    'Respond as JSON: { "title": string, "body": string }',
-  ].join('\n');
-}
+export { buildMentorPrompt } from '@sdq/shared';

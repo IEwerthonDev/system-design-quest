@@ -543,6 +543,11 @@ export function mountPhaseNavigation(
     ? mountMentorPanel(shell, {
         getFindings: () => latestFindings,
         onOpen: () => closeOverlaysExcept('mentor'),
+        getProblemBrief: () => {
+          if (!problem || isSandbox) return undefined;
+          const copy = problem.copy[getLocale()] ?? problem.copy['pt-BR'];
+          return `${copy?.title ?? problem.title} (${problem.company}): ${copy?.description ?? problem.description}`;
+        },
       })
     : null;
 

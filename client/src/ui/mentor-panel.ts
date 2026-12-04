@@ -3,6 +3,9 @@ import { MENTOR_ACTIONS } from '@sdq/shared';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
 import { askMentor } from '../mentor/mentor-api';
+import { createKeyVault, type KeyVault } from '../mentor/byok/key-vault';
+import { askOwnModel } from '../mentor/byok/own-model-mentor';
+import { PROVIDERS, validateConfig, type ByokConfig, type ProviderId } from '../mentor/byok/providers';
 import { getGraph } from '../session/session-store';
 
 export interface MentorPanel {
@@ -20,6 +23,9 @@ export interface MountMentorPanelOptions {
   getFindings(): ArchitectureFinding[];
   askMentorFn?: typeof askMentor;
   onOpen?: () => void;
+  vault?: KeyVault;
+  getProblemBrief?: () => string | undefined;
+  fetchFn?: typeof fetch;
 }
 
 const ACTION_KEYS: Record<MentorAction, string> = {
@@ -156,6 +162,40 @@ function injectStyles(): void {
       background: var(--sdq-bg);
       border: 1px solid var(--sdq-border);
     }
+    .sdq-mentor__ask {
+      display: grid;
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .sdq-mentor__ask textarea,
+    .sdq-mentor__own input,
+    .sdq-mentor__own select {
+      width: 100%;
+      background: var(--sdq-bg);
+      color: var(--sdq-text);
+      border: 1px solid var(--sdq-border-strong);
+      border-radius: var(--sdq-radius-sm);
+      padding: 8px;
+      font: 400 13px/1.4 var(--sdq-font);
+    }
+    .sdq-mentor__ask textarea { min-height: 64px; resize: vertical; }
+    .sdq-mentor__own {
+      margin: 10px 0;
+      border-top: 1px solid var(--sdq-border);
+      padding-top: 10px;
+    }
+    .sdq-mentor__own summary {
+      cursor: pointer;
+      font: 600 13px var(--sdq-font);
+      color: var(--sdq-text);
+    }
+    .sdq-mentor__own-form { display: grid; gap: 8px; margin-top: 10px; }
+    .sdq-mentor__own-form label { display: grid; gap: 4px; font: 500 12px var(--sdq-font); color: var(--sdq-text-muted); }
+    .sdq-mentor__own-form .sdq-mentor__check { display: flex; gap: 8px; align-items: center; }
+    .sdq-mentor__own-form .sdq-mentor__check input { width: auto; }
+    .sdq-mentor__own-note, .sdq-mentor__status { font: 400 12px/1.45 var(--sdq-font); color: var(--sdq-text-subtle); margin: 6px 0 0; }
+    .sdq-mentor__status[data-active='true'] { color: var(--sdq-success); }
+    .sdq-mentor__own-row { display: flex; gap: 8px; }
     .sdq-mentor__result-title {
       font-weight: 700;
       margin: 0 0 6px;
@@ -170,7 +210,9 @@ export function mountMentorPanel(
   options: MountMentorPanelOptions,
 ): MentorPanel {
   injectStyles();
-  const ask = options.askMentorFn ?? askMentor;
+  const serverAsk = options.askMentorFn ?? askMentor;
+  const vault = options.vault ?? createKeyVault();
+  let ownConfig: ByokConfig | null = null;
 
   const backdrop = document.createElement('div');
   backdrop.className = 'sdq-mentor-backdrop';
@@ -237,11 +279,12 @@ export function mountMentorPanel(
     btn.addEventListener('click', () => {
       if (busy) return;
       setBusy(true);
-      void ask({
+      void run({
         action,
         graph: getGraph(),
         findings: options.getFindings(),
         locale: getLocale(),
+        problemBrief: options.getProblemBrief?.(),
       })
         .then(showResult)
         .catch((err: unknown) => {
@@ -256,7 +299,179 @@ export function mountMentorPanel(
     actions.append(btn);
   }
 
-  root.append(header, actions, resultTitle, resultBody);
+  const askBox = document.createElement('div');
+  askBox.className = 'sdq-mentor__ask';
+  const question = document.createElement('textarea');
+  question.setAttribute('data-testid', 'mentor-question');
+  question.maxLength = 1_000;
+  const askBtn = document.createElement('button');
+  askBtn.type = 'button';
+  askBtn.className = 'sdq-mentor__btn';
+  askBtn.setAttribute('data-testid', 'mentor-ask');
+  askBox.append(question, askBtn);
+  buttons.push(askBtn);
+
+  const own = document.createElement('details');
+  own.className = 'sdq-mentor__own';
+  own.setAttribute('data-testid', 'mentor-own');
+  const ownSummary = document.createElement('summary');
+  const ownNote = document.createElement('p');
+  ownNote.className = 'sdq-mentor__own-note';
+  const form = document.createElement('form');
+  form.className = 'sdq-mentor__own-form';
+  form.autocomplete = 'off';
+
+  const field = (control: HTMLElement): { wrap: HTMLLabelElement; caption: HTMLSpanElement } => {
+    const wrap = document.createElement('label');
+    const caption = document.createElement('span');
+    wrap.append(caption, control);
+    return { wrap, caption };
+  };
+  const providerSelect = document.createElement('select');
+  providerSelect.setAttribute('data-testid', 'mentor-own-provider');
+  for (const p of PROVIDERS) {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.label;
+    providerSelect.append(opt);
+  }
+  const modelInput = document.createElement('input');
+  modelInput.setAttribute('data-testid', 'mentor-own-model');
+  modelInput.spellcheck = false;
+  const baseInput = document.createElement('input');
+  baseInput.type = 'url';
+  baseInput.setAttribute('data-testid', 'mentor-own-base');
+  baseInput.placeholder = 'https://openrouter.ai/api/v1';
+  const keyInput = document.createElement('input');
+  keyInput.type = 'password';
+  keyInput.autocomplete = 'off';
+  keyInput.spellcheck = false;
+  keyInput.setAttribute('data-testid', 'mentor-own-key');
+  const remember = document.createElement('input');
+  remember.type = 'checkbox';
+  const rememberWrap = document.createElement('label');
+  rememberWrap.className = 'sdq-mentor__check';
+  const rememberText = document.createElement('span');
+  rememberWrap.append(remember, rememberText);
+
+  const providerField = field(providerSelect);
+  const modelField = field(modelInput);
+  const baseField = field(baseInput);
+  const keyField = field(keyInput);
+
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'submit';
+  saveBtn.className = 'sdq-mentor__btn';
+  saveBtn.setAttribute('data-testid', 'mentor-own-save');
+  const removeBtn = document.createElement('button');
+  removeBtn.type = 'button';
+  removeBtn.className = 'sdq-btn';
+  removeBtn.setAttribute('data-testid', 'mentor-own-remove');
+  const row = document.createElement('div');
+  row.className = 'sdq-mentor__own-row';
+  row.append(saveBtn, removeBtn);
+  const status = document.createElement('p');
+  status.className = 'sdq-mentor__status';
+  status.setAttribute('data-testid', 'mentor-own-status');
+  status.setAttribute('role', 'status');
+
+  form.append(providerField.wrap, modelField.wrap, baseField.wrap, keyField.wrap, rememberWrap, row);
+  own.append(ownSummary, ownNote, form, status);
+
+  const providerMeta = () => PROVIDERS.find((p) => p.id === providerSelect.value) ?? PROVIDERS[0]!;
+  const syncProviderFields = (): void => {
+    const meta = providerMeta();
+    baseField.wrap.hidden = !meta.needsBaseUrl;
+    modelInput.placeholder = meta.modelHint;
+    keyInput.placeholder = meta.keyHint;
+  };
+  providerSelect.addEventListener('change', () => {
+    const meta = providerMeta();
+    if (!modelInput.value || PROVIDERS.some((p) => p.defaultModel === modelInput.value)) modelInput.value = meta.defaultModel;
+    syncProviderFields();
+  });
+
+  const renderStatus = (message?: string): void => {
+    status.dataset.active = ownConfig ? 'true' : 'false';
+    status.textContent = message ?? (ownConfig ? `${t('mentor.own.active')}: ${providerMeta().label} · ${ownConfig.model}` : t('mentor.own.inactive'));
+    removeBtn.hidden = !ownConfig;
+  };
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const config: ByokConfig = {
+      provider: providerSelect.value as ProviderId,
+      model: modelInput.value.trim(),
+      apiKey: keyInput.value.trim() || ownConfig?.apiKey || '',
+      baseUrl: providerMeta().needsBaseUrl ? baseInput.value.trim() : undefined,
+    };
+    const problem = validateConfig(config);
+    if (problem) {
+      renderStatus(t(`mentor.own.${problem}` as Parameters<typeof t>[0]));
+      return;
+    }
+    void vault.save(config, remember.checked).then(() => {
+      ownConfig = config;
+      keyInput.value = '';
+      renderStatus();
+    });
+  });
+  removeBtn.addEventListener('click', () => {
+    void vault.clear().then(() => {
+      ownConfig = null;
+      keyInput.value = '';
+      renderStatus();
+    });
+  });
+
+  void vault.load().then((config) => {
+    ownConfig = config;
+    if (config) {
+      providerSelect.value = config.provider;
+      modelInput.value = config.model;
+      baseInput.value = config.baseUrl ?? '';
+      remember.checked = vault.isRemembered();
+    } else {
+      modelInput.value = providerMeta().defaultModel;
+    }
+    syncProviderFields();
+    renderStatus();
+  });
+
+  function run(input: Parameters<typeof serverAsk>[0]): Promise<MentorResult> {
+    if (ownConfig) {
+      return askOwnModel(input, ownConfig, t('mentor.title'), options.fetchFn ?? fetch);
+    }
+    return serverAsk(input);
+  }
+
+  askBtn.addEventListener('click', () => {
+    if (busy || !question.value.trim()) return;
+    if (!ownConfig) {
+      own.open = true;
+      renderStatus(t('mentor.ask.needsOwn'));
+      return;
+    }
+    setBusy(true);
+    void run({
+      action: 'evaluate',
+      graph: getGraph(),
+      findings: options.getFindings(),
+      locale: getLocale(),
+      question: question.value,
+      problemBrief: options.getProblemBrief?.(),
+    })
+      .then(showResult)
+      .catch((err: unknown) => {
+        resultTitle.hidden = false;
+        resultBody.hidden = false;
+        resultTitle.textContent = t('mentor.error');
+        resultBody.textContent = err instanceof Error ? err.message : String(err);
+      })
+      .finally(() => setBusy(false));
+  });
+
+  root.append(header, actions, askBox, resultTitle, resultBody, own);
 
   const applyOpen = (open: boolean): void => {
     root.classList.toggle('sdq-mentor--collapsed', !open);
@@ -291,6 +506,18 @@ export function mountMentorPanel(
       const action = MENTOR_ACTIONS[i]!;
       buttons[i]!.textContent = t(ACTION_KEYS[action] as Parameters<typeof t>[0]);
     }
+    question.placeholder = t('mentor.ask.placeholder');
+    askBtn.textContent = t('mentor.ask.send');
+    ownSummary.textContent = t('mentor.own.title');
+    ownNote.textContent = t('mentor.own.note');
+    providerField.caption.textContent = t('mentor.own.provider');
+    modelField.caption.textContent = t('mentor.own.model');
+    baseField.caption.textContent = t('mentor.own.baseUrl');
+    keyField.caption.textContent = t('mentor.own.key');
+    rememberText.textContent = t('mentor.own.remember');
+    saveBtn.textContent = t('mentor.own.save');
+    removeBtn.textContent = t('mentor.own.remove');
+    renderStatus();
   };
   refreshChrome();
 

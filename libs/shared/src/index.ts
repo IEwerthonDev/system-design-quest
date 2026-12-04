@@ -105,6 +105,7 @@ export type {
 } from './schema/judge';
 export type { MentorAction, MentorInput, MentorResult } from './schema/mentor';
 export { MENTOR_ACTIONS } from './schema/mentor';
+export { buildMentorPrompt } from './mentor/mentor-prompt';
 export { SANDBOX_PROBLEM } from './problems/index';
 export type { LeaderboardEntry, LeaderboardSubmitInput } from './schema/leaderboard';
 export {

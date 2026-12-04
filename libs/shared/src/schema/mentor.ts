@@ -16,6 +16,10 @@ export interface MentorInput {
   graph: ArchitectureGraph;
   findings?: ArchitectureFinding[];
   locale?: Locale;
+  /** Free-form question from the player (own-model mentor). */
+  question?: string;
+  /** Problem statement the player is solving, when there is one. */
+  problemBrief?: string;
 }
 
 export interface MentorResult {

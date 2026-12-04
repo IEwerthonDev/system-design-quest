@@ -183,6 +183,24 @@ export type UiStringKey =
   | 'mentor.bottlenecks'
   | 'mentor.improve'
   | 'mentor.missing'
+  | 'mentor.own.title'
+  | 'mentor.own.note'
+  | 'mentor.own.provider'
+  | 'mentor.own.model'
+  | 'mentor.own.baseUrl'
+  | 'mentor.own.key'
+  | 'mentor.own.remember'
+  | 'mentor.own.save'
+  | 'mentor.own.remove'
+  | 'mentor.own.active'
+  | 'mentor.own.inactive'
+  | 'mentor.own.missing_key'
+  | 'mentor.own.missing_model'
+  | 'mentor.own.insecure_base_url'
+  | 'mentor.own.invalid_base_url'
+  | 'mentor.ask.placeholder'
+  | 'mentor.ask.send'
+  | 'mentor.ask.needsOwn'
   | 'mentor.error'
   | 'metrics.title'
   | 'metrics.fab'
@@ -411,6 +429,24 @@ export const CATALOG_EN: UiCatalog = {
   'mentor.bottlenecks': 'Find bottlenecks',
   'mentor.improve': 'How to improve?',
   'mentor.missing': 'Am I missing something?',
+  'mentor.own.title': 'Use my own AI',
+  'mentor.own.note': 'Paste the key of the model you subscribe to. It stays in this browser and goes straight to the provider; it never touches the System Design Quest server.',
+  'mentor.own.provider': 'Provider',
+  'mentor.own.model': 'Model',
+  'mentor.own.baseUrl': 'API base URL',
+  'mentor.own.key': 'API key',
+  'mentor.own.remember': 'Remember in this browser (stored encrypted)',
+  'mentor.own.save': 'Save',
+  'mentor.own.remove': 'Remove key',
+  'mentor.own.active': 'Using your AI',
+  'mentor.own.inactive': 'Using the default mentor',
+  'mentor.own.missing_key': 'The API key is missing.',
+  'mentor.own.missing_model': 'The model name is missing.',
+  'mentor.own.insecure_base_url': 'Use https for the base URL (http only for localhost).',
+  'mentor.own.invalid_base_url': 'Invalid base URL.',
+  'mentor.ask.placeholder': 'Ask about your design (e.g. why did p99 blow up under Instance Crash?)',
+  'mentor.ask.send': 'Ask',
+  'mentor.ask.needsOwn': 'Free-form questions use your own AI. Set it up under "Use my own AI".',
   'mentor.error': 'Mentor error',
   'metrics.title': 'Live Metrics',
   'metrics.fab': 'Metrics',
