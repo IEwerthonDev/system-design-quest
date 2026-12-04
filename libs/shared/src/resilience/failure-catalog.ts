@@ -47,7 +47,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'quick',
     scope: 'targeted',
     labelEn: 'CPU Spike',
-    labelPt: 'CPU Spike',
+    labelPt: 'Pico de CPU',
     descriptionEn:
       "A noisy neighbour or runaway loop pins the target's CPU: each request takes twice as long and the node serves half as much.",
     descriptionPt:
@@ -58,7 +58,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'quick',
     scope: 'targeted',
     labelEn: 'Network Partition',
-    labelPt: 'Network Partition',
+    labelPt: 'Partição de rede',
     descriptionEn:
       'The target can no longer be reached by its callers. Anything that depended on that single box loses it.',
     descriptionPt:
@@ -69,7 +69,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'quick',
     scope: 'global',
     labelEn: 'High Latency',
-    labelPt: 'High Latency',
+    labelPt: 'Alta latência',
     descriptionEn:
       'Every round trip between users and your origin gets 200 ms slower (bad peering, distant users).',
     descriptionPt:
@@ -80,7 +80,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'quick',
     scope: 'targeted',
     labelEn: 'Connection Flap',
-    labelPt: 'Connection Flap',
+    labelPt: 'Conexão instável',
     descriptionEn:
       'Connections to the target drop intermittently: 1 in 5 requests fails on the first try.',
     descriptionPt:
@@ -91,7 +91,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'quick',
     scope: 'targeted',
     labelEn: 'Instance Crash',
-    labelPt: 'Instance Crash',
+    labelPt: 'Queda de instância',
     descriptionEn:
       'One instance of the target dies. What happens next depends on whether anything else can take its traffic.',
     descriptionPt:
@@ -102,7 +102,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'quick',
     scope: 'global',
     labelEn: 'Cache Stampede',
-    labelPt: 'Cache Stampede',
+    labelPt: 'Avalanche no cache',
     descriptionEn:
       'The cache goes cold (deploy, eviction storm): every read misses at once and goes to the origin.',
     descriptionPt:
@@ -113,7 +113,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'quick',
     scope: 'global',
     labelEn: 'Traffic Surge',
-    labelPt: 'Traffic Surge',
+    labelPt: 'Pico de tráfego',
     descriptionEn:
       'A launch or viral moment multiplies incoming traffic by 5x.',
     descriptionPt:
@@ -124,7 +124,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'infra',
     scope: 'global',
     labelEn: 'Availability Zone',
-    labelPt: 'Availability Zone',
+    labelPt: 'Zona de disponibilidade',
     descriptionEn:
       'One of three availability zones goes dark. Whatever ran only there is gone; fleets spread across zones lose a third.',
     descriptionPt:
@@ -135,7 +135,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'infra',
     scope: 'global',
     labelEn: 'Data Center',
-    labelPt: 'Data Center',
+    labelPt: 'Data center',
     descriptionEn:
       'The whole region is offline. Only globally distributed edge services keep answering.',
     descriptionPt:
@@ -146,7 +146,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'infra',
     scope: 'targeted',
     labelEn: 'Instance Slow',
-    labelPt: 'Instance Slow',
+    labelPt: 'Instância lenta',
     descriptionEn:
       'One instance of the target degrades and answers five times slower while still accepting requests.',
     descriptionPt:
@@ -157,7 +157,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'infra',
     scope: 'targeted',
     labelEn: 'Disk Failure',
-    labelPt: 'Disk Failure',
+    labelPt: 'Falha de disco',
     descriptionEn:
       "The target's disk fails. Data that lived on one disk only is unreachable.",
     descriptionPt:
@@ -168,7 +168,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'infra',
     scope: 'targeted',
     labelEn: 'Disk Corruption',
-    labelPt: 'Disk Corruption',
+    labelPt: 'Disco corrompido',
     descriptionEn:
       'Silent corruption on the target returns bad reads for a slice of the keyspace.',
     descriptionPt:
@@ -179,7 +179,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'infra',
     scope: 'targeted',
     labelEn: 'Storage IOPS',
-    labelPt: 'Storage IOPS',
+    labelPt: 'Limite de IOPS',
     descriptionEn:
       'The target hits its IOPS ceiling: storage operations queue up, three times slower, a third of the throughput.',
     descriptionPt:
@@ -190,7 +190,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'infra',
     scope: 'targeted',
     labelEn: 'File System',
-    labelPt: 'File System',
+    labelPt: 'Sistema de arquivos',
     descriptionEn:
       'Filesystem trouble on the target (full disk, inode exhaustion) slows it down and fails some writes.',
     descriptionPt:
@@ -201,7 +201,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'infra',
     scope: 'targeted',
     labelEn: 'VM CPU',
-    labelPt: 'VM CPU',
+    labelPt: 'CPU da VM',
     descriptionEn:
       "CPU steal on the target's VM halves its throughput and doubles its service time.",
     descriptionPt:
@@ -212,7 +212,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'infra',
     scope: 'targeted',
     labelEn: 'Host Hardware',
-    labelPt: 'Host Hardware',
+    labelPt: 'Hardware do host',
     descriptionEn:
       'The physical host under one instance of the target fails.',
     descriptionPt:
@@ -223,7 +223,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'network',
     scope: 'global',
     labelEn: 'Cross-Region Loss',
-    labelPt: 'Cross-Region Loss',
+    labelPt: 'Perda entre regiões',
     descriptionEn:
       'The link between regions degrades: +120 ms and 2% packet loss on every long hop.',
     descriptionPt:
@@ -234,7 +234,7 @@ const CATALOG: readonly ChaosEventDef[] = [
     group: 'network',
     scope: 'global',
     labelEn: 'Packet Loss',
-    labelPt: 'Packet Loss',
+    labelPt: 'Perda de pacotes',
     descriptionEn:
       '3% of packets are lost on every hop; TCP retransmits after at least 200 ms.',
     descriptionPt:

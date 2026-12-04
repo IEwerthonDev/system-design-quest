@@ -1,4 +1,6 @@
-import type { Problem } from '@sdq/shared';
+import { localizeProblem, type Problem } from '@sdq/shared';
+import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
+import { t } from '../i18n/t';
 
 export interface ProblemDrawer {
   root: HTMLElement;
@@ -63,6 +65,7 @@ function injectStyles(): void {
     }
     .sdq-problem-drawer h2 {
       font-size: 13px;
+      text-transform: uppercase;
       letter-spacing: 0.1em;
       margin-bottom: 8px;
       color: var(--sdq-accent);
@@ -85,18 +88,39 @@ export function mountProblemDrawer(container: HTMLElement, problem: Problem): Pr
   tab.type = 'button';
   tab.className = 'sdq-problem-tab';
   tab.setAttribute('data-testid', 'problem-tab');
-  tab.textContent = 'PROBLEM';
 
   const root = document.createElement('aside');
   root.className = 'sdq-problem-drawer';
   root.setAttribute('data-testid', 'problem-drawer');
-  root.innerHTML = `
-    <h2>PROBLEM</h2>
-    <h3>${problem.title}</h3>
-    <p>${problem.description}</p>
-    <h2>CONSTRAINTS</h2>
-    <ul>${problem.constraints.map((c) => `<li>${c}</li>`).join('')}</ul>
-  `;
+
+  const render = (): void => {
+    const copy = localizeProblem(problem, getLocale());
+    tab.textContent = t('problem.tab');
+    const heading = document.createElement('h2');
+    heading.textContent = t('problem.heading');
+    const title = document.createElement('h3');
+    title.textContent = copy.title;
+    const description = document.createElement('p');
+    description.textContent = copy.description;
+    const constraintsHeading = document.createElement('h2');
+    constraintsHeading.textContent = t('problem.constraints');
+    const list = document.createElement('ul');
+    for (const constraint of copy.constraints) {
+      const item = document.createElement('li');
+      item.textContent = constraint;
+      list.append(item);
+    }
+    root.replaceChildren(heading, title, description, constraintsHeading, list);
+  };
+  render();
+  const onLocaleChange = (): void => {
+    if (!root.isConnected) {
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
+      return;
+    }
+    render();
+  };
+  window.addEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
 
   let openState = false;
   const setOpen = (next: boolean): void => {
@@ -115,6 +139,7 @@ export function mountProblemDrawer(container: HTMLElement, problem: Problem): Pr
     toggle: () => setOpen(!openState),
     isOpen: () => openState,
     destroy: () => {
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
       tab.remove();
       root.remove();
     },

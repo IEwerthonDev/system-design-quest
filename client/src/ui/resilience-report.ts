@@ -1,6 +1,6 @@
 import type { ResilienceResult } from '@sdq/shared';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
-import { t } from '../i18n/t';
+import { t, tReplace } from '../i18n/t';
 
 export interface ResilienceReportView {
   root: HTMLElement;
@@ -143,7 +143,7 @@ export function mountResilienceReport(
 
     for (const row of rows) {
       const label = locale === 'pt-BR' ? row.eventLabelPt : row.eventLabelEn;
-      const metrics = `min avail ${row.minAvailability.toFixed(1)}% · p99 ${row.p99Ms}ms`;
+      const metrics = tReplace('chaos.report.metrics', { avail: row.minAvailability.toFixed(1), p99: row.p99Ms });
 
       const tr = document.createElement('tr');
       tr.setAttribute('data-testid', `resilience-row-${row.eventId}`);

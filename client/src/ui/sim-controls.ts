@@ -1,4 +1,6 @@
 import type { SimulationSettings } from '@sdq/shared';
+import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
+import { t, tReplace } from '../i18n/t';
 import {
   DEFAULT_SIMULATION,
   hasAbsoluteWorkload,
@@ -183,11 +185,10 @@ export function mountSimControls(
   start.type = 'button';
   start.className = 'sdq-sim-controls__start';
   start.setAttribute('data-testid', 'sim-start');
-  start.textContent = 'Start';
 
   const makeSlider = (
     key: 'speed' | 'traffic' | 'readRatio',
-    label: string,
+    labelKey: string,
     min: number,
     max: number,
     testId: string,
@@ -196,7 +197,7 @@ export function mountSimControls(
     field.className = 'sdq-sim-controls__field';
     const lab = document.createElement('label');
     const name = document.createElement('span');
-    name.textContent = label;
+    name.dataset.labelKey = labelKey;
     const valueEl = document.createElement('span');
     lab.append(name, valueEl);
     const input = document.createElement('input');
@@ -213,9 +214,9 @@ export function mountSimControls(
     return { field, input, valueEl };
   };
 
-  const speed = makeSlider('speed', 'Speed', 1, 5, 'sim-speed');
-  const traffic = makeSlider('traffic', 'Traffic', 1, 5, 'sim-traffic');
-  const rw = makeSlider('readRatio', 'Reads vs Writes', 0, 100, 'sim-read-ratio');
+  const speed = makeSlider('speed', 'sim.speed', 1, 5, 'sim-speed');
+  const traffic = makeSlider('traffic', 'sim.traffic', 1, 5, 'sim-traffic');
+  const rw = makeSlider('readRatio', 'sim.readRatio', 0, 100, 'sim-read-ratio');
   const hint = document.createElement('div');
   hint.className = 'sdq-sim-controls__hint';
   hint.setAttribute('data-testid', 'sim-rw-hint');
@@ -234,24 +235,47 @@ export function mountSimControls(
   const sync = (settings: SimulationSettings): void => {
     const s = { ...DEFAULT_SIMULATION, ...settings };
     start.dataset.running = String(s.running);
-    start.textContent = s.running ? 'Stop' : 'Start';
+    start.textContent = t(s.running ? 'sim.stop' : 'sim.start');
+    for (const slider of [speed, traffic, rw]) {
+      const name = slider.field.querySelector<HTMLElement>('[data-label-key]');
+      if (name?.dataset.labelKey) {
+        name.textContent = t(name.dataset.labelKey);
+        slider.input.setAttribute('aria-label', name.textContent);
+      }
+    }
     speed.input.value = String(s.speed);
     speed.valueEl.textContent = `${s.speed}x`;
     const ingress = resolveIngressRps(s);
     traffic.input.value = String(hasAbsoluteWorkload(s) ? trafficTierForRps(ingress) : s.traffic);
     traffic.valueEl.textContent = formatRps(ingress);
     rw.input.value = String(s.readRatio);
-    rw.valueEl.textContent = `${s.readRatio}% read`;
+    rw.valueEl.textContent = tReplace('sim.readPct', { n: s.readRatio });
     if (s.readRatio >= 70) {
-      hint.textContent = `Read-heavy · ${100 - s.readRatio}% write`;
+      hint.textContent = tReplace('sim.hint.readHeavy', { n: 100 - s.readRatio });
     } else if (s.readRatio <= 30) {
-      hint.textContent = `Write-heavy · ${s.readRatio}% read`;
+      hint.textContent = tReplace('sim.hint.writeHeavy', { n: s.readRatio });
     } else {
-      hint.textContent = `Balanced · ${100 - s.readRatio}% write`;
+      hint.textContent = tReplace('sim.hint.balanced', { n: 100 - s.readRatio });
     }
   };
 
   sync(options.getSettings());
 
-  return { root, sync, destroy: () => root.remove() };
+  const onLocaleChange = (): void => {
+    if (!root.isConnected) {
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
+      return;
+    }
+    sync(options.getSettings());
+  };
+  window.addEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
+
+  return {
+    root,
+    sync,
+    destroy: () => {
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
+      root.remove();
+    },
+  };
 }

@@ -1,3 +1,4 @@
+import { t } from '../i18n/t';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ArchitectureGraph } from '@sdq/shared';
 import { mountBlueprintCanvas, type BlueprintCanvas } from '../blueprint/blueprint-canvas';
@@ -124,7 +125,7 @@ describe('simulation controls follow a loaded graph', () => {
       simulation: { running: true, speed: 2, traffic: 1, readRatio: 70, rps: 25_000 },
     });
 
-    expect(container.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Stop');
+    expect(container.querySelector('[data-testid="sim-start"]')?.textContent).toBe(t('sim.stop'));
     expect(container.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!.value).toBe('4');
     expect(container.querySelector<HTMLInputElement>('[data-testid="sim-read-ratio"]')!.value).toBe('70');
     expect(container.querySelector<HTMLInputElement>('[data-testid="workload-rps"]')!.value).toBe('25000');

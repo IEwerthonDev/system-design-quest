@@ -820,6 +820,16 @@ describe('phase navigation', () => {
       expect(placementHandler).toHaveBeenCalledTimes(1);
     });
 
+    it('shows the Study Mode title in the active locale', () => {
+      setLocale('pt-BR');
+      mountPhaseNavigation(container, { mode: 'sandbox', problemId: '__sandbox__' });
+      const title = () => container.querySelector('[data-testid="session-title"]')?.textContent;
+      expect(title()).toBe('Modo Estudo');
+      setLocale('en');
+      expect(title()).toBe('Study Mode');
+      setLocale('pt-BR');
+    });
+
     it('mounts design chrome in sandbox canvas', () => {
       mountPhaseNavigation(container, { mode: 'sandbox', problemId: '__sandbox__' });
       expect(getSession()?.phase).toBe('canvas');

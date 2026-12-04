@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { DEFAULT_SIMULATION } from '@sdq/shared';
+import { t } from '../i18n/t';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLocale } from '../i18n/locale';
+import { DEFAULT_SIMULATION, getChaosEvent } from '@sdq/shared';
 import { mountSimControls } from './sim-controls';
 import { mountProblemDrawer } from './problem-drawer';
 import { mountSessionHeader } from './session-header';
@@ -43,7 +45,7 @@ describe('sim controls', () => {
     const start = host.querySelector('[data-testid="sim-start"]') as HTMLButtonElement;
     start.click();
     expect(settings.running).toBe(true);
-    expect(start.textContent).toBe('Stop');
+    expect(start.textContent).toBe(t('sim.stop'));
     expect(start.dataset.running).toBe('true');
     const simStyles = document.getElementById('sdq-sim-controls-styles')?.textContent ?? '';
     expect(simStyles).toMatch(
@@ -51,8 +53,58 @@ describe('sim controls', () => {
     );
 
     const hint = host.querySelector('[data-testid="sim-rw-hint"]');
-    expect(hint?.textContent).toMatch(/Read-heavy/i);
+    expect(hint?.textContent).toMatch(/Leitura pesada|Read-heavy/i);
     controls.destroy();
+  });
+});
+
+describe('i18n of design chrome', () => {
+  afterEach(() => {
+    setLocale('pt-BR');
+  });
+
+  it('labels sim controls in Portuguese and switches live to English', () => {
+    setLocale('pt-BR');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const controls = mountSimControls(host, {
+      getSettings: () => ({ ...DEFAULT_SIMULATION }),
+      onChange: () => undefined,
+    });
+    expect(host.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Iniciar');
+    expect(host.textContent).toContain('Tráfego');
+    expect(host.textContent).toContain('Leituras vs Escritas');
+    expect(host.querySelector('[data-testid="sim-traffic"]')?.getAttribute('aria-label')).toBe('Tráfego');
+
+    setLocale('en');
+    expect(host.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Start');
+    expect(host.querySelector('[data-testid="sim-read-ratio"]')?.getAttribute('aria-label')).toBe(
+      'Reads vs Writes',
+    );
+    controls.destroy();
+  });
+
+  it('localizes the problem drawer headings and copy', () => {
+    setLocale('pt-BR');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const drawer = mountProblemDrawer(host, URL_SHORTENER);
+    expect(host.querySelector('[data-testid="problem-tab"]')?.textContent).toBe('PROBLEMA');
+    expect(host.textContent).toContain('Restrições');
+    expect(host.textContent).toContain(URL_SHORTENER.copy['pt-BR'].title);
+    setLocale('en');
+    expect(host.querySelector('[data-testid="problem-tab"]')?.textContent).toBe('PROBLEM');
+    expect(host.textContent).toContain(URL_SHORTENER.copy.en.title);
+    drawer.destroy();
+  });
+
+  it('translates chaos chrome and failure names to Portuguese', () => {
+    expect(t('chaos.labTitle', 'pt-BR')).toBe('Laboratório de caos');
+    expect(t('chaos.quickTitle', 'pt-BR')).toBe('Caos rápido');
+    expect(t('chaos.reportTitle', 'pt-BR')).toBe('Relatório de resiliência');
+    expect(t('metrics.title', 'pt-BR')).toBe('Métricas ao vivo');
+    expect(getChaosEvent('cpu_spike')?.labelPt).toBe('Pico de CPU');
+    expect(getChaosEvent('cpu_spike')?.labelEn).toBe('CPU Spike');
   });
 });
 

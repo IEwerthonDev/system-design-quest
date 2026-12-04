@@ -7,6 +7,7 @@ import {
   evaluateSimulation,
   getChaosEvent,
   getProblem,
+  localizeProblem,
   normalizeGraph,
   pickChaosTarget,
   runResilienceProbe,
@@ -24,7 +25,7 @@ import type {
 } from '@sdq/shared';
 import type { submitForJudging } from '../judge/judge-api';
 import { fetchMe } from '../auth/auth-api';
-import { getLocale } from '../i18n/locale';
+import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { getCurrentStep } from '../guided/guided-mode';
 import { mountGuidedOverlay } from '../guided/guided-overlay';
 import type { ExperienceLevel } from '../storage/preferences';
@@ -355,7 +356,15 @@ export function mountPhaseNavigation(
     onTapPlace: () => palette.close(),
   });
 
-  const sessionHeader = mountSessionHeader(shell, problem.title);
+  const sessionHeader = mountSessionHeader(shell, localizeProblem(problem, getLocale()).title);
+  const refreshSessionTitle = (): void => {
+    if (!shell.isConnected) {
+      window.removeEventListener(LOCALE_CHANGE_EVENT, refreshSessionTitle);
+      return;
+    }
+    sessionHeader.setTitle(localizeProblem(problem, getLocale()).title);
+  };
+  window.addEventListener(LOCALE_CHANGE_EVENT, refreshSessionTitle);
 
   const shareBtn = document.createElement('button');
   shareBtn.type = 'button';
@@ -806,6 +815,7 @@ export function mountPhaseNavigation(
     root: shell,
     sync,
     destroy: () => {
+      window.removeEventListener(LOCALE_CHANGE_EVENT, refreshSessionTitle);
       blueprint?.setShortcutsEnabled(false);
       unbindAbandon();
       unbindGlossaryShortcut();

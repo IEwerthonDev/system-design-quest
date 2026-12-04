@@ -239,7 +239,20 @@ export type UiStringKey =
   | 'chaos.colStatus'
   | 'chaos.replicaTip'
   | 'chaos.node.down'
-  | 'chaos.node.degraded';
+  | 'chaos.node.degraded'
+  | 'sim.start'
+  | 'sim.stop'
+  | 'sim.speed'
+  | 'sim.traffic'
+  | 'sim.readRatio'
+  | 'sim.readPct'
+  | 'sim.hint.readHeavy'
+  | 'sim.hint.writeHeavy'
+  | 'sim.hint.balanced'
+  | 'problem.tab'
+  | 'problem.heading'
+  | 'problem.constraints'
+  | 'chaos.report.metrics';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -474,6 +487,19 @@ export const CATALOG_EN: UiCatalog = {
   'metrics.missed': 'missed',
   'metrics.hottest': 'Hottest',
   'metrics.activeFailing': 'Active / failing',
+  'sim.start': 'Start',
+  'sim.stop': 'Stop',
+  'sim.speed': 'Speed',
+  'sim.traffic': 'Traffic',
+  'sim.readRatio': 'Reads vs Writes',
+  'sim.readPct': '{n}% read',
+  'sim.hint.readHeavy': 'Read-heavy · {n}% write',
+  'sim.hint.writeHeavy': 'Write-heavy · {n}% read',
+  'sim.hint.balanced': 'Balanced · {n}% write',
+  'problem.tab': 'PROBLEM',
+  'problem.heading': 'Problem',
+  'problem.constraints': 'Constraints',
+  'chaos.report.metrics': 'min avail {avail}% · p99 {p99}ms',
   'chaos.node.down': 'Down',
   'chaos.node.degraded': 'Degraded',
   'chaos.quickTitle': 'Quick Chaos',
