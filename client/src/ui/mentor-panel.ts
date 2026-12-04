@@ -90,7 +90,7 @@ function injectStyles(): void {
       border-radius: 12px;
       padding: 10px 12px;
       box-shadow: var(--sdq-shadow);
-      font-family: var(--sdq-font-sans, var(--sdq-font-mono));
+      font-family: var(--sdq-font);
       font-size: 12px;
       color: var(--sdq-text);
     }
