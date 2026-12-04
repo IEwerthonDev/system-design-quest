@@ -7,6 +7,7 @@ import { mountSessionsDashboard } from './ui/sessions-dashboard';
 import { clearShareHash, inspectShareHash } from './share/codec';
 import { showAppNotice } from './ui/app-notice';
 import { t } from './i18n/t';
+import { clearDraft, loadDraft } from './session/draft';
 import { sharedPayloadToDesignSession } from './share/share-design';
 
 export interface BootstrapOptions {
@@ -47,10 +48,7 @@ function startGame(
     mode: selection.mode,
     experienceLevel: preferences.experienceLevel,
     storage: optionsStorage,
-    onExitToLibrary: () => {
-      clearAppUi(container, blueprintHost);
-      showLibrary(container, blueprintHost, preferences);
-    },
+    onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
     onOpenSessions: (status) => {
       clearAppUi(container, blueprintHost);
       showSessionsDashboard(container, blueprintHost, preferences, status);
@@ -73,15 +71,24 @@ function startSharedDesign(
     designSession: record,
     experienceLevel: preferences.experienceLevel,
     storage: optionsStorage,
-    onExitToLibrary: () => {
-      clearAppUi(container, blueprintHost);
-      showLibrary(container, blueprintHost, preferences);
-    },
+    onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
     onOpenSessions: (status) => {
       clearAppUi(container, blueprintHost);
       showSessionsDashboard(container, blueprintHost, preferences, status);
     },
   });
+}
+
+function returnHome(
+  container: HTMLElement,
+  blueprintHost: HTMLElement | null,
+  preferences: UserPreferences,
+): void {
+  if (typeof window !== 'undefined') {
+    clearShareHash(window.location, window.history);
+  }
+  clearAppUi(container, blueprintHost);
+  showLibrary(container, blueprintHost, preferences);
 }
 
 function showSessionsDashboard(
@@ -106,10 +113,7 @@ function showSessionsDashboard(
         designSession: record,
         experienceLevel: preferences.experienceLevel,
         storage: optionsStorage,
-        onExitToLibrary: () => {
-          clearAppUi(container, blueprintHost);
-          showLibrary(container, blueprintHost, preferences);
-        },
+        onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
         onOpenSessions: (status) => {
           clearAppUi(container, blueprintHost);
           showSessionsDashboard(container, blueprintHost, preferences, status);
@@ -135,6 +139,28 @@ function showLibrary(
         clearAppUi(container, blueprintHost);
         showSessionsDashboard(container, blueprintHost, preferences);
       },
+      getLocalDraft: () => loadDraft(optionsStorage),
+      onResumeDraft: () => {
+        const draft = loadDraft(optionsStorage);
+        if (!draft) {
+          return;
+        }
+        clearAppUi(container, blueprintHost);
+        mountPhaseNavigation(container, {
+          canvas: blueprintHost,
+          problemId: draft.problemId,
+          mode: draft.mode,
+          draft,
+          experienceLevel: preferences.experienceLevel,
+          storage: optionsStorage,
+          onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
+          onOpenSessions: (status) => {
+            clearAppUi(container, blueprintHost);
+            showSessionsDashboard(container, blueprintHost, preferences, status);
+          },
+        });
+      },
+      onDiscardDraft: () => clearDraft(optionsStorage),
       onContinueSession: (record) => {
         clearAppUi(container, blueprintHost);
         mountPhaseNavigation(container, {
@@ -144,10 +170,7 @@ function showLibrary(
           designSession: record,
           experienceLevel: preferences.experienceLevel,
           storage: optionsStorage,
-          onExitToLibrary: () => {
-            clearAppUi(container, blueprintHost);
-            showLibrary(container, blueprintHost, preferences);
-          },
+          onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
           onOpenSessions: (status) => {
             clearAppUi(container, blueprintHost);
             showSessionsDashboard(container, blueprintHost, preferences, status);
@@ -176,6 +199,7 @@ export function bootstrapApp(
     return;
   }
   if (inspection.status === 'ok' && getProblem(inspection.payload.problemId)) {
+    clearShareHash(loc, history);
     try {
       startSharedDesign(
         container,

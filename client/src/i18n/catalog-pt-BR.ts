@@ -39,6 +39,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'result.detailsHide': 'Ocultar detalhes técnicos',
   'result.scale': 'Análise de escala',
   'continue.cta': 'Continuar de onde parei',
+  'draft.discard': 'Descartar rascunho',
   'share.cta': 'Compartilhar',
   'share.copied': 'Link copiado',
   'share.invalid': 'Este link compartilhado está quebrado ou usa componentes desconhecidos. Abrindo a biblioteca de problemas.',

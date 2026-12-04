@@ -89,7 +89,7 @@ function isShortString(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= max;
 }
 
-function isValidSharedGraph(graph: unknown): graph is ArchitectureGraph {
+export function isValidSharedGraph(graph: unknown): graph is ArchitectureGraph {
   if (!graph || typeof graph !== 'object') {
     return false;
   }
@@ -188,7 +188,7 @@ export function clearShareHash(
     ? window.history
     : undefined,
 ): void {
-  if (!loc.hash) {
+  if (!loc.hash?.replace(/^#/, '').startsWith(SHARE_HASH_PREFIX)) {
     return;
   }
   const path = `${loc.pathname ?? ''}${loc.search ?? ''}`;

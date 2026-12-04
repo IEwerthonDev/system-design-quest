@@ -9,6 +9,7 @@ import { advancePhase as computeNextPhase, retreatPhase as computePreviousPhase 
 type GraphChangeListener = (graph: ArchitectureGraph) => void;
 
 const graphChangeListeners = new Set<GraphChangeListener>();
+const sessionChangeListeners = new Set<() => void>();
 
 export interface SessionRequirements {
   functional: string[];
@@ -74,6 +75,16 @@ function syncToGameState(session: Session, now: () => number = Date.now): void {
     elapsedMs: session.mode === 'speedrun' ? getElapsedMs(session, now) : null,
     canvasInteraction: previous?.canvasInteraction ?? null,
   });
+  for (const listener of sessionChangeListeners) {
+    listener();
+  }
+}
+
+export function subscribeSessionChanges(listener: () => void): () => void {
+  sessionChangeListeners.add(listener);
+  return () => {
+    sessionChangeListeners.delete(listener);
+  };
 }
 
 export function getElapsedMs(session: Session, now: () => number = Date.now): number {
@@ -165,6 +176,39 @@ export function hydrateFromDesignSession(
     startedAt: now(),
     submittedAt: null,
     judgeResult: record.judgeResult ? cloneJudgeResult(record.judgeResult) : null,
+  };
+  syncToGameState(activeSession, now);
+  return activeSession;
+}
+
+export interface SessionDraftSnapshot {
+  sessionId: string;
+  problemId: string;
+  mode: GameMode;
+  phase: GamePhase;
+  requirements: SessionRequirements;
+  graph: ArchitectureGraph;
+  elapsedMs: number;
+}
+
+/** Restore a local draft at the phase it was saved, keeping the elapsed time. */
+export function hydrateFromDraft(
+  draft: SessionDraftSnapshot,
+  options: CreateSessionOptions = {},
+  now: () => number = Date.now,
+): Session {
+  activeSession = {
+    id: draft.sessionId,
+    problemId: draft.problemId,
+    mode: draft.mode,
+    phase: draft.phase,
+    requirements: cloneRequirements(draft.requirements),
+    graph: cloneGraph(draft.graph),
+    guidedMode: options.guidedMode ?? false,
+    experienceLevel: options.experienceLevel ?? null,
+    startedAt: now() - Math.max(0, draft.elapsedMs),
+    submittedAt: null,
+    judgeResult: null,
   };
   syncToGameState(activeSession, now);
   return activeSession;

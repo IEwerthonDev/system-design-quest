@@ -79,12 +79,15 @@ import {
   getSession,
   goBackPhase,
   hydrateFromDesignSession,
+  hydrateFromDraft,
   markSubmitted,
   setGraph,
   setJudgeResult,
   setRequirements,
   subscribeGraphChanges,
+  subscribeSessionChanges,
 } from './session-store';
+import { bindDraftAutosave, type SessionDraft } from './draft';
 
 export interface PhaseLayerVisibility {
   briefing: boolean;
@@ -103,6 +106,8 @@ export interface MountPhaseNavigationOptions {
   experienceLevel?: ExperienceLevel | null;
   /** When set, hydrate this persisted session instead of creating a new one (PP-08). */
   designSession?: DesignSessionRecord;
+  /** Local draft to resume at the phase where the player left. */
+  draft?: SessionDraft;
   /** Exit session and return to problem library (home). */
   onExitToLibrary?: () => void;
   /** Open sessions dashboard after saving the judged session. */
@@ -200,7 +205,9 @@ export function mountPhaseNavigation(
 
   injectPhaseNavigationStyles();
   const now = options.now ?? Date.now;
-  if (options.designSession) {
+  if (options.draft) {
+    hydrateFromDraft(options.draft, { guidedMode, experienceLevel }, now);
+  } else if (options.designSession) {
     hydrateFromDesignSession(
       options.designSession,
       { guidedMode, experienceLevel },
@@ -250,6 +257,14 @@ export function mountPhaseNavigation(
   shell.className = 'sdq-phase-shell';
   shell.setAttribute('data-testid', 'phase-shell');
   container.append(shell);
+
+  const draftAutosave = bindDraftAutosave({
+    getSession,
+    subscribe: subscribeSessionChanges,
+    isActive: () => shell.isConnected,
+    storage: options.storage,
+    now,
+  });
 
   const backButton = document.createElement('button');
   backButton.type = 'button';
@@ -358,6 +373,9 @@ export function mountPhaseNavigation(
         setRequirements(requirements);
         advancePhase();
         sync();
+      },
+      onChange: (requirements) => {
+        setRequirements(requirements);
       },
     },
     getRequirements(),
@@ -845,6 +863,7 @@ export function mountPhaseNavigation(
         await handleResultConfirm();
         destroyConfirmModal();
       }
+      draftAutosave.flush();
       options.onExitToLibrary?.();
     })();
   });
@@ -855,6 +874,7 @@ export function mountPhaseNavigation(
     root: shell,
     sync,
     destroy: () => {
+      draftAutosave.dispose();
       window.removeEventListener(LOCALE_CHANGE_EVENT, refreshSessionTitle);
       blueprint?.setShortcutsEnabled(false);
       unbindAbandon();

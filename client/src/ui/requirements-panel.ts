@@ -14,6 +14,7 @@ export interface RequirementsState {
 
 export interface RequirementsPanelCallbacks {
   onAdvance: (requirements: RequirementsState) => void;
+  onChange?: (requirements: RequirementsState) => void;
 }
 
 export interface RequirementsPanel {
@@ -240,6 +241,10 @@ export function mountRequirementsPanel(
   panel.append(card);
   container.append(panel);
 
+  const notifyChange = (): void => {
+    callbacks.onChange?.(cloneRequirements(state));
+  };
+
   const getTargetList = (kind: RequirementKind): string[] =>
     kind === 'functional' ? state.functional : state.nonFunctional;
 
@@ -275,11 +280,13 @@ export function mountRequirementsPanel(
         }
         section.error.hidden = true;
         items[index] = text.value.trim();
+        notifyChange();
       });
 
       removeButton.addEventListener('click', () => {
         items.splice(index, 1);
         renderList(section);
+        notifyChange();
       });
 
       item.append(text, removeButton);
@@ -337,6 +344,7 @@ export function mountRequirementsPanel(
       getTargetList(kind).push(input.value.trim());
       input.value = '';
       renderList(section);
+      notifyChange();
     };
 
     addButton.addEventListener('click', addRequirement);
@@ -379,6 +387,7 @@ export function mountRequirementsPanel(
     section.error.hidden = true;
     getTargetList(kind).push(text.trim());
     renderList(section);
+    notifyChange();
     return true;
   };
 

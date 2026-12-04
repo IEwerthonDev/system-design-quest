@@ -179,4 +179,44 @@ describe('bootstrapApp', () => {
     expect(replaceState).toHaveBeenCalled();
     expect(container.querySelector('[data-testid="share-invalid-notice"]')).not.toBeNull();
   });
+
+  it('clears a valid share hash after opening it so a reload does not reopen it', async () => {
+    const { encodeShare } = await import('./share/codec');
+    const encoded = encodeShare({ v: 1, problemId: 'url-shortener', graph: { nodes: [], edges: [] } });
+    if (!encoded.ok) throw new Error('encode failed');
+    const replaceState = vi.fn();
+    bootstrapApp(container, null, {
+      storage,
+      location: { hash: `#${encoded.hash}`, pathname: '/', search: '' } as Location,
+      history: { replaceState },
+    });
+    expect(mountPhaseNavigation).toHaveBeenCalled();
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/');
+  });
+
+  it('offers to resume a local draft from the library', async () => {
+    const { DRAFT_STORAGE_KEY } = await import('./session/draft');
+    storage.setItem(
+      DRAFT_STORAGE_KEY,
+      JSON.stringify({
+        v: 1,
+        sessionId: 's1',
+        problemId: 'url-shortener',
+        mode: 'study',
+        phase: 'canvas',
+        requirements: { functional: [], nonFunctional: [] },
+        graph: { nodes: [{ id: 'a', type: 'app_server', label: 'A', position: { x: 0, y: 0 } }], edges: [] },
+        elapsedMs: 1000,
+        savedAt: 1,
+      }),
+    );
+    bootstrapApp(container, null, { storage });
+    const callbacks = vi.mocked(mountProblemLibrary).mock.calls[0]![1];
+    expect(callbacks.getLocalDraft?.()).toMatchObject({ problemId: 'url-shortener', phase: 'canvas' });
+    callbacks.onResumeDraft?.();
+    expect(mountPhaseNavigation).toHaveBeenCalledWith(
+      container,
+      expect.objectContaining({ problemId: 'url-shortener', draft: expect.objectContaining({ sessionId: 's1' }) }),
+    );
+  });
 });

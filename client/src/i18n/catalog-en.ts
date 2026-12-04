@@ -35,6 +35,7 @@ export type UiStringKey =
   | 'result.detailsHide'
   | 'result.scale'
   | 'continue.cta'
+  | 'draft.discard'
   | 'share.cta'
   | 'share.copied'
   | 'share.oversized'
@@ -296,6 +297,7 @@ export const CATALOG_EN: UiCatalog = {
   'result.detailsHide': 'Hide technical details',
   'result.scale': 'Scale analysis',
   'continue.cta': 'Continue where I left off',
+  'draft.discard': 'Discard draft',
   'share.cta': 'Share',
   'share.copied': 'Link copied',
   'share.invalid': 'This shared link is broken or uses components we do not know. Opening the problem library instead.',

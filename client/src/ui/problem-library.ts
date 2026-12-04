@@ -1,6 +1,7 @@
 import {
   countByDifficulty,
   filterProblems,
+  getProblem,
   listProblemsByDifficulty,
   localizeProblem,
   type Difficulty,
@@ -35,9 +36,18 @@ export interface LibrarySelection {
   mode: GameMode;
 }
 
+export interface LocalDraftSummary {
+  problemId: string;
+  mode: GameMode;
+}
+
 export interface ProblemLibraryCallbacks {
   onSelect: (selection: LibrarySelection) => void;
   onOpenSessions?: () => void;
+  /** Local draft left by a reload or by leaving mid-challenge. */
+  getLocalDraft?: () => LocalDraftSummary | null;
+  onResumeDraft?: () => void;
+  onDiscardDraft?: () => void;
   /** Resume latest in_progress session (same path as dashboard reopen). */
   onContinueSession?: (session: DesignSessionRecord) => void;
   listSessionsFn?: (
@@ -390,6 +400,24 @@ function injectLibraryStyles(root: HTMLElement): void {
       touch-action: manipulation;
       text-align: left;
     }
+    .sdq-library__draft {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      margin: 0 0 8px;
+    }
+    .sdq-library__draft[hidden] { display: none !important; }
+    .sdq-library__draft .sdq-library__continue { margin: 0; flex: 1; }
+    .sdq-library__draft-discard {
+      border: 1px solid var(--sdq-border);
+      background: transparent;
+      color: var(--sdq-text-subtle, inherit);
+      border-radius: var(--sdq-radius-sm);
+      padding: 0 12px;
+      min-height: 44px;
+      font: 500 13px var(--sdq-font);
+      cursor: pointer;
+    }
     .sdq-library__continue[hidden] {
       display: none !important;
     }
@@ -560,6 +588,37 @@ export function mountProblemLibrary(
     }
   });
 
+  const draftRow = document.createElement('div');
+  draftRow.className = 'sdq-library__draft';
+  draftRow.setAttribute('data-testid', 'library-draft');
+  draftRow.hidden = true;
+  const resumeDraftBtn = document.createElement('button');
+  resumeDraftBtn.type = 'button';
+  resumeDraftBtn.className = 'sdq-library__continue';
+  resumeDraftBtn.setAttribute('data-testid', 'resume-draft');
+  resumeDraftBtn.addEventListener('click', () => callbacks.onResumeDraft?.());
+  const discardDraftBtn = document.createElement('button');
+  discardDraftBtn.type = 'button';
+  discardDraftBtn.className = 'sdq-library__draft-discard';
+  discardDraftBtn.setAttribute('data-testid', 'discard-draft');
+  discardDraftBtn.addEventListener('click', () => {
+    callbacks.onDiscardDraft?.();
+    draftRow.hidden = true;
+  });
+  draftRow.append(resumeDraftBtn, discardDraftBtn);
+
+  const renderDraft = (): void => {
+    const draft = callbacks.getLocalDraft?.() ?? null;
+    const problem = draft ? getProblem(draft.problemId) : undefined;
+    if (!draft || !problem || !callbacks.onResumeDraft) {
+      draftRow.hidden = true;
+      return;
+    }
+    draftRow.hidden = false;
+    resumeDraftBtn.textContent = `${t('continue.cta', currentLocale, storage)} · ${localizeProblem(problem, currentLocale).title}`;
+    discardDraftBtn.textContent = t('draft.discard', currentLocale, storage);
+  };
+
   const sandboxHero = document.createElement('div');
   sandboxHero.className = 'sdq-library__sandbox';
   sandboxHero.setAttribute('data-testid', 'library-sandbox');
@@ -599,6 +658,7 @@ export function mountProblemLibrary(
     sandboxHero,
     edgeBanner,
     warning,
+    draftRow,
     continueBtn,
     filters,
     progressRow,
@@ -647,6 +707,7 @@ export function mountProblemLibrary(
     sandboxBtn.textContent = t('library.action.sandbox', currentLocale, storage);
     sandboxBtn.disabled = edgeFlags.maintenance;
     renderLocaleButtons();
+    renderDraft();
   };
 
   const renderProgress = (): void => {
