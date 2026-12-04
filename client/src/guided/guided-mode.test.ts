@@ -260,4 +260,19 @@ describe('guided overlay integration', () => {
     await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
     expect(window.__GAME_STATE__.guidedStep).toBe('complete');
   });
+
+  it('lets the player skip the whole tutorial at any step', () => {
+    const onSkip = vi.fn();
+    const overlay = mountGuidedOverlay(container, URL_SHORTENER_ID, { onSkip });
+    overlay.sync('briefing', emptyGraph);
+    expect(container.querySelector<HTMLElement>('[data-testid="guided-hint"]')!.hidden).toBe(false);
+
+    container.querySelector<HTMLButtonElement>('[data-testid="guided-skip-tutorial"]')!.click();
+
+    expect(overlay.getState().complete).toBe(true);
+    expect(container.querySelector<HTMLElement>('[data-testid="guided-hint"]')!.hidden).toBe(true);
+    expect(onSkip).toHaveBeenCalled();
+    overlay.sync('requirements', emptyGraph);
+    expect(container.querySelector<HTMLElement>('[data-testid="guided-hint"]')!.hidden).toBe(true);
+  });
 });

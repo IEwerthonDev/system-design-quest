@@ -15,6 +15,9 @@ export const CATALOG_PT_BR: UiCatalog = {
   'library.action.study': 'Praticar',
   'library.action.speedrun': 'Speedrun',
   'library.action.ranking': 'Ranking',
+  'library.action.tutorial': 'Começar o tutorial guiado',
+  'guided.skipHint': 'Pular dica',
+  'guided.skipTutorial': 'Pular tutorial',
   'library.action.sandbox': 'Modo Estudo',
   'library.sandbox.blurb':
     'Canvas livre — configure RPS, usuários e NFRs, e peça feedback ao mentor de IA sob demanda.',

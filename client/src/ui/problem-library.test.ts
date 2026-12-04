@@ -72,6 +72,16 @@ describe('problem library UI', () => {
     vi.unstubAllGlobals();
   });
 
+  it('starts the guided tutorial from the Tutorial badge on the URL shortener card', () => {
+    const onSelect = vi.fn();
+    mountProblemLibrary(container, { onSelect, skipAuthUi: true }, storage);
+    const tutorial = container.querySelector<HTMLButtonElement>('[data-testid="problem-tutorial-url-shortener"]');
+    expect(tutorial?.tagName).toBe('BUTTON');
+    tutorial!.click();
+    expect(onSelect).toHaveBeenCalledWith({ problemId: 'url-shortener', mode: 'study', guided: true });
+    expect(container.querySelectorAll('[data-testid^="problem-tutorial-"]')).toHaveLength(1);
+  });
+
   it('renders library with 27 problem cards by default', () => {
     mountProblemLibrary(container, { onSelect: () => undefined }, storage);
     expect(container.querySelector('[data-testid="problem-library"]')).toBeTruthy();

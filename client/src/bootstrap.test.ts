@@ -219,4 +219,14 @@ describe('bootstrapApp', () => {
       expect.objectContaining({ problemId: 'url-shortener', draft: expect.objectContaining({ sessionId: 's1' }) }),
     );
   });
+
+  it('opens the URL shortener in guided mode when the tutorial is chosen', () => {
+    bootstrapApp(container, null, { storage });
+    const callbacks = vi.mocked(mountProblemLibrary).mock.calls[0]![1];
+    callbacks.onSelect({ problemId: 'url-shortener', mode: 'study', guided: true });
+    expect(mountPhaseNavigation).toHaveBeenCalledWith(
+      container,
+      expect.objectContaining({ problemId: 'url-shortener', guidedMode: true }),
+    );
+  });
 });

@@ -1,5 +1,6 @@
 import type { ArchitectureGraph } from '@sdq/shared';
 import type { GamePhase } from '../test-hook';
+import { t } from '../i18n/t';
 import {
   advanceHint,
   getCurrentHint,
@@ -13,6 +14,7 @@ import {
 export interface GuidedOverlayCallbacks {
   onComplete?: () => void;
   onStepChange?: (stepId: string | null) => void;
+  onSkip?: () => void;
 }
 
 export interface GuidedOverlay {
@@ -172,9 +174,15 @@ export function mountGuidedOverlay(
   dismissButton.type = 'button';
   dismissButton.className = 'sdq-guided-hint__dismiss';
   dismissButton.setAttribute('data-testid', 'guided-hint-dismiss');
-  dismissButton.textContent = 'Pular dica';
+  dismissButton.textContent = t('guided.skipHint');
 
-  hintActions.append(dismissButton);
+  const skipTutorialButton = document.createElement('button');
+  skipTutorialButton.type = 'button';
+  skipTutorialButton.className = 'sdq-guided-hint__dismiss';
+  skipTutorialButton.setAttribute('data-testid', 'guided-skip-tutorial');
+  skipTutorialButton.textContent = t('guided.skipTutorial');
+
+  hintActions.append(skipTutorialButton, dismissButton);
   hintCard.append(hintTitle, hintBody, hintActions);
   overlay.append(spotlight, hintCard);
   container.append(overlay);
@@ -238,6 +246,13 @@ export function mountGuidedOverlay(
 
   dismissButton.addEventListener('click', () => {
     applyState(advanceHint(state, { type: 'dismiss_hint' }));
+  });
+
+  skipTutorialButton.addEventListener('click', () => {
+    state = { ...state, complete: true };
+    renderHint(null);
+    callbacks.onStepChange?.(null);
+    callbacks.onSkip?.();
   });
 
   return {

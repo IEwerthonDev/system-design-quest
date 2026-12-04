@@ -34,6 +34,7 @@ export type LibraryFilter = Difficulty | 'all';
 export interface LibrarySelection {
   problemId: string;
   mode: GameMode;
+  guided?: boolean;
 }
 
 export interface LocalDraftSummary {
@@ -331,7 +332,11 @@ function injectLibraryStyles(root: HTMLElement): void {
     .sdq-library__badge--tutorial {
       border-color: rgba(168, 85, 247, 0.35);
       color: #d8b4fe;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
     }
+    .sdq-library__badge--tutorial:hover { border-color: rgba(168, 85, 247, 0.75); }
     .sdq-library__badge--completed {
       border-color: rgba(74, 222, 128, 0.35);
       color: var(--sdq-success);
@@ -880,9 +885,21 @@ export function mountProblemLibrary(
     }
 
     if (problem.isTutorial) {
-      const tutorial = document.createElement('span');
+      const tutorial = document.createElement('button');
+      tutorial.type = 'button';
       tutorial.className = 'sdq-library__badge sdq-library__badge--tutorial';
-      tutorial.textContent = t('library.badge.tutorial', currentLocale, storage);
+      tutorial.setAttribute('data-testid', `problem-tutorial-${problem.id}`);
+      tutorial.textContent = `▶ ${t('library.badge.tutorial', currentLocale, storage)}`;
+      tutorial.setAttribute('aria-label', t('library.action.tutorial', currentLocale, storage));
+      tutorial.title = t('library.action.tutorial', currentLocale, storage);
+      tutorial.disabled = edgeFlags.maintenance;
+      tutorial.addEventListener('click', () => {
+        if (edgeFlags.maintenance) {
+          syncEdgeBanner();
+          return;
+        }
+        callbacks.onSelect({ problemId: problem.id, mode: 'study', guided: true });
+      });
       badges.append(tutorial);
     }
 

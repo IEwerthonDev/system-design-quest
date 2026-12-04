@@ -16,6 +16,9 @@ export type UiStringKey =
   | 'library.action.speedrun'
   | 'library.action.ranking'
   | 'library.action.sandbox'
+  | 'library.action.tutorial'
+  | 'guided.skipHint'
+  | 'guided.skipTutorial'
   | 'library.sandbox.blurb'
   | 'library.warn.hard'
   | 'library.warn.speedrunMedium'
@@ -274,6 +277,9 @@ export const CATALOG_EN: UiCatalog = {
   'library.action.study': 'Practice',
   'library.action.speedrun': 'Speedrun',
   'library.action.ranking': 'Ranking',
+  'library.action.tutorial': 'Start the guided tutorial',
+  'guided.skipHint': 'Skip hint',
+  'guided.skipTutorial': 'Skip tutorial',
   'library.action.sandbox': 'Study Mode',
   'library.sandbox.blurb':
     'Freeform canvas — set RPS, users, and NFRs, then ask the AI mentor on demand.',
