@@ -48,8 +48,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'targeted',
     labelEn: 'CPU Spike',
     labelPt: 'CPU Spike',
-    descriptionEn: 'Halves capacity on the target node.',
-    descriptionPt: 'Reduz pela metade a capacidade do nó alvo.',
+    descriptionEn:
+      "A noisy neighbour or runaway loop pins the target's CPU: each request takes twice as long and the node serves half as much.",
+    descriptionPt:
+      'Um vizinho barulhento ou um loop descontrolado prende a CPU do alvo: cada request demora o dobro e o nó atende metade.',
   },
   {
     id: 'network_partition',
@@ -57,8 +59,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'targeted',
     labelEn: 'Network Partition',
     labelPt: 'Network Partition',
-    descriptionEn: 'Drops most connectivity to the target node.',
-    descriptionPt: 'Corta a maior parte da conectividade com o nó alvo.',
+    descriptionEn:
+      'The target can no longer be reached by its callers. Anything that depended on that single box loses it.',
+    descriptionPt:
+      'O alvo deixa de ser alcançável por quem chama. Tudo que dependia daquela caixa única perde ela.',
   },
   {
     id: 'high_latency',
@@ -66,8 +70,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'global',
     labelEn: 'High Latency',
     labelPt: 'High Latency',
-    descriptionEn: 'Adds a large latency floor across the design.',
-    descriptionPt: 'Adiciona um piso alto de latência em todo o desenho.',
+    descriptionEn:
+      'Every round trip between users and your origin gets 200 ms slower (bad peering, distant users).',
+    descriptionPt:
+      'Toda ida e volta entre usuários e a sua origem fica 200 ms mais lenta (peering ruim, usuários distantes).',
   },
   {
     id: 'connection_flap',
@@ -75,8 +81,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'targeted',
     labelEn: 'Connection Flap',
     labelPt: 'Connection Flap',
-    descriptionEn: 'Intermittent errors and partial availability on the target.',
-    descriptionPt: 'Erros intermitentes e disponibilidade parcial no alvo.',
+    descriptionEn:
+      'Connections to the target drop intermittently: 1 in 5 requests fails on the first try.',
+    descriptionPt:
+      'As conexões com o alvo caem de forma intermitente: 1 em cada 5 requests falha na primeira tentativa.',
   },
   {
     id: 'instance_crash',
@@ -84,8 +92,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'targeted',
     labelEn: 'Instance Crash',
     labelPt: 'Instance Crash',
-    descriptionEn: 'Stops an instance from serving traffic.',
-    descriptionPt: 'Para uma instância de servir tráfego.',
+    descriptionEn:
+      'One instance of the target dies. What happens next depends on whether anything else can take its traffic.',
+    descriptionPt:
+      'Uma instância do alvo morre. O que acontece depois depende de existir quem assuma o tráfego dela.',
   },
   {
     id: 'cache_stampede',
@@ -93,8 +103,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'global',
     labelEn: 'Cache Stampede',
     labelPt: 'Cache Stampede',
-    descriptionEn: 'Forces cache misses and stamps the origin.',
-    descriptionPt: 'Força cache miss e sobrecarrega a origem.',
+    descriptionEn:
+      'The cache goes cold (deploy, eviction storm): every read misses at once and goes to the origin.',
+    descriptionPt:
+      'O cache esfria (deploy, tempestade de eviction): toda leitura erra ao mesmo tempo e vai pra origem.',
   },
   {
     id: 'traffic_surge',
@@ -102,8 +114,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'global',
     labelEn: 'Traffic Surge',
     labelPt: 'Traffic Surge',
-    descriptionEn: 'Multiplies ingress RPS by 5×.',
-    descriptionPt: 'Multiplica o RPS de entrada por 5×.',
+    descriptionEn:
+      'A launch or viral moment multiplies incoming traffic by 5x.',
+    descriptionPt:
+      'Um lançamento ou viral multiplica o tráfego de entrada por 5x.',
   },
   {
     id: 'az_failure',
@@ -111,8 +125,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'global',
     labelEn: 'Availability Zone',
     labelPt: 'Availability Zone',
-    descriptionEn: 'Entire AZ offline — every tier loses half capacity.',
-    descriptionPt: 'AZ inteira fora — cada tier perde metade da capacidade.',
+    descriptionEn:
+      'One of three availability zones goes dark. Whatever ran only there is gone; fleets spread across zones lose a third.',
+    descriptionPt:
+      'Uma das três availability zones apaga. O que rodava só nela some; frotas espalhadas entre zonas perdem um terço.',
   },
   {
     id: 'dc_failure',
@@ -120,8 +136,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'global',
     labelEn: 'Data Center',
     labelPt: 'Data Center',
-    descriptionEn: 'Data center outage affecting the whole fleet.',
-    descriptionPt: 'Queda de data center afetando a frota inteira.',
+    descriptionEn:
+      'The whole region is offline. Only globally distributed edge services keep answering.',
+    descriptionPt:
+      'A região inteira sai do ar. Só serviços de borda distribuídos globalmente continuam respondendo.',
   },
   {
     id: 'instance_slow',
@@ -129,8 +147,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'targeted',
     labelEn: 'Instance Slow',
     labelPt: 'Instance Slow',
-    descriptionEn: 'Degraded instance responds much slower.',
-    descriptionPt: 'Instância degradada responde bem mais lenta.',
+    descriptionEn:
+      'One instance of the target degrades and answers five times slower while still accepting requests.',
+    descriptionPt:
+      'Uma instância do alvo degrada e responde cinco vezes mais devagar, mas continua aceitando requests.',
   },
   {
     id: 'disk_failure',
@@ -138,8 +158,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'targeted',
     labelEn: 'Disk Failure',
     labelPt: 'Disk Failure',
-    descriptionEn: 'Errors and reduced throughput on the target.',
-    descriptionPt: 'Erros e throughput reduzido no alvo.',
+    descriptionEn:
+      "The target's disk fails. Data that lived on one disk only is unreachable.",
+    descriptionPt:
+      'O disco do alvo falha. Dado que vivia num disco só fica inacessível.',
   },
   {
     id: 'disk_corruption',
@@ -147,8 +169,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'targeted',
     labelEn: 'Disk Corruption',
     labelPt: 'Disk Corruption',
-    descriptionEn: 'Spike in errors from corrupted data.',
-    descriptionPt: 'Pico de erros por dados corrompidos.',
+    descriptionEn:
+      'Silent corruption on the target returns bad reads for a slice of the keyspace.',
+    descriptionPt:
+      'Corrupção silenciosa no alvo devolve leituras ruins para uma fatia das chaves.',
   },
   {
     id: 'storage_iops',
@@ -156,8 +180,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'targeted',
     labelEn: 'Storage IOPS',
     labelPt: 'Storage IOPS',
-    descriptionEn: 'Throttles IOPS, slowing the node and cutting capacity.',
-    descriptionPt: 'Limita IOPS, desacelera o nó e corta capacidade.',
+    descriptionEn:
+      'The target hits its IOPS ceiling: storage operations queue up, three times slower, a third of the throughput.',
+    descriptionPt:
+      'O alvo bate no teto de IOPS: operações de storage enfileiram, três vezes mais lentas, um terço do throughput.',
   },
   {
     id: 'filesystem',
@@ -165,8 +191,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'targeted',
     labelEn: 'File System',
     labelPt: 'File System',
-    descriptionEn: 'Adds latency and errors from filesystem trouble.',
-    descriptionPt: 'Adiciona latência e erros por problema de filesystem.',
+    descriptionEn:
+      'Filesystem trouble on the target (full disk, inode exhaustion) slows it down and fails some writes.',
+    descriptionPt:
+      'Problema de filesystem no alvo (disco cheio, inodes esgotados) deixa ele lento e falha algumas escritas.',
   },
   {
     id: 'vm_cpu',
@@ -174,8 +202,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'targeted',
     labelEn: 'VM CPU',
     labelPt: 'VM CPU',
-    descriptionEn: 'Halves capacity and slows responses from CPU starvation.',
-    descriptionPt: 'Metade da capacidade e respostas lentas por CPU starved.',
+    descriptionEn:
+      "CPU steal on the target's VM halves its throughput and doubles its service time.",
+    descriptionPt:
+      'CPU steal na VM do alvo corta o throughput pela metade e dobra o tempo de serviço.',
   },
   {
     id: 'host_hardware',
@@ -183,8 +213,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'targeted',
     labelEn: 'Host Hardware',
     labelPt: 'Host Hardware',
-    descriptionEn: 'Host hardware failure takes a node down.',
-    descriptionPt: 'Falha de hardware do host derruba um nó.',
+    descriptionEn:
+      'The physical host under one instance of the target fails.',
+    descriptionPt:
+      'O host físico de uma instância do alvo falha.',
   },
   {
     id: 'cross_region_loss',
@@ -192,8 +224,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'global',
     labelEn: 'Cross-Region Loss',
     labelPt: 'Cross-Region Loss',
-    descriptionEn: 'Adds drops and latency from cross-region packet loss.',
-    descriptionPt: 'Adiciona perda e latência entre regiões.',
+    descriptionEn:
+      'The link between regions degrades: +120 ms and 2% packet loss on every long hop.',
+    descriptionPt:
+      'O link entre regiões degrada: +120 ms e 2% de perda de pacotes em todo salto longo.',
   },
   {
     id: 'packet_loss',
@@ -201,8 +235,10 @@ const CATALOG: readonly ChaosEventDef[] = [
     scope: 'global',
     labelEn: 'Packet Loss',
     labelPt: 'Packet Loss',
-    descriptionEn: 'Elevates error rate and cuts availability.',
-    descriptionPt: 'Eleva taxa de erro e corta disponibilidade.',
+    descriptionEn:
+      '3% of packets are lost on every hop; TCP retransmits after at least 200 ms.',
+    descriptionPt:
+      '3% dos pacotes se perdem em cada salto; o TCP retransmite depois de pelo menos 200 ms.',
   },
 ];
 

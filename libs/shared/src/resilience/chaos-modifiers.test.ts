@@ -27,7 +27,6 @@ describe('resolveChaosEffects', () => {
   it('zeros capacity on single-replica instance_crash', () => {
     const fx = resolveChaosEffects(fixture(1), { eventId: 'instance_crash', targetNodeId: 'app' });
     expect(fx.capacityMultiplierByNode.app).toBe(0);
-    expect(fx.availabilityCap).toBe(0);
   });
 
   it('partially reduces multi-replica crash', () => {

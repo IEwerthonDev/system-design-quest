@@ -6,11 +6,12 @@ import {
   profileOf,
 } from './component-profiles';
 import {
+  massOf,
+  meanOf,
   mixture,
   point,
   scale,
   sequence,
-  shift,
   truncateAt,
   type LatencyDistribution,
 } from './latency-distribution';
@@ -34,9 +35,14 @@ export interface PathInputs {
   ctx: FlowContext;
   flows: Record<string, NodeFlow>;
   sim: SimulationSettings;
-  latencyFloorMs: number;
   failoverEnabled: boolean;
+  serviceMultiplier: Record<string, number>;
+  errorRate: Record<string, number>;
+  extraRttMs: number;
+  hopLossRate: number;
 }
+
+const TCP_MIN_RTO_MS = 200;
 
 export function nodeServiceMs(node: ComponentNode, kind: OpKind): number {
   const profile = profileOf(node.type);
@@ -71,25 +77,27 @@ export function nodeAvailability(node: ComponentNode, kind: OpKind, failover: bo
   return redundantAvailability(a, Math.max(1, node.replicas ?? 1), failover);
 }
 
+function effectiveServiceMs(inputs: PathInputs, node: ComponentNode, kind: OpKind): number {
+  return nodeServiceMs(node, kind) * (inputs.serviceMultiplier[node.id] ?? 1);
+}
+
 export function nodeOwnMeanMs(inputs: PathInputs, node: ComponentNode, kind: OpKind): number {
   const flow = inputs.flows[node.id]!;
-  const service = nodeServiceMs(node, kind);
+  const service = effectiveServiceMs(inputs, node, kind);
   const wait = roleOf(node) === 'queue' ? 0 : meanWaitMs(service, flow.utilization, serversOf(node));
-  return Math.max(service + wait, inputs.latencyFloorMs > 0 && roleOf(node) !== 'source' ? inputs.latencyFloorMs : 0);
+  return service + wait;
 }
 
 function ownDistribution(inputs: PathInputs, node: ComponentNode, kind: OpKind): LatencyDistribution {
   if (roleOf(node) === 'source') return point(0);
   const flow = inputs.flows[node.id]!;
-  const service = nodeServiceMs(node, kind);
+  const service = effectiveServiceMs(inputs, node, kind);
   const wait = roleOf(node) === 'queue' ? 0 : meanWaitMs(service, flow.utilization, serversOf(node));
-  let dist = nodeTimeDistribution(service, wait);
-  if (inputs.latencyFloorMs > 0) {
-    dist = dist.map((b) => ({ p: b.p, ms: Math.max(b.ms, inputs.latencyFloorMs) }));
-  }
+  const dist = nodeTimeDistribution(service, wait);
   const offered = flow.offered.r + flow.offered.w;
   const servedFrac = roleOf(node) === 'queue' || offered <= 0 ? 1 : (flow.served.r + flow.served.w) / offered;
-  return scale(dist, nodeAvailability(node, kind, inputs.failoverEnabled) * servedFrac);
+  const failing = 1 - Math.min(1, inputs.errorRate[node.id] ?? 0);
+  return scale(dist, nodeAvailability(node, kind, inputs.failoverEnabled) * servedFrac * failing);
 }
 
 function transferMs(sim: SimulationSettings): number {
@@ -99,12 +107,38 @@ function transferMs(sim: SimulationSettings): number {
 }
 
 function hopMs(inputs: PathInputs, from: ComponentNode, to: ComponentNode): number {
-  const rtt = inputs.sim.networkLatencyMs ?? DEFAULT_CLIENT_RTT_MS;
+  const rtt = (inputs.sim.networkLatencyMs ?? DEFAULT_CLIENT_RTT_MS) + inputs.extraRttMs;
   if (roleOf(from) === 'source') {
     return (to.type === 'cdn' ? Math.min(rtt, CDN_EDGE_RTT_MS) : rtt) + transferMs(inputs.sim);
   }
   if (from.type === 'cdn') return rtt;
   return INTRA_DC_HOP_MS;
+}
+
+function hopDistribution(inputs: PathInputs, from: ComponentNode, to: ComponentNode): LatencyDistribution {
+  const ms = hopMs(inputs, from, to);
+  const loss = inputs.hopLossRate;
+  if (loss <= 0) return point(ms);
+  const rto = Math.max(TCP_MIN_RTO_MS, ms * 2);
+  return [
+    { p: 1 - loss, ms },
+    { p: loss * (1 - loss), ms: ms + rto },
+    { p: loss * loss, ms: ms + rto * 3 },
+  ];
+}
+
+function withRetries(dist: LatencyDistribution, retries: number, timeoutMs: number): LatencyDistribution {
+  const ok = massOf(dist);
+  if (retries <= 0 || ok <= 0 || ok >= 1) return dist;
+  const out: LatencyDistribution = [...dist];
+  let failed = 1 - ok;
+  let penalty = timeoutMs > 0 ? Math.min(timeoutMs, meanOf(dist) * 2) : meanOf(dist) * 2;
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    for (const b of dist) out.push({ p: failed * b.p, ms: b.ms + penalty });
+    failed *= 1 - ok;
+    penalty += meanOf(dist);
+  }
+  return out;
 }
 
 export function createPathEvaluator(inputs: PathInputs) {
@@ -113,7 +147,7 @@ export function createPathEvaluator(inputs: PathInputs) {
   const nodeOf = (id: string) => ctx.nodes.get(id)!;
 
   const via = (from: ComponentNode, edge: ConnectionEdge, kind: OpKind): LatencyDistribution =>
-    shift(path(nodeOf(edge.to), kind), hopMs(inputs, from, nodeOf(edge.to)));
+    sequence(hopDistribution(inputs, from, nodeOf(edge.to)), path(nodeOf(edge.to), kind));
 
   const syncEdges = (id: string) => forwardEdges(ctx, id).filter((e) => roleOf(nodeOf(e.to)) !== 'sink');
 
@@ -163,7 +197,7 @@ export function createPathEvaluator(inputs: PathInputs) {
       if (stores.includes(e)) continue;
       const t = nodeOf(e.to);
       if (t.type === 'cache_redis') {
-        if (kind === 'write') dist = sequence(dist, via(node, e, 'write'));
+        if (kind === 'write' && !ctx.down.has(t.id)) dist = sequence(dist, via(node, e, 'write'));
         continue;
       }
       const role = roleOf(t);
@@ -226,8 +260,9 @@ export function createPathEvaluator(inputs: PathInputs) {
     }
 
     const cfg = node.config;
-    if (cfg?.kind === 'api_gateway' && cfg.timeoutMs > 0) {
-      dist = truncateAt(dist, cfg.timeoutMs);
+    if (cfg?.kind === 'api_gateway') {
+      if (cfg.timeoutMs > 0) dist = truncateAt(dist, cfg.timeoutMs);
+      dist = withRetries(dist, cfg.retryMax, cfg.timeoutMs);
     }
     if (roleOf(node) === 'source') {
       dist = truncateAt(dist, CLIENT_TIMEOUT_MS);

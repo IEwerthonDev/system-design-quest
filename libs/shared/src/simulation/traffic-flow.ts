@@ -24,6 +24,7 @@ export interface FlowContext {
   order: string[];
   backEdges: Set<string>;
   sources: string[];
+  down: Set<string>;
 }
 
 export function roleOf(node: ComponentNode): FlowRole {
@@ -77,7 +78,7 @@ export function buildFlowContext(graph: ArchitectureGraph): FlowContext {
   for (const s of sources) if (!state.has(s)) visit(s);
   for (const n of graph.nodes) if (!state.has(n.id)) visit(n.id);
 
-  return { nodes, out, incoming, order: post.reverse(), backEdges, sources };
+  return { nodes, out, incoming, order: post.reverse(), backEdges, sources, down: new Set() };
 }
 
 export function forwardEdges(ctx: FlowContext, id: string): ConnectionEdge[] {
@@ -103,7 +104,7 @@ export function cacheFronting(ctx: FlowContext, computeId: string): Map<string, 
   const fronted = new Map<string, ComponentNode>();
   for (const e of forwardEdges(ctx, computeId)) {
     const cache = ctx.nodes.get(e.to);
-    if (cache?.type !== 'cache_redis') continue;
+    if (cache?.type !== 'cache_redis' || ctx.down.has(cache.id)) continue;
     for (const ce of forwardEdges(ctx, cache.id)) {
       if (isStore(ctx.nodes.get(ce.to))) fronted.set(ce.to, cache);
     }
@@ -114,7 +115,7 @@ export function cacheFronting(ctx: FlowContext, computeId: string): Map<string, 
 export function asideCache(ctx: FlowContext, computeId: string): ComponentNode | undefined {
   for (const e of forwardEdges(ctx, computeId)) {
     const n = ctx.nodes.get(e.to);
-    if (n?.type === 'cache_redis') return n;
+    if (n?.type === 'cache_redis' && !ctx.down.has(n.id)) return n;
   }
   return undefined;
 }
@@ -202,7 +203,7 @@ function emitCompute(ctx: FlowContext, node: ComponentNode, served: Rw, edges: C
     const t = ctx.nodes.get(edge.to)!;
     switch (t.type) {
       case 'cache_redis':
-        loads.push({ edge, load: { r: served.r, w: served.w } });
+        if (!ctx.down.has(t.id)) loads.push({ edge, load: { r: served.r, w: served.w } });
         break;
       case 'search_engine':
         loads.push({ edge, load: { r: served.r, w: 0 } });
@@ -234,6 +235,9 @@ export function propagate(
   amplification: Record<string, number> = {},
 ): FlowResult {
   const ctx = buildFlowContext(graph);
+  for (const [id, m] of Object.entries(capacityMultiplier)) {
+    if (m <= 0) ctx.down.add(id);
+  }
   const offered: Record<string, Rw> = {};
   for (const n of graph.nodes) offered[n.id] = { r: 0, w: 0 };
   for (const s of ctx.sources) {

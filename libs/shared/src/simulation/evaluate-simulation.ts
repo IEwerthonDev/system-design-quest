@@ -131,9 +131,6 @@ function applyChaosToGraph(graph: ArchitectureGraph, effects: ChaosEffects): Arc
     if (sim.writeRps != null && sim.writeRps > 0) sim.writeRps *= m;
     if (!(sim.readRps || sim.writeRps)) sim.rps = base * m;
   }
-  if (effects.latencyFloorMs > 0) {
-    sim.networkLatencyMs = Math.max(sim.networkLatencyMs ?? 0, effects.latencyFloorMs);
-  }
   const nodes = normalized.nodes.map((node) => {
     if (effects.hitRateOverride != null && (node.config?.kind === 'cache' || node.config?.kind === 'cdn')) {
       return { ...node, config: { ...node.config, hitRate: effects.hitRateOverride } };
@@ -225,8 +222,11 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     ctx,
     flows,
     sim,
-    latencyFloorMs: effects?.latencyFloorMs ?? 0,
     failoverEnabled,
+    serviceMultiplier: effects?.serviceMultiplierByNode ?? {},
+    errorRate: effects?.errorRateByNode ?? {},
+    extraRttMs: effects?.extraRttMs ?? 0,
+    hopLossRate: effects?.hopLossRate ?? 0,
   };
   const paths = createPathEvaluator(inputs);
 
@@ -247,8 +247,12 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     const reason = reasonFor(node, level, flow, cacheHit);
     if (reason) {
       reasons[node.id] = reason;
-    } else if (effects && (capMult[node.id] ?? 1) < 1 && level !== 'ok') {
+    } else if (effects && level !== 'ok' && ((capMult[node.id] ?? 1) < 1 || effects.serviceMultiplierByNode[node.id])) {
       reasons[node.id] = effects.reasonPt;
+    }
+    if (effects && (capMult[node.id] ?? 1) <= 0 && roleOf(node) !== 'source') {
+      nodes[node.id] = 'hot';
+      reasons[node.id] = `Fora do ar: ${effects.reasonPt}`;
     }
     const drain = Math.max(1, flow.served.r + flow.served.w - flow.backlogGrowthRps);
     runtime[node.id] = {
@@ -276,12 +280,8 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
   ]);
 
   const success = normalized.nodes.length === 0 ? 1 : readFrac * massOf(readDist) + (1 - readFrac) * massOf(writeDist);
-  let errorRate = 1 - success;
-  let availability = success * 100;
-  if (effects) {
-    errorRate = Math.max(errorRate, effects.errorRate);
-    availability = Math.min(availability, effects.availabilityCap, 100 * (1 - errorRate));
-  }
+  const errorRate = 1 - success;
+  const availability = success * 100;
 
   const servedAtSources = sources.reduce((s, id) => s + flows[id]!.served.r + flows[id]!.served.w, 0);
 

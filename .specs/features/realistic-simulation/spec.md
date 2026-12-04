@@ -21,3 +21,16 @@ Keep the simulation deterministic and instant, but make it follow the same rules
 - **RS-09** Traffic levels 1–5 map to realistic tiers (500, 2k, 8k, 25k, 80k RPS).
 - **RS-10** The public `SimulationEvaluation` shape stays compatible; new fields are additive (per-node utilization, served/dropped RPS, queue lag, read/write latency, monthly cost).
 - **RS-11** Speed never changes results; chaos effects keep working.
+
+## Chaos acceptance criteria
+
+Chaos events change the system the way the real incident would; they never cap availability with a fixed number. A design that would survive the incident in production survives it here.
+
+- **RC-01** Instance crash / host failure removes one instance; a single-instance tier goes down, a replicated tier behind a health-checked load balancer keeps serving. Without health checks the dead instance keeps receiving its share.
+- **RC-02** AZ failure keeps managed multi-AZ services, removes a third of fleets with 3+ replicas, and takes down single-instance nodes and unreplicated databases (replicated SQL fails over).
+- **RC-03** Region outage leaves only global edge services (DNS, CDN cached hits, multi-region object storage).
+- **RC-04** Connection flap fails 20% of first attempts at the target; gateway retries recover them at a latency cost and amplify load.
+- **RC-05** High latency adds RTT to client and origin hops; a CDN edge hides it for cached reads.
+- **RC-06** Packet loss shows up as TCP retransmission tail latency, not as instant errors.
+- **RC-07** Cache stampede sets the hit rate to zero, so the database must absorb every read; a cache that is down falls back to the database instead of failing requests.
+- **RC-08** Slow instance hurts less with least-connections balancing and more replicas.

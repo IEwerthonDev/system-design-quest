@@ -9,12 +9,20 @@ export interface ChaosContext {
 }
 
 export interface ChaosEffects {
+  /** 0 = node unreachable, 0.5 = half the fleet gone. */
   capacityMultiplierByNode: Record<string, number>;
+  /** Service time multiplier (slow disk, CPU starvation, degraded instance). */
+  serviceMultiplierByNode: Record<string, number>;
+  /** Fraction of requests failing at the node itself. */
+  errorRateByNode: Record<string, number>;
   ingressMultiplier: number;
   hitRateOverride: number | null;
-  latencyFloorMs: number;
-  errorRate: number;
-  availabilityCap: number;
+  /** Extra round trip added to every client and origin hop. */
+  extraRttMs: number;
+  /** Packet loss per network hop; lost packets pay a TCP retransmission timeout. */
+  hopLossRate: number;
+  /** Whole region offline: only global edge services keep answering. */
+  regionOutage: boolean;
   targetNodeId: string | null;
   reasonEn: string;
   reasonPt: string;
@@ -48,6 +56,23 @@ export function pickChaosTarget(
   return eligible?.id ?? normalized.nodes[0]?.id ?? null;
 }
 
+const MANAGED_MULTI_AZ = new Set([
+  'dns',
+  'cdn',
+  'object_storage',
+  'load_balancer',
+  'api_gateway',
+  'pub_sub',
+  'serverless',
+  'monitoring',
+  'logging',
+  'notification',
+  'nosql_db',
+  'waf',
+]);
+
+const REGION_SURVIVORS = new Set(['dns', 'cdn']);
+
 function crashMultiplier(node: ComponentNode): number {
   const reps = Math.max(1, node.replicas ?? 1);
   if (reps <= 1) {
@@ -56,14 +81,30 @@ function crashMultiplier(node: ComponentNode): number {
   return (reps - 1) / reps;
 }
 
+function hasLbWithoutHealthCheck(graph: ArchitectureGraph): boolean {
+  return graph.nodes.some((n) => n.config?.kind === 'lb' && !n.config.healthCheck);
+}
+
+function zoneLoss(node: ComponentNode): number {
+  if (MANAGED_MULTI_AZ.has(node.type) || CLIENT_TYPES.has(node.type)) return 1;
+  const c = node.config;
+  if (c?.kind === 'sql_db') return c.replicationFactor > 1 ? (c.replicationFactor - 1) / c.replicationFactor : 0;
+  if (c?.kind === 'kafka') return c.replicationFactor > 1 ? 1 - 1 / Math.min(3, c.replicationFactor) : 0;
+  const reps = Math.max(1, node.replicas ?? 1);
+  if (reps <= 1) return 0;
+  return 1 - Math.ceil(reps / 3) / reps;
+}
+
 function emptyEffects(reasonEn: string, reasonPt: string): ChaosEffects {
   return {
     capacityMultiplierByNode: {},
+    serviceMultiplierByNode: {},
+    errorRateByNode: {},
     ingressMultiplier: 1,
     hitRateOverride: null,
-    latencyFloorMs: 0,
-    errorRate: 0,
-    availabilityCap: 100,
+    extraRttMs: 0,
+    hopLossRate: 0,
+    regionOutage: false,
     targetNodeId: null,
     reasonEn,
     reasonPt,
@@ -91,118 +132,114 @@ export function resolveChaosEffects(
       : null;
 
   const target = targetId ? normalized.nodes.find((n) => n.id === targetId) : undefined;
-  const byNode: Record<string, number> = {};
-  let ingressMultiplier = 1;
-  let hitRateOverride: number | null = null;
-  let latencyFloorMs = 0;
-  let errorRate = 0;
-  let availabilityCap = 100;
-
-  const setTargetCap = (mult: number) => {
-    if (target) {
-      byNode[target.id] = mult;
-    }
-  };
+  const fx = emptyEffects(def.descriptionEn, def.descriptionPt);
+  fx.targetNodeId = targetId;
+  const cap = fx.capacityMultiplierByNode;
+  const slow = fx.serviceMultiplierByNode;
+  const err = fx.errorRateByNode;
+  const replicasOf = (n: ComponentNode) => Math.max(1, n.replicas ?? 1);
+  const redundantData = (n: ComponentNode) =>
+    (n.config?.kind === 'sql_db' && n.config.replicationFactor > 1) ||
+    (n.config?.kind === 'kafka' && n.config.replicationFactor > 1) ||
+    n.type === 'nosql_db' ||
+    n.type === 'object_storage';
 
   switch (ctx.eventId) {
     case 'cpu_spike':
     case 'vm_cpu':
-      setTargetCap(0.5);
-      latencyFloorMs = 160;
+      if (target) {
+        cap[target.id] = 0.5;
+        slow[target.id] = 2;
+      }
       break;
     case 'network_partition':
-      setTargetCap(0.15);
-      errorRate = 0.35;
-      availabilityCap = 40;
+      if (target) {
+        if (redundantData(target) || replicasOf(target) > 1) {
+          cap[target.id] = target.config?.kind === 'sql_db' ? 1 : crashMultiplier(target);
+          err[target.id] = target.config?.kind === 'sql_db' ? 0.005 : 0;
+        } else {
+          cap[target.id] = 0;
+        }
+      }
       break;
     case 'high_latency':
-      latencyFloorMs = 250;
-      availabilityCap = 99;
+      fx.extraRttMs = 200;
       break;
     case 'connection_flap':
-      setTargetCap(0.7);
-      errorRate = 0.25;
-      availabilityCap = 50;
+      if (target) err[target.id] = 0.2;
       break;
     case 'instance_crash':
     case 'host_hardware':
       if (target) {
-        byNode[target.id] = crashMultiplier(target);
+        cap[target.id] = target.config?.kind === 'sql_db' && redundantData(target) ? 1 : crashMultiplier(target);
+        if (target.config?.kind === 'sql_db' && redundantData(target)) err[target.id] = 0.005;
+        if (replicasOf(target) > 1 && hasLbWithoutHealthCheck(normalized)) {
+          err[target.id] = 1 / replicasOf(target);
+        }
       }
-      errorRate = target && (target.replicas ?? 1) <= 1 ? 0.6 : 0.15;
-      availabilityCap = target && (target.replicas ?? 1) <= 1 ? 0 : 70;
       break;
     case 'cache_stampede':
-      hitRateOverride = 0;
-      errorRate = 0.05;
-      availabilityCap = 95;
+      fx.hitRateOverride = 0;
       break;
     case 'traffic_surge':
-      ingressMultiplier = 5;
+      fx.ingressMultiplier = 5;
       break;
     case 'az_failure':
       for (const n of normalized.nodes) {
-        if (!CLIENT_TYPES.has(n.type)) {
-          byNode[n.id] = 0.5;
-        }
+        const keep = zoneLoss(n);
+        if (keep < 1) cap[n.id] = keep;
       }
-      availabilityCap = 50;
-      errorRate = 0.1;
       break;
     case 'dc_failure':
+      fx.regionOutage = true;
       for (const n of normalized.nodes) {
-        if (!CLIENT_TYPES.has(n.type)) {
-          byNode[n.id] = 0.1;
-        }
+        if (CLIENT_TYPES.has(n.type) || REGION_SURVIVORS.has(n.type)) continue;
+        if (n.config?.kind === 'object_storage' && n.config.replication === 'multi_region') continue;
+        cap[n.id] = 0;
       }
-      availabilityCap = 10;
-      errorRate = 0.5;
       break;
     case 'instance_slow':
-      setTargetCap(0.4);
-      latencyFloorMs = 180;
+      if (target) {
+        const reps = replicasOf(target);
+        const leastConn = normalized.nodes.some((n) => n.config?.kind === 'lb' && n.config.algorithm === 'least_conn');
+        slow[target.id] = reps <= 1 ? 5 : leastConn ? 1 + 4 / (reps * 4) : 1 + 4 / reps;
+        cap[target.id] = reps <= 1 ? 0.2 : 1 - 0.8 / reps;
+      }
       break;
     case 'disk_failure':
-      setTargetCap(0.5);
-      errorRate = 0.2;
-      availabilityCap = 85;
+      if (target) {
+        if (redundantData(target) || replicasOf(target) > 1) {
+          cap[target.id] = target.config?.kind === 'sql_db' ? 1 : crashMultiplier(target) || 0.5;
+          err[target.id] = 0.002;
+        } else {
+          cap[target.id] = 0;
+        }
+      }
       break;
     case 'disk_corruption':
-      setTargetCap(0.6);
-      errorRate = 0.4;
-      availabilityCap = 70;
+      if (target) err[target.id] = redundantData(target) ? 0.001 : 0.08;
       break;
     case 'storage_iops':
-      setTargetCap(0.35);
-      latencyFloorMs = 200;
+      if (target) {
+        cap[target.id] = 0.35;
+        slow[target.id] = 3;
+      }
       break;
     case 'filesystem':
-      setTargetCap(0.7);
-      latencyFloorMs = 220;
-      errorRate = 0.15;
+      if (target) {
+        slow[target.id] = 2.5;
+        err[target.id] = replicasOf(target) > 1 ? 0.05 / replicasOf(target) : 0.05;
+      }
       break;
     case 'cross_region_loss':
-      latencyFloorMs = 300;
-      errorRate = 0.2;
-      availabilityCap = 80;
+      fx.extraRttMs = 120;
+      fx.hopLossRate = 0.02;
       break;
     case 'packet_loss':
-      errorRate = 0.3;
-      availabilityCap = 75;
+      fx.hopLossRate = 0.03;
       break;
     default:
       break;
   }
-
-  return {
-    capacityMultiplierByNode: byNode,
-    ingressMultiplier,
-    hitRateOverride,
-    latencyFloorMs,
-    errorRate,
-    availabilityCap,
-    targetNodeId: targetId,
-    reasonEn: def.descriptionEn,
-    reasonPt: def.descriptionPt,
-  };
+  return fx;
 }
