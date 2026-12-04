@@ -41,6 +41,8 @@ export const CATALOG_PT_BR: UiCatalog = {
   'continue.cta': 'Continuar de onde parei',
   'share.cta': 'Compartilhar',
   'share.copied': 'Link copiado',
+  'share.invalid': 'Este link compartilhado está quebrado ou usa componentes desconhecidos. Abrindo a biblioteca de problemas.',
+  'notice.close': 'Fechar',
   'share.oversized':
     'O design é grande demais para compartilhar via URL. Exporte JSON em vez disso.',
   'undo.label': 'Desfazer',

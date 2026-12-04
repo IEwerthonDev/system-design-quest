@@ -1,9 +1,16 @@
-import { normalizeGraph, type ArchitectureGraph } from '@sdq/shared';
+import { TIER_2_TYPES, normalizeGraph, type ArchitectureGraph } from '@sdq/shared';
 
 /** Soft upper bound for the encoded hash fragment (~8KB). */
 export const SHARE_HASH_SOFT_LIMIT = 8 * 1024;
 
 export const SHARE_HASH_PREFIX = 'sdq1.';
+
+export const SHARE_MAX_NODES = 200;
+export const SHARE_MAX_EDGES = 600;
+const SHARE_MAX_ID_LENGTH = 128;
+const SHARE_MAX_LABEL_LENGTH = 200;
+
+const KNOWN_TYPES = new Set<string>(TIER_2_TYPES);
 
 export interface SharePayload {
   v: 1;
@@ -73,41 +80,122 @@ export function encodeShare(payload: SharePayload): EncodeShareResult {
   return { ok: true, hash: encoded };
 }
 
-/**
- * Decode a share hash fragment (`#sdq1.…` or raw `sdq1.…`).
- * Malformed / wrong version → null (caller ignores safely).
- */
-export function decodeShare(hash: string): SharePayload | null {
-  if (!hash) {
-    return null;
+export type ShareInspection =
+  | { status: 'none' }
+  | { status: 'invalid' }
+  | { status: 'ok'; payload: SharePayload };
+
+function isShortString(value: unknown, max: number): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= max;
+}
+
+function isValidSharedGraph(graph: unknown): graph is ArchitectureGraph {
+  if (!graph || typeof graph !== 'object') {
+    return false;
   }
-  const raw = hash.startsWith('#') ? hash.slice(1) : hash;
+  const { nodes, edges } = graph as { nodes?: unknown; edges?: unknown };
+  if (!Array.isArray(nodes) || !Array.isArray(edges)) {
+    return false;
+  }
+  if (nodes.length > SHARE_MAX_NODES || edges.length > SHARE_MAX_EDGES) {
+    return false;
+  }
+  const ids = new Set<string>();
+  for (const node of nodes) {
+    if (!node || typeof node !== 'object') {
+      return false;
+    }
+    const { id, type, label, position } = node as Record<string, unknown>;
+    if (!isShortString(id, SHARE_MAX_ID_LENGTH) || ids.has(id)) {
+      return false;
+    }
+    if (typeof type !== 'string' || !KNOWN_TYPES.has(type)) {
+      return false;
+    }
+    if (label != null && (typeof label !== 'string' || label.length > SHARE_MAX_LABEL_LENGTH)) {
+      return false;
+    }
+    if (position != null) {
+      const { x, y } = position as Record<string, unknown>;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) {
+        return false;
+      }
+    }
+    ids.add(id);
+  }
+  for (const edge of edges) {
+    if (!edge || typeof edge !== 'object') {
+      return false;
+    }
+    const { id, from, to } = edge as Record<string, unknown>;
+    if (!isShortString(id, SHARE_MAX_ID_LENGTH)) {
+      return false;
+    }
+    if (typeof from !== 'string' || typeof to !== 'string' || !ids.has(from) || !ids.has(to)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Classify a hash fragment: no share link, a broken/untrusted one, or a valid payload.
+ * Only node types from the catalog and edges between existing nodes are accepted.
+ */
+export function inspectShareHash(hash: string): ShareInspection {
+  const raw = hash?.startsWith('#') ? hash.slice(1) : (hash ?? '');
   if (!raw.startsWith(SHARE_HASH_PREFIX)) {
-    return null;
+    return { status: 'none' };
   }
   const encoded = raw.slice(SHARE_HASH_PREFIX.length);
-  if (!encoded) {
-    return null;
+  if (!encoded || encoded.length > SHARE_HASH_SOFT_LIMIT) {
+    return { status: 'invalid' };
   }
   const bytes = fromBase64Url(encoded);
   if (!bytes) {
-    return null;
+    return { status: 'invalid' };
   }
   try {
     const parsed = JSON.parse(utf8Decode(bytes)) as Partial<SharePayload>;
-    if (parsed.v !== 1 || typeof parsed.problemId !== 'string' || !parsed.graph) {
-      return null;
+    if (parsed.v !== 1 || !isShortString(parsed.problemId, SHARE_MAX_ID_LENGTH)) {
+      return { status: 'invalid' };
     }
-    if (!Array.isArray(parsed.graph.nodes) || !Array.isArray(parsed.graph.edges)) {
-      return null;
+    if (!isValidSharedGraph(parsed.graph)) {
+      return { status: 'invalid' };
     }
     return {
-      v: 1,
-      problemId: parsed.problemId,
-      graph: normalizeGraph(parsed.graph),
+      status: 'ok',
+      payload: { v: 1, problemId: parsed.problemId, graph: normalizeGraph(parsed.graph) },
     };
   } catch {
-    return null;
+    return { status: 'invalid' };
+  }
+}
+
+/**
+ * Decode a share hash fragment (`#sdq1.…` or raw `sdq1.…`).
+ * Malformed, wrong version or untrusted graph → null.
+ */
+export function decodeShare(hash: string): SharePayload | null {
+  const result = inspectShareHash(hash);
+  return result.status === 'ok' ? result.payload : null;
+}
+
+/** Remove the share fragment from the address bar without adding a history entry. */
+export function clearShareHash(
+  loc: Location = window.location,
+  history: Pick<History, 'replaceState'> | undefined = typeof window !== 'undefined'
+    ? window.history
+    : undefined,
+): void {
+  if (!loc.hash) {
+    return;
+  }
+  const path = `${loc.pathname ?? ''}${loc.search ?? ''}`;
+  if (history) {
+    history.replaceState(null, '', path || '/');
+  } else {
+    loc.hash = '';
   }
 }
 

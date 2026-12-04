@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ArchitectureGraph } from '@sdq/shared';
 import {
   SHARE_HASH_SOFT_LIMIT,
+  SHARE_MAX_NODES,
+  clearShareHash,
+  inspectShareHash,
   applyShareHash,
   decodeShare,
   encodeShare,
@@ -83,5 +86,68 @@ describe('share codec', () => {
     } as Location);
     expect(restored?.problemId).toBe('url-shortener');
     expect(restored?.graph.nodes).toHaveLength(1);
+  });
+});
+
+function hashFor(payload: unknown): string {
+  const json = JSON.stringify(payload);
+  const b64 = Buffer.from(json, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return `#sdq1.${b64}`;
+}
+
+describe('share link validation', () => {
+  const node = (id: string, type = 'app_server') => ({
+    id,
+    type,
+    label: id,
+    position: { x: 0, y: 0, z: 0 },
+  });
+
+  it('reports no share link when the hash is not a share fragment', () => {
+    expect(inspectShareHash('')).toEqual({ status: 'none' });
+    expect(inspectShareHash('#section')).toEqual({ status: 'none' });
+  });
+
+  it('rejects a component type outside the catalog', () => {
+    const hash = hashFor({ v: 1, problemId: 'url-shortener', graph: { nodes: [node('a', 'quantum_db')], edges: [] } });
+    expect(inspectShareHash(hash)).toEqual({ status: 'invalid' });
+    expect(decodeShare(hash)).toBeNull();
+  });
+
+  it('rejects edges that point at nodes that do not exist', () => {
+    const hash = hashFor({
+      v: 1,
+      problemId: 'url-shortener',
+      graph: { nodes: [node('a')], edges: [{ id: 'e1', from: 'a', to: 'ghost' }] },
+    });
+    expect(inspectShareHash(hash).status).toBe('invalid');
+  });
+
+  it('rejects duplicate node ids', () => {
+    const hash = hashFor({ v: 1, problemId: 'url-shortener', graph: { nodes: [node('a'), node('a')], edges: [] } });
+    expect(inspectShareHash(hash).status).toBe('invalid');
+  });
+
+  it('rejects graphs above the node limit', () => {
+    const nodes = Array.from({ length: SHARE_MAX_NODES + 1 }, (_, i) => node(`n${i}`));
+    const hash = hashFor({ v: 1, problemId: 'url-shortener', graph: { nodes, edges: [] } });
+    expect(inspectShareHash(hash).status).toBe('invalid');
+  });
+
+  it('accepts a valid graph with edges between existing catalog nodes', () => {
+    const hash = hashFor({
+      v: 1,
+      problemId: 'url-shortener',
+      graph: { nodes: [node('a', 'client_web'), node('b')], edges: [{ id: 'e1', from: 'a', to: 'b' }] },
+    });
+    const result = inspectShareHash(hash);
+    expect(result.status).toBe('ok');
+  });
+
+  it('clears the share fragment from the address bar without a new history entry', () => {
+    const replaceState = vi.fn();
+    const loc = { hash: '#sdq1.abc', pathname: '/', search: '?x=1' } as Location;
+    clearShareHash(loc, { replaceState });
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/?x=1');
   });
 });

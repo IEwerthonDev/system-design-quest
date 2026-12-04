@@ -4,13 +4,16 @@ import { getProblem, type ArchitectureGraph, type DesignSessionStatus } from '@s
 import { fetchLeaderboard } from './leaderboard/leaderboard-api';
 import { mountProblemLibrary, type LibrarySelection } from './ui/problem-library';
 import { mountSessionsDashboard } from './ui/sessions-dashboard';
-import { readShareFromLocation } from './share/codec';
+import { clearShareHash, inspectShareHash } from './share/codec';
+import { showAppNotice } from './ui/app-notice';
+import { t } from './i18n/t';
 import { sharedPayloadToDesignSession } from './share/share-design';
 
 export interface BootstrapOptions {
   storage?: Storage;
   /** Injectable location for share-hash bootstrap (tests). */
   location?: Location;
+  history?: Pick<History, 'replaceState'>;
 }
 
 let optionsStorage: Storage | undefined;
@@ -166,10 +169,31 @@ export function bootstrapApp(
   optionsStorage = storage;
   const preferences = loadPreferences(storage);
   const loc = options.location ?? (typeof window !== 'undefined' ? window.location : undefined);
-  const shared = loc ? readShareFromLocation(loc) : null;
-  if (shared && getProblem(shared.problemId)) {
-    startSharedDesign(container, blueprintHost, preferences, shared.problemId, shared.graph);
+  const history = options.history ?? (typeof window !== 'undefined' ? window.history : undefined);
+  const inspection = loc ? inspectShareHash(loc.hash) : { status: 'none' as const };
+  if (inspection.status === 'none' || !loc) {
+    showLibrary(container, blueprintHost, preferences);
     return;
   }
+  if (inspection.status === 'ok' && getProblem(inspection.payload.problemId)) {
+    try {
+      startSharedDesign(
+        container,
+        blueprintHost,
+        preferences,
+        inspection.payload.problemId,
+        inspection.payload.graph,
+      );
+      return;
+    } catch {
+      clearAppUi(container, blueprintHost);
+    }
+  }
+  clearShareHash(loc, history);
   showLibrary(container, blueprintHost, preferences);
+  showAppNotice(container, t('share.invalid'), {
+    testId: 'share-invalid-notice',
+    closeLabel: t('notice.close'),
+    timeoutMs: 8000,
+  });
 }

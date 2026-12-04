@@ -38,6 +38,8 @@ export type UiStringKey =
   | 'share.cta'
   | 'share.copied'
   | 'share.oversized'
+  | 'share.invalid'
+  | 'notice.close'
   | 'undo.label'
   | 'redo.label'
   | 'auth.signIn'
@@ -296,6 +298,8 @@ export const CATALOG_EN: UiCatalog = {
   'continue.cta': 'Continue where I left off',
   'share.cta': 'Share',
   'share.copied': 'Link copied',
+  'share.invalid': 'This shared link is broken or uses components we do not know. Opening the problem library instead.',
+  'notice.close': 'Close',
   'share.oversized': 'Design is too large to share via URL. Export JSON instead.',
   'undo.label': 'Undo',
   'redo.label': 'Redo',

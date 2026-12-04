@@ -148,4 +148,35 @@ describe('bootstrapApp', () => {
     expect(mountProblemLibrary).toHaveBeenCalled();
     expect(mountPhaseNavigation).not.toHaveBeenCalled();
   });
+
+  it('warns, clears the hash and opens the library for a link with an unknown component type', () => {
+    const json = JSON.stringify({
+      v: 1,
+      problemId: 'url-shortener',
+      graph: { nodes: [{ id: 'x', type: 'quantum_db', label: 'X', position: { x: 0, y: 0, z: 0 } }], edges: [] },
+    });
+    const hash = `#sdq1.${Buffer.from(json).toString('base64').replace(/=+$/g, '')}`;
+    const replaceState = vi.fn();
+
+    bootstrapApp(container, null, {
+      storage,
+      location: { hash, pathname: '/', search: '' } as Location,
+      history: { replaceState },
+    });
+
+    expect(mountPhaseNavigation).not.toHaveBeenCalled();
+    expect(mountProblemLibrary).toHaveBeenCalled();
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/');
+    expect(container.querySelector('[data-testid="share-invalid-notice"]')?.textContent).toMatch(/link/i);
+  });
+
+  it('falls back to the library when a shared problem no longer exists', () => {
+    const json = JSON.stringify({ v: 1, problemId: 'gone-problem', graph: { nodes: [], edges: [] } });
+    const hash = `#sdq1.${Buffer.from(json).toString('base64').replace(/=+$/g, '')}`;
+    const replaceState = vi.fn();
+    bootstrapApp(container, null, { storage, location: { hash, pathname: '/', search: '' } as Location, history: { replaceState } });
+    expect(mountProblemLibrary).toHaveBeenCalled();
+    expect(replaceState).toHaveBeenCalled();
+    expect(container.querySelector('[data-testid="share-invalid-notice"]')).not.toBeNull();
+  });
 });
