@@ -258,4 +258,55 @@ describe('analyzeTopology', () => {
     expect(codes).toContain('HOT_PARTITION');
     expect(codes).toContain('BOTTLENECK');
   });
+
+  describe('cache placement', () => {
+    const cacheNode = {
+      id: 'cache',
+      type: 'cache_redis' as const,
+      label: 'Cache',
+      replicas: 2,
+      position: { x: 150, y: 100 },
+    };
+    const codesFor = (graph: ArchitectureGraph) => analyzeTopology(graph).map((f) => f.code);
+
+    it('accepts cache-aside, where the app talks to the cache and to the database', () => {
+      const base = readHeavyUncached();
+      const graph: ArchitectureGraph = {
+        ...base,
+        nodes: [...base.nodes, cacheNode],
+        edges: [...base.edges, { id: 'e3', from: 'app', to: 'cache', direction: 'forward', label: 'CACHE' }],
+      };
+      const codes = codesFor(graph);
+      expect(codes).not.toContain('MISSING_CACHE');
+      expect(codes).not.toContain('CACHE_OFF_PATH');
+    });
+
+    it('accepts read-through, where the cache sits between the app and the database', () => {
+      const base = readHeavyUncached();
+      const graph: ArchitectureGraph = {
+        ...base,
+        nodes: [...base.nodes, cacheNode],
+        edges: [
+          { id: 'e1', from: 'client', to: 'app', direction: 'forward', label: 'REQ' },
+          { id: 'e2', from: 'app', to: 'cache', direction: 'forward', label: 'CACHE' },
+          { id: 'e3', from: 'cache', to: 'db', direction: 'forward', label: 'DB' },
+        ],
+      };
+      const codes = codesFor(graph);
+      expect(codes).not.toContain('MISSING_CACHE');
+      expect(codes).not.toContain('CACHE_OFF_PATH');
+    });
+
+    it('still flags a read-heavy design with no cache at all', () => {
+      expect(codesFor(readHeavyUncached())).toContain('MISSING_CACHE');
+    });
+
+    it('still flags a cache that nothing on the read path consults', () => {
+      const base = readHeavyUncached();
+      const graph: ArchitectureGraph = { ...base, nodes: [...base.nodes, cacheNode] };
+      const codes = codesFor(graph);
+      expect(codes).toContain('MISSING_CACHE');
+      expect(codes).toContain('CACHE_OFF_PATH');
+    });
+  });
 });

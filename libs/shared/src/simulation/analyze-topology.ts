@@ -65,9 +65,22 @@ function reachable(adj: Map<string, string[]>, startIds: string[]): Set<string> 
   return seen;
 }
 
+/** Nodes that consult a cache themselves before going to storage (cache-aside: app→cache and app→db). */
+function cacheAsideNodes(graph: ArchitectureGraph, adj: Map<string, string[]>): Set<string> {
+  const typeById = new Map(graph.nodes.map((n) => [n.id, n.type]));
+  const result = new Set<string>();
+  for (const [from, targets] of adj) {
+    if (targets.some((to) => typeById.get(to) === 'cache_redis')) {
+      result.add(from);
+    }
+  }
+  return result;
+}
+
 function pathsHaveCacheBeforeDb(graph: ArchitectureGraph): boolean {
   const typeById = new Map(graph.nodes.map((n) => [n.id, n.type]));
   const adj = buildAdj(graph);
+  const aside = cacheAsideNodes(graph, adj);
   const clients = graph.nodes
     .filter((n) => n.type === 'client_web' || n.type === 'client_mobile')
     .map((n) => n.id);
@@ -90,7 +103,7 @@ function pathsHaveCacheBeforeDb(graph: ArchitectureGraph): boolean {
 
     const t = typeById.get(id);
     const nextCache =
-      seenCache || t === 'cache_redis' || t === 'cdn';
+      seenCache || t === 'cache_redis' || t === 'cdn' || aside.has(id);
     if (t === 'sql_db' || t === 'nosql_db') {
       if (nextCache) reachedDbWithCache = true;
       else reachedDbWithoutCache = true;
@@ -109,6 +122,7 @@ function pathsHaveCacheBeforeDb(graph: ArchitectureGraph): boolean {
 function cacheOnAnyClientDbPath(graph: ArchitectureGraph): boolean {
   const typeById = new Map(graph.nodes.map((n) => [n.id, n.type]));
   const adj = buildAdj(graph);
+  const aside = cacheAsideNodes(graph, adj);
   const clients = graph.nodes
     .filter((n) => n.type === 'client_web' || n.type === 'client_mobile')
     .map((n) => n.id);
@@ -120,7 +134,7 @@ function cacheOnAnyClientDbPath(graph: ArchitectureGraph): boolean {
     if (visited.has(key)) continue;
     visited.add(key);
     const t = typeById.get(id);
-    const nextCache = seenCache || t === 'cache_redis' || t === 'cdn';
+    const nextCache = seenCache || t === 'cache_redis' || t === 'cdn' || aside.has(id);
     if ((t === 'sql_db' || t === 'nosql_db') && nextCache) {
       return true;
     }
