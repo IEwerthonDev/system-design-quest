@@ -820,6 +820,7 @@ export function mountPhaseNavigation(
       chaosLabPanel?.destroy();
       quickChaos?.destroy();
       submitPanel?.root.remove();
+      timerPanel.destroy();
       destroyConfirmModal();
     },
   };

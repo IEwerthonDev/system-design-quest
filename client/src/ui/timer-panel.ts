@@ -4,6 +4,7 @@ import { getSession, getElapsedMs } from '../session/session-store';
 export interface TimerPanel {
   root: HTMLElement;
   sync(): void;
+  destroy(): void;
 }
 
 function formatElapsedMs(ms: number): string {
@@ -42,6 +43,7 @@ function injectTimerStyles(root: HTMLElement): void {
 export interface MountTimerPanelOptions {
   getMode?: () => GameMode;
   now?: () => number;
+  tickMs?: number;
 }
 
 export function mountTimerPanel(
@@ -59,26 +61,61 @@ export function mountTimerPanel(
   root.hidden = true;
   container.append(root);
 
-  const sync = (): void => {
-    const mode = getMode();
-    if (mode !== 'speedrun') {
-      root.hidden = true;
-      return;
-    }
+  let interval: ReturnType<typeof setInterval> | null = null;
 
+  const stopTicking = (): void => {
+    if (interval !== null) {
+      clearInterval(interval);
+      interval = null;
+    }
+  };
+
+  const render = (): void => {
     const session = getSession();
-    if (!session) {
+    if (!session || getMode() !== 'speedrun') {
       root.hidden = true;
       return;
     }
-
     root.hidden = false;
-    root.textContent = formatElapsedMs(getElapsedMs(session, now));
+    const text = formatElapsedMs(getElapsedMs(session, now));
+    if (root.textContent !== text) {
+      root.textContent = text;
+    }
+  };
+
+  const tick = (): void => {
+    if (!root.isConnected) {
+      stopTicking();
+      return;
+    }
+    render();
+    const session = getSession();
+    if (!session || session.submittedAt !== null || getMode() !== 'speedrun') {
+      stopTicking();
+    }
+  };
+
+  const sync = (): void => {
+    render();
+    const session = getSession();
+    const shouldTick = !root.hidden && session !== null && session.submittedAt === null;
+    if (shouldTick && interval === null) {
+      interval = setInterval(tick, options.tickMs ?? 1000);
+    } else if (!shouldTick) {
+      stopTicking();
+    }
   };
 
   sync();
 
-  return { root, sync };
+  return {
+    root,
+    sync,
+    destroy: () => {
+      stopTicking();
+      root.remove();
+    },
+  };
 }
 
 export { formatElapsedMs };
