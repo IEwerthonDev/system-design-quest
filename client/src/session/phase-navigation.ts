@@ -45,6 +45,7 @@ import {
   setLiveMetrics,
 } from '../test-hook';
 import { mountBriefingPanel } from '../ui/briefing-panel';
+import { showAppNotice } from '../ui/app-notice';
 import { setCanvasInteractive } from '../ui/canvas-interactivity';
 import { sessionsErrorMessage } from '../ui/sessions-dashboard';
 import { bindGlossaryShortcut, openGlossaryPanel } from '../ui/glossary';
@@ -417,6 +418,24 @@ export function mountPhaseNavigation(
         window.setTimeout(() => {
           shareBtn.textContent = t('share.cta');
         }, 1600);
+      },
+      onCopyFailed: (href, message) => {
+        const field = document.createElement('input');
+        field.type = 'text';
+        field.readOnly = true;
+        field.value = href;
+        field.className = 'sdq-share-link-field';
+        field.setAttribute('data-testid', 'share-link-field');
+        field.setAttribute('aria-label', t('share.linkLabel'));
+        field.style.cssText = 'display:block;width:100%;margin-top:8px;font:inherit;';
+        shell.querySelector('[data-testid="share-copy-failed"]')?.remove();
+        showAppNotice(shell, message, {
+          testId: 'share-copy-failed',
+          closeLabel: t('notice.close'),
+          body: field,
+        });
+        field.focus();
+        field.select();
       },
       onOversized: (_json, message) => {
         shareBtn.textContent = message;

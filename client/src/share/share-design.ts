@@ -12,8 +12,10 @@ export interface ShareDesignOptions {
   graph: ArchitectureGraph;
   /** Called when hash share is refused; receives JSON backup text. */
   onOversized?: (jsonBackup: string, message: string) => void;
-  /** Called after successful copy / hash write. */
+  /** Called after the link reached the clipboard. */
   onCopied?: (message: string) => void;
+  /** Called when the clipboard refused the link; receives the link to copy by hand. */
+  onCopyFailed?: (href: string, message: string) => void;
   /** Clipboard write (injectable for tests). */
   copyText?: (text: string) => Promise<void>;
   location?: Location;
@@ -23,7 +25,9 @@ export interface ShareDesignOptions {
  * Encode current design into the URL hash and copy the link.
  * Oversized designs skip hash write and invoke onOversized with JSON backup.
  */
-export async function shareDesign(options: ShareDesignOptions): Promise<'shared' | 'oversized'> {
+export async function shareDesign(
+  options: ShareDesignOptions,
+): Promise<'shared' | 'manual' | 'oversized'> {
   const payload: SharePayload = {
     v: 1,
     problemId: options.problemId,
@@ -48,15 +52,17 @@ export async function shareDesign(options: ShareDesignOptions): Promise<'shared'
   const copy =
     options.copyText ??
     (async (text: string) => {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+        throw new Error('Clipboard unavailable');
       }
+      await navigator.clipboard.writeText(text);
     });
 
   try {
     await copy(href);
   } catch {
-    // Hash is still applied; copy failure is non-fatal
+    options.onCopyFailed?.(href, t('share.copyFailed'));
+    return 'manual';
   }
   options.onCopied?.(t('share.copied'));
   return 'shared';

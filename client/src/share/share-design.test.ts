@@ -86,3 +86,44 @@ describe('shareDesign', () => {
     );
   });
 });
+
+describe('shareDesign copy feedback', () => {
+  const graph: ArchitectureGraph = {
+    nodes: [{ id: 'n1', type: 'cdn', label: 'CDN', position: { x: 0, y: 0, z: 0 } }],
+    edges: [],
+  };
+
+  it('reports "link copied" only after the clipboard accepted the link', async () => {
+    const onCopied = vi.fn();
+    const onCopyFailed = vi.fn();
+    const status = await shareDesign({
+      problemId: 'url-shortener',
+      graph,
+      location: { hash: '', href: 'https://example.test/' } as Location,
+      copyText: vi.fn().mockResolvedValue(undefined),
+      onCopied,
+      onCopyFailed,
+    });
+    expect(status).toBe('shared');
+    expect(onCopied).toHaveBeenCalled();
+    expect(onCopyFailed).not.toHaveBeenCalled();
+  });
+
+  it('hands the link over for manual copy when the clipboard refuses it', async () => {
+    const onCopied = vi.fn();
+    const onCopyFailed = vi.fn();
+    const status = await shareDesign({
+      problemId: 'url-shortener',
+      graph,
+      location: { hash: '', href: 'https://example.test/' } as Location,
+      copyText: vi.fn().mockRejectedValue(new Error('denied')),
+      onCopied,
+      onCopyFailed,
+    });
+    expect(status).toBe('manual');
+    expect(onCopied).not.toHaveBeenCalled();
+    const [href, message] = onCopyFailed.mock.calls[0]!;
+    expect(href).toMatch(/^https:\/\/example\.test\/#sdq1\./);
+    expect(String(message).length).toBeGreaterThan(0);
+  });
+});

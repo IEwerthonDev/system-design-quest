@@ -1,6 +1,8 @@
 import type { UiCatalog } from './catalog-en';
 
 export const CATALOG_PT_BR: UiCatalog = {
+  'share.copyFailed': 'Não foi possível copiar automaticamente. Copie o link abaixo:',
+  'share.linkLabel': 'Link para compartilhar',
   'palette.addAria': 'Adicionar {name} ao canvas',
   'difficulty.easy': 'Fácil',
   'difficulty.medium': 'Médio',
