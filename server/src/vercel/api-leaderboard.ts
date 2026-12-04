@@ -8,6 +8,7 @@ import {
 } from '../leaderboard/service';
 import type { AuthService } from '../auth/service';
 import { cookieFromHeaders, requireAuthedUserWithNick } from '../auth/require-user';
+import { logRouteError } from '../observability/route-error-log';
 
 export const config = {
   maxDuration: 30,
@@ -63,8 +64,13 @@ function problemIdFromRequest(
   return undefined;
 }
 
+function routeFor(method: string): string {
+  return method === 'POST' ? 'POST /api/leaderboard' : `${method} /api/leaderboard/:problemId`;
+}
+
 function resolveService(
   options: HandleLeaderboardRequestOptions,
+  route: string,
 ): { ok: true; service: LeaderboardService } | { ok: false; response: LeaderboardHttpResponse } {
   if (options.service) {
     return { ok: true, service: options.service };
@@ -73,6 +79,7 @@ function resolveService(
     const store = createKvLeaderboardStore(options.env ?? process.env);
     return { ok: true, service: createLeaderboardService(store) };
   } catch (err) {
+    logRouteError(route, err);
     const message = err instanceof Error ? err.message : 'Leaderboard store unavailable';
     return {
       ok: false,
@@ -92,7 +99,8 @@ export async function handleLeaderboardRequest(
   options: HandleLeaderboardRequestOptions,
 ): Promise<LeaderboardHttpResponse> {
   const method = (options.method ?? 'GET').toUpperCase();
-  const resolved = resolveService(options);
+  const route = routeFor(method);
+  const resolved = resolveService(options, route);
   if (!resolved.ok) {
     return resolved.response;
   }
@@ -102,7 +110,7 @@ export async function handleLeaderboardRequest(
 
   if (method === 'POST') {
     const cookie = cookieFromHeaders(options.headers);
-    const authed = await requireAuthedUserWithNick(cookie, env, options.authService);
+    const authed = await requireAuthedUserWithNick(cookie, env, options.authService, route);
     if (!authed.ok) {
       return { status: authed.status, body: authed.body };
     }
@@ -124,6 +132,7 @@ export async function handleLeaderboardRequest(
         playerNickname: authed.user.publicNickname!,
       });
     } catch (err) {
+      logRouteError(route, err);
       return {
         status: 503,
         body: {
@@ -195,6 +204,7 @@ export async function handleLeaderboardRequest(
     try {
       entries = await service.list(problemId, limit);
     } catch (err) {
+      logRouteError(route, err);
       return {
         status: 503,
         body: {

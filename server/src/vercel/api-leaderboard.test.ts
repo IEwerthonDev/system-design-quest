@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { URL_SHORTENER_ID } from '@sdq/shared';
 import { InMemoryLeaderboardStore } from '../leaderboard/store';
 import {
@@ -74,6 +74,10 @@ describe('handleLeaderboardRequest', () => {
   beforeEach(() => {
     resetLeaderboardEntryCounterForTests();
     service = createLeaderboardService(new InMemoryLeaderboardStore());
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('rejects unsupported methods with 405', async () => {
@@ -199,5 +203,36 @@ describe('handleLeaderboardRequest', () => {
     });
     expect(result.status).toBe(503);
     expect(result.body).toMatchObject({ error: 'Service unavailable', message: 'KV timeout' });
+  });
+
+  it('logs the route and error when the store fails while listing', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await handleLeaderboardRequest({
+      method: 'GET',
+      url: `/api/leaderboard/${URL_SHORTENER_ID}`,
+      query: { problemId: URL_SHORTENER_ID },
+      service: { ...service, list: async () => Promise.reject(new TypeError('fetch failed')) },
+    });
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(spy.mock.calls[0]![0] as string)).toEqual({
+      level: 'error',
+      route: 'GET /api/leaderboard/:problemId',
+      errorName: 'TypeError',
+      errorMessage: 'fetch failed',
+    });
+  });
+
+  it('logs when the KV store cannot be created', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await handleLeaderboardRequest({
+      method: 'GET',
+      url: `/api/leaderboard/${URL_SHORTENER_ID}`,
+      query: { problemId: URL_SHORTENER_ID },
+      env: {},
+    });
+    expect(JSON.parse(spy.mock.calls[0]![0] as string)).toMatchObject({
+      route: 'GET /api/leaderboard/:problemId',
+      errorName: 'Error',
+    });
   });
 });

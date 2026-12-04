@@ -1,6 +1,7 @@
 import { AuthError, createAuthService, type AuthService } from './service';
 import { createKvUserStoreFromEnv } from './kv-user-store';
 import type { AuthUser } from '@sdq/shared';
+import { logRouteError } from '../observability/route-error-log';
 
 export function createAuthServiceFromEnv(
   env: NodeJS.ProcessEnv = process.env,
@@ -17,6 +18,7 @@ export async function requireAuthedUserWithNick(
   cookieHeader: string | undefined,
   env: NodeJS.ProcessEnv = process.env,
   authService?: AuthService,
+  route = 'durable API',
 ): Promise<
   | { ok: true; user: AuthUser }
   | { ok: false; status: number; body: Record<string, unknown> }
@@ -50,6 +52,7 @@ export async function requireAuthedUserWithNick(
         body: { error: 'UNAUTHORIZED', message: 'Authentication required' },
       };
     }
+    logRouteError(route, err);
     const message = err instanceof Error ? err.message : 'Auth unavailable';
     return {
       ok: false,

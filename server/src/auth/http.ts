@@ -3,6 +3,7 @@ import type { DesignSessionRecord } from '@sdq/shared';
 import { AuthError, createAuthService, type AuthService } from '../auth/service';
 import { createKvUserStoreFromEnv } from '../auth/kv-user-store';
 import { createKvSessionStore } from '../sessions/kv-store';
+import { logRouteError } from '../observability/route-error-log';
 
 export const config = {
   maxDuration: 30,
@@ -55,8 +56,16 @@ function pathOf(url: string | undefined): string {
   }
 }
 
+const AUTH_ACTIONS = ['google', 'callback', 'me', 'logout', 'nickname', 'merge'];
+
+function authRouteOf(path: string): string {
+  const action = AUTH_ACTIONS.find((name) => path.endsWith(`/auth/${name}`));
+  return action ? `/api/auth/${action}` : '/api/auth';
+}
+
 function resolveAuthService(
   options: HandleAuthRequestOptions,
+  route: string,
 ): { ok: true; service: AuthService } | { ok: false; response: AuthHttpResponse } {
   if (options.service) {
     return { ok: true, service: options.service };
@@ -75,6 +84,7 @@ function resolveAuthService(
       service: createAuthService({ users, sessions, env }),
     };
   } catch (err) {
+    logRouteError(route, err);
     const message = err instanceof Error ? err.message : 'Auth unavailable';
     return {
       ok: false,
@@ -86,7 +96,7 @@ function resolveAuthService(
   }
 }
 
-function mapAuthError(err: unknown): AuthHttpResponse {
+function mapAuthError(err: unknown, route: string): AuthHttpResponse {
   if (err instanceof AuthError) {
     const status =
       err.code === 'UNAUTHORIZED' || err.code === 'NICKNAME_REQUIRED'
@@ -96,11 +106,15 @@ function mapAuthError(err: unknown): AuthHttpResponse {
           : err.code === 'INVALID_NICKNAME' || err.code === 'INVALID_STATE'
             ? 400
             : 502;
+    if (status >= 500) {
+      logRouteError(route, err);
+    }
     return {
       status,
       body: { error: err.code, message: err.message },
     };
   }
+  logRouteError(route, err);
   const message = err instanceof Error ? err.message : 'Auth failed';
   return { status: 500, body: { error: 'INTERNAL', message } };
 }
@@ -108,13 +122,14 @@ function mapAuthError(err: unknown): AuthHttpResponse {
 export async function handleAuthRequest(
   options: HandleAuthRequestOptions,
 ): Promise<AuthHttpResponse> {
-  const resolved = resolveAuthService(options);
+  const method = (options.method ?? 'GET').toUpperCase();
+  const path = pathOf(options.url);
+  const route = `${method} ${authRouteOf(path)}`;
+  const resolved = resolveAuthService(options, route);
   if (!resolved.ok) {
     return resolved.response;
   }
   const { service } = resolved;
-  const method = (options.method ?? 'GET').toUpperCase();
-  const path = pathOf(options.url);
   const cookie = headerValue(options.headers, 'cookie');
   const query = options.query ?? {};
 
@@ -221,7 +236,7 @@ export async function handleAuthRequest(
       body: { error: 'Not found', message: `Unknown auth route: ${path}` },
     };
   } catch (err) {
-    return mapAuthError(err);
+    return mapAuthError(err, route);
   }
 }
 

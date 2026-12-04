@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InMemorySessionStore } from '../sessions/store';
 import { createSessionService } from '../sessions/service';
 import { handleSessionsRequest } from './api-sessions';
@@ -164,5 +164,47 @@ describe('handleSessionsRequest', () => {
       env: {},
     });
     expect(result.status).toBe(503);
+  });
+
+  describe('store failures', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('answers 503 and logs the route when the store fails while listing', async () => {
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const result = await handleSessionsRequest({
+        method: 'GET',
+        url: '/api/sessions',
+        query: {},
+        headers: { cookie: cookieHeader.split(';')[0]! },
+        body: null,
+        service: { ...service, list: async () => Promise.reject(new TypeError('fetch failed')) },
+        authService,
+      });
+      expect(result.status).toBe(503);
+      expect(result.body).toMatchObject({ error: 'Service unavailable', message: 'fetch failed' });
+      expect(JSON.parse(spy.mock.calls[0]![0] as string)).toEqual({
+        level: 'error',
+        route: 'GET /api/sessions',
+        errorName: 'TypeError',
+        errorMessage: 'fetch failed',
+      });
+    });
+
+    it('logs the auth store failure with the session route', async () => {
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      await handleSessionsRequest({
+        method: 'GET',
+        url: '/api/sessions/sess-1',
+        query: {},
+        body: null,
+        headers: { cookie: 'sdq_session=abc' },
+        env: {},
+      });
+      expect(JSON.parse(spy.mock.calls[0]![0] as string)).toMatchObject({
+        route: 'GET /api/sessions/:id',
+      });
+    });
   });
 });

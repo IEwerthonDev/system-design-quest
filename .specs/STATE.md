@@ -160,3 +160,6 @@ Detalhes em `docs/ROADMAP.md`.
 
 ### AD-043: Headroom and per-connection traffic
 The engine reports how many requests cross each connection (`edgeRps`) and `findHeadroom` binary-searches the ingress at which the first node saturates, naming it. Headroom ignores active chaos on purpose: it describes the design, not the incident. The README credits o autor da referência's ferramenta de referência as the inspiration and states what this project does differently.
+
+### AD-044: Logged store failures on serverless routes
+Every Hobby API route that answers 503/500 because KV or auth failed writes one JSON line to `console.error` with `route`, `errorName` and `errorMessage`, nothing else: no cookies, tokens, env values or request bodies. Sessions routes now answer 503 on store failure instead of crashing, like the leaderboard. Client errors (4xx) are not logged.

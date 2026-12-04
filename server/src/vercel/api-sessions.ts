@@ -5,6 +5,7 @@ import { createKvSessionStore } from '../sessions/kv-store';
 import { createSessionService, type SessionService } from '../sessions/service';
 import type { AuthService } from '../auth/service';
 import { cookieFromHeaders, requireAuthedUserWithNick } from '../auth/require-user';
+import { logRouteError } from '../observability/route-error-log';
 
 export const config = {
   maxDuration: 30,
@@ -69,6 +70,7 @@ function sessionIdFromRequest(
 
 function resolveService(
   options: HandleSessionsRequestOptions,
+  route: string,
 ): { ok: true; service: SessionService } | { ok: false; response: SessionsHttpResponse } {
   if (options.service) {
     return { ok: true, service: options.service };
@@ -77,6 +79,7 @@ function resolveService(
     const store = createKvSessionStore(options.env ?? process.env);
     return { ok: true, service: createSessionService(store) };
   } catch (err) {
+    logRouteError(route, err);
     const message = err instanceof Error ? err.message : 'Sessions store unavailable';
     return {
       ok: false,
@@ -97,21 +100,64 @@ export async function handleSessionsRequest(
 ): Promise<SessionsHttpResponse> {
   const method = (options.method ?? 'GET').toUpperCase();
   const env = options.env ?? process.env;
+  const query = options.query ?? {};
+  const sessionId = sessionIdFromRequest(options.url, query);
+  const route = sessionId ? `${method} /api/sessions/:id` : `${method} /api/sessions`;
   const cookie = cookieFromHeaders(options.headers);
-  const authed = await requireAuthedUserWithNick(cookie, env, options.authService);
+  const authed = await requireAuthedUserWithNick(cookie, env, options.authService, route);
   if (!authed.ok) {
     return { status: authed.status, body: authed.body };
   }
   const { user } = authed;
   const publicNickname = user.publicNickname!;
 
-  const resolved = resolveService(options);
+  const resolved = resolveService(options, route);
   if (!resolved.ok) {
     return resolved.response;
   }
   const { service } = resolved;
-  const query = options.query ?? {};
-  const sessionId = sessionIdFromRequest(options.url, query);
+
+  try {
+    return await dispatchSessionsRequest({
+      method,
+      sessionId,
+      query,
+      body: options.body,
+      service,
+      userId: user.userId,
+      publicNickname,
+    });
+  } catch (err) {
+    logRouteError(route, err);
+    return {
+      status: 503,
+      body: {
+        error: 'Service unavailable',
+        message: err instanceof Error ? err.message : 'Sessions store unavailable',
+      },
+    };
+  }
+}
+
+interface SessionsDispatch {
+  method: string;
+  sessionId: string | undefined;
+  query: NonNullable<HandleSessionsRequestOptions['query']>;
+  body: unknown;
+  service: SessionService;
+  userId: string;
+  publicNickname: string;
+}
+
+async function dispatchSessionsRequest({
+  method,
+  sessionId,
+  query,
+  body,
+  service,
+  userId,
+  publicNickname,
+}: SessionsDispatch): Promise<SessionsHttpResponse> {
 
   if (method === 'PUT') {
     if (!sessionId) {
@@ -123,7 +169,7 @@ export async function handleSessionsRequest(
         },
       };
     }
-    const parsed = parseSessionUpsertBody(options.body, sessionId);
+    const parsed = parseSessionUpsertBody(body, sessionId);
     if (!parsed.ok) {
       return {
         status: 400,
@@ -136,7 +182,7 @@ export async function handleSessionsRequest(
     const result = await service.upsert({
       ...parsed.input,
       playerNickname: publicNickname,
-      userId: user.userId,
+      userId,
     });
     if (!result.ok) {
       return {
@@ -154,7 +200,7 @@ export async function handleSessionsRequest(
   if (method === 'GET') {
     if (sessionId) {
       const session = await service.get(sessionId);
-      if (!session || session.userId !== user.userId) {
+      if (!session || session.userId !== userId) {
         return {
           status: 404,
           body: {
