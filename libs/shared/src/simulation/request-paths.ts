@@ -22,6 +22,7 @@ import {
   cacheFronting,
   forwardEdges,
   hitRateOf,
+  legitServedFraction,
   roleOf,
   type FlowContext,
   type NodeFlow,
@@ -94,8 +95,7 @@ function ownDistribution(inputs: PathInputs, node: ComponentNode, kind: OpKind):
   const service = effectiveServiceMs(inputs, node, kind);
   const wait = roleOf(node) === 'queue' ? 0 : meanWaitMs(service, flow.utilization, serversOf(node));
   const dist = nodeTimeDistribution(service, wait);
-  const offered = flow.offered.r + flow.offered.w;
-  const servedFrac = roleOf(node) === 'queue' || offered <= 0 ? 1 : (flow.served.r + flow.served.w) / offered;
+  const servedFrac = roleOf(node) === 'queue' ? 1 : legitServedFraction(flow);
   const failing = 1 - Math.min(1, inputs.errorRate[node.id] ?? 0);
   return scale(dist, nodeAvailability(node, kind, inputs.failoverEnabled) * servedFrac * failing);
 }

@@ -217,6 +217,16 @@ export interface SimulationSettings {
   /** Expected growth multiplier, e.g. 10 */
   growthFactor?: number;
   dailyDataGb?: number;
+  /** Fraction of the ingress (0–1) that is excess traffic from abusive keys; 429s on it stay out of the SLI. */
+  excessShare?: number;
+  /** Fan-out: each message on a connection between these types becomes `factor` messages. */
+  fanOut?: FanOutRule[];
+}
+
+export interface FanOutRule {
+  from: ComponentType;
+  to: ComponentType;
+  factor: number;
 }
 
 export type FindingCode =

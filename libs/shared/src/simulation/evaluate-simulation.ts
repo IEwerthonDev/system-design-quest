@@ -14,7 +14,7 @@ import { resolveChaosEffects } from '../resilience/chaos-modifiers';
 import { profileOf, SECONDS_PER_MONTH } from './component-profiles';
 import { massOf, meanOf, mixture, percentileOf, type LatencyDistribution } from './latency-distribution';
 import { createPathEvaluator, nodeOwnMeanMs } from './request-paths';
-import { forwardEdges, hitRateOf, propagate, roleOf, type FlowContext, type NodeFlow } from './traffic-flow';
+import { forwardEdges, hitRateOf, legitServedFraction, propagate, roleOf, type FlowContext, type NodeFlow } from './traffic-flow';
 
 export type { PressureLevel };
 export type { ChaosContext };
@@ -162,9 +162,7 @@ function retryAmplification(ctx: FlowContext, flows: Record<string, NodeFlow>): 
       const id = stack.pop()!;
       if (seen.has(id)) continue;
       seen.add(id);
-      const f = flows[id]!;
-      const offered = f.offered.r + f.offered.w;
-      if (offered > 0) worst = Math.max(worst, f.droppedRps / offered);
+      worst = Math.max(worst, 1 - legitServedFraction(flows[id]!));
       if (roleOf(ctx.nodes.get(id)!) !== 'queue') stack.push(...forwardEdges(ctx, id).map((e) => e.to));
     }
     if (worst <= 0) continue;
@@ -173,6 +171,19 @@ function retryAmplification(ctx: FlowContext, flows: Record<string, NodeFlow>): 
     }
   }
   return amp;
+}
+
+/** Edge multipliers from the workload's fan-out rules (BALANCEAMENTO §10 item 12). */
+export function fanOutFactors(graph: ArchitectureGraph): Record<string, number> {
+  const rules = graph.simulation?.fanOut ?? [];
+  if (rules.length === 0) return {};
+  const typeOf = new Map(graph.nodes.map((n) => [n.id, n.type]));
+  const factors: Record<string, number> = {};
+  for (const e of graph.edges) {
+    const rule = rules.find((r) => r.from === typeOf.get(e.from) && r.to === typeOf.get(e.to));
+    if (rule) factors[e.id] = rule.factor;
+  }
+  return factors;
 }
 
 function monthlyCost(graph: ArchitectureGraph, flows: Record<string, NodeFlow>): number {
@@ -213,10 +224,11 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
   const offered = { r: ingress.r * growth, w: ingress.w * growth };
   const capMult = effects?.capacityMultiplierByNode ?? {};
 
-  const firstPass = propagate(normalized, offered, capMult);
+  const flowOptions = { edgeFactor: fanOutFactors(normalized), excessShare: sim.excessShare ?? 0 };
+  const firstPass = propagate(normalized, offered, capMult, {}, flowOptions);
   const amplification = retryAmplification(firstPass.ctx, firstPass.flows);
   const { ctx, flows, edgeRps } = Object.keys(amplification).length > 0
-    ? propagate(normalized, offered, capMult, amplification)
+    ? propagate(normalized, offered, capMult, amplification, flowOptions)
     : firstPass;
 
   const failoverEnabled = !normalized.nodes.some((n) => n.config?.kind === 'lb' && !n.config.healthCheck);

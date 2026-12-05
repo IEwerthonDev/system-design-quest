@@ -10,6 +10,7 @@ import type {
   ConsistencyMode,
   DbTopologyRole,
   DeliveryGuarantee,
+  FanOutRule,
   LbAlgorithm,
   MqDurability,
   NosqlConsistency,
@@ -561,6 +562,21 @@ function optionalPositive(value: unknown, max: number): number | undefined {
   return clamp(n, 0, max);
 }
 
+export const MAX_FAN_OUT = 100_000_000;
+
+function normalizeFanOut(raw: unknown): FanOutRule[] {
+  if (!Array.isArray(raw)) return [];
+  const rules: FanOutRule[] = [];
+  const known = (v: unknown): v is ComponentType => typeof v === 'string' && profileOf(v as ComponentType) !== undefined;
+  for (const item of raw.slice(0, 16)) {
+    const r = (item ?? {}) as Record<string, unknown>;
+    const factor = Number(r.factor);
+    if (!known(r.from) || !known(r.to) || !Number.isFinite(factor) || factor <= 0) continue;
+    rules.push({ from: r.from, to: r.to, factor: clamp(factor, 1, MAX_FAN_OUT) });
+  }
+  return rules;
+}
+
 export function normalizeSimulation(
   simulation?: Partial<SimulationSettings> | null,
 ): SimulationSettings {
@@ -609,6 +625,10 @@ export function normalizeSimulation(
   if (growthFactor != null) result.growthFactor = growthFactor;
   const dailyDataGb = optionalPositive(simulation?.dailyDataGb, 1_000_000);
   if (dailyDataGb != null) result.dailyDataGb = dailyDataGb;
+  const excessShare = optionalPositive(simulation?.excessShare, 0.99);
+  if (excessShare != null && excessShare > 0) result.excessShare = excessShare;
+  const fanOut = normalizeFanOut(simulation?.fanOut);
+  if (fanOut.length > 0) result.fanOut = fanOut;
 
   return result;
 }

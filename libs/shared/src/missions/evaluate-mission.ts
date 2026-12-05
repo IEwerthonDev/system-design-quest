@@ -58,6 +58,8 @@ export function withMissionWorkload(graph: ArchitectureGraph, workload: MissionW
     readRatio: Math.min(100, Math.max(0, workload.readRatio)),
     rps,
     growthFactor: 1,
+    ...(workload.excessShare ? { excessShare: workload.excessShare } : {}),
+    ...(workload.fanOut ? { fanOut: [workload.fanOut] } : {}),
   };
   return normalizeGraph({ nodes: graph.nodes, edges: graph.edges, simulation });
 }

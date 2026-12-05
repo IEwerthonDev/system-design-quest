@@ -2,6 +2,7 @@ export type {
   AccessPattern,
   ApiGatewayConfig,
   ArchitectureFinding,
+  FanOutRule,
   ArchitectureGraph,
   AuthConfig,
   CacheConfig,

@@ -1,5 +1,5 @@
 import type { ComponentType } from '../schema/component-types';
-import type { FindingCode } from '../schema/architecture-graph';
+import type { FanOutRule, FindingCode } from '../schema/architecture-graph';
 import type { Locale, ProblemDefinition } from '../schema/problem';
 import type { ChaosEventId } from '../resilience/failure-catalog';
 
@@ -103,6 +103,10 @@ export interface MissionWorkload {
   totalRps: number;
   /** Percent of reads, 0–100, like SimulationSettings.readRatio. */
   readRatio: number;
+  /** Fraction of totalRps (0–1) that is excess traffic (robots); 429s on it stay out of the SLI. */
+  excessShare?: number;
+  /** Each message on the from → to connection becomes `factor` messages (fan-out on write). */
+  fanOut?: FanOutRule;
 }
 
 export interface ReferenceDesign {
