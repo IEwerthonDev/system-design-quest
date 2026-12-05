@@ -1,6 +1,6 @@
 /// <reference types='vitest' />
 import { defineConfig, loadEnv, type Plugin } from 'vite';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 
 /**
  * Landing no HTML antes do JS (LANDING-V2 §9): PT no index.html e, no build, a mesma página em EN
- * (`index.en.html`, servida em `/?lang=en` pelo vercel.json) e a cópia PT `index.pt.html`.
+ * (`en/index.html`, servida em `/en`) e a cópia PT `index.pt.html` (o rewrite de tudo que não é arquivo).
  */
 function prerenderLanding(ultimatumEnabled: boolean): Plugin {
   let outDir = '';
@@ -33,7 +33,9 @@ function prerenderLanding(ultimatumEnabled: boolean): Plugin {
       const pt = await readFile(path.join(outDir, 'index.html'), 'utf8').catch(() => '');
       if (!pt.includes('<!--landing:start-->')) return;
       await writeFile(path.join(outDir, LANDING_FILES['pt-BR']), pt);
-      await writeFile(path.join(outDir, LANDING_FILES.en), prerenderIndexHtml(pt, { locale: 'en', ultimatumEnabled }));
+      const en = path.join(outDir, LANDING_FILES.en);
+      await mkdir(path.dirname(en), { recursive: true });
+      await writeFile(en, prerenderIndexHtml(pt, { locale: 'en', ultimatumEnabled }));
     },
   };
 }

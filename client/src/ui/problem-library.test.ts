@@ -347,9 +347,12 @@ describe('problem library UI', () => {
     expect(q('[data-testid="problem-kind-url-shortener"]')?.textContent).toBe('URL shortener');
     expect(q('[data-testid="problem-title-url-shortener"]')?.textContent).toBe("Scribe's Shortcuts");
     expect(q('[data-testid="problem-lock-rate-limiter"]')?.textContent).toBe('Seal the URL shortener to unlock.');
+    expect(q<HTMLAnchorElement>('[data-testid="library-intro-link"]')!.getAttribute('href')).toBe('/en');
+    expect(q<HTMLAnchorElement>('[data-testid="library-brand"]')!.getAttribute('href')).toBe('/en');
     q<HTMLButtonElement>('[data-testid="locale-pt-BR"]')?.click();
     expect(q('.sdq-library__title')?.textContent).toBe('Quadro de missões');
     expect(q('[data-testid="problem-kind-url-shortener"]')?.textContent).toBe('Encurtador de links');
+    expect(q<HTMLAnchorElement>('[data-testid="library-intro-link"]')!.getAttribute('href')).toBe('/');
   });
 
   it('locale preference survives remount via storage', () => {

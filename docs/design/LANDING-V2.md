@@ -175,7 +175,7 @@ Meta: LCP < 1,8 s em 4G móvel, CLS < 0,05, JS da landing ≤ 35 KB gz.
 
 ## 9. SEO e OG
 
-- `<html lang>` acompanha o idioma; `hreflang` pt-BR/en com `?lang=` (ou `/en` se preferir rota).
+- `<html lang>` acompanha o idioma; EN tem caminho próprio: `/en` (arquivo `en/index.html` pré-renderizado, rewrite estático no `vercel.json`), com canonical, `og:url` e `hreflang` em `https://systems-grimoire.vercel.app/en`. `/?lang=en` antigo leva 308 para `/en` (`redirects` com `has: query`; rewrite nunca escolhe arquivo por query, senão o CDN guardava o EN em `/`). O seletor de idioma troca a URL entre `/` e `/en` sem recarregar.
 - `title`, `description`, `og:title`, `og:description`, `og:image` (1200×630, `/og.png` e `/og-en.png`), `og:image:alt`, `twitter:card=summary_large_image`, `theme-color #050408`, `canonical`.
 - Conteúdo da landing em HTML (o h1, o apoio e os h2 renderizados pelo servidor ou prerender no build do Vite), não só depois do JS.
 - JSON-LD `VideoGame` com `name`, `url`, `inLanguage`, `isAccessibleForFree: true`, `applicationCategory: "Game"`. Sem `aggregateRating`.

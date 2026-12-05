@@ -25,6 +25,7 @@ import { loadVersions } from '../storage/versions';
 import { isProgressSynced, syncProgress } from '../progress/progress-sync';
 import { mountProfilePanel } from './profile-panel';
 import { dailyDiagnosis } from '../diagnosis/daily-diagnosis';
+import { landingPath } from '../routing/routes';
 import { ULTIMATUM_ENABLED } from '../landing/facts';
 import {
   archiveRows,
@@ -1008,6 +1009,8 @@ export function mountProblemLibrary(
     sandboxBtn.textContent = tl('library.action.sandbox');
     incidentBtn.lastChild!.textContent = tl('incident.start');
     introLink.textContent = tl('library.introLink');
+    brand.href = landingPath(currentLocale);
+    introLink.href = landingPath(currentLocale);
     repoLink.textContent = tl('library.repoLink');
     brand.setAttribute('aria-label', `${BRAND_NAME} · ${tl('library.introLink')}`);
     localeEnButton.textContent = tl('library.locale.en');

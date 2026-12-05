@@ -4,9 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { LANDING_FILES, prerenderIndexHtml } from './prerender';
 
 const raw = readFileSync(resolve(__dirname, '../../index.html'), 'utf8');
+type Has = Array<{ type: string; key: string; value?: string }>;
 const vercel = JSON.parse(readFileSync(resolve(__dirname, '../../../vercel.json'), 'utf8')) as {
-  rewrites: Array<{ source: string; destination: string; has?: Array<{ type: string; key: string; value?: string }> }>;
+  rewrites: Array<{ source: string; destination: string; has?: Has }>;
+  redirects?: Array<{ source: string; destination: string; permanent?: boolean; statusCode?: number; has?: Has }>;
 };
+const buildScript = readFileSync(resolve(__dirname, '../../../scripts/vercel-build.sh'), 'utf8');
 
 const pt = prerenderIndexHtml(raw, { locale: 'pt-BR', ultimatumEnabled: false });
 const en = prerenderIndexHtml(pt, { locale: 'en', ultimatumEnabled: false });
@@ -37,10 +40,10 @@ describe('prerendered landing in PT and EN (LANDING-V2 §9)', () => {
     expect(meta(d, 'meta[property="og:image:alt"]')).toBe('Systems Grimoire: build the system, survive the horde');
     expect(meta(d, 'meta[property="og:locale"]')).toBe('en_US');
     expect(meta(d, 'meta[property="og:locale:alternate"]')).toBe('pt_BR');
-    expect(meta(d, 'meta[property="og:url"]')).toBe('https://systems-grimoire.vercel.app/?lang=en');
+    expect(meta(d, 'meta[property="og:url"]')).toBe('https://systems-grimoire.vercel.app/en');
     expect(meta(d, 'meta[property="og:image"]')).toBe('https://systems-grimoire.vercel.app/og-image-en.png');
     expect(meta(d, 'meta[name="twitter:title"]')).toBe('Systems Grimoire · build the system, survive the horde');
-    expect(d.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://systems-grimoire.vercel.app/?lang=en');
+    expect(d.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://systems-grimoire.vercel.app/en');
     const ld = JSON.parse(d.head.querySelector('script[type="application/ld+json"]')!.textContent!) as { description: string };
     expect(ld.description).toMatch(/^A system design game/);
     expect(en).not.toMatch(/Monte o sistema|Jogar agora/);
@@ -49,7 +52,7 @@ describe('prerendered landing in PT and EN (LANDING-V2 §9)', () => {
   it('hreflang alternates stay on both pages and point at the URLs each page declares as canonical', () => {
     for (const html of [pt, en]) {
       const d = doc(html);
-      expect(d.head.querySelector('link[hreflang="en"]')?.getAttribute('href')).toBe('https://systems-grimoire.vercel.app/?lang=en');
+      expect(d.head.querySelector('link[hreflang="en"]')?.getAttribute('href')).toBe('https://systems-grimoire.vercel.app/en');
       expect(d.head.querySelector('link[hreflang="pt-BR"]')?.getAttribute('href')).toBe('https://systems-grimoire.vercel.app/');
     }
   });
@@ -63,5 +66,24 @@ describe('prerendered landing in PT and EN (LANDING-V2 §9)', () => {
     expect(vercel.rewrites.some((r) => r.has)).toBe(false);
     const all = vercel.rewrites.find((r) => r.source === '/((?!assets/|api/).*)');
     expect(all?.destination).toBe(`/${LANDING_FILES['pt-BR']}`);
+  });
+
+  it('/en has its own file, rewritten statically (no query) and before the catch-all', () => {
+    expect(LANDING_FILES.en).toBe('en/index.html');
+    const index = (source: string) => vercel.rewrites.findIndex((r) => r.source === source);
+    for (const source of ['/en', '/en/']) {
+      expect(vercel.rewrites[index(source)]?.destination).toBe('/en/index.html');
+      expect(index(source)).toBeLessThan(index('/((?!assets/|api/).*)'));
+    }
+  });
+
+  it('old /?lang=en links get a permanent redirect to /en (a redirect, never a rewrite by query)', () => {
+    const redirect = vercel.redirects?.find((r) => r.source === '/');
+    expect(redirect).toMatchObject({ destination: '/en', permanent: true });
+    expect(redirect?.has).toEqual([{ type: 'query', key: 'lang', value: 'en' }]);
+  });
+
+  it('the Vercel build keeps copying the PT page to index.html (without it / resolved to another index file)', () => {
+    expect(buildScript).toMatch(/cp dist\/client\/index\.pt\.html dist\/client\/index\.html/);
   });
 });

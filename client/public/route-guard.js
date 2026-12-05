@@ -1,21 +1,26 @@
-/* Decide a rota antes do primeiro paint: /play nunca pisca a landing e links antigos (/#sdq1., /?auth=, /?intro=1)
-   são reescritos já aqui. Mesma regra de client/src/routing/routes.ts (routes.test.ts confere). */
+/* Decide a rota antes do primeiro paint: /play nunca pisca a landing e links antigos (/#sdq1., /?auth=, /?intro=1,
+   /?lang=en) são reescritos já aqui. Mesma regra de client/src/routing/routes.ts (routes.test.ts confere). */
 (function (w) {
   var l = w.location;
   var p = l.pathname;
-  var landing = p === '' || p === '/' || p === '/index.html';
+  var enPath = p === '/en' || p === '/en/' || p === '/en/index.html';
+  var landing = p === '' || p === '/' || p === '/index.html' || enPath;
   if (landing) {
     var q = new URLSearchParams(l.search);
     var intro = q.has('intro');
     q.delete('intro');
-    var s = q.toString();
-    var qs = s ? '?' + s : '';
+    var lang = q.get('lang');
     var next = null;
     if (l.hash.indexOf('#sdq1.') === 0 || q.has('auth')) {
-      next = '/play' + qs + l.hash;
+      var s1 = q.toString();
+      next = '/play' + (s1 ? '?' + s1 : '') + l.hash;
       landing = false;
-    } else if (intro || p !== '/') {
-      next = '/' + qs + l.hash;
+    } else {
+      q.delete('lang');
+      var en = lang === 'en' || (enPath && lang !== 'pt' && lang !== 'pt-BR');
+      var target = en ? '/en' : '/';
+      var s2 = q.toString();
+      if (intro || lang !== null || p !== target) next = target + (s2 ? '?' + s2 : '') + l.hash;
     }
     if (next) {
       try {

@@ -5,7 +5,7 @@ import { isLandingLocale, type LandingLocale } from './landing/copy';
 import { enableDeferredCss } from './landing/deferred-css';
 import { mountLanding, type Landing } from './landing/landing-page';
 import { fetchLandingUser, type LandingUser } from './landing/session';
-import { PLAY_PATH } from './routing/routes';
+import { landingLocaleOf, landingPath, PLAY_PATH } from './routing/routes';
 import { startRouter, type Router } from './routing/router';
 import { hasPriorVisit, markIntroSeen } from './storage/intro';
 
@@ -41,6 +41,10 @@ function safeStorage(): Storage | undefined {
 }
 
 function initialLocale(storage: Storage | undefined): LandingLocale {
+  if (landingLocaleOf(location.pathname) === 'en') {
+    if (storage) setLocale('en', storage);
+    return 'en';
+  }
   const param = new URLSearchParams(location.search).get('lang');
   const fromParam = param === 'pt' ? 'pt-BR' : param;
   if (isLandingLocale(fromParam)) {
@@ -65,10 +69,17 @@ const app = document.getElementById('app');
 let landing: Promise<Landing> | null = null;
 let router: Router | null = null;
 
+/** A URL da landing acompanha o idioma mostrado: EN em `/en`, PT em `/`. */
+function syncLandingUrl(locale: LandingLocale): void {
+  const path = landingPath(locale);
+  if (location.pathname !== path) history.replaceState(history.state, '', `${path}${location.search}${location.hash}`);
+}
+
 function showLanding(): void {
   if (!landingRoot) return;
   if (landing) {
     const locale = initialLocale(storage);
+    syncLandingUrl(locale);
     void landing.then((l) => {
       l.setLocale(locale);
       l.setReturning(hasPriorVisit(storage));
@@ -76,8 +87,10 @@ function showLanding(): void {
     });
     return;
   }
+  const locale = initialLocale(storage);
+  syncLandingUrl(locale);
   landing = mountLanding(landingRoot, {
-    locale: initialLocale(storage),
+    locale,
     returning: hasPriorVisit(storage),
     checkAuth,
     onPlay: () => {
@@ -87,6 +100,7 @@ function showLanding(): void {
     onPrefetch: preloadGame,
     onLocaleChange: (next) => {
       if (storage) setLocale(next, storage);
+      syncLandingUrl(next);
     },
   });
 }

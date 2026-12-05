@@ -132,6 +132,27 @@ describe('landing v2 (LANDING-V2 §3–§10)', () => {
     expect(host.querySelector('[data-testid="landing-readout"]')!.textContent).toMatch(/bottleneck/);
   });
 
+  it('switching language moves canonical and og:url between / and /en', async () => {
+    const link = document.createElement('link');
+    link.rel = 'canonical';
+    link.href = 'https://systems-grimoire.vercel.app/';
+    const og = document.createElement('meta');
+    og.setAttribute('property', 'og:url');
+    og.setAttribute('content', 'https://systems-grimoire.vercel.app/');
+    document.head.append(link, og);
+    try {
+      await mount();
+      host.querySelector<HTMLButtonElement>('[data-testid="landing-locale-en"]')!.click();
+      expect(link.href).toBe('https://systems-grimoire.vercel.app/en');
+      expect(og.getAttribute('content')).toBe('https://systems-grimoire.vercel.app/en');
+      host.querySelector<HTMLButtonElement>('[data-testid="landing-locale-pt-BR"]')!.click();
+      expect(link.href).toBe('https://systems-grimoire.vercel.app/');
+    } finally {
+      link.remove();
+      og.remove();
+    }
+  });
+
   it('Ultimatum is behind the flag: "Em breve", no button or link in the section', async () => {
     await mount();
     const section = host.querySelector('[data-testid="landing-ultimatum"]')!;
