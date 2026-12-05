@@ -305,8 +305,18 @@ describe('problem library UI', () => {
     mountProblemLibrary(container, { onSelect: () => undefined, fetchLeaderboard, skipAuthUi: true }, storage);
     q<HTMLButtonElement>('[data-testid="problem-ranking-url-shortener"]')!.click();
     await vi.waitFor(() => expect(fetchLeaderboard).toHaveBeenCalled());
-    expect(fetchLeaderboard.mock.calls[0]![0]).toBe('url-shortener');
+    expect(fetchLeaderboard.mock.calls[0]).toEqual(['url-shortener', 'v2']);
     expect(q('[data-testid="leaderboard-panel"]')?.hidden).toBe(false);
+    expect(q<HTMLElement>('[data-testid="leaderboard-tabs"]')!.hidden).toBe(false);
+  });
+
+  it('the frozen ranking of an archived mission is reachable only from the Archive', async () => {
+    const fetchLeaderboard = vi.fn().mockResolvedValue({ problemId: 'youtube', frozen: true, entries: [] });
+    mountProblemLibrary(container, { onSelect: () => undefined, fetchLeaderboard, skipAuthUi: true }, storage);
+    q<HTMLButtonElement>('[data-testid="archive-ranking-youtube"]')!.click();
+    await vi.waitFor(() => expect(fetchLeaderboard).toHaveBeenCalledWith('youtube', 'legacy'));
+    expect(q<HTMLElement>('[data-testid="leaderboard-tabs"]')!.hidden).toBe(true);
+    expect(q('[data-testid="problem-ranking-youtube"]')).toBeNull();
   });
 
   it('renders EN and PT-BR locale buttons with pt-BR active by default', () => {

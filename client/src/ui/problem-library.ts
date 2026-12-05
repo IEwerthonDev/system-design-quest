@@ -9,7 +9,7 @@ import {
   type ArchitectureGraph,
   type ProgressState,
 } from '@sdq/shared';
-import type { LeaderboardEntry, DesignSessionRecord } from '@sdq/shared';
+import type { LeaderboardEntry, LeaderboardSeason, DesignSessionRecord } from '@sdq/shared';
 import { getLocale, setLocale, type Locale } from '../i18n/locale';
 import { t } from '../i18n/t';
 import type { GameMode } from '../test-hook';
@@ -67,7 +67,7 @@ export interface ProblemLibraryCallbacks {
   listSessionsFn?: (query: ListSessionsQuery, options?: SessionsApiOptions) => Promise<DesignSessionRecord[]>;
   /** Return null/empty to hide continue shortcut without remote calls. */
   getNickname?: () => string | null;
-  fetchLeaderboard?: (problemId: string) => Promise<{ problemId: string; entries: LeaderboardEntry[] }>;
+  fetchLeaderboard?: (problemId: string, season?: LeaderboardSeason) => Promise<{ problemId: string; entries: LeaderboardEntry[]; frozen?: boolean }>;
   /** Preloaded Edge Config flags (tests / bootstrap). */
   edgeFlags?: EdgeFlags;
   /** Injectable Edge Config loader; defaults to loadEdgeFlags. */
@@ -868,7 +868,13 @@ export function mountProblemLibrary(
           icon: uiIcon('grimoire'),
           aria: tl('board.archive.labOf').replace('{title}', row.title),
         });
-        acts.append(read, lab);
+        const ranking = actionButton(`archive-ranking-${row.id}`, '', () => void leaderboardPanel.show(row.id, row.title, { archived: true }), {
+          plain: true,
+          icon: uiIcon('crown'),
+          aria: tl('board.archive.rankingOf').replace('{title}', row.title),
+        });
+        ranking.disabled = false;
+        acts.append(read, lab, ranking);
         li.append(h, meta, acts);
         return li;
       }),

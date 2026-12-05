@@ -263,6 +263,13 @@ export type UiStringKey =
   | 'board.ult.ready'
   | 'board.ult.cta'
   | 'board.unlocks.ultimatum'
+  | 'board.rank.tabs'
+  | 'board.rank.v2'
+  | 'board.rank.legacy'
+  | 'board.rank.frozen'
+  | 'board.rank.archived'
+  | 'board.archive.rankingOf'
+  | 'board.rank.emptyFrozen'
   | 'budget.purse.label'
   | 'budget.purse.aria'
   | 'budget.purse.title'
@@ -1408,6 +1415,13 @@ export const CATALOG_EN: UiCatalog = {
   'board.ult.ready': "You'll need caching, replicas and rate limiting. All of it came up in F1 and F2.",
   'board.ult.cta': "Open the Ultimatum",
   'board.unlocks.ultimatum': "Sealing this one unlocks {kind} and the Ultimatum.",
+  'board.rank.tabs': "Ranking season",
+  'board.rank.v2': "v2",
+  'board.rank.legacy': "before v2",
+  'board.rank.frozen': "Frozen: times from before v2, when the quest had other goals. No new times.",
+  'board.rank.archived': "Archived quest: the ranking stays frozen as it was.",
+  'board.archive.rankingOf': "Frozen ranking of {title}",
+  'board.rank.emptyFrozen': "No times were recorded before v2.",
   'budget.purse.label': "Cost/month",
   'budget.purse.aria': "Cost per month at the quest load, against the cap",
   'budget.purse.title': "Cost at the quest load ({rps} RPS) against the {cap} cap. The Traffic slider does not change this number; Metrics shows the cost at the current load.",

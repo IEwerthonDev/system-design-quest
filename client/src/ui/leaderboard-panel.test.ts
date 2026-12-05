@@ -52,4 +52,36 @@ describe('mountLeaderboardPanel', () => {
     const body = panel.root.querySelector('[data-testid="leaderboard-body"]');
     expect(body?.textContent).toContain('Nenhum tempo registrado');
   });
+
+  it('v2 missions open on the v2 board and switch to the frozen "antes da v2" board', async () => {
+    setLocale('pt-BR');
+    const entry = (nick: string) => ({ id: nick, problemId: 'rate-limiter', playerNickname: nick, elapsedMs: 60000, score: 85, verdict: 'PASS' as const, createdAt: '2026-07-27T12:00:00.000Z' });
+    const fetchLeaderboard = vi.fn(async (_id: string, season?: 'v2' | 'legacy') =>
+      season === 'legacy' ? { problemId: 'rate-limiter', frozen: true, entries: [entry('antigo')] } : { problemId: 'rate-limiter', frozen: false, entries: [entry('novo')] },
+    );
+    const panel = mountLeaderboardPanel(document.body, { fetchLeaderboard });
+    await panel.show('rate-limiter', 'API que aguenta picos');
+    const tabV2 = panel.root.querySelector<HTMLButtonElement>('[data-testid="leaderboard-tab-v2"]')!;
+    const tabLegacy = panel.root.querySelector<HTMLButtonElement>('[data-testid="leaderboard-tab-legacy"]')!;
+    expect([tabV2.textContent, tabLegacy.textContent]).toEqual(['v2', 'antes da v2']);
+    expect(tabV2.getAttribute('aria-selected')).toBe('true');
+    expect(fetchLeaderboard).toHaveBeenLastCalledWith('rate-limiter', 'v2');
+    expect(panel.root.querySelector('[data-testid="leaderboard-body"]')!.textContent).toContain('novo');
+    expect(panel.root.querySelector<HTMLElement>('[data-testid="leaderboard-note"]')!.hidden).toBe(true);
+    tabLegacy.click();
+    await vi.waitFor(() => expect(panel.root.querySelector('[data-testid="leaderboard-body"]')!.textContent).toContain('antigo'));
+    expect(fetchLeaderboard).toHaveBeenLastCalledWith('rate-limiter', 'legacy');
+    expect(tabLegacy.getAttribute('aria-selected')).toBe('true');
+    expect(panel.root.querySelector('[data-testid="leaderboard-note"]')!.textContent).toContain('Congelado');
+  });
+
+  it('archived missions show only their frozen board, without tabs', async () => {
+    const fetchLeaderboard = vi.fn().mockResolvedValue({ problemId: 'youtube', frozen: true, entries: [] });
+    const panel = mountLeaderboardPanel(document.body, { fetchLeaderboard });
+    await panel.show('youtube', 'Streaming de Vídeo', { archived: true });
+    expect(fetchLeaderboard).toHaveBeenCalledWith('youtube', 'legacy');
+    expect(panel.root.querySelector<HTMLElement>('[data-testid="leaderboard-tabs"]')!.hidden).toBe(true);
+    expect(panel.root.querySelector('[data-testid="leaderboard-note"]')!.textContent).toContain('Arquivo');
+    expect(panel.root.querySelector('[data-testid="leaderboard-body"]')!.textContent).toBe('Nenhum tempo ficou registrado antes da v2.');
+  });
 });
