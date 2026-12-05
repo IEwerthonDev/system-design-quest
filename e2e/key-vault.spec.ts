@@ -5,7 +5,7 @@ const PASSPHRASE = 'frase longa do cofre';
 
 async function openVault(page: Page) {
   await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
-  await page.goto('/');
+  await page.goto('/play');
   await page.getByTestId('library-sandbox-cta').click();
   await page.getByTestId('canvas-tab-mentor').click();
   await page.getByText('Usar a minha IA').click();

@@ -39,7 +39,7 @@ test.describe('study session happy path', () => {
       window.localStorage.setItem('sdq-intro-seen', '1');
     });
 
-    await page.goto('/');
+    await page.goto('/play');
 
     await expect(page.getByTestId('problem-library')).toBeVisible();
     await page.getByTestId('problem-study-url-shortener').click();

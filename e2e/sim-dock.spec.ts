@@ -5,7 +5,7 @@ type Box = { x: number; y: number; width: number; height: number };
 async function openSandbox(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
   await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
-  await page.goto('/');
+  await page.goto('/play');
   await page.getByTestId('library-sandbox-cta').click();
   await expect(page.getByTestId('sim-start')).toBeVisible();
 }

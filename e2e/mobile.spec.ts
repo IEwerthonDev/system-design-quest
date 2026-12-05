@@ -21,7 +21,7 @@ async function openMission(page: Page) {
       /* sandboxed frame */
     }
   });
-  await page.goto('/');
+  await page.goto('/play');
   await page.getByTestId('problem-study-rate-limiter').click();
   await page.getByTestId('briefing-start').click();
   await page.getByTestId('requirements-advance').click();
