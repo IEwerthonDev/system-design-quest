@@ -1,7 +1,7 @@
 import { mountPhaseNavigation } from './session/phase-navigation';
 import { setCanvasInteractive } from './ui/canvas-interactivity';
 import { loadPreferences, type UserPreferences } from './storage/preferences';
-import { getProblem, SANDBOX_PROBLEM_ID, type ArchitectureGraph, type DesignSessionStatus } from '@sdq/shared';
+import { getProblem, isArchivedProblemId, SANDBOX_PROBLEM_ID, type ArchitectureGraph, type DesignSessionStatus } from '@sdq/shared';
 import { fetchLeaderboard } from './leaderboard/leaderboard-api';
 import { mountProblemLibrary, type LibrarySelection } from './ui/problem-library';
 import { mountSessionsDashboard } from './ui/sessions-dashboard';
@@ -56,6 +56,28 @@ function startGame(
   selection: LibrarySelection,
 ): void {
   syncPlayUrl(selection.mode === 'sandbox' && !selection.incident ? SANDBOX_PATH : PLAY_PATH);
+  const notice = (): void => {
+    if (selection.notice) showAppNotice(container, selection.notice, { testId: 'lab-notice', closeLabel: t('notice.close'), timeoutMs: 8000 });
+  };
+  if (selection.graph) {
+    const record = { ...sharedPayloadToDesignSession({ v: 1, problemId: SANDBOX_PROBLEM_ID, graph: selection.graph }), mode: 'sandbox' as const };
+    mountPhaseNavigation(container, {
+      canvas: blueprintHost,
+      problemId: SANDBOX_PROBLEM_ID,
+      mode: 'sandbox',
+      designSession: record,
+      experienceLevel: preferences.experienceLevel,
+      storage: optionsStorage,
+      onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
+      onStartProblem: (id, nextMode) => restartWith(container, blueprintHost, preferences, id, nextMode),
+      onOpenSessions: (status) => {
+        clearAppUi(container, blueprintHost);
+        showSessionsDashboard(container, blueprintHost, preferences, status);
+      },
+    });
+    notice();
+    return;
+  }
   mountPhaseNavigation(container, {
     canvas: blueprintHost,
     problemId: selection.problemId,
@@ -71,6 +93,7 @@ function startGame(
       showSessionsDashboard(container, blueprintHost, preferences, status);
     },
   });
+  notice();
 }
 
 function startSharedDesign(
@@ -178,6 +201,15 @@ function showLibrary(
           return;
         }
         clearAppUi(container, blueprintHost);
+        if (isArchivedProblemId(draft.problemId)) {
+          startGame(container, blueprintHost, preferences, {
+            problemId: SANDBOX_PROBLEM_ID,
+            mode: 'sandbox',
+            graph: draft.graph,
+            notice: t('board.archive.labNotice'),
+          });
+          return;
+        }
         mountPhaseNavigation(container, {
           canvas: blueprintHost,
           problemId: draft.problemId,
@@ -245,6 +277,16 @@ export function bootstrapApp(
       return;
     }
     showLibrary(container, blueprintHost, preferences);
+    return;
+  }
+  if (inspection.status === 'ok' && isArchivedProblemId(inspection.payload.problemId)) {
+    clearShareHash(loc, history);
+    startGame(container, blueprintHost, preferences, {
+      problemId: SANDBOX_PROBLEM_ID,
+      mode: 'sandbox',
+      graph: inspection.payload.graph,
+      notice: t('board.archive.labNotice'),
+    });
     return;
   }
   if (inspection.status === 'ok' && getProblem(inspection.payload.problemId)) {

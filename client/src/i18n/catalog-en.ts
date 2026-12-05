@@ -224,6 +224,32 @@ export type UiStringKey =
   | 'xp.reward'
   | 'library.filter.budget'
   | 'library.budget.cap'
+  | 'board.summary'
+  | 'board.lede'
+  | 'board.trail.label'
+  | 'board.tier.tutorial'
+  | 'board.tier.next'
+  | 'board.tier.sealed'
+  | 'board.veteran'
+  | 'board.veteran.why'
+  | 'board.lock'
+  | 'board.unlocks'
+  | 'board.stars'
+  | 'board.seal'
+  | 'board.action.tutorial'
+  | 'board.action.studyFree'
+  | 'board.side.label'
+  | 'board.archive.title'
+  | 'board.archive.blurb'
+  | 'board.archive.read'
+  | 'board.archive.lab'
+  | 'board.archive.record'
+  | 'board.archive.none'
+  | 'board.archive.readonly'
+  | 'board.archive.close'
+  | 'board.archive.labNotice'
+  | 'board.archive.readOf'
+  | 'board.archive.labOf'
   | 'budget.purse.label'
   | 'budget.purse.aria'
   | 'budget.purse.title'
@@ -1330,6 +1356,32 @@ export const CATALOG_EN: UiCatalog = {
   'sessions.guest': "Guest",
   'library.filter.budget': "With cost cap",
   'library.budget.cap': "Cost cap: {usd}/month",
+  'board.summary': "{sealed} of {total} sealed · {stars} of {starsTotal} stars",
+  'board.lede': "The five systems interviews ask about most, from a URL shortener to a food delivery app. Each quest tells you the next step while you draw.",
+  'board.trail.label': "Quest track",
+  'board.tier.tutorial': "Tutorial",
+  'board.tier.next': "up next",
+  'board.tier.sealed': "sealed",
+  'board.veteran': "Veteran",
+  'board.veteran.why': "Open thanks to the seals you earned before v2.",
+  'board.lock': "Seal {kind} to unlock.",
+  'board.unlocks': "Sealing this one unlocks {kind}.",
+  'board.stars': "{n} of {m} stars",
+  'board.seal': "Sealed with score {score}",
+  'board.action.tutorial': "Start the tutorial",
+  'board.action.studyFree': "Practice without the guide",
+  'board.side.label': "Off the track",
+  'board.archive.title': "Archive",
+  'board.archive.blurb': "{n} quests from the previous version, read-only. Their XP and achievements still count.",
+  'board.archive.read': "Read",
+  'board.archive.lab': "Open in the lab",
+  'board.archive.record': "Score {score} · {xp} XP",
+  'board.archive.none': "No record",
+  'board.archive.readonly': "This quest moved to the Archive. You can read it and open the drawing in the free lab, but you can't submit it or earn new XP.",
+  'board.archive.close': "Close",
+  'board.archive.labNotice': "This quest moved to the Archive; the drawing opened in the lab.",
+  'board.archive.readOf': "Read {title}",
+  'board.archive.labOf': "Open {title} in the lab",
   'budget.purse.label': "Cost/month",
   'budget.purse.aria': "Cost per month at the quest load, against the cap",
   'budget.purse.title': "Cost at the quest load ({rps} RPS) against the {cap} cap. The Traffic slider does not change this number; Metrics shows the cost at the current load.",
