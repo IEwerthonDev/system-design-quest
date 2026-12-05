@@ -71,7 +71,7 @@ GLYPHS = {
         'nodes': [(8.5, 7, .85, 'g'), (12, 7, .85, 'g'), (15.5, 7, .85, 'g'), (12, 19.6, 1.35, 'a')],
     },
     'reverse_proxy': {
-        'd': 'M11 3.5h2a1.75 1.75 0 0 1 1.75 1.75v13.5A1.75 1.75 0 0 1 13 20.5h-2a1.75 1.75 0 0 1-1.75-1.75V5.25A1.75 1.75 0 0 1 11 3.5Z M2.75 8.5h4.5 M5.25 6.25 7.5 8.5l-2.25 2.25 M16.5 8.5h4.5 M18.75 6.25 21 8.5l-2.25 2.25 M21 15.5h-4.5 M18.75 13.25 16.5 15.5l2.25 2.25 M7.5 15.5H3 M5.25 13.25 3 15.5l2.25 2.25',
+        'd': 'M11 3.5h2a1.75 1.75 0 0 1 1.75 1.75v13.5A1.75 1.75 0 0 1 13 20.5h-2a1.75 1.75 0 0 1-1.75-1.75V5.25A1.75 1.75 0 0 1 11 3.5Z M2.75 8.5h4 M17.25 8.5h3.75 M18.75 6.25 21 8.5l-2.25 2.25 M21.25 15.5h-4 M6.75 15.5H3 M5.25 13.25 3 15.5l2.25 2.25',
         'nodes': [(12, 12, 1.1, 'a')],
     },
     'websocket_gateway': {
@@ -127,8 +127,8 @@ GLYPHS = {
         'nodes': [(18.5, 14, 1.1, 'a')],
     },
     'kafka': {
-        'd': 'M4 3.75h10a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Z M4 10h13.5a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Z M4 16.25h7a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Z M7 3.75v4 M11 3.75v4 M7 10v4 M11 10v4 M14.75 10v4 M7.5 16.25v4',
-        'nodes': [(21.1, 12, 1.3, 'a')],
+        'd': 'M3 6h10.5 M11.25 3.75 13.5 6l-2.25 2.25 M3 12h14 M3 18h8 M8.75 15.75 11 18l-2.25 2.25 M6 4.5v3 M6 10.5v3 M10 10.5v3 M6 16.5v3',
+        'nodes': [(19.6, 12, 1.4, 'a')],
     },
     'pub_sub': {
         'd': 'M8.6 6.6a4.8 4.8 0 0 0 0 6.8 M15.4 6.6a4.8 4.8 0 0 1 0 6.8 M5.8 3.8a8.8 8.8 0 0 0 0 12.4 M18.2 3.8a8.8 8.8 0 0 1 0 12.4 M12 12.5v9 M9 21.5h6',
@@ -204,7 +204,7 @@ META = {
                       [('Lucide search', 'https://lucide.dev/icons/search'), ('game-icons magnifying-glass', 'https://game-icons.net/1x1/lorc/magnifying-glass.html')]),
     'message_queue': ('messaging', 'Fila de mensagens', 'Message Queue', 'Caixas em fila com a seta de saída por cima.',
                       [('AWS SQS queue (Architecture Icons)', 'https://aws.amazon.com/architecture/icons/'), ('Lucide list-ordered', 'https://lucide.dev/icons/list-ordered')]),
-    'kafka': ('messaging', 'Log de eventos', 'Event Log', 'Três trilhas de registros só de acréscimo, cada uma com sua ponta de escrita.',
+    'kafka': ('messaging', 'Log de eventos', 'Event Log', 'Três trilhas que só crescem pra frente: registros marcados e a ponta de escrita acesa.',
               [('Tabler timeline-event', 'https://tabler.io/icons/icon/timeline-event'), ('AWS Kinesis / MSK (Architecture Icons)', 'https://aws.amazon.com/architecture/icons/')]),
     'pub_sub': ('messaging', 'Pub/Sub', 'Pub/Sub', 'Torre que emite ondas pros dois lados.',
                 [('Lucide radio-tower', 'https://lucide.dev/icons/radio-tower'), ('Tabler broadcast', 'https://tabler.io/icons/icon/broadcast'), ('game-icons megaphone', 'https://game-icons.net/1x1/delapouite/megaphone.html')]),
