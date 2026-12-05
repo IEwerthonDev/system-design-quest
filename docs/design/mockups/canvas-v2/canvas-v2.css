@@ -1,11 +1,11 @@
 /* SDQ · Canvas v2 (proposta, 2026-12-05). Tokens e componentes base = ../grimoire.css (DESIGN.md §A).
    Distribuição: "mundo em cima, mão embaixo".
-   - barra da sessão: identidade da sessão + modo (Desenho · Caos · Diagrama) + custo + Submeter
+   - barra da sessão: identidade da sessão + modo (Desenho · Desastre · Diagrama) + custo + Submeter
    - trilho esquerdo: Missão · Grimório · Versões (um painel por vez, recolhível)
    - HUD do mundo (topo do canvas): simulação, RPS editável, carga, capacidade, tempo simulado, slot de rodada
    - canvas
    - faixa da mão (base do canvas): desfazer/refazer, dica, mapa, zoom, enquadrar, travar
-   - painel direito: Inspetor · Achados · Métricas · Mentor (no modo Caos: catálogo de falhas)
+   - painel direito: Inspetor · Achados · Métricas · Mentor (no modo Desastre: catálogo de falhas)
    Nada persistente flutua sobre o desenho; o minimapa só aparece quando pedido (botão Mapa ou M). */
 
 html, body { height: 100%; overflow: hidden; }
