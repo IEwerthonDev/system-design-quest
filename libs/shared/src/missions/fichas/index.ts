@@ -2,9 +2,10 @@ import type { ArchitectureGraph } from '../../schema/architecture-graph';
 import type { Mission, MissionId } from '../types';
 import { F1_FIXTURES, F1_MISSION } from './f1-url-shortener';
 import { F2_FIXTURES, F2_MISSION } from './f2-rate-limiter';
+import { M1_FIXTURES, M1_MISSION } from './m1-chat-system';
 
 /** The v2 missions in track order (MISSOES-V2 §3.2). */
-export const MISSIONS: readonly Mission[] = [F1_MISSION, F2_MISSION];
+export const MISSIONS: readonly Mission[] = [F1_MISSION, F2_MISSION, M1_MISSION];
 
 const BY_ID = new Map<string, Mission>(MISSIONS.map((m) => [m.id, m]));
 
@@ -18,6 +19,7 @@ export const MISSION_FIXTURES: Readonly<Record<string, ArchitectureGraph>> = Obj
     [
       ['url-shortener', F1_FIXTURES],
       ['rate-limiter', F2_FIXTURES],
+      ['chat-system', M1_FIXTURES],
     ] as const
   ).flatMap(([id, fixtures]) => Object.entries(fixtures).map(([level, graph]) => [`${id}/${level}`, graph])),
 );

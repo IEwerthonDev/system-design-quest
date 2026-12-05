@@ -130,7 +130,7 @@ export interface ReferenceDesign {
 export interface FollowUp {
   id: string;
   question: MissionText;
-  setup: { loadMultiplier?: number; event?: DisasterId; target?: TypeSet };
+  setup: { loadMultiplier?: number; event?: DisasterId; target?: TypeSet; magnitude?: number };
   check: Predicate;
   teaches: MissionText;
 }

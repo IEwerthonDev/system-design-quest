@@ -142,3 +142,24 @@ describe('contador compartilhado do limitador', () => {
     expect(down.availability).toBeGreaterThanOrEqual(up.availability - 0.01);
   });
 });
+
+describe('pub/sub que entrega de volta aos gateways', () => {
+  function chat(wsReplicas: number): ArchitectureGraph {
+    return {
+      nodes: [node('c', 'client_mobile'), node('ws', 'websocket_gateway', wsReplicas), node('app', 'app_server', 10), node('ps', 'pub_sub')],
+      edges: [edge('c', 'ws'), edge('ws', 'app'), edge('app', 'ps'), edge('ps', 'ws')],
+      simulation: sim({ rps: 10_000, readRatio: 50 }),
+    };
+  }
+
+  it('a seta Pub/Sub → WebSocket que volta ao gateway conta como consumidor: a fila não cresce', () => {
+    const ev = evaluateSimulation(chat(4));
+    expect(ev.runtime.ps!.queueLagSeconds).toBe(0);
+    expect(ev.nodes.ps).not.toBe('hot');
+  });
+
+  it('gateway sem folga para entregar faz o Pub/Sub atrasar', () => {
+    const ev = evaluateSimulation(chat(1));
+    expect(ev.runtime.ps!.queueLagSeconds).toBeGreaterThan(0);
+  });
+});

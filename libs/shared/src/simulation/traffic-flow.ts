@@ -406,7 +406,14 @@ export function propagate(
     const burst = consumerEdges.reduce((sum, e) => sum + (edgeExtra[e.id] ?? 0) / (edgeFactor[e.id] ?? 1), 0);
     const accepted = flows[id]!.served.r + flows[id]!.served.w + burst;
     if (consumerEdges.length === 0) {
-      flows[id]!.backlogGrowthRps = accepted;
+      const delivery = (ctx.out.get(id) ?? []).filter((e) => ctx.backEdges.has(e.id));
+      const spare = delivery.reduce((sum, e) => {
+        const f = flows[e.to]!;
+        const room = Number.isFinite(f.capacityRps) ? Math.max(0, f.capacityRps - f.offered.r - f.offered.w) : accepted;
+        return sum + room / (edgeFactor[e.id] ?? 1);
+      }, 0);
+      flows[id]!.backlogGrowthRps = Math.max(0, accepted - spare);
+      if (delivery.length > 0) flows[id]!.drainRps = Math.min(accepted, spare);
       continue;
     }
     const drainOf = (e: ConnectionEdge) => {
