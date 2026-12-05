@@ -1,6 +1,7 @@
 import { evaluateStructuralRubric } from '../judge/evaluate-structural-rubric';
 import { MISSIONS } from '../missions/fichas';
 import { normalizeGraph } from '../schema/normalize-graph';
+import { COMPONENT_PROFILES } from '../simulation/component-profiles';
 import { ARCHIVED_PROBLEM_IDS, V2_MISSION_IDS, isArchivedProblemId } from './archive';
 import {
   countByDifficulty,
@@ -83,6 +84,16 @@ describe('catálogo v2: cinco missões (M-07)', () => {
   });
 
   it('rubricas estruturais das 5 só usam tipos de componente que existem no Grimório', () => {
+    const known = new Set(Object.keys(COMPONENT_PROFILES));
+    for (const problem of listProblems()) {
+      const r = problem.rubric;
+      const types = [
+        ...r.expectedComponents.flatMap((e) => e.split('|')),
+        ...(r.antiPatterns ?? []).flatMap((a) => [...(a.requiredAnyOf ?? []), ...(a.unlessAnyOf ?? []), ...(a.forbiddenType ? [a.forbiddenType] : [])]),
+        ...(r.configRules ?? []).map((c) => c.componentType),
+      ];
+      expect(types.filter((t) => !known.has(t)), problem.id).toEqual([]);
+    }
     const empty = normalizeGraph({ nodes: [], edges: [] });
     for (const problem of listProblems()) {
       const report = evaluateStructuralRubric({ problem, graph: empty, locale: 'en' });
@@ -114,5 +125,21 @@ describe('Arquivo: as 23 missões antigas (M-07)', () => {
     expect(getProblem('pastebin')!.costBudget).toBeDefined();
     expect(getProblem('ticketmaster')!.costBudget!.enforcement).toBe('hard');
     for (const id of CORE_REALISM_IDS) expect(getProblem(id), id).toBeDefined();
+  });
+});
+
+describe('tetos de custo das 5 (M-08)', () => {
+  it('o teto de cada missão com teto fica em ≈1,25× o custo do desenho ótimo na carga da missão', async () => {
+    const { getMission, MISSION_FIXTURES } = await import('../missions/fichas');
+    const { evaluateCostBudget } = await import('../judge/evaluate-cost-budget');
+    for (const problem of listProblems().filter((p) => p.costBudget)) {
+      const great = getMission(problem.id)!.references.find((r) => r.level === 'great')!;
+      const report = evaluateCostBudget(problem, MISSION_FIXTURES[great.graphFixture]!, 'pt-BR')!;
+      expect(report.issues, problem.id).toEqual([]);
+      const ratio = problem.costBudget!.monthlyUsd / report.costUsd;
+      expect(ratio, problem.id).toBeGreaterThanOrEqual(1.2);
+      expect(ratio, problem.id).toBeLessThanOrEqual(1.3);
+      expect(problem.costBudget!.enforcement).toBe('soft');
+    }
   });
 });

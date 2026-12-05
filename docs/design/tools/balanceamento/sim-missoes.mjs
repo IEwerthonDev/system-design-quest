@@ -1,4 +1,5 @@
-// Uso (Node ≥ 22.18): node --no-warnings --import ./ts-loader.mjs sim-missoes.mjs [missoes|teto|bots|dano|fila] [--proposta] [--surto=2]
+// Uso (Node ≥ 22.18): node --no-warnings --experimental-transform-types --import ./ts-loader.mjs sim-missoes.mjs [fichas|missoes|teto|bots|dano|fila] [--proposta] [--surto=2]
+// fichas: mede os desenhos de referência das 5 fichas v2 (libs/shared/src/missions/fichas) na carga da missão: custo, p99, folga, metas e estrelas, e o teto ≈ 1,25 × ótimo.
 import { COMPONENT_PROFILES } from '../../../../libs/shared/src/simulation/component-profiles.ts';
 import { evaluateSimulation } from '../../../../libs/shared/src/simulation/evaluate-simulation.ts';
 import { findHeadroom } from '../../../../libs/shared/src/simulation/headroom.ts';
@@ -225,5 +226,30 @@ if (mode === 'fila') {
     const a = 12 + 4.6 * sakasegawa(12, rho, 2);
     const b = 2.5 * 12 + 4.6 * 2 * sakasegawa(1, rho, 4);
     console.log(`${rho} | ${a.toFixed(0)} ms | ${b.toFixed(0)} ms`);
+  }
+}
+
+if (mode === 'fichas') {
+  const { MISSIONS, MISSION_FIXTURES } = await import('../../../../libs/shared/src/missions/fichas/index.ts');
+  const { evaluateMission, MissionContext } = await import('../../../../libs/shared/src/missions/evaluate-mission.ts');
+  const usd = (v) => `$${Math.round(v).toLocaleString('pt-BR')}`;
+  console.log('| Missão | Nível | Custo/mês | p99 | p99 leitura | Disp. | Folga | Gargalo | Metas | Estrelas |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|');
+  for (const m of MISSIONS) {
+    let great = 0;
+    for (const ref of m.references) {
+      const g = MISSION_FIXTURES[ref.graphFixture];
+      const r = evaluateMission(m, g, 'pt-BR');
+      const ctx = new MissionContext(m, normalizeGraph(g));
+      const ev = ctx.scenario().evaluation();
+      const h = ctx.scenario().headroom();
+      if (ref.level === 'great') great = ev.monthlyCostUsd;
+      const steps = r.steps.filter((s) => s.done).length;
+      const stars = r.bonuses.filter((b) => b.done).length;
+      console.log(`| ${m.tier} | ${ref.level} | ${usd(ev.monthlyCostUsd)} | ${ev.p99LatencyMs} ms | ${ev.readLatency.p99} ms | ${ev.availability} % | ${h?.factor}× | ${h?.bottleneckLabel ?? '—'} | ${steps}/${r.steps.length} | ${stars}/3 |`);
+    }
+    const cap = m.problem.costBudget?.monthlyUsd;
+    const suggested = Math.round((great * 1.25) / 500) * 500;
+    console.log(`|  | teto | ${cap ? usd(cap) : '— (sem teto)'} | | | | | 1,25 × ótimo = ${usd(suggested)} | | |`);
   }
 }

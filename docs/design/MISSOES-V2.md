@@ -1,10 +1,10 @@
 # Missões v2: cinco missões, muito bem feitas
 
-Status: **proposta · 2026-12-05**. Nada disto foi implementado. Lê junto com `CANVAS-V2.md` (painel Missão), `FEATURES-V2.md` (Diagnóstico do dia), `.specs/features/roguelike/` (Ultimato) e `.specs/STATE.md` (AD-006, AD-014, AD-015, AD-016, AD-027, AD-036, AD-051, AD-053, AD-054).
+Status: **fichas implementadas · 2026-12-05** (M-04..M-08: `libs/shared/src/missions/fichas/`, catálogo de 5, medições no §10). Painel, Estimativa, progresso e Quadro novos ainda não (outra leva). Lê junto com `CANVAS-V2.md` (painel Missão), `FEATURES-V2.md` (Diagnóstico do dia), `.specs/features/roguelike/` (Ultimato) e `.specs/STATE.md` (AD-006, AD-014, AD-015, AD-016, AD-027, AD-036, AD-051, AD-053, AD-054).
 
 Mockups: `mockups/missoes/painel-missao.html` (painel Missão, desktop e mobile) e `mockups/missoes/trilha.html` (as cinco missões no Quadro). Gerados por `python3 docs/design/tools/missoes/build.py`, que reaproveita o template do canvas v2 (`tools/canvas-v2/page.html`) e troca só o painel e a folha Missão.
 
-**Números.** As escalas de entrevista vêm de `ENTREVISTAS.md` §7 e as contas e medições de `BALANCEAMENTO.md` §8, com os custos propostos em BALANCEAMENTO §10 (DNS $0/milhão, LB $0,05/milhão + $20, CDN $0,10/milhão, serverless $0,40/milhão) e duas regras novas do motor que as missões **pressupõem**: Cache indisponível vira miss (§10 item 9) e 429 de excedente fica fora do SLI (§10 item 10). Capacidades: as de `component-profiles.ts` (App Server 2.000 RPS por réplica, SQL 5.000 leituras e 1.200 escritas, Worker 400, WebSocket Gateway 10.000 RPS, Cache 100.000). O que ainda não foi medido (metas de p99 por missão, tetos de custo das 5, XP de estrela e de pergunta) está marcado **(prov.)** e entra na medição da task M-08.
+**Números.** As escalas de entrevista vêm de `ENTREVISTAS.md` §7 e as contas e medições de `BALANCEAMENTO.md` §8, com os custos propostos em BALANCEAMENTO §10 (DNS $0/milhão, LB $0,05/milhão + $20, CDN $0,10/milhão, serverless $0,40/milhão) e duas regras novas do motor que as missões **pressupõem**: Cache indisponível vira miss (§10 item 9) e 429 de excedente fica fora do SLI (§10 item 10). Capacidades: as de `component-profiles.ts` (App Server 2.000 RPS por réplica, SQL 5.000 leituras e 1.200 escritas, Worker 400, WebSocket Gateway 10.000 RPS, Cache 100.000). Os números de p99, tetos e desenhos de referência foram medidos na task M-08 (§10) com os **preços atuais** do motor: os custos propostos de BALANCEAMENTO §10 itens 1–4 **não** foram aplicados (a leva não mexe em preços), por isso os custos medidos ficam acima das estimativas daquela seção.
 
 Nomes: modo roguelike = **Ultimato**; a aba de injeção de falhas = **Desastre**. Missões têm **tipo real + nome fantasia** (§0.2): o tipo ("Encurtador de links") vem sempre primeiro e em destaque; o nome fantasia ("Atalhos do Escriba") dá o tema. Nenhuma marca real no nome, no pedido nem no enunciado. No texto pode aparecer "como os apps de mensagem que você usa".
 
@@ -165,10 +165,10 @@ A Estimativa pode ser pulada ("Usar os números prontos"); pular só tira a estr
 ### 3.1 XP
 
 - **Selo**: XP do AD-053 sem mudança (100 fácil · 200 médio · 350 difícil × nota).
-- **Estrela**: +15 % do XP base, uma vez por estrela (15 · 30 · 52) (prov.). Linha `star` no `XpLine`; respeita "só a melhora conta".
-- **Pergunta do entrevistador**: +10 % do XP base por pergunta, uma vez (10 · 20 · 35) (prov.). Linha `followUp`.
-- **Estimativa certa** sem pular: +5 XP fixos uma vez por missão (prov.). Linha `estimate`.
-- Teto por missão: fácil 100 + 45 + 30 + 5 = 180; médio 200 + 90 + 60 + 5 = 355; difícil 350 + 156 + 105 + 5 = 616 (prov.). As cinco somam ≈ 1.690 XP antes de conquistas.
+- **Estrela**: +15 % do XP base, uma vez por estrela (15 · 30 · 52), decidido; implementação na M-09. Linha `star` no `XpLine`; respeita "só a melhora conta".
+- **Pergunta do entrevistador**: +10 % do XP base por pergunta, uma vez (10 · 20 · 35), decidido; implementação na M-09. Linha `followUp`.
+- **Estimativa certa** sem pular: +5 XP fixos uma vez por missão, decidido; implementação na M-09. Linha `estimate`.
+- Teto por missão: fácil 100 + 45 + 30 + 5 = 180; médio 200 + 90 + 60 + 5 = 355; difícil 350 + 156 + 105 + 5 = 616. As cinco somam ≈ 1.690 XP antes de conquistas.
 
 ### 3.2 Trilha
 
@@ -208,6 +208,17 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 ## 4. Fichas das cinco missões
 
+### Onde o código difere das fichas abaixo
+
+As fichas implementadas (`libs/shared/src/missions/fichas/*.ts`) são a fonte de verdade dos predicados. Diferenças em relação ao texto abaixo, todas para a ficha ser medível no motor:
+
+- **Valores ao vivo**: alguns textos ficaram neutros quando o predicado não tem número (ex.: F2 meta 2), e outros mostram o uso do nó em vez de RPS (ex.: F1 meta 2 "Banco a 52 % da capacidade").
+- **F1**: estrela Bolsa leve = objetivo cumprido e custo ≤ $8.800; estrela do cache frio exige um Cache no canvas; o ok usa SQL em 3 partições × 3 réplicas e cumpre 1–3 e 5.
+- **F2**: pico = `bot_swarm` ×4 (decisão no §F2); estrela Bolsa leve exige também segurar o pico; estrela Sem tempestade usa `instance_slow @ app_server` (com o contador falhando aberto, oscilar o Cache não derruba ninguém); o contador é a seta Rate Limiter → Cache.
+- **M1**: meta 1 usa `reach(cliente ⇒ WebSocket)` (aceita LB na frente); objetivo inclui teto de custo; Sem ponto único usa réplicas de Pub/Sub e gateway (o motor não aponta SPOF nesses tipos).
+- **M2**: meta 2 mede `via` só no fluxo de leitura; conta gigante com 120 milhões de mensagens (decisão no §M2); ranking fora do caminho = alimentado por fila/Worker e fora do fluxo de leitura do cliente.
+- **D1**: almoço ×2 e 99,9 % (decisão no §D1); Sem ponto único no dinheiro usa réplicas de microservice/Worker e `replicationFactor ≥ 2` em todo SQL; pergunta 3 usa `instance_crash @ worker` e fila de erro.
+
 ### 4.0 Notação
 
 | Notação | Significa |
@@ -229,7 +240,7 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 ### F1 · Encurtador de links — Atalhos do Escriba
 
-`url-shortener` (id mantido) · fácil · **tutorial guiado** · 15–20 min (prov.)
+`url-shortener` (id mantido) · fácil · **tutorial guiado** · 20 min (12 no Speedrun)
 
 **Pedido.** "Sou o Escriba do reino. Os endereços dos pergaminhos são enormes e ninguém consegue repassá-los. Quero transformar cada um num selo curto que leve ao endereço original, e rápido, mesmo quando um link corre o reino inteiro."
 
@@ -237,14 +248,14 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 **Requisitos** (sugestões do painel).
 - Funcionais: criar link curto a partir de um longo · redirecionar o código para o original · (opcional) validade do link.
-- Não funcionais: 100 milhões de links novos por dia · 10 leituras por escrita · redirecionamento com p99 ≤ 80 ms · disponibilidade ≥ 99,9 % · código com no máximo 7 caracteres (prov.).
+- Não funcionais: 100 milhões de links novos por dia · 10 leituras por escrita · redirecionamento com p99 ≤ 80 ms · disponibilidade ≥ 99,9 % · código com no máximo 7 caracteres.
 
 **Estimativa de guardanapo.**
 1. "100 milhões de links novos por dia. Quantas **escritas por segundo**?" → 100.000.000 ÷ 86.400 ≈ **1.160/s**. Dica embutida: "um dia tem uns 100 mil segundos".
 2. "Cada link é lido 10 vezes mais do que é criado. Quantas **leituras por segundo**?" → **11.600/s**. **Carga da missão: ~12.800 RPS, 90 % leitura.**
 3. "Em 5 anos, com ~500 bytes por link, quanto espaço?" → 100 mi × 365 × 5 ≈ 180 bilhões × 500 B ≈ **90 TB**. Comentário depois: "não cabe num banco só, e 1.160 escritas/s já encostam no limite de um primário SQL do jogo (1.200): vai precisar particionar ou usar NoSQL". E a conta extra já resolvida: 62⁷ ≈ 3,5 trilhões de códigos de 7 caracteres, bem mais que os 180 bilhões de links.
 
-**Objetivo.** Aguentar **12.800 RPS (90 % leitura) com p99 ≤ 80 ms e disponibilidade ≥ 99,9 %** (prov.).
+**Objetivo.** Aguentar **12.800 RPS (91 % leitura) com p99 ≤ 80 ms e disponibilidade ≥ 99,9 %**. Medido (M-08): ótimo p99 66 ms, ok 62 ms; sem teto de custo.
 
 **Metas.**
 
@@ -268,7 +279,7 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 **Bônus.**
 - ★ **Sem ponto único** no caminho de leitura: `no(SPOF @ load_balancer, app_server, cache_redis)`.
-- ★ **Bolsa leve**: `m(custo ≤ 3500)` (prov.; o desenho bom mediu $3.274 em BALANCEAMENTO §8).
+- ★ **Bolsa leve**: objetivo cumprido e `m(custo ≤ 8800)` (medido: ótimo $8.604, ok sem cache $8.991; com os preços atuais o LB por requisição é ~77 % da conta, por isso a margem é curta).
 - ★ **Aguenta o cache esfriar**: `sob(cache_stampede @ cache_redis){ m(disp ≥ 99,5) }`.
 
 **Referências.**
@@ -304,7 +315,7 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 ### F2 · API que aguenta picos — Portão da Cidadela
 
-`rate-limiter` (id mantido) · fácil · 25 min (prov.)
+`rate-limiter` (id mantido) · fácil · 25 min (15 no Speedrun)
 
 **Pedido.** "A API da Cidadela fica atrás de um portão só. Na abertura da feira a multidão quadruplica em segundos, e parte dela são robôs. Queremos o portão de pé: quem abusa recebe 'volte depois', quem usa direito nem percebe."
 
@@ -319,9 +330,11 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 2. "Um App Server atende ~2.000/s. Quantas **réplicas** na base e no pico?" → **3 e 10**. Comentário: "ou você paga 10 réplicas o tempo todo para usar 3, ou limita o abuso e põe na fila o que pode esperar".
 3. "Um contador por chave, ~50 bytes, 10 milhões de chaves. Quanta **memória**?" → **~500 MB**. Comentário: "cabe com folga num Cache só; o difícil não é memória, é todo servidor ver o mesmo número".
 
-**Objetivo.** Na base, **5.000 RPS com p99 ≤ 100 ms**; no pico de 4×, **disponibilidade ≥ 99,9 % para o legítimo** e o App Server abaixo de 100 %; custo dentro do teto (prov., teto re-medido com os custos de BALANCEAMENTO §10).
+**Objetivo.** Na base, **5.000 RPS com p99 ≤ 100 ms**; no pico de 4×, **disponibilidade ≥ 99,9 % para o legítimo** e o App Server abaixo de 100 %; custo até **$18.500/mês** (teto soft, 1,25× o ótimo medido de $14.847; p99 do ótimo 75 ms).
 
-Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de excedente fica fora do SLI** (sem isso, limitar derruba a disponibilidade no motor e a missão não tem solução vencedora) e **Cache indisponível vira miss** (sem isso, pôr cache reduz a disponibilidade). A carga da missão separa tráfego legítimo (80 %) de excedente (20 %, robôs) (prov.).
+Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de excedente fica fora do SLI** (sem isso, limitar derruba a disponibilidade no motor e a missão não tem solução vencedora) e **Cache indisponível vira miss** (sem isso, pôr cache reduz a disponibilidade). A carga da missão separa tráfego legítimo (80 %) de excedente (20 %, robôs): `excessShare: 0,2`.
+
+**Decisão (M-05): o pico das metas 4 e 5 é o `bot_swarm` ×4, não `traffic_surge` com `excessShare` calibrado.** No enxame, tudo acima da base vem de poucas chaves, e só um limite **por chave** recusa esse excedente com 429 sem tocar no legítimo (que segue fora do SLI). Com `traffic_surge` ×4 e 20 % de excedente, o legítimo também quadruplicaria e a lição viraria "compre App Server", o oposto do que a missão ensina. O pico legítimo ×4 continua existindo como o Desastre "Abertura da feira". Consequência: o limite global (`scope: global`) não passa na meta 4, e a dica nível 2 aponta o escopo do limite, não o número.
 
 **Metas.**
 
@@ -381,7 +394,7 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 
 ### M1 · Chat em tempo real — Correio dos Corvos
 
-`chat-system` (id mantido) · médio · 30–40 min (prov.)
+`chat-system` (id mantido) · médio · 35 min (20 no Speedrun)
 
 **Pedido.** "O Correio dos Corvos quer trocar os corvos por mensagens instantâneas, como os apps de mensagem que você usa. Conversa entre duas pessoas e em grupo, aviso de 'online', e quem está desconectado recebe tudo quando voltar."
 
@@ -389,14 +402,14 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 
 **Requisitos.**
 - Funcionais: mensagem 1:1 e em grupo (até 100 pessoas) · entrega para quem está offline ao reconectar · status online/visto por último · histórico da conversa.
-- Não funcionais: 50 milhões de usuários por dia · entrega com p99 ≤ 200 ms para quem está online · nenhuma mensagem perdida · ordem preservada dentro da conversa (prov.).
+- Não funcionais: 50 milhões de usuários por dia · entrega com p99 ≤ 200 ms para quem está online · nenhuma mensagem perdida · ordem preservada dentro da conversa.
 
 **Estimativa.**
 1. "50 milhões de usuários, 40 mensagens por dia cada. Quantas **mensagens por segundo**?" → 2 bilhões ÷ 86.400 ≈ **23.000/s**. **Carga da missão: 23.000 RPS, 50/50 (enviar e entregar).**
 2. "De 10 % a 20 % estão conectados ao mesmo tempo. Quantas **conexões abertas**?" → **5 a 10 milhões**. Comentário: "aqui o gargalo é conexão, não RPS: com 100 a 500 mil conexões por gateway, são de 10 a 100 gateways só para manter as portas abertas" (depende de conexões por réplica no WebSocket, BALANCEAMENTO §10 item 13).
 3. "Cada mensagem tem ~200 bytes. Quanto **histórico por dia**?" → 2 bi × 200 B ≈ **400 GB/dia**. Comentário: "em um ano, ~150 TB: precisa particionar, e por conversa, para a ordem ficar junta".
 
-**Objetivo.** Aguentar **23.000 RPS (50/50) e 5 milhões de conexões com p99 ≤ 200 ms, disponibilidade ≥ 99,9 % e nenhuma fila crescendo** (prov.).
+**Objetivo.** Aguentar **23.000 RPS (50/50) e 5 milhões de conexões com p99 ≤ 200 ms, nenhum nó acima de 70 % e custo até $68.500/mês** (teto soft, 1,25× o ótimo de $54.748; p99 do ótimo 76 ms). As conexões usam `concurrentUsers` e `ws.connectionsPerReplica` (padrão 100 mil; o ótimo usa 250 mil × 30 réplicas).
 
 **Metas.**
 
@@ -422,7 +435,7 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 
 **Bônus.**
 - ★ **Sem ponto único** em gateway, pub/sub e presença: `no(SPOF @ websocket_gateway, pub_sub, cache_redis)`.
-- ★ **Grupo grande**: `cfg(websocket_gateway.fanOutLimit ≥ 100)` e `m(p99 ≤ 150)` (prov.).
+- ★ **Grupo grande**: `cfg(websocket_gateway.fanOutLimit ≥ 100)` e `m(p99 ≤ 150)` e um Pub/Sub no canvas.
 - ★ **Gateway cai, ninguém perde nada**: `sob(instance_crash @ websocket_gateway){ m(disp ≥ 99,5) }`.
 
 **Referências.**
@@ -443,7 +456,7 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 
 **Perguntas do entrevistador.**
 1. **"E se um gateway cair e 1 milhão de pessoas reconectar ao mesmo tempo?"** (tempestade de reconexões) — `instance_crash @ websocket_gateway` seguido de `traffic_surge` só em conexões; passa com `m(disp ≥ 99,5)`. Ensina reconexão com espera aleatória e folga de gateways.
-2. **"E se um grupo tiver 5.000 pessoas?"** — liga `traffic_surge` só na leitura do pub/sub (prov., parâmetro novo do Desastre); passa com `m(lag[pub_sub] ≤ 5 s)`. Ensina que grupo grande é fan-out e prepara a M2.
+2. **"E se um grupo tiver 5.000 pessoas?"** — liga `traffic_surge` ×2 (o motor não tem surto só no pub/sub); passa com `m(lag[pub_sub] ≤ 5 s)`. Ensina que grupo grande é fan-out e prepara a M2.
 3. **"E se a pessoa usar celular e computador ao mesmo tempo?"** — exige que o registro de presença seja por aparelho e o histórico seja a fonte de verdade: `reach(websocket_gateway ⇒ nosql_db)` para sincronizar. O juiz LLM avalia como o "lido" é sincronizado.
 
 **Juízes.**
@@ -456,7 +469,7 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 
 ### M2 · Feed de publicações — Mural do Vilarejo
 
-`news-feed` (id mantido) · médio · 30–40 min (prov.)
+`news-feed` (id mantido) · médio · 35 min (20 no Speedrun)
 
 **Pedido.** "O Mural do Vilarejo é onde todo mundo posta e acompanha quem segue. Ao abrir, cada pessoa quer ver as publicações mais interessantes de quem ela segue, na hora. O problema: o Bardo Real tem 10 milhões de seguidores."
 
@@ -464,7 +477,7 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 
 **Requisitos.**
 - Funcionais: publicar texto (e imagem) · ver a timeline com as publicações de quem segue · ordem por relevância, com as recentes primeiro · seguir e deixar de seguir.
-- Não funcionais: ~300 mil leituras de timeline por segundo contra ~6 mil publicações por segundo · abrir a timeline com p99 ≤ 150 ms · uma publicação aparece para os seguidores em até 5 s · contas com milhões de seguidores não podem travar o sistema (prov.).
+- Não funcionais: ~300 mil leituras de timeline por segundo contra ~6 mil publicações por segundo · abrir a timeline com p99 ≤ 150 ms · uma publicação aparece para os seguidores em até 5 s · contas com milhões de seguidores não podem travar o sistema.
 
 **Estimativa.**
 1. "São ~300 mil leituras de timeline por segundo e ~6 mil publicações por segundo. Qual a **proporção**?" → **50:1**. Comentário: "montar a timeline na hora de ler (pull) multiplica o custo da leitura, que é a operação mais comum".
@@ -475,7 +488,7 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 
 > **Aprovado pelo usuário em 2026-12-05: M2 na escala real.** O controle de tráfego do HUD vira logarítmico até **1.000.000 RPS** (marcas 1k · 10k · 100k · 1M; o campo numérico continua aceitando o valor exato, `CANVAS-V2.md` §HUD). Com isso a M2 roda no número do enunciado em vez de 1/10:
 > - Carga: **306.000 RPS** (300.000 leituras de timeline + 6.000 publicações/s), fan-out 100× = **600.000 escritas de timeline/s** na aresta Fila → Worker.
-> - Objetivo: p99 de leitura ≤ 150 ms e fila escoando em 5 s continuam; o teto de custo sai de $9.000 e passa a ser medido na escala cheia (BALANCEAMENTO §8 mediu o push com cache e Kafka em ~$71 mil/mês; teto ≈ 1,25× = **~$89 mil (prov.)**, M-08). A estrela "Híbrido" muda de $7.500 para ~83 % do teto novo (prov.).
+> - Objetivo: p99 de leitura ≤ 150 ms e fila escoando em 5 s continuam; o teto de custo sai de $9.000 e passa a ser medido na escala cheia (BALANCEAMENTO §8 mediu o push com cache e Kafka em ~$71 mil/mês; com os preços atuais o ótimo mediu **$205.780** e o teto ficou em **$257.000**, M-08). A estrela "Híbrido" pede a meta 4 com custo ≤ 83 % do teto ($213.310).
 > - `celebrity_post` usa a amplificação real (10.000.000×), sem a versão de jogo de 1.000.000×.
 > - A pergunta do entrevistador 1 ("E se for a escala cheia?") perde o sentido; vira **"E se 10×?"** a 3.060.000 RPS em segundo plano (acima do slider, como a F1 já faz).
 > - O jogador vê no HUD o mesmo número que leu no pedido e fez na Estimativa, que é o motivo da mudança.
@@ -490,7 +503,9 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 > 7. Custos ficam na casa de dezenas de milhares por mês. `formatUsd` (`judge/evaluate-cost-budget.ts`) escreve o número inteiro ("$89.000 / $71.400" na bolsa do teto): cabe, mas a bolsa e o medidor de Custo do painel ficam mais largos; abreviar ("$71 mil") só se a revisão visual pedir.
 > 8. `landing/stage-graph.ts` tem `STAGE_MAX_RPS = 80_000`: é só a cena da landing, não precisa acompanhar.
 
-**Objetivo.** Aguentar **30.600 RPS com p99 de leitura ≤ 150 ms, fila de fan-out escoando em até 5 s e custo ≤ $9.000/mês** (prov.; BALANCEAMENTO §8 mediu push + cache + Kafka 3,6× mais barato que pull, ~$71 mil contra ~$258 mil na escala cheia).
+**Objetivo.** Aguentar **306.000 RPS com p99 de leitura ≤ 150 ms, fila de fan-out escoando em até 5 s (com a conta gigante) e custo ≤ $257.000/mês** (medido: ótimo $205.780, p99 de leitura 50 ms; pull $377.533, 1,8× mais caro com os preços atuais).
+
+**Decisão (M-05): a conta gigante é medida pelo requisito de 5 s.** O motor espalha `celebrity_post` numa janela de 60 s; 10 milhões em 60 s são só 167 mil escritas/s, que cabem na folga de Workers dimensionados a 70 % e deixariam a meta 4 sem efeito. A ficha usa 120 milhões de mensagens (10 milhões entregues em 5 s = 2 milhões/s) e assim só o híbrido, ou Workers para 2,6 milhões/s, cumpre a meta.
 
 Para o fan-out existir no motor, a carga da missão leva um **fator de amplificação** na aresta Fila → Worker (campo novo: `workload.fanOut`, também usado pela D1; é o "rótulo de fluxo por aresta" de BALANCEAMENTO §10 item 12).
 
@@ -518,7 +533,7 @@ A meta 4 é cumprida de dois jeitos que o motor reconhece: (a) mais Workers e pa
 
 **Bônus.**
 - ★ **Leitura de raio**: `m(p99r ≤ 80)` e `cfg(cache_redis.hitRate ≥ 95)`.
-- ★ **Híbrido**: meta 4 cumprida pelo caminho (b), com `m(custo ≤ 7500)` (prov.).
+- ★ **Híbrido**: meta 4 cumprida e `m(custo ≤ 213310)` (83 % do teto), que só o caminho (b) alcança.
 - ★ **Ranking fora do caminho**: `has(microservice)` alimentado por fila ou Worker, sem estar em `via(client_* ⇒ cache_redis)` (o ranking calcula antes; quem lê só lê).
 
 **Referências.**
@@ -552,7 +567,7 @@ A meta 4 é cumprida de dois jeitos que o motor reconhece: (a) mais Workers e pa
 
 ### D1 · App de entregas — Caravanas do Reino
 
-`delivery-app` (id novo) · difícil · 45–60 min (prov.)
+`delivery-app` (id novo) · difícil · 50 min (30 no Speedrun)
 
 **Pedido.** "As Caravanas do Reino entregam comida e encomendas pela capital. O cliente faz o pedido, a cozinha aceita, a caravana livre mais próxima é chamada, todo mundo acompanha no mapa e o pagamento fecha no fim. Na hora do almoço tudo acontece junto. Ninguém pode pagar duas vezes, e um pedido não pode ir para duas caravanas."
 
@@ -560,14 +575,16 @@ A meta 4 é cumprida de dois jeitos que o motor reconhece: (a) mais Workers e pa
 
 **Requisitos.**
 - Funcionais: caravaneiro envia posição a cada 4 s · cliente vê caravanas e o pedido no mapa · pedido passa por estados (feito, aceito pela cozinha, caravana chamada, a caminho, entregue, cancelado) · atribuir a caravana livre mais próxima · cobrar no fim.
-- Não funcionais: 100 mil caravaneiros online no pico · ~300 pedidos por segundo no almoço · achar caravana com p99 ≤ 300 ms · um pedido nunca vai para duas caravanas · cobrança exatamente uma vez · disponibilidade ≥ 99,95 % no caminho do pedido (prov.).
+- Não funcionais: 100 mil caravaneiros online no pico · ~300 pedidos por segundo no almoço · achar caravana com p99 ≤ 300 ms · um pedido nunca vai para duas caravanas · cobrança exatamente uma vez · disponibilidade ≥ 99,9 % no caminho do pedido.
 
 **Estimativa.**
 1. "100 mil caravaneiros mandam a posição a cada 4 segundos. Quantas **posições por segundo**?" → **25.000/s**.
 2. "Um primário SQL do jogo aguenta ~1.200 escritas/s. Quantos primários para as posições?" → **~20** (o motor pede 25 partições). Comentário: "contra um Cache só. A posição de 4 s atrás já não vale nada: não precisa de banco relacional".
 3. "300 pedidos por segundo, cada um com ~6 mudanças de estado. Quantos **eventos de pedido por segundo**?" → **~1.800/s**. Comentário: "pouco perto das posições, mas cada um mexe com dinheiro e não pode errar". **Carga da missão: ~28.000 RPS (25.000 posições + 3.000 leituras de mapa e pedidos), dois fluxos com regras diferentes.**
 
-**Objetivo.** Aguentar **28.000 RPS com p99 ≤ 300 ms, disponibilidade ≥ 99,95 % no caminho do pedido e o pico do almoço sem perder pedido**; custo ≤ $11.000/mês (prov.; o desenho bom mediu ~$8.800 em BALANCEAMENTO §8).
+**Objetivo.** Aguentar **28.000 RPS com p99 ≤ 300 ms, disponibilidade ≥ 99,9 % no almoço de sexta (2×) com filas escoando em até 10 s**; custo ≤ **$29.000/mês** (teto soft, 1,25× o ótimo de $23.049; p99 do ótimo 84 ms).
+
+**Decisão (M-05): o almoço da meta 6 é `traffic_surge` ×2.** A carga da missão já é o almoço (~300 pedidos/s); o ×2 é o almoço de sexta, o pico de 2–3× sobre a média de BALANCEAMENTO §8. Os 99,95 % do rascunho viraram 99,9 %: o motor limita a disponibilidade de um nó de réplica única a 99,9 %, e o objetivo mede o sistema inteiro, não só o pedido. Os dois fluxos são `workload.flows` (posição 25/28, só escrita, entra pelo WebSocket; pedido 3/28, 40 % leitura, entra por Gateway/LB/App Server).
 
 Depende de **fluxo nomeado por aresta** (BALANCEAMENTO §10 item 12: posição × pedido) e **conexões por réplica no WebSocket** (item 13).
 
@@ -888,7 +905,7 @@ Cada task é um commit atômico com teste (AGENTS.md). Ordem sugerida. **Pré-re
 | M-05 | Fichas F2, M1, M2, D1 (uma task cada) | `missions/*.ts` | idem M-04 |
 | M-06 | Copy PT/EN das 5 fichas (pedido, metas, 75 dicas, perguntas) sem marca real | `missions/copy-*.ts` | teste que procura nomes de marca da lista negra nas strings |
 | M-07 | Catálogo: `listProblems()` devolve 5; `ARCHIVED_PROBLEM_IDS` com 23; `company` vira cliente fictício | `problems/` | `catalog.test.ts` com 5 e com arquivo de 23 |
-| M-08 | Rubricas estruturais das 5 com só tipos existentes; medir metas de p99 e tetos de custo (≈ 1,25× o desenho ótimo, como no AD-051) com `tools/balanceamento/sim-missoes.mjs` e tirar os (prov.) | `problems/`, `budget-fixtures.ts` | rubrica do desenho ótimo sem blocker; tetos no teste de catálogo |
+| M-08 | Rubricas estruturais das 5 com só tipos existentes; medir metas de p99 e tetos de custo (≈ 1,25× o desenho ótimo, como no AD-051) com `tools/balanceamento/sim-missoes.mjs` (feito, §10) | `problems/`, `budget-fixtures.ts` | rubrica do desenho ótimo sem blocker; tetos no teste de catálogo |
 | M-09 | Progresso: campos novos, linhas de XP, conquistas novas, migração (§6.2) | `progress/` | XP total antes = depois em 6 perfis de exemplo; merge comutativo |
 | M-10 | Servidor: `sanitizeProgress` com arquivo; juiz recusa id arquivado | `server/`, `api/` | 400 `ARCHIVED_PROBLEM` |
 | M-11 | Estimativa (fase nova entre briefing e requisitos) | `client/src/session/phase-machine.ts`, `ui/estimate-panel.ts` | tolerância ⅓×–3×; pular funciona |
@@ -908,7 +925,37 @@ Cada task é um commit atômico com teste (AGENTS.md). Ordem sugerida. **Pré-re
 
 ## 9. Riscos e perguntas em aberto
 
-- **Números**: escalas e medições vêm de ENTREVISTAS e BALANCEAMENTO; falta medir p99 e tetos por missão (M-08). O risco maior é a M2: sem o fator de fan-out (M-02) a meta 4 não existe. O controle log até 1M de §M2 foi aprovado pelo usuário (2026-12-05), então a M2 roda na escala do enunciado (300 mil RPS), sem a redução de 1/10.
+- **Números**: escalas vêm de ENTREVISTAS e BALANCEAMENTO; p99 e tetos foram medidos na M-08 (§10) com os preços atuais e precisam ser medidos de novo se a leva de preços entrar. O risco maior é a M2: sem o fator de fan-out (M-02) a meta 4 não existe. O controle log até 1M de §M2 foi aprovado pelo usuário (2026-12-05), então a M2 roda na escala do enunciado (300 mil RPS), sem a redução de 1/10.
 - **Campos novos** (`geoIndex`, rótulo de aresta, `celebrity_post`): se não entrarem, a meta 2 da D1 cai para o caminho alternativo (`search_engine`) e a meta 4 da M2 vira "aguenta `traffic_surge` na escrita", mais fraca.
 - **Cinco é pouco para quem já terminou?** As perguntas do entrevistador (15), as estrelas (15), o Diagnóstico do dia e o Ultimato são o conteúdo de volta. Se faltar, a próxima missão nasce já neste formato, nunca no antigo.
 - **Ranking das 4 missões de id mantido**: quebrar em "v2" é mais justo, mas some com o topo antigo da vista principal. Decisão do dono.
+
+## 10. Medições (M-08)
+
+`node --no-warnings --experimental-transform-types --import ./ts-loader.mjs sim-missoes.mjs fichas` (em `docs/design/tools/balanceamento/`) avalia os desenhos de referência de cada ficha na carga da missão, com os preços atuais do motor (BALANCEAMENTO §10 itens 1–4 não aplicados). O teste `missions/fichas/reference-designs.test.ts` garante as metas e estrelas de cada nível, e `problems/catalog.test.ts` garante os tetos em 1,2–1,3× o ótimo.
+
+| Missão | Nível | Custo/mês | p99 | p99 leitura | Disp. | Folga | Gargalo | Metas | Estrelas |
+|---|---|---|---|---|---|---|---|---|---|
+| F1 | ruim | $252 | 2.752 ms | 2.750 ms | 15,6 % | 0,16× | App Server | 2/5 | 0/3 |
+| F1 | ok | $8.991 | 62 ms | 49 ms | 99,989 % | 1,56× | App Server | 4/5 | 0/3 |
+| F1 | ótimo | $8.604 | 66 ms | 51 ms | 99,999 % | 1,41× | App Server | 5/5 | 3/3 |
+| F2 | ruim | $7.537 | 59 ms | 46 ms | 99,989 % | 6× | App Server | 1/6 | 0/3 |
+| F2 | ok | $14.168 | 69 ms | 57 ms | 100 % | 2× | App Server | 5/6 | 1/3 |
+| F2 | ótimo | $14.847 | 75 ms | 58 ms | 100 % | 2× | App Server | 6/6 | 3/3 |
+| M1 | ruim | $13.452 | 535 ms | 187 ms | 18,6 % | 0,19× | SQL | 0/6 | 0/3 |
+| M1 | ok | $37.226 | 65 ms | 51 ms | 99,95 % | 1,46× | Worker | 4/6 | 1/3 |
+| M1 | ótimo | $54.748 | 76 ms | 54 ms | 99,95 % | 1,46× | Worker | 6/6 | 3/3 |
+| M2 | ruim | $377.533 | 55 ms | 48 ms | 100 % | 1,44× | App Server | 1/5 | 0/3 |
+| M2 | ok | $205.532 | 58 ms | 50 ms | 99,998 % | 1,18× | App Server | 4/5 | 1/3 |
+| M2 | ótimo | $205.780 | 58 ms | 50 ms | 99,998 % | 1,18× | App Server | 5/5 | 3/3 |
+| D1 | ruim | $24.970 | 115 ms | 87 ms | 99,98 % | 1,07× | App Server | 0/6 | 0/3 |
+| D1 | ok | $10.710 | 64 ms | 46 ms | 99,996 % | 3,2× | WebSocket Gateway | 3/6 | 1/3 |
+| D1 | ótimo | $23.049 | 84 ms | 59 ms | 100 % | 3,07× | Worker de posição | 6/6 | 3/3 |
+
+Metas de p99 (ficha · ótimo medido): F1 80 ms · 66; F2 100 ms · 75; M1 200 ms · 76; M2 leitura 150 ms · 50; D1 300 ms · 84. As metas ficam nos números de entrevista, que os desenhos ótimos cumprem com folga.
+
+Tetos (soft, AD-051, 1,25× o ótimo arredondado a $500): F2 **$18.500** · M1 **$68.500** · M2 **$257.000** · D1 **$29.000**. F1 não tem teto; a estrela Bolsa leve é $8.800.
+
+O que a medição mostrou sobre os preços atuais (para a leva de preços): o API Gateway a $1/milhão é ~90 % da conta da F2 (o desenho ruim sem gateway sai mais barato que o ótimo, $7,5 mil × $14,8 mil); o LB a $0,20/milhão é ~77 % da F1 e ~$159 mil dos $206 mil da M2; Pub/Sub e Notificação por requisição dobram a M1. Com BALANCEAMENTO §10 itens 1–4 os tetos precisam ser medidos de novo com o mesmo comando.
+
+Regras do motor que as fichas fixaram (M-05): fluxo nomeado por aresta (`simulation.flows`), conexões por réplica no WebSocket (`ws.connectionsPerReplica` + `concurrentUsers`), seta Rate Limiter → Cache como contador compartilhado (não divide tráfego, falha aberta) e Pub/Sub que entrega de volta ao gateway (seta que fecha ciclo) contado como consumidor. Um Cache na frente do banco em série (App → Cache → banco) não repassa escritas ao banco; as fichas usam cache-aside (App → Cache e App → banco).
