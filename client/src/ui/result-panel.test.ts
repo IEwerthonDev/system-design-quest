@@ -300,4 +300,17 @@ describe('result panel', () => {
     expect(scale).toBeTruthy();
     expect(scale.hidden).toBe(true);
   });
+
+  it('shows a feedback text once when the judge repeats it as title and body', () => {
+    mountResultPanel(
+      container,
+      {
+        ...sampleResult,
+        strengths: [{ title: 'Cache na frente do banco', explanation: 'Cache na frente do banco', howToImprove: '', whyItMatters: '', severity: 'minor' }],
+      },
+      { beginnerMode: true, onToggleBeginner: () => undefined },
+    );
+    const text = container.querySelector('[data-testid="result-strengths"]')?.textContent ?? '';
+    expect(text.match(/Cache na frente do banco/g)).toHaveLength(1);
+  });
 });

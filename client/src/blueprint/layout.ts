@@ -94,3 +94,31 @@ export function fitTransform(
   const panY = (viewport.height - contentH * scale) / 2 - minY * scale;
   return { scale, panX: Math.round(panX), panY: Math.round(panY) };
 }
+
+export type AnchorSide = 'left' | 'right' | 'top' | 'bottom';
+
+export interface EdgeAnchors {
+  from: Point;
+  to: Point;
+  /** Omitted for the classic right → left case. */
+  sides?: { from: AnchorSide; to: AnchorSide };
+}
+
+/**
+ * Picks the card sides an edge leaves and enters so the curve never wraps around a card:
+ * target to the right → right/left; below → bottom/top; above → top/bottom; otherwise left/right.
+ */
+export function edgeAnchors(a: Box, b: Box): EdgeAnchors {
+  const midA = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
+  const midB = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  if (b.x >= a.x + a.w - 8) {
+    return { from: { x: a.x + a.w, y: midA.y }, to: { x: b.x, y: midB.y } };
+  }
+  if (b.y >= a.y + a.h) {
+    return { from: { x: midA.x, y: a.y + a.h }, to: { x: midB.x, y: b.y }, sides: { from: 'bottom', to: 'top' } };
+  }
+  if (b.y + b.h <= a.y) {
+    return { from: { x: midA.x, y: a.y }, to: { x: midB.x, y: b.y + b.h }, sides: { from: 'top', to: 'bottom' } };
+  }
+  return { from: { x: a.x, y: midA.y }, to: { x: b.x + b.w, y: midB.y }, sides: { from: 'left', to: 'right' } };
+}

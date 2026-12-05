@@ -125,7 +125,7 @@ export function mountQuickChaosToolbar(
   const refreshLabels = (): void => {
     const locale = getLocale();
     title.textContent = t('chaos.quickTitle');
-    clearBtn.textContent = t('chaos.clear');
+    clearBtn.textContent = t('chaos.clearFailure');
     for (const [id, btn] of chipButtons) {
       const def = getChaosEvent(id);
       btn.textContent = locale === 'pt-BR' ? (def?.labelPt ?? id) : (def?.labelEn ?? id);

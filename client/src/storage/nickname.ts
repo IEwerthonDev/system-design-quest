@@ -42,3 +42,8 @@ export function getOrCreateNickname(storage?: Storage): string {
 export function resetNickname(storage?: Storage): void {
   resolveStorage(storage).removeItem(NICKNAME_STORAGE_KEY);
 }
+
+/** Auto-created guest ids (player_1234) are not names; show "Convidado" instead. */
+export function isGeneratedNickname(nickname: string | null | undefined): boolean {
+  return !nickname || /^player_\d+$/.test(nickname);
+}

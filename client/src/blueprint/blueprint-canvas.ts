@@ -33,7 +33,7 @@ import {
   type ConnectionIntentId,
 } from './connection-intents';
 import { createSvgEdgeLayer, type EdgeEndpoints } from './svg-edges';
-import { NODE_BOX, findFreePosition, fitTransform, type Box } from './layout';
+import { NODE_BOX, edgeAnchors, findFreePosition, fitTransform, type Box } from './layout';
 
 export interface BlueprintCanvas {
   root: HTMLElement;
@@ -567,9 +567,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       if (!fromCard || !toCard) {
         continue;
       }
-      const a = cardAnchor(fromCard);
-      const b = cardAnchor(toCard);
-      endpoints[edge.id] = { from: a.out, to: b.in };
+      endpoints[edge.id] = edgeAnchors(cardBox(fromCard), cardBox(toCard));
       const fromNode = byId.get(edge.from);
       const toNode = byId.get(edge.to);
       if (fromNode && toNode) {

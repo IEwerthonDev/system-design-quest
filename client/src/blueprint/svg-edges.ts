@@ -14,10 +14,25 @@ export function prefersReducedMotion(): boolean {
     : false;
 }
 
+export type EdgeSide = 'left' | 'right' | 'top' | 'bottom';
+export interface EdgeSides {
+  from: EdgeSide;
+  to: EdgeSide;
+}
+
 export interface EdgeEndpoints {
   from: { x: number; y: number };
   to: { x: number; y: number };
+  /** Card sides the edge leaves/enters; default right → left. */
+  sides?: EdgeSides;
 }
+
+const SIDE_VECTOR: Record<EdgeSide, { x: number; y: number }> = {
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+  top: { x: 0, y: -1 },
+  bottom: { x: 0, y: 1 },
+};
 
 export interface SvgEdgeLayer {
   svg: SVGSVGElement;
@@ -50,7 +65,19 @@ export interface CurveControlPoints {
 export function edgeCurveControls(
   from: { x: number; y: number },
   to: { x: number; y: number },
+  sides?: EdgeSides,
 ): CurveControlPoints {
+  if (sides) {
+    const k = Math.max(36, Math.hypot(to.x - from.x, to.y - from.y) * 0.4);
+    const a = SIDE_VECTOR[sides.from];
+    const b = SIDE_VECTOR[sides.to];
+    return {
+      p0: { x: from.x, y: from.y },
+      p1: { x: from.x + a.x * k, y: from.y + a.y * k },
+      p2: { x: to.x + b.x * k, y: to.y + b.y * k },
+      p3: { x: to.x, y: to.y },
+    };
+  }
   const dx = Math.abs(to.x - from.x) * 0.4;
   return {
     p0: { x: from.x, y: from.y },
@@ -65,8 +92,9 @@ export function pointOnEdgeCurve(
   from: { x: number; y: number },
   to: { x: number; y: number },
   t: number,
+  sides?: EdgeSides,
 ): { x: number; y: number } {
-  const { p0, p1, p2, p3 } = edgeCurveControls(from, to);
+  const { p0, p1, p2, p3 } = edgeCurveControls(from, to, sides);
   const u = 1 - t;
   const uu = u * u;
   const tt = t * t;
@@ -82,8 +110,9 @@ function tangentOnEdgeCurve(
   from: { x: number; y: number },
   to: { x: number; y: number },
   t: number,
+  sides?: EdgeSides,
 ): { x: number; y: number } {
-  const { p0, p1, p2, p3 } = edgeCurveControls(from, to);
+  const { p0, p1, p2, p3 } = edgeCurveControls(from, to, sides);
   const u = 1 - t;
   return {
     x: 3 * u * u * (p1.x - p0.x) + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x),
@@ -103,9 +132,10 @@ export function edgeLabelCenter(
   width: number,
   height: number,
   side: 1 | -1 = 1,
+  sides?: EdgeSides,
 ): { x: number; y: number } {
-  const mid = pointOnEdgeCurve(from, to, 0.5);
-  const tangent = tangentOnEdgeCurve(from, to, 0.5);
+  const mid = pointOnEdgeCurve(from, to, 0.5, sides);
+  const tangent = tangentOnEdgeCurve(from, to, 0.5, sides);
   const length = Math.hypot(tangent.x, tangent.y);
   let nx = 0;
   let ny = -1;
@@ -122,8 +152,12 @@ export function edgeLabelCenter(
 }
 
 /** Cubic Bezier path between edge anchors (PP-04 — must not be straight-only L). */
-export function curvePath(from: { x: number; y: number }, to: { x: number; y: number }): string {
-  const { p0, p1, p2, p3 } = edgeCurveControls(from, to);
+export function curvePath(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  sides?: EdgeSides,
+): string {
+  const { p0, p1, p2, p3 } = edgeCurveControls(from, to, sides);
   return `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${p3.x} ${p3.y}`;
 }
 
@@ -256,7 +290,7 @@ export function createSvgEdgeLayer(
       }
 
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', curvePath(ep.from, ep.to));
+      path.setAttribute('d', curvePath(ep.from, ep.to, ep.sides));
       path.setAttribute('fill', 'none');
       const selected = selectedId === edge.id;
       path.setAttribute('stroke', strokeForPairStatus(status, selected));
@@ -275,7 +309,7 @@ export function createSvgEdgeLayer(
         const padX = 6;
         const approxW = Math.max(28, labelText.length * 7 + padX * 2);
         const h = 16;
-        const { x: midX, y: midY } = edgeLabelCenter(ep.from, ep.to, approxW, h, 1);
+        const { x: midX, y: midY } = edgeLabelCenter(ep.from, ep.to, approxW, h, 1, ep.sides);
         const pill = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         pill.setAttribute('data-testid', 'edge-label');
         pill.setAttribute('data-edge-id', edge.id);
@@ -321,7 +355,7 @@ export function createSvgEdgeLayer(
       const rps = traffic?.[edge.id];
       if (rps != null && rps > 0) {
         const flowText = formatEdgeRps(rps);
-        const flowCenter = edgeLabelCenter(ep.from, ep.to, flowText.length * 6.2, 12, -1);
+        const flowCenter = edgeLabelCenter(ep.from, ep.to, flowText.length * 6.2, 12, -1, ep.sides);
         const flow = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         flow.setAttribute('data-testid', 'edge-traffic');
         const flowW = flowText.length * 6.2;
@@ -372,7 +406,7 @@ export function createSvgEdgeLayer(
           if (!ep || !packet) {
             continue;
           }
-          const { x, y } = pointOnEdgeCurve(ep.from, ep.to, phase);
+          const { x, y } = pointOnEdgeCurve(ep.from, ep.to, phase, ep.sides);
           packet.setAttribute('cx', String(x));
           packet.setAttribute('cy', String(y));
         }

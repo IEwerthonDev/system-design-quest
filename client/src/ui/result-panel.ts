@@ -220,11 +220,15 @@ function createFeedbackItems(
     title.className = 'sdq-result__item-title';
     title.textContent = item.title;
 
-    const explanation = document.createElement('p');
-    explanation.className = 'sdq-result__item-body';
-    explanation.textContent = item.explanation;
-
-    card.append(title, explanation);
+    card.append(title);
+    const norm = (v: string): string => v.trim().replace(/[.!]+$/, '').toLowerCase();
+    const sameText = norm(item.explanation) === norm(item.title);
+    if (item.explanation.trim() && !sameText) {
+      const explanation = document.createElement('p');
+      explanation.className = 'sdq-result__item-body';
+      explanation.textContent = item.explanation;
+      card.append(explanation);
+    }
 
     if (item.howToImprove || item.whyItMatters) {
       if (item.howToImprove) {

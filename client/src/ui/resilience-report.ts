@@ -129,7 +129,8 @@ export function mountResilienceReport(
   const refresh = (): void => {
     const locale = getLocale();
     title.textContent = t('chaos.reportTitle');
-    clearBtn.textContent = t('chaos.clear');
+    clearBtn.textContent = t('chaos.clearReport');
+    clearBtn.hidden = rows.length === 0;
     empty.textContent = t('chaos.reportEmpty');
     for (const th of headRow.querySelectorAll('th')) {
       const key = (th as HTMLElement).dataset.labelKey as 'chaos.colEvent' | 'chaos.colMetrics' | 'chaos.colStatus';

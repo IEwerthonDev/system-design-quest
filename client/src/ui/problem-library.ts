@@ -261,7 +261,7 @@ function injectLibraryStyles(root: HTMLElement): void {
     @media (max-width: 600px) {
       .sdq-library__header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
       .sdq-library__header-actions { display: contents; }
-      .sdq-library__locale { grid-column: 2; grid-row: 1; }
+      .sdq-library__locale { grid-column: 2; grid-row: 1; justify-self: end; }
       .sdq-library__sessions, .sdq-library__auth { grid-row: 2; }
       .sdq-library__sessions { justify-self: start; }
       .sdq-library__auth { justify-self: end; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NODE_BOX, boxesIntersect, findFreePosition, fitTransform, type Box } from './layout';
+import { NODE_BOX, boxesIntersect, edgeAnchors, findFreePosition, fitTransform, type Box } from './layout';
 
 const box = (x: number, y: number): Box => ({ x, y, w: NODE_BOX.w, h: NODE_BOX.h });
 
@@ -51,5 +51,30 @@ describe('fitTransform ("ajustar à tela")', () => {
       expect(right).toBeLessThanOrEqual(view.width);
       expect(bottom).toBeLessThanOrEqual(view.height);
     }
+  });
+});
+
+describe('edgeAnchors (edges never loop behind a card)', () => {
+  const a: Box = { x: 400, y: 100, w: 200, h: 120 };
+  it('target to the right: right side → left side, classic curve', () => {
+    const r = edgeAnchors(a, { x: 700, y: 100, w: 200, h: 120 });
+    expect(r.sides).toBeUndefined();
+    expect(r.from.x).toBe(600);
+    expect(r.to.x).toBe(700);
+  });
+  it('target below and to the left: leaves from the bottom, enters from the top', () => {
+    const r = edgeAnchors(a, { x: 150, y: 320, w: 200, h: 120 });
+    expect(r.sides).toEqual({ from: 'bottom', to: 'top' });
+    expect(r.from.y).toBe(220);
+    expect(r.to.y).toBe(320);
+  });
+  it('target side by side on the left: left side → right side', () => {
+    const r = edgeAnchors(a, { x: 100, y: 110, w: 200, h: 120 });
+    expect(r.sides).toEqual({ from: 'left', to: 'right' });
+    expect(r.from.x).toBe(400);
+    expect(r.to.x).toBe(300);
+  });
+  it('target above: top → bottom', () => {
+    expect(edgeAnchors(a, { x: 380, y: -200, w: 200, h: 120 }).sides).toEqual({ from: 'top', to: 'bottom' });
   });
 });

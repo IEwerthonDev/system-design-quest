@@ -298,6 +298,8 @@ function injectStyles(): void {
       flex: 1 1 180px;
       min-width: 140px;
       margin: 0;
+      padding-left: 12px;
+      border-left: 1px solid var(--g-line-iron);
       font: 500 14px/1.25 var(--g-font-body);
       color: var(--g-ash);
     }

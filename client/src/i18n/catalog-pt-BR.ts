@@ -473,4 +473,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'landing.close': "A primeira missão leva uns 20 minutos.",
   'landing.closeSub': "Começa pelo Encurtador de URL, com o passo a passo ligado.",
   'landing.madeIn': "Feito no Brasil.",
+  'chaos.clearFailure': "Limpar falha",
+  'chaos.clearReport': "Limpar relatório",
+  'sessions.guest': "Convidado",
 };

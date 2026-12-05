@@ -463,7 +463,10 @@ export type UiStringKey =
   | 'landing.facts.byok'
   | 'landing.close'
   | 'landing.closeSub'
-  | 'landing.madeIn';
+  | 'landing.madeIn'
+  | 'chaos.clearFailure'
+  | 'chaos.clearReport'
+  | 'sessions.guest';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -938,6 +941,9 @@ export const CATALOG_EN: UiCatalog = {
   'landing.close': "The first quest takes about 20 minutes.",
   'landing.closeSub': "It starts with the URL Shortener, with the walkthrough on.",
   'landing.madeIn': "Made in Brazil.",
+  'chaos.clearFailure': "Clear failure",
+  'chaos.clearReport': "Clear report",
+  'sessions.guest': "Guest",
 };
 
 export type { Locale };

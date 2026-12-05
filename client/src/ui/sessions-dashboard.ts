@@ -1,7 +1,7 @@
 import { getLocale } from '../i18n/locale';
 import { t } from '../i18n/t';
 import { getProblem, localizeProblem, type DesignSessionRecord, type DesignSessionStatus } from '@sdq/shared';
-import { getOrCreateNickname } from '../storage/nickname';
+import { getOrCreateNickname, isGeneratedNickname } from '../storage/nickname';
 import {
   SessionsApiError,
   listSessions,
@@ -223,7 +223,7 @@ export function mountSessionsDashboard(
   const nickEl = document.createElement('p');
   nickEl.className = 'sdq-sessions__nickname';
   nickEl.setAttribute('data-testid', 'sessions-nickname');
-  nickEl.textContent = `${t('sessions.player')}: ${nickname}`;
+  nickEl.textContent = `${t('sessions.player')}: ${isGeneratedNickname(nickname) ? t('sessions.guest') : nickname}`;
 
   heading.append(title, nickEl);
 

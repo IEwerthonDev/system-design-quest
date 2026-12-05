@@ -70,6 +70,7 @@ function injectStyles(): void {
       max-width: 180px;
     }
     .sdq-sim-controls__field:first-of-type { flex: 0 1 90px; min-width: 76px; }
+    .sdq-sim-controls__field:last-of-type { min-width: 150px; }
     .sdq-sim-controls__field label {
       display: flex;
       justify-content: space-between;
