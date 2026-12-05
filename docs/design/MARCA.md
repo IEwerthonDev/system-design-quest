@@ -1,7 +1,7 @@
 # Marca: o grimório do arquiteto
 
 Peças em `docs/design/marca/`, apresentação em `mockups/marca/marca.html` e folha das runas em `mockups/marca/runas.html`.
-O logo sai de `tools/logo.py` (SVG + página da marca), os PNG/ICO de `tools/marca_png.sh`, e as runas de `tools/marca.py`.
+O logo sai de `tools/logo.py` (SVG + página da marca; favicons em `tools/favicon.py`), os PNG/ICO de `tools/marca_png.sh`, e as runas de `tools/marca.py`.
 Prints: `tools/marca_shoot.cjs`.
 
 ## Conceito
@@ -20,8 +20,9 @@ Nome: **Systems Grimoire**. Wordmark em Grenze Gotisch 700 (SIL OFL 1.1), conver
 | `logo-livro-sem-brilho.svg` / `.png` | livro completo sem brilho: sobre fundo que já tem luz, impressão |
 | `logo-livro-mono.svg`, `logo-livro-mono-{preto,branco}.png` | uma tinta (traço e chapado) |
 | `selo.svg`, `selo-claro.svg`, `selo-mono.svg`, `selo-512.png` | só o selo da capa: avatar, ícone médio, carregamento |
-| `favicon.svg` | livro simples na grade 32: silhueta, lombada roxa, folhas, 4 cantos de ouro, selo = 1 anel + 4 nós |
-| `favicon-16.svg` / `favicon-16.png` | o mesmo desenhado no pixel, sem meio-tom (`shape-rendering: crispEdges`) |
+| `favicon.svg` | livro do logo redesenhado na grade 32 (variante B): lombada roxa com as duas tiras de ouro do fecho, folhas brancas no topo, capa escura, 4 cantos de ouro com rosácea, selo = anel de ouro + losango + 5 nós acesos ligados por linhas roxas, na posição dos nós do logo |
+| `favicon-16.svg` / `favicon-16.png` | redesenho pixel a pixel (variante A), sem meio-tom (`shape-rendering: crispEdges`): anel de 5 px com o losango num ponto e os 5 nós com cruz roxa de halo |
+| `favicon-variantes/favicon-{32-a,32-b,32-c,16-a,16-b}.svg/.png` | as variantes testadas, mostradas na página da marca |
 | `favicon-32.png`, `favicon.ico` (16/32/48) | o `.ico` usa a versão de 16 no tamanho 16 e o `favicon.svg` em 32 e 48 |
 | `apple-touch-icon.png` (180) | fundo até a borda, iOS recorta |
 | `icon-192.png`, `icon-512.png` | manifest, `purpose: any` (placa com canto 96/512) |
@@ -59,7 +60,21 @@ O ouro do logo é um pouco mais claro que o `--g-unique` da interface, pra bater
 | Logo empilhado | 160 px de largura | o horizontal |
 | Respiro | 1/4 da altura do livro em volta | |
 
-Legibilidade conferida renderizando o favicon em 16 e 32 px e ampliando ×8 (ponto a ponto) sobre aba clara `#dedbe3` e escura `#2c2636`: em 16 px leem-se lombada, folhas, cantos dourados, anel e os quatro nós; em 32 px aparecem também o losango de ligação e a borda roxa da capa.
+## Favicon (v2)
+
+O primeiro favicon (anel + 4 nós em cruz, cantos em triângulo) foi rejeitado: parecia um botão com losango, não o livro. O v2 parte do logo e reduz cada peça em vez de trocar por símbolo.
+
+Variantes, ampliadas ×8 ponto a ponto sobre aba clara `#dedbe3` e escura `#2c2636`:
+
+| Variante | O que tem | Veredito |
+|---|---|---|
+| 32-A · cinco nós | livro, cantos com rosácea, anel + losango + 5 nós com halo | sem as linhas os nós ficam soltos; lombada vira barra lisa |
+| **32-B · rede e fecho** | A + linhas roxas fechando o losango entre os nós + duas tiras de ouro na lombada | **escolhida**: é a única que repete o logo inteiro (rede do selo e fecho) e continua legível em 32 |
+| 32-C · com brilho | B encolhido 12% com brilho roxo embaixo | o brilho some na aba clara e o livro perde tamanho; brilho fica só no livro de destaque |
+| **16-A · selo com halo** | anel 5 px, losango num ponto, 5 nós com cruz roxa | **escolhida**: nós leem como acesos e os cantos ficam separados |
+| 16-B · com fecho | A + tiras de 1 px na lombada | as tiras grudam no canto de cima e viram um bloco dourado |
+
+O compacto (`logo-horizontal-compacto*`) usa o `favicon.svg`, então herdou o desenho novo. Os ícones de 180 px pra cima seguem com o livro detalhado; o maskable subiu de 60% para 63% da placa (o livro ainda cabe no círculo seguro de 80%). Conferido também na tela inicial simulada (60 px no iPhone, 48 px no Android, nome curto "Grimoire"), na seção "Na tela inicial" da página.
 
 ## Certo e errado
 
@@ -91,12 +106,12 @@ Abaixo de 40 px use sempre a simples; a detalhada foi desenhada pra 96 e aguenta
 
 Nada no client foi trocado ainda. Hoje não há favicon nem manifest. Caminhos a mexer:
 
-- `client/public/` (novos): `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `site.webmanifest` (`name: "Systems Grimoire"`, `short_name` a definir, `background_color`/`theme_color: #0a0810`, ícones any + maskable).
+- `client/public/` (novos): `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `site.webmanifest` (`name: "Systems Grimoire"`, `short_name: "Grimoire"` (aprovado pelo usuário), `background_color`/`theme_color: #0a0810`, ícones any + maskable).
 - `client/index.html`: `<link rel="icon" href="/favicon.ico" sizes="32x32">`, `<link rel="icon" href="/favicon.svg" type="image/svg+xml">`, `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`, `<link rel="manifest" href="/site.webmanifest">`, `<meta name="theme-color" content="#0a0810">`.
 - `client/vault.html`, `client/component-lab.html`: mesmo `<link rel="icon">`.
 - Marca no cabeçalho: `client/src/ui/landing.ts:152` e `client/src/ui/problem-library.ts:342` usam `uiIcon('spiral')`; trocar pelo `logo-horizontal-compacto.svg` (ou `favicon.svg` + nome em texto).
 - Runas: `client/src/theme/runes.ts` (`rune-*`, `school-*`) + `client/src/theme/runes.test.ts`, gerados de `docs/design/tools/runes.py`; trocar a fonte das marcas pelos glifos de `tools/runas_v2.py` (`GLYPHS`/`SCHOOLS`, versão simples, traço 1,75) e definir `--rune-node` no tema. A detalhada entra onde hoje a carta mostra a runa grande.
-- Nome do jogo no client (ainda "System Design Quest"): `client/index.html` (`<title>`), `client/src/ui/landing.ts:152`, `client/src/ui/problem-library.ts:341` e `:728`, `client/src/mentor/byok/vault-frame.ts:27,44`, `client/src/i18n/catalog-pt-BR.ts` e `catalog-en.ts` (`notFound.body` e outros), README. O nome no manifest passa a ser `Systems Grimoire`.
+- Nome do jogo no client (ainda "System Design Quest"): `client/index.html` (`<title>`), `client/src/ui/landing.ts:152`, `client/src/ui/problem-library.ts:341` e `:728`, `client/src/mentor/byok/vault-frame.ts:27,44`, `client/src/i18n/catalog-pt-BR.ts` e `catalog-en.ts` (`notFound.body` e outros), README. O nome no manifest passa a ser `Systems Grimoire` e o `short_name`, `Grimoire` (aprovado; é o que aparece embaixo do ícone na tela inicial).
 - Card social: `docs/design/mockups/landing-v2/og-image.html` já usa o livro e o nome Systems Grimoire; exportar o PNG 1200×630 dele pro `og:image`.
 - Landing/hero: `logo-livro.svg` com brilho.
 
