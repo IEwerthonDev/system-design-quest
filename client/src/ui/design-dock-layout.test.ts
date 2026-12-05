@@ -47,19 +47,21 @@ describe('design dock layout', () => {
     expect(chips).not.toContain('overflow-x');
   });
 
-  it('node card reserves room for its action buttons so selection keeps the width', () => {
+  it('node card keeps one width and only the selected card shows the stepper and gear (CANVAS-V2 §1.2)', () => {
     const node: ComponentNode = { id: 'n1', type: 'sql_db', label: 'DB', position: { x: 0, y: 0 } };
-    createNodeCard(node, {
+    const card = createNodeCard(node, {
       onSelect: () => undefined,
       onDragStart: () => undefined,
       onOutHandleDown: () => undefined,
       onReplicasChange: () => undefined,
-    } as unknown as Parameters<typeof createNodeCard>[1]);
+    });
+    document.body.append(card.root);
     const styles = css('sdq-node-card-styles');
-    for (const selector of ['.sdq-node__delete', '.sdq-node__details']) {
-      expect(rule(styles, selector)).toContain('visibility: hidden');
-      expect(rule(styles, selector)).not.toContain('display: none');
-    }
+    expect(rule(styles, '.sdq-node')).toMatch(/width: 2\d\dpx/);
+    expect(rule(styles, '.sdq-node__footer')).toContain('display: none');
+    expect(styles).toContain('.sdq-node--selected .sdq-node__footer { display: flex; }');
+    expect(card.root.querySelector('[data-testid="node-delete-n1"]')).toBeNull();
+    expect(card.root.textContent).not.toContain('×1 reps');
   });
 
   it('config sliders carry an accessible name', () => {

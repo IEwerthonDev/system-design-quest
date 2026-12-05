@@ -8,7 +8,7 @@ export const URL_SHORTENER: ProblemDefinition = {
   title: 'Encurtador de URL',
   difficulty: 'easy',
   description:
-    'Projete o system design do Bit.ly: um serviço que mapeia URLs longas em códigos curtos em escala global. ' +
+    'Projete um encurtador de links: um serviço que mapeia URLs longas em códigos curtos em escala global. ' +
     'Cada link criado gera muito mais leituras (redirects HTTP 302) do que escritas. ' +
     'O sistema precisa ser read-heavy, com códigos únicos, compactos e resistentes a picos de tráfego.',
   metrics: {

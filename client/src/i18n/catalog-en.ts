@@ -766,7 +766,64 @@ export type UiStringKey =
   | 'landing.madeIn'
   | 'chaos.clearFailure'
   | 'chaos.clearReport'
-  | 'sessions.guest';
+  | 'sessions.guest'
+  | 'panel.inspector'
+  | 'panel.failures'
+  | 'node.summary.on'
+  | 'node.summary.off'
+  | 'node.summary.shards'
+  | 'node.summary.partitions'
+  | 'node.summary.fanOut'
+  | 'node.summary.rpsPerReplica'
+  | 'node.role.both'
+  | 'node.role.from'
+  | 'node.role.to'
+  | 'node.role.alone'
+  | 'node.metric.in'
+  | 'node.metric.out'
+  | 'node.metric.origin'
+  | 'node.metric.success'
+  | 'node.metric.latency'
+  | 'node.metric.load'
+  | 'node.flag.hot'
+  | 'node.flag.warn'
+  | 'node.flag.target'
+  | 'node.note.refused'
+  | 'node.note.failing'
+  | 'node.replicasAria'
+  | 'node.deleted'
+  | 'inspector.allSettings'
+  | 'inspector.none'
+  | 'inspector.noneHint'
+  | 'inspector.components'
+  | 'inspector.connections'
+  | 'inspector.capacity'
+  | 'inspector.nextTitle'
+  | 'inspector.next.empty'
+  | 'inspector.next.connect'
+  | 'inspector.next.findings'
+  | 'inspector.next.simulate'
+  | 'inspector.perReplica'
+  | 'inspector.perReplicaCost'
+  | 'inspector.now'
+  | 'inspector.configureAll'
+  | 'inspector.delete'
+  | 'findings.empty'
+  | 'findings.severity.blocker'
+  | 'findings.severity.major'
+  | 'findings.severity.minor'
+  | 'findings.show'
+  | 'availability.below'
+  | 'chaos.targetLabel'
+  | 'chaos.targetHint'
+  | 'inspector.next.findingsOne'
+  | 'sessions.guestNotice'
+  | 'sessions.guestNoticeOne'
+  | 'sessions.guestLater'
+  | 'compare.done'
+  | 'versions.today'
+  | 'canvas.loadUsersPlaceholder'
+  | 'canvas.loadUsersHelp';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -862,7 +919,7 @@ export const CATALOG_EN: UiCatalog = {
   'sessions.saveFailed': 'Could not save the session.',
   'error.authRequired': 'Sign in to sync your sessions. Your attempts stay saved in this browser.',
   'library.title': "Quest board",
-  'library.subtitle': "Design the systems behind real features from Bit.ly, Uber, Netflix, WhatsApp and more.",
+  'library.subtitle': "Design the systems behind features you use every day: short links, rides, streaming, messaging.",
   'library.sessions': 'My sessions',
   'library.filter.all': "All",
   'library.filter.easy': '◇ Easy',
@@ -1299,7 +1356,7 @@ export const CATALOG_EN: UiCatalog = {
   'landing.flow.2': "List the requirements",
   'landing.flow.3': "Build and run the simulation",
   'landing.flow.4': "Get your grade",
-  'landing.step1.body': "Bit.ly: map long URLs to short codes, with far more reads than writes.",
+  'landing.step1.body': "Link shortener: map long URLs to short codes, with far more reads than writes.",
   'landing.step1.dau': "Daily users",
   'landing.step1.reads': "Peak reads/s",
   'landing.step1.writes': "Peak writes/s",
@@ -1309,7 +1366,7 @@ export const CATALOG_EN: UiCatalog = {
   'landing.step4.quote': "\"Both judges converged on 85/100 after balancing scalability rigor and pragmatic trade-offs.\"",
   'landing.step4.body': "Then come what worked, what is missing and why.",
   'landing.facts.title': "What's inside",
-  'landing.facts.quests': "**quests** in three levels, from URL Shortener to Ticketmaster.",
+  'landing.facts.quests': "**quests** in three levels, from URL Shortener to Ticket Sales.",
   'landing.facts.components': "**components**, from DNS and CDN to Kafka and object storage.",
   'landing.facts.failures': "**failures to inject**, from the same catalogue as the Disaster panel: {examples} and more.",
   'landing.facts.modes': "**modes**: Practice, untimed, and Speedrun, with a leaderboard. Only passing runs get ranked.",
@@ -1353,7 +1410,7 @@ export const CATALOG_EN: UiCatalog = {
   'versions.sealed': "Sealed: {name}",
   'versions.oversize': "This drawing is too big to seal (over 200 KB).",
   'versions.emptyCanvas': "Draw something before sealing a version.",
-  'versions.submitted': "Submitted · {time}",
+  'versions.submitted': "Submitted",
   'versions.current': "Current drawing",
   'versions.limit': "Keeps the last 12; judged versions stay longest.",
   'compare.title': "Compare versions",
@@ -1544,6 +1601,63 @@ export const CATALOG_EN: UiCatalog = {
   'canvas.loadSlo': "Availability target (%)",
   'canvas.loadMore': "All load settings",
   'canvas.loadClose': "Close load",
+  'panel.inspector': "Inspector",
+  'panel.failures': "Failures",
+  'node.summary.on': "yes",
+  'node.summary.off': "no",
+  'node.summary.shards': "{n} shards",
+  'node.summary.partitions': "{n} partitions",
+  'node.summary.fanOut': "fan-out {n}",
+  'node.summary.rpsPerReplica': "{n} RPS/replica",
+  'node.role.both': "Receives from {from} and sends to {to}.",
+  'node.role.from': "Receives from {from} and sends nowhere.",
+  'node.role.to': "Sends to {to}; nothing reaches it yet.",
+  'node.role.alone': "Not connected to anything in the drawing yet.",
+  'node.metric.in': "In",
+  'node.metric.out': "Out",
+  'node.metric.origin': "Out (traffic origin)",
+  'node.metric.success': "Success",
+  'node.metric.latency': "Latency",
+  'node.metric.load': "Load",
+  'node.flag.hot': "Bottleneck",
+  'node.flag.warn': "Near the limit",
+  'node.flag.target': "Disaster target",
+  'node.note.refused': "{n} refused",
+  'node.note.failing': "{n} failing",
+  'node.replicasAria': "{n} replicas",
+  'node.deleted': "{name} deleted.",
+  'inspector.allSettings': "All settings",
+  'inspector.none': "Nothing selected",
+  'inspector.noneHint': "Click a card to see and change the component here.",
+  'inspector.components': "Components",
+  'inspector.connections': "Connections",
+  'inspector.capacity': "Capacity",
+  'inspector.nextTitle': "Next step",
+  'inspector.next.empty': "Start with the client: search \"web\" in the Grimoire and press Enter.",
+  'inspector.next.connect': "Connect the client to something that answers to measure capacity.",
+  'inspector.next.findings': "Check the {n} findings and fix the worst first.",
+  'inspector.next.simulate': "Simulate at the mission load and see if it holds.",
+  'inspector.perReplica': "Each replica serves {rps} RPS and costs {cost}/month.",
+  'inspector.perReplicaCost': "Each replica costs {cost}/month.",
+  'inspector.now': "Now",
+  'inspector.configureAll': "Configure all",
+  'inspector.delete': "Delete",
+  'findings.empty': "No findings in the drawing right now.",
+  'findings.severity.blocker': "critical",
+  'findings.severity.major': "warning",
+  'findings.severity.minor': "tip",
+  'findings.show': "Show on canvas",
+  'availability.below': "{n} pp below",
+  'chaos.targetLabel': "Target:",
+  'chaos.targetHint': "Click a card to aim the failure at it.",
+  'inspector.next.findingsOne': "Check the finding and fix it before submitting.",
+  'sessions.guestNotice': "You're playing as a guest. These {n} sessions live only in this browser: clearing site data deletes them.",
+  'sessions.guestNoticeOne': "You're playing as a guest. This session lives only in this browser: clearing site data deletes it.",
+  'sessions.guestLater': "Not now",
+  'compare.done': "Close",
+  'versions.today': "today",
+  'canvas.loadUsersPlaceholder': "e.g. 50,000",
+  'canvas.loadUsersHelp': "Empty: traffic comes only from the RPS above.",
 };
 
 export type { Locale };

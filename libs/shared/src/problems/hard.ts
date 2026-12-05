@@ -3,10 +3,10 @@ import type { ProblemDefinition } from '../schema/problem';
 export const NETFLIX_STREAMING: ProblemDefinition = {
   id: 'netflix-streaming',
   company: 'Netflix',
-  title: 'Netflix — Streaming ABR',
+  title: 'Streaming com Bitrate Adaptativo',
   difficulty: 'hard',
   description:
-    'Projete a plataforma de streaming da Netflix: encoding de vídeos, adaptive bitrate (ABR), CDN Open Connect ' +
+    'Projete uma plataforma de streaming por assinatura: encoding de vídeos, adaptive bitrate (ABR), CDN própria ' +
     'e playback com qualidade ajustada à banda do usuário. 200M assinantes, 1B horas/mês.',
   metrics: {
     dau: 200_000_000,
@@ -17,7 +17,7 @@ export const NETFLIX_STREAMING: ProblemDefinition = {
     '200M assinantes, 1B horas de streaming/mês',
     'Adaptive bitrate — qualidade ajusta à banda',
     'Encoding para múltiplos codecs e resoluções',
-    'CDN própria (Open Connect) em ISPs',
+    'CDN própria com servidores dentro dos provedores de internet',
     'Startup time < 2 segundos',
   ],
   tags: ['cdn', 'abr'],
@@ -55,10 +55,10 @@ export const TICKETMASTER: ProblemDefinition = {
   id: 'ticketmaster',
   costBudget: { monthlyUsd: 2750, enforcement: 'hard', workload: { readRps: 2000, writeRps: 200 } },
   company: 'Ticketmaster',
-  title: 'Ticketmaster — Venda de Ingressos',
+  title: 'Venda de Ingressos',
   difficulty: 'hard',
   description:
-    'Projete um sistema de venda de ingressos como Ticketmaster para flash sales. Virtual waiting room, ' +
+    'Projete um sistema de venda de ingressos para flash sales. Virtual waiting room, ' +
     'inventory lock, 400k tickets/min no pico e zero overselling.',
   metrics: {
     rps: 500_000,
@@ -140,10 +140,10 @@ export const TICKETMASTER: ProblemDefinition = {
 export const GOOGLE_MAPS: ProblemDefinition = {
   id: 'google-maps',
   company: 'Google Maps',
-  title: 'Google Maps',
+  title: 'Mapas e Rotas',
   difficulty: 'hard',
   description:
-    'Projete o backend do Google Maps: tile serving, routing (A*), geocoding, tráfego em tempo real ' +
+    'Projete o backend de um serviço de mapas: tile serving, routing (A*), geocoding, tráfego em tempo real ' +
     'e busca de lugares. 1B usuários com baixa latência global.',
   metrics: {
     dau: 1_000_000_000,
@@ -193,7 +193,7 @@ export const GOOGLE_DOCS: ProblemDefinition = {
   title: 'Edição Colaborativa',
   difficulty: 'hard',
   description:
-    'Projete um editor colaborativo como Google Docs. Múltiplos usuários editam simultaneamente com ' +
+    'Projete um editor de documentos colaborativo. Múltiplos usuários editam simultaneamente com ' +
     'sincronização em tempo real via OT ou CRDT, versionamento e resolução de conflitos.',
   metrics: {
     dau: 500_000_000,
@@ -243,7 +243,7 @@ export const STRIPE_PAYMENTS: ProblemDefinition = {
   title: 'Sistema de Pagamentos',
   difficulty: 'hard',
   description:
-    'Projete um sistema de pagamentos como Stripe. Processamento de transações, ledger double-entry, ' +
+    'Projete um sistema de pagamentos para lojas online. Processamento de transações, ledger double-entry, ' +
     'idempotency, reconciliação, webhooks e compliance PCI.',
   metrics: {
     rps: 100_000,
@@ -334,7 +334,7 @@ export const ZOOM_CONFERENCE: ProblemDefinition = {
   title: 'Videoconferência',
   difficulty: 'hard',
   description:
-    'Projete uma plataforma de videoconferência como Zoom. WebRTC para media, SFU para fan-out, ' +
+    'Projete uma plataforma de videoconferência. WebRTC para media, SFU para fan-out, ' +
     'TURN/STUN para NAT traversal, simulcast e 300M meetings/dia.',
   metrics: {
     dau: 300_000_000,
@@ -424,7 +424,7 @@ export const DOORDASH_DELIVERY: ProblemDefinition = {
   title: 'Delivery de Comida',
   difficulty: 'hard',
   description:
-    'Projete um marketplace de delivery como DoorDash. Três lados: restaurante, entregador e cliente. ' +
+    'Projete um marketplace de delivery de comida. Três lados: restaurante, entregador e cliente. ' +
     'Dispatch otimizado, batching de entregas e state machine de pedido.',
   metrics: {
     dau: 50_000_000,
@@ -520,10 +520,10 @@ export const DISTRIBUTED_KAFKA: ProblemDefinition = {
 export const S3_STORAGE: ProblemDefinition = {
   id: 's3-storage',
   company: 'AWS',
-  title: 'Object Storage (S3-like)',
+  title: 'Object Storage',
   difficulty: 'hard',
   description:
-    'Projete um object storage como AWS S3. 11 nines de durability via erasure coding, multipart upload, ' +
+    'Projete um object storage de nuvem pública. 11 nines de durability via erasure coding, multipart upload, ' +
     'lifecycle policies e consistência eventual para list operations.',
   metrics: {
     storageGb: 10_000_000,
@@ -572,7 +572,7 @@ export const DISTRIBUTED_LOCK: ProblemDefinition = {
   title: 'Distributed Lock',
   difficulty: 'hard',
   description:
-    'Projete um serviço de distributed lock como Google Chubby. Coordenação entre serviços distribuídos ' +
+    'Projete um serviço de distributed lock. Coordenação entre serviços distribuídos ' +
     'com consensus (Raft/Paxos), lease TTL, fencing tokens e alta disponibilidade.',
   metrics: {
     rps: 100_000,

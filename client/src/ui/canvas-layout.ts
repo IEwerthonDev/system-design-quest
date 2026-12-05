@@ -11,7 +11,7 @@ import type { CanvasMode } from './canvas-shortcuts';
  * HUD of the simulated world above the canvas · hand strip (edit/navigation) under it ·
  * right column reserved for the panels. ≤900px keeps the phone dock, tab bar and sheets.
  */
-export type CanvasTabId = 'incident' | 'findings' | 'metrics' | 'mentor' | 'workload' | 'chaos' | 'component';
+export type CanvasTabId = 'incident' | 'inspector' | 'findings' | 'metrics' | 'mentor' | 'workload' | 'chaos';
 
 export interface CanvasPanelTab {
   id: CanvasTabId;
@@ -241,12 +241,12 @@ function injectStyles(): void {
     .sdq-cv-tab {
       flex: none;
       min-height: var(--g-touch);
-      padding: 0 8px;
+      padding: 0 7px;
       background: none;
       border: 0;
       border-bottom: 2px solid transparent;
       color: var(--g-ash);
-      font: 700 15px var(--g-font-body);
+      font: 700 14px var(--g-font-body);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -255,6 +255,7 @@ function injectStyles(): void {
     .sdq-cv-tab:hover { color: var(--g-bone); }
     .sdq-cv-tab[aria-selected="true"] { color: var(--g-bone); border-bottom-color: var(--g-arcane); }
     .sdq-cv-tab[hidden], .sdq-cv-rail button[hidden] { display: none !important; }
+    @media (min-width: 901px) { .sdq-cv-tab[data-tab="chaos"] { order: -1; } }
     .sdq-cv-tab[data-tab="incident"] { color: var(--g-hot); }
     .sdq-cv-tab[data-tab="incident"][aria-selected="true"] { color: var(--g-bone); border-bottom-color: var(--g-hot); }
     .sdq-cv-badge {
@@ -769,6 +770,7 @@ function injectStyles(): void {
       :root { --cv-leftw: 220px; --cv-right: 316px; }
       .sdq-cv-modes button { padding: 0 10px; }
       .sdq-cv-modes kbd { display: none; }
+      .sdq-cv-tab { padding: 0 5px; font-size: 13px; gap: 4px; }
       .sdq-cv-hud .sdq-sim-controls__field--traffic { display: none; }
       .sdq-cv-hud .sdq-sim-controls__clock span:first-child { display: none; }
       html.${CANVAS_LAYOUT_CLASS} .sdq-palette__search kbd { display: none; }
@@ -934,7 +936,7 @@ function injectStyles(): void {
 
 const TAB_ICON: Record<CanvasTabId, Parameters<typeof uiIcon>[0]> = {
   incident: 'flame',
-  component: 'grimoire',
+  inspector: 'grimoire',
   findings: 'eye',
   metrics: 'scales',
   mentor: 'sage',
@@ -942,8 +944,8 @@ const TAB_ICON: Record<CanvasTabId, Parameters<typeof uiIcon>[0]> = {
   chaos: 'flame',
 };
 
-/** Tabs that only exist while something is going on (a drill, a selected node). */
-const CONTEXT_TABS: ReadonlySet<CanvasTabId> = new Set(['incident', 'component']);
+/** Tabs that only exist while something is going on (a drill). */
+const CONTEXT_TABS: ReadonlySet<CanvasTabId> = new Set(['incident']);
 
 export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayoutOptions): CanvasLayout {
   injectStyles();

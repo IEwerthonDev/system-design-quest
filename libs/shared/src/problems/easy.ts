@@ -7,7 +7,7 @@ export const RATE_LIMITER: ProblemDefinition = {
   title: 'Rate Limiter',
   difficulty: 'easy',
   description:
-    'Projete o rate limiter usado por APIs como Stripe ou Uber: limite requisições por janela de tempo ' +
+    'Projete o rate limiter de uma API pública de alto tráfego: limite requisições por janela de tempo ' +
     'de forma justa entre servidores distribuídos. Quando o limite é excedido, retorne HTTP 429 com Retry-After. ' +
     'Deve funcionar com múltiplas instâncias de API gateway sem contagem duplicada.',
   metrics: {
@@ -86,10 +86,10 @@ export const PASTEBIN: ProblemDefinition = {
   id: 'pastebin',
   costBudget: { monthlyUsd: 3350, enforcement: 'soft', workload: { readRps: 1500, writeRps: 30 } },
   company: 'Pastebin',
-  title: 'Pastebin',
+  title: 'Compartilhar Texto',
   difficulty: 'easy',
   description:
-    'Projete um serviço como Pastebin.com onde usuários colam texto e recebem uma URL única para compartilhar. ' +
+    'Projete um serviço de colar texto onde usuários colam texto e recebem uma URL única para compartilhar. ' +
     'Leituras são muito mais frequentes que escritas. Pastes podem ter TTL opcional e expirar automaticamente.',
   metrics: {
     dau: 5_000_000,
@@ -171,7 +171,7 @@ export const UNIQUE_ID_GEN: ProblemDefinition = {
   title: 'Gerador de ID Distribuído',
   difficulty: 'easy',
   description:
-    'Projete um serviço de geração de IDs únicos distribuídos como Twitter Snowflake. ' +
+    'Projete um serviço de geração de IDs únicos distribuídos (timestamp + máquina + sequência). ' +
     'Múltiplos servidores devem gerar IDs únicos, ordenáveis e compactos sem coordenação central pesada.',
   metrics: {
     rps: 10_000,
@@ -317,7 +317,7 @@ export const NOTIFICATION_SYSTEM: ProblemDefinition = {
   title: 'Sistema de Notificações',
   difficulty: 'easy',
   description:
-    'Projete um sistema de notificações multi-canal como Uber ou Airbnb. Eventos disparam notificações ' +
+    'Projete um sistema de notificações multi-canal para um app de mobilidade ou hospedagem. Eventos disparam notificações ' +
     'via push, email e SMS conforme preferências do usuário, com retry e rate limiting por canal.',
   metrics: {
     rps: 16_000,

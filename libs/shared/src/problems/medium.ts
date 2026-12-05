@@ -6,7 +6,7 @@ export const CHAT_SYSTEM: ProblemDefinition = {
   title: 'Chat em Tempo Real',
   difficulty: 'medium',
   description:
-    'Projete o sistema de mensagens do WhatsApp ou Slack: chat 1:1 e em grupos com delivery receipts, ' +
+    'Projete um app de mensagens: chat 1:1 e em grupos com delivery receipts, ' +
     'presence (online/offline) e histórico persistente. Mensagens devem chegar em menos de 200 ms ' +
     'para usuários online, com garantias de entrega e suporte a grupos grandes.',
   metrics: {
@@ -93,7 +93,7 @@ export const NEWS_FEED: ProblemDefinition = {
   title: 'News Feed',
   difficulty: 'medium',
   description:
-    'Projete o news feed do Twitter/X ou Facebook: usuários publicam posts e veem uma timeline personalizada ' +
+    'Projete o news feed de uma rede social: usuários publicam posts e veem uma timeline personalizada ' +
     'de quem seguem. Arquitete fan-out on write ou read, ranking por relevância e recência, ' +
     'e trate o celebrity problem (contas com milhões de seguidores).',
   metrics: {
@@ -175,7 +175,7 @@ export const SEARCH_AUTOCOMPLETE: ProblemDefinition = {
   title: 'Autocomplete / Typeahead',
   difficulty: 'medium',
   description:
-    'Projete um serviço de autocomplete como Google Search. Conforme o usuário digita, retorna sugestões ' +
+    'Projete o autocomplete de um buscador. Conforme o usuário digita, retorna sugestões ' +
     'ranqueadas por popularidade em menos de 100 ms no p99.',
   metrics: {
     rps: 500_000,
@@ -221,10 +221,10 @@ export const SEARCH_AUTOCOMPLETE: ProblemDefinition = {
 export const INSTAGRAM: ProblemDefinition = {
   id: 'instagram',
   company: 'Instagram',
-  title: 'Instagram',
+  title: 'Rede de Fotos',
   difficulty: 'medium',
   description:
-    'Projete o backend do Instagram: upload de fotos/vídeos, feed, Stories com TTL de 24h e grafo social. ' +
+    'Projete o backend de uma rede de fotos: upload de fotos/vídeos, feed, Stories com TTL de 24h e grafo social. ' +
     'Media-heavy workload com CDN e pipeline de processamento de imagens.',
   metrics: {
     dau: 2_000_000_000,
@@ -275,7 +275,7 @@ export const GOOGLE_DRIVE: ProblemDefinition = {
   title: 'Armazenamento em Nuvem',
   difficulty: 'medium',
   description:
-    'Projete um serviço de armazenamento em nuvem como Google Drive ou Dropbox. Upload/download de arquivos, ' +
+    'Projete um serviço de armazenamento de arquivos em nuvem. Upload/download de arquivos, ' +
     'sync entre dispositivos, versionamento e resolução de conflitos.',
   metrics: {
     dau: 500_000_000,
@@ -324,7 +324,7 @@ export const YELP_NEARBY: ProblemDefinition = {
   title: 'Busca por Proximidade',
   difficulty: 'medium',
   description:
-    'Projete um serviço de busca por proximidade como Yelp ou Google Maps lite. Usuários buscam negócios ' +
+    'Projete um serviço de busca por proximidade. Usuários buscam negócios e ' +
     'restaurantes dentro de um raio geográfico com ranking por distância e rating.',
   metrics: {
     rps: 100_000,
@@ -373,7 +373,7 @@ export const HOTEL_BOOKING: ProblemDefinition = {
   title: 'Reserva de Hotel',
   difficulty: 'medium',
   description:
-    'Projete um sistema de reserva de hotel como Booking.com. Usuários buscam quartos por datas, ' +
+    'Projete um sistema de reserva de hotel. Usuários buscam quartos por datas, ' +
     'reservam com garantia de inventário e o sistema previne double-booking.',
   metrics: {
     rps: 50_000,
@@ -423,7 +423,7 @@ export const YOUTUBE: ProblemDefinition = {
   title: 'Streaming de Vídeo',
   difficulty: 'medium',
   description:
-    'Projete o backend de streaming do YouTube: upload de vídeos, transcoding para múltiplas resoluções, ' +
+    'Projete o backend de uma plataforma de vídeos: upload de vídeos, transcoding para múltiplas resoluções, ' +
     'entrega adaptativa (HLS/DASH) via CDN para milhões de usuários. 500 horas de upload por minuto, ' +
     'bitrate adaptativo e metadados com baixa latência.',
   metrics: {
@@ -511,7 +511,7 @@ export const UBER_RIDE: ProblemDefinition = {
   title: 'Motoristas Próximos',
   difficulty: 'medium',
   description:
-    'Projete como o Uber encontra motoristas próximos: sirva consultas geoespaciais em escala (1M+ RPS de ' +
+    'Projete como um app de corridas encontra motoristas próximos: sirva consultas geoespaciais em escala (1M+ RPS de ' +
     'location updates) com baixa latência e localizações frescas. Matching em menos de 30 segundos, ' +
     'geohash/quadtree para proximidade e status da corrida em tempo real.',
   metrics: {
@@ -560,10 +560,10 @@ export const UBER_RIDE: ProblemDefinition = {
 export const TIKTOK_FEED: ProblemDefinition = {
   id: 'tiktok-feed',
   company: 'TikTok',
-  title: 'TikTok — Feed de Vídeos Curtos',
+  title: 'Feed de Vídeos Curtos',
   difficulty: 'medium',
   description:
-    'Projete o feed de vídeos curtos do TikTok. Recommendation-first: usuários veem feed infinito personalizado ' +
+    'Projete um feed de vídeos curtos. Recommendation-first: usuários veem feed infinito personalizado ' +
     'por ML ranking, com CDN para delivery, moderação de conteúdo e detecção de viralidade.',
   metrics: {
     dau: 1_000_000_000,

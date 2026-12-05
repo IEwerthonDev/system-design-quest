@@ -35,6 +35,8 @@ function injectStyles(): void {
     .sdq-load__pop input[type="number"] { min-height: var(--g-touch); padding: 0 10px; background: var(--g-stone); color: var(--g-bone); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); font: 500 15px var(--g-font-mono); }
     .sdq-load__pop input[type="range"] { width: 100%; min-height: var(--g-touch); accent-color: var(--g-arcane); }
     .sdq-load__split { display: flex; justify-content: space-between; font: 600 13px var(--g-font-mono); color: var(--g-bone); }
+    .sdq-load__help { font: 400 13px var(--g-font-body); color: var(--g-dust); }
+    .sdq-load__pop input::placeholder { color: var(--g-dust); font-weight: 400; }
     .sdq-load__more { justify-self: start; min-height: var(--g-touch); background: none; border: 0; padding: 0; color: var(--g-arcane); text-decoration: underline; text-underline-offset: 3px; font: 500 14px var(--g-font-body); cursor: pointer; }
     @media (max-width: 900px) { .sdq-load { display: none; } }
     @container cvdock (max-width: 760px) { .sdq-load { display: none; } }
@@ -93,7 +95,12 @@ export function mountLoadPopover(host: HTMLElement, opts: LoadPopoverOptions): L
   users.min = '0';
   users.step = '1000';
   users.setAttribute('data-testid', 'dock-load-users');
-  usersLabel.append(usersText, users);
+  const usersHelp = document.createElement('small');
+  usersHelp.className = 'sdq-load__help';
+  usersHelp.id = 'sdq-load-users-help';
+  usersHelp.setAttribute('data-testid', 'dock-load-users-help');
+  users.setAttribute('aria-describedby', usersHelp.id);
+  usersLabel.append(usersText, users, usersHelp);
 
   const sloLabel = document.createElement('label');
   const sloText = document.createElement('span');
@@ -108,6 +115,7 @@ export function mountLoadPopover(host: HTMLElement, opts: LoadPopoverOptions): L
   const more = document.createElement('button');
   more.type = 'button';
   more.className = 'sdq-load__more';
+  more.setAttribute('data-testid', 'dock-load-more');
   more.hidden = !opts.onMore;
   pop.append(head, readsLabel, usersLabel, sloLabel, more);
   root.append(btn, pop);
@@ -121,6 +129,8 @@ export function mountLoadPopover(host: HTMLElement, opts: LoadPopoverOptions): L
     x.setAttribute('aria-label', t('canvas.loadClose'));
     readsText.textContent = t('canvas.loadReads');
     usersText.textContent = t('canvas.loadUsers');
+    users.placeholder = t('canvas.loadUsersPlaceholder');
+    usersHelp.textContent = t('canvas.loadUsersHelp');
     sloText.textContent = t('canvas.loadSlo');
     more.textContent = t('canvas.loadMore');
     if (document.activeElement !== range) range.value = String(s.readRatio);

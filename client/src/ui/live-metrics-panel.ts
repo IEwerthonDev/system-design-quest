@@ -1,7 +1,17 @@
 import { formatLatencyMs, formatLatencyPair } from './format-latency';
+import { availabilityGap, formatAvailability } from './format-availability';
 import type { LiveMetrics } from '@sdq/shared';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
+
+function availabilityText(value: number, slo: LiveMetrics['slo']): string {
+  const raw = slo.find((s) => s.id === 'availability')?.target ?? '';
+  const target = Number.parseFloat(raw.replace(/[^\d.]/g, ''));
+  if (!Number.isFinite(target)) return `${value.toFixed(1)}%`;
+  const gap = availabilityGap(value, target);
+  const shown = formatAvailability(value, target).value;
+  return gap ? `${shown} · ${gap}` : shown;
+}
 
 export interface LiveMetricsPanel {
   root: HTMLElement;
@@ -242,7 +252,7 @@ export function mountLiveMetricsPanel(
       [t('metrics.monthlyCost'), `US$ ${latest.monthlyCostUsd.toLocaleString(locale === 'en' ? 'en-US' : 'pt-BR')}`],
       ...(latest.headroom ? ([[t('metrics.headroom'), headroomText(latest.headroom)]] as [string, string][]) : []),
       [t('metrics.errorRate'), `${(latest.errorRate * 100).toFixed(1)}%`],
-      [t('metrics.availability'), `${latest.availability.toFixed(1)}%`],
+      [t('metrics.availability'), availabilityText(latest.availability, latest.slo)],
       [t('metrics.budgetBurn'), `${latest.budgetBurn.toFixed(1)}x`],
     ];
     for (const [label, value] of rows) {

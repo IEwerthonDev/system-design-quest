@@ -32,8 +32,9 @@ function injectStyles(): void {
   const style = document.createElement('style');
   style.id = 'sdq-compare-styles';
   style.textContent = `
-    .sdq-compare { position: fixed; inset: 0; z-index: 60; display: grid; place-items: start center; overflow-y: auto; padding: 32px 16px; background: rgba(10, 8, 16, 0.78); font-family: var(--g-font-body); color: var(--g-bone); }
-    .sdq-compare__card { position: relative; width: min(860px, 100%); background: var(--g-crypt); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel); box-shadow: var(--g-float); padding: 24px; }
+    .sdq-compare { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; padding: 24px 16px; background: rgba(10, 8, 16, 0.78); font-family: var(--g-font-body); color: var(--g-bone); }
+    .sdq-compare__card { position: relative; width: min(860px, 100%); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; background: var(--g-crypt); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel); box-shadow: var(--g-float); padding: 24px 24px 0; }
+    .sdq-compare__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
     .sdq-compare__head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
     .sdq-compare__head h2 { flex: 1; margin: 0; font: 700 28px/1.1 var(--g-font-display); }
     .sdq-compare__workload { margin: 4px 0 0; font: 500 15px var(--g-font-body); color: var(--g-ash); }
@@ -53,10 +54,12 @@ function injectStyles(): void {
     .sdq-compare td[data-better="true"] { color: var(--g-ok); }
     .sdq-compare td[data-better="true"]::before { content: "▲ "; font-size: 12px; }
     .sdq-compare td.sdq-compare__text { font-family: var(--g-font-body); }
-    .sdq-compare__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+    .sdq-compare__actions { flex: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 -24px; padding: 14px 24px; border-top: 1px solid var(--g-line-iron); background: var(--g-crypt); border-radius: 0 0 var(--g-r-panel) var(--g-r-panel); }
+    .sdq-compare__actions .sdq-compare__done { margin-left: auto; }
     @media (max-width: 640px) {
       .sdq-compare { padding: 0; }
-      .sdq-compare__card { min-height: 100dvh; border: 0; border-radius: 0; padding: 16px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
+      .sdq-compare__card { min-height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; padding: 16px 12px 0; }
+      .sdq-compare__actions { margin: 0 -12px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)); border-radius: 0; }
       .sdq-compare__head h2 { font-size: 24px; }
       .sdq-compare__seg { display: flex; }
       .sdq-compare__maps { grid-template-columns: 1fr; }
@@ -231,7 +234,17 @@ export function mountCompareView(host: HTMLElement, opts: CompareViewOptions): C
     }
   }
 
-  card.append(head, seg, maps, table, actions);
+  const done = document.createElement('button');
+  done.type = 'button';
+  done.className = 'sdq-btn sdq-compare__done';
+  done.setAttribute('data-testid', 'compare-done');
+  done.textContent = t('compare.done');
+  done.addEventListener('click', () => close());
+  actions.append(done);
+  const body = document.createElement('div');
+  body.className = 'sdq-compare__body';
+  body.append(seg, maps, table);
+  card.append(head, body, actions);
   root.append(card);
   host.append(root);
 

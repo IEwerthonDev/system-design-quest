@@ -50,20 +50,21 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     expect(document.documentElement.classList.contains(CANVAS_LAYOUT_CLASS)).toBe(true);
   });
 
-  it('contextual tabs (Incidente, Componente) sit in their own row, so the fixed row never scrolls sideways', () => {
-    const { shell, layout } = setup(['incident', 'component', 'findings', 'metrics', 'mentor', 'workload', 'chaos']);
+  it('one row of tabs: Inspetor · Achados · Métricas · Mentor; only Incidente gets its own row (CANVAS-V2 §1.3)', () => {
+    const { shell, layout } = setup(['incident', 'inspector', 'findings', 'metrics', 'mentor', 'workload', 'chaos']);
     layout.setActive(true);
     const ctx = shell.querySelector<HTMLElement>('[data-testid="canvas-tabs-context"]')!;
     const main = shell.querySelector<HTMLElement>('[data-testid="canvas-tabs-main"]')!;
     const labels = (row: HTMLElement) => [...row.querySelectorAll('[role="tab"]:not([hidden])')].map((el) => el.textContent?.trim());
-    expect(labels(main)).toEqual(['Achados', 'Métricas', 'Mentor', 'Carga', 'Desastre']);
+    layout.setTabHidden('workload', true);
+    layout.setTabHidden('chaos', true);
+    expect(labels(main)).toEqual(['Inspetor', 'Achados', 'Métricas', 'Mentor']);
     layout.setTabHidden('incident', true);
-    layout.setTabHidden('component', true);
     expect(ctx.hidden).toBe(true);
-    layout.setTabHidden('component', false);
-    expect(ctx.hidden).toBe(false);
-    expect(labels(ctx)).toEqual(['Componente']);
+    layout.setTabHidden('incident', false);
+    expect(labels(ctx)).toEqual(['Incidente']);
     const css = document.getElementById('sdq-canvas-layout-styles')?.textContent ?? '';
+    expect(css).toMatch(/\.sdq-cv-tab\[data-tab="chaos"\] \{ order: -1; \}/);
     const tabsRule = css.match(/\.sdq-cv-panel__tabs \{[^}]*\}/)?.[0] ?? '';
     expect(tabsRule).not.toMatch(/overflow-x/);
     expect(css).toMatch(/\.sdq-cv-panel__tabrow \{[^}]*flex-wrap:\s*wrap/);

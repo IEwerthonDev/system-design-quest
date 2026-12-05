@@ -67,7 +67,8 @@ describe('blueprint canvas', () => {
     plus.click();
     plus.click();
     expect(canvas.getGraph().nodes[0]?.replicas).toBe(4);
-    expect(card.textContent).toMatch(/x4/);
+    expect(card.querySelector(`[data-testid="node-reps-${id}"]`)?.textContent).toBe('×4');
+    expect(card.querySelector(`[data-testid="replicas-${id}"]`)?.textContent).toBe('×4');
 
     minus.click();
     minus.click();
@@ -257,7 +258,7 @@ describe('blueprint canvas', () => {
     canvas.destroy();
   });
 
-  it('shows BOTTLENECK / QUEUEING labels and ms bar from pressures when running', () => {
+  it('shows Gargalo / Perto do limite flags, live numbers and the load bar while running', () => {
     const host = document.createElement('div');
     document.body.append(host);
     const canvas = mountBlueprintCanvas(host);
@@ -276,7 +277,7 @@ describe('blueprint canvas', () => {
     const hotCard = host.querySelector(`[data-testid="blueprint-node-${db}"]`) as HTMLElement;
     const hotLabel = hotCard.querySelector('[data-testid="load-label"]') as HTMLElement;
     const hotBar = hotCard.querySelector('[data-testid="ms-bar"]') as HTMLElement;
-    expect(hotLabel?.textContent).toBe('BOTTLENECK');
+    expect(hotLabel?.textContent).toMatch(/^Gargalo · \d+%$/);
     expect(hotLabel?.className).toMatch(/load-label--hot|load-label--red/);
     const hotReason = hotCard.querySelector('[data-testid="load-reason"]') as HTMLElement;
     expect(hotReason?.hidden).toBe(false);
@@ -286,7 +287,12 @@ describe('blueprint canvas', () => {
     expect(hotBar.hidden).toBe(false);
     expect(hotBar.className).toMatch(/ms-bar--hot|ms-bar--red/);
     const hotMs = (window.__GAME_STATE__ as { latencyMs?: Record<string, number> }).latencyMs?.[db] ?? 0;
-    expect(hotBar.textContent).toContain(String(Math.round(hotMs)));
+    expect(hotCard.querySelector('[data-metric="latency"] b')?.textContent).toContain(String(Math.round(hotMs)));
+    const metrics = hotCard.querySelector<HTMLElement>(`[data-testid="node-metrics-${db}"]`)!;
+    expect(metrics.hidden).toBe(false);
+    expect([...metrics.querySelectorAll('span')].map((s) => s.textContent)).toEqual(['Entrada', 'Saída', 'Sucesso', 'Latência']);
+    expect(hotCard.querySelector(`[data-testid="node-load-${db}"]`)?.textContent).toMatch(/^\d+%/);
+    expect(hotCard.querySelector<HTMLElement>(`[data-testid="node-tags-${db}"]`)!.hidden).toBe(true);
     const gs = window.__GAME_STATE__ as {
       pressures?: Record<string, string>;
       latencyMs?: Record<string, number> | null;
@@ -308,14 +314,14 @@ describe('blueprint canvas', () => {
       pressureReasons?: Record<string, string>;
     };
     expect(warnState.pressures?.[db]).toBe('warn');
-    expect(warnLabel?.textContent).toBe('QUEUEING');
+    expect(warnLabel?.textContent).toMatch(/^Perto do limite · \d+%$/);
     expect(warnLabel?.className).toMatch(/load-label--warn|load-label--yellow/);
     expect(warnReason?.hidden).toBe(false);
     expect(warnReason?.textContent?.length ?? 0).toBeGreaterThan(0);
     expect(warnState.pressureReasons?.[db]).toEqual(expect.any(String));
     expect(warnBar.className).toMatch(/ms-bar--warn|ms-bar--yellow/);
     expect(warnState.latencyMs?.[db]).toBeLessThan(hotMs);
-    expect(warnBar.textContent).toContain(String(Math.round(warnState.latencyMs?.[db] ?? 0)));
+    expect(warnBar.dataset.latency).toBe(String(warnState.latencyMs?.[db] ?? ''));
 
     setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 95 });
     canvas.updateSimulation({ running: true, traffic: 1, readRatio: 90, speed: 1 });
@@ -323,7 +329,7 @@ describe('blueprint canvas', () => {
     const okLabel = okCard.querySelector('[data-testid="load-label"]') as HTMLElement | null;
     const okBar = okCard.querySelector('[data-testid="ms-bar"]') as HTMLElement;
     expect(okLabel?.hidden).toBe(true);
-    expect(okLabel?.textContent ?? '').not.toMatch(/BOTTLENECK|QUEUEING/);
+    expect(okLabel?.textContent ?? '').toBe('');
     expect(okBar.hidden).toBe(false);
     expect(okBar.className).toMatch(/ms-bar--ok|ms-bar--green/);
 
@@ -332,6 +338,8 @@ describe('blueprint canvas', () => {
     expect(stoppedCard.querySelector('[data-testid="load-label"]')?.textContent ?? '').toBe('');
     expect((stoppedCard.querySelector('[data-testid="load-reason"]') as HTMLElement).hidden).toBe(true);
     expect((stoppedCard.querySelector('[data-testid="ms-bar"]') as HTMLElement).hidden).toBe(true);
+    expect(stoppedCard.querySelector<HTMLElement>(`[data-testid="node-metrics-${db}"]`)!.hidden).toBe(true);
+    expect(stoppedCard.querySelector<HTMLElement>(`[data-testid="node-tags-${db}"]`)!.hidden).toBe(false);
     expect((window.__GAME_STATE__ as { latencyMs?: Record<string, number> | null }).latencyMs).toBeNull();
     expect(
       (window.__GAME_STATE__ as { pressureReasons?: Record<string, string> | null }).pressureReasons,
@@ -537,7 +545,28 @@ describe('connection intent wiring (CI-02 / CI-03 / CI-05)', () => {
     canvas.destroy();
   });
 
-  it('delete button removes the selected node', () => {
+  it('the card has no delete button; stepper and gear show only on the selected card (CANVAS-V2 §1.2)', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = mountBlueprintCanvas(host);
+    const a = placeComponentForTest(canvas, 'cdn', { x: 40, y: 40 });
+    const b = placeComponentForTest(canvas, 'app_server', { x: 400, y: 40 });
+    const cardA = host.querySelector(`[data-testid="blueprint-node-${a}"]`) as HTMLElement;
+    const cardB = host.querySelector(`[data-testid="blueprint-node-${b}"]`) as HTMLElement;
+    expect(host.querySelector('[data-testid^="node-delete-"]')).toBeNull();
+    const footerShown = (card: HTMLElement): boolean =>
+      getComputedStyle(card.querySelector('.sdq-node__footer') as HTMLElement).display !== 'none';
+    expect(footerShown(cardA)).toBe(false);
+    expect(footerShown(cardB)).toBe(false);
+    cardA.setPointerCapture = () => undefined;
+    cardA.dispatchEvent(createPointerEvent('pointerdown', { clientX: 50, clientY: 50 }));
+    expect(footerShown(cardA)).toBe(true);
+    expect(footerShown(cardB)).toBe(false);
+    expect(cardA.querySelector(`[data-testid="node-details-${a}"]`)?.getAttribute('title')).toMatch(/\(Enter\)/);
+    canvas.destroy();
+  });
+
+  it('Del deletes the selected node and the notice offers Desfazer', () => {
     const host = document.createElement('div');
     document.body.append(host);
     const canvas = mountBlueprintCanvas(host);
@@ -545,10 +574,30 @@ describe('connection intent wiring (CI-02 / CI-03 / CI-05)', () => {
     const card = host.querySelector(`[data-testid="blueprint-node-${id}"]`) as HTMLElement;
     card.setPointerCapture = () => undefined;
     card.dispatchEvent(createPointerEvent('pointerdown', { clientX: 50, clientY: 50 }));
-    const del = host.querySelector(`[data-testid="node-delete-${id}"]`) as HTMLButtonElement;
-    expect(del).toBeTruthy();
-    del.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
     expect(canvas.getGraph().nodes).toHaveLength(0);
+    const notice = document.querySelector<HTMLElement>('[data-testid="node-deleted-notice"]')!;
+    expect(notice.textContent).toContain('CDN');
+    notice.querySelector<HTMLButtonElement>('[data-testid="node-deleted-undo"]')!.click();
+    expect(canvas.getGraph().nodes.map((n) => n.id)).toEqual([id]);
+    expect(document.querySelector('[data-testid="node-deleted-notice"]')).toBeNull();
+    canvas.destroy();
+  });
+
+  it('Enter on a selected node opens its config through the host handler when one is set', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = mountBlueprintCanvas(host);
+    const id = placeComponentForTest(canvas, 'cache_redis', { x: 40, y: 40 });
+    const opened: string[] = [];
+    canvas.setConfigHandler!((nodeId) => opened.push(nodeId));
+    const card = host.querySelector(`[data-testid="blueprint-node-${id}"]`) as HTMLElement;
+    card.setPointerCapture = () => undefined;
+    card.dispatchEvent(createPointerEvent('pointerdown', { clientX: 50, clientY: 50 }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    (host.querySelector(`[data-testid="node-details-${id}"]`) as HTMLButtonElement).click();
+    expect(opened).toEqual([id, id]);
+    expect((document.querySelector('[data-testid="config-popover"]') as HTMLElement).hidden).toBe(true);
     canvas.destroy();
   });
 

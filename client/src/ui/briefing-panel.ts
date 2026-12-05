@@ -164,12 +164,6 @@ function injectBriefingStyles(root: HTMLElement): void {
     .sdq-briefing__corners i:nth-child(2) { top: 0; right: 0; transform: scaleX(-1); }
     .sdq-briefing__corners i:nth-child(3) { bottom: 0; left: 0; transform: scaleY(-1); }
     .sdq-briefing__corners i:nth-child(4) { bottom: 0; right: 0; transform: scale(-1, -1); }
-    .sdq-briefing__company {
-      display: inline;
-      font: 400 17px var(--g-font-body);
-      color: var(--g-dust);
-      margin: 0 12px 0 0;
-    }
     .sdq-briefing__badge {
       display: inline-flex;
       align-items: center;
@@ -320,10 +314,6 @@ export function mountBriefingPanel(
   badge.className = 'sdq-briefing__badge';
   badge.setAttribute('data-testid', 'briefing-badge');
 
-  const company = document.createElement('p');
-  company.className = 'sdq-briefing__company';
-  company.setAttribute('data-testid', 'briefing-company');
-
   const title = document.createElement('h1');
   title.className = 'sdq-briefing__title';
   title.setAttribute('data-testid', 'briefing-title');
@@ -366,7 +356,6 @@ export function mountBriefingPanel(
   card.append(
     corners,
     title,
-    company,
     badge,
     description,
     metricsTitle,
@@ -426,7 +415,6 @@ export function mountBriefingPanel(
   const render = (problem: Problem): void => {
     badge.className = `sdq-briefing__badge sdq-briefing__badge--${problem.difficulty}`;
     badge.textContent = difficultyLabel(problem.difficulty);
-    company.textContent = problem.company;
     title.textContent = problem.title;
     description.textContent = problem.description;
 

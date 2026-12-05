@@ -6,7 +6,14 @@ export interface FindingsPanel {
   root: HTMLElement;
   sync(findings: ArchitectureFinding[]): void;
   setVisible(visible: boolean): void;
+  /** In the canvas side panel the tab always exists, so an empty list says so instead of hiding. */
+  setShowEmpty(show: boolean): void;
   destroy(): void;
+}
+
+export interface FindingsPanelOptions {
+  /** "Mostrar no canvas": centres and selects the first node of the finding. */
+  onShow?(nodeId: string): void;
 }
 
 function injectStyles(): void {
@@ -61,11 +68,21 @@ function injectStyles(): void {
     }
     .sdq-findings__item[data-severity="blocker"] .sdq-findings__code { color: var(--g-hot); }
     .sdq-findings__item[data-severity="major"] .sdq-findings__code { color: var(--g-warn); }
+    .sdq-findings__sev { font: 600 12px var(--g-font-body); margin-left: 6px; color: var(--g-dust); }
+    .sdq-findings__item[data-severity="blocker"] .sdq-findings__sev { color: var(--g-hot); }
+    .sdq-findings__item[data-severity="major"] .sdq-findings__sev { color: var(--g-warn); }
+    .sdq-findings__reason { display: block; margin-top: 4px; color: var(--g-ash); }
+    .sdq-findings__show {
+      margin-top: 8px; min-height: 36px; padding: 0 12px; background: var(--g-stone); color: var(--g-bone);
+      border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); font: 600 14px var(--g-font-body); cursor: pointer;
+    }
+    .sdq-findings__show:hover { border-color: var(--g-arcane-hi); }
+    .sdq-findings__empty { margin: 0; color: var(--g-ash); line-height: 1.45; }
   `;
   document.head.append(style);
 }
 
-export function mountFindingsPanel(container: HTMLElement): FindingsPanel {
+export function mountFindingsPanel(container: HTMLElement, options: FindingsPanelOptions = {}): FindingsPanel {
   injectStyles();
   const root = document.createElement('aside');
   root.className = 'sdq-findings';
@@ -78,14 +95,20 @@ export function mountFindingsPanel(container: HTMLElement): FindingsPanel {
 
   const list = document.createElement('div');
   list.setAttribute('data-testid', 'findings-list');
+  const empty = document.createElement('p');
+  empty.className = 'sdq-findings__empty';
+  empty.setAttribute('data-testid', 'findings-empty');
+  empty.hidden = true;
 
-  root.append(title, list);
+  root.append(title, list, empty);
   container.append(root);
 
   let visible = false;
   let hasFindings = false;
+  let showEmpty = false;
   const applyVisibility = (): void => {
-    root.hidden = !visible || !hasFindings;
+    root.hidden = !visible || (!hasFindings && !showEmpty);
+    empty.hidden = hasFindings || !showEmpty;
   };
 
   return {
@@ -94,21 +117,42 @@ export function mountFindingsPanel(container: HTMLElement): FindingsPanel {
       visible = next;
       applyVisibility();
     },
+    setShowEmpty(next) {
+      showEmpty = next;
+      applyVisibility();
+    },
     sync(findings) {
       title.textContent = t('findings.title');
+      empty.textContent = t('findings.empty');
       const locale = getLocale();
       list.replaceChildren();
       hasFindings = findings.length > 0;
       applyVisibility();
       for (const f of findings) {
-        const item = document.createElement('p');
+        const item = document.createElement('div');
         item.className = 'sdq-findings__item';
         item.dataset.severity = f.severity;
         item.setAttribute('data-testid', `finding-${f.code}`);
         const code = document.createElement('span');
         code.className = 'sdq-findings__code';
         code.textContent = f.code;
-        item.append(code, document.createTextNode(locale === 'en' ? f.reasonEn : f.reasonPt));
+        const sev = document.createElement('span');
+        sev.className = 'sdq-findings__sev';
+        sev.textContent = t(`findings.severity.${f.severity}`);
+        const reason = document.createElement('span');
+        reason.className = 'sdq-findings__reason';
+        reason.textContent = locale === 'en' ? f.reasonEn : f.reasonPt;
+        item.append(code, sev, reason);
+        const target = f.nodeIds[0];
+        if (options.onShow && target) {
+          const show = document.createElement('button');
+          show.type = 'button';
+          show.className = 'sdq-findings__show';
+          show.setAttribute('data-testid', `finding-show-${f.code}`);
+          show.textContent = t('findings.show');
+          show.addEventListener('click', () => options.onShow?.(target));
+          item.append(show);
+        }
         list.append(item);
       }
     },
