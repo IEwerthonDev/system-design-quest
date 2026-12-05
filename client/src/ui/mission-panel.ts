@@ -26,7 +26,8 @@ export interface MissionPanelOptions {
 
 export interface MissionPanel {
   root: HTMLElement;
-  render(snapshot: MissionSnapshot): void;
+  /** `fresh`: steps just met; their check draws itself in. */
+  render(snapshot: MissionSnapshot, fresh?: readonly string[]): void;
   /** Card of the current step, where hints and the nudge live. */
   currentCard(): HTMLElement | null;
   /** The drawing changed: the idle nudge goes away and its 90 s start again. */
@@ -108,11 +109,15 @@ function injectStyles(): void {
       0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--g-bone) 50%, transparent); }
       100% { box-shadow: 0 0 0 8px transparent; }
     }
+    .sdq-goals__mark[data-fresh="true"] svg path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: sdq-goals-draw 300ms ease-out forwards; }
+    @keyframes sdq-goals-draw { to { stroke-dashoffset: 0; } }
     [data-mission-focus="true"] { outline: 2px solid var(--g-warn) !important; outline-offset: 3px; animation: sdq-goals-focus 1.2s ease-out 2; }
     @keyframes sdq-goals-focus { 0% { outline-offset: 10px; } 100% { outline-offset: 3px; } }
     @media (prefers-reduced-motion: reduce) {
       .sdq-goals__btn[data-nudge="true"] { animation: none; }
-      [data-mission-focus="true"] { animation: none; }
+      .sdq-goals__mark[data-fresh="true"] svg path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: sdq-goals-draw 300ms ease-out forwards; }
+    @keyframes sdq-goals-draw { to { stroke-dashoffset: 0; } }
+    [data-mission-focus="true"] { animation: none; }
     }
     .sdq-goals__done-all { margin: 0; padding: 8px 10px; border-radius: var(--g-r-ctl, 4px); background: color-mix(in srgb, var(--g-ok) 12%, transparent); color: var(--g-bone); font-size: 14px; }
   `;
@@ -221,7 +226,7 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
     return wrap;
   };
 
-  const render = (snap: MissionSnapshot): void => {
+  const render = (snap: MissionSnapshot, fresh: readonly string[] = []): void => {
     if (last && last.evaluation.currentStepId !== snap.evaluation.currentStepId) nudgeOn = false;
     last = snap;
     const loc = locale();
@@ -297,6 +302,7 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
       const mark = document.createElement('span');
       mark.className = 'sdq-goals__mark';
       if (st?.done) mark.append(uiIcon('check'));
+      if (st?.done && fresh.includes(step.id)) mark.dataset.fresh = 'true';
       else mark.textContent = String(i + 1);
       mark.setAttribute('aria-hidden', 'true');
       const title = document.createElement('p');

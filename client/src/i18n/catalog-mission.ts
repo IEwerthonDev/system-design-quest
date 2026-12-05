@@ -46,6 +46,11 @@ export const MISSION_UI_PT_BR: Record<string, string> = {
   'goals.hintLevel.3': 'Dica 3 · a forma',
   'goals.showOnCanvas': 'Mostrar no canvas',
   'goals.nudge': 'Travou? A primeira dica é só uma pergunta.',
+  'goals.toast.done': 'Meta cumprida',
+  'goals.toast.next': 'Próxima: {n}. {title}',
+  'goals.toast.ready': 'Pronto para Submeter',
+  'goals.announce': 'Meta {n} de {m} cumprida: {title}.',
+  'goals.announce.next': 'Meta {n} de {m} cumprida: {title}. Próxima: {next}.',
 };
 
 export const MISSION_UI_EN: Record<string, string> = {
@@ -95,4 +100,9 @@ export const MISSION_UI_EN: Record<string, string> = {
   'goals.hintLevel.3': 'Hint 3 · the shape',
   'goals.showOnCanvas': 'Show on canvas',
   'goals.nudge': 'Stuck? The first hint is just a question.',
+  'goals.toast.done': 'Goal met',
+  'goals.toast.next': 'Next: {n}. {title}',
+  'goals.toast.ready': 'Ready to Submit',
+  'goals.announce': 'Goal {n} of {m} met: {title}.',
+  'goals.announce.next': 'Goal {n} of {m} met: {title}. Next: {next}.',
 };

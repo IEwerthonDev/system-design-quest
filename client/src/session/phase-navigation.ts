@@ -77,6 +77,7 @@ import { mountSettingsPanel } from '../ui/settings-panel';
 import { mountSimControls } from '../ui/sim-controls';
 import { mountProblemDrawer } from '../ui/problem-drawer';
 import { mountMissionPanel, type MissionPanel } from '../ui/mission-panel';
+import { mountMissionCelebration } from '../ui/mission-celebration';
 import { createMissionTracker, type MissionChange, type MissionClock, type MissionSnapshot, type MissionTracker } from '../mission/mission-tracker';
 import { mountFindingsPanel } from '../ui/findings-panel';
 import { mountWorkloadPanel } from '../ui/workload-panel';
@@ -857,8 +858,29 @@ export function mountPhaseNavigation(
       if (state) state.focus = `school:${focus.school}`;
     }
   };
-  const onMissionUpdate = (snap: MissionSnapshot, _change: MissionChange): void => {
-    missionPanel?.render(snap);
+  const celebration = mission
+    ? mountMissionCelebration(shell, {
+        clock: options.missionClock,
+        getSubmitButton: () => shell.querySelector<HTMLElement>('[data-testid="submit-button"]'),
+      })
+    : null;
+  const onMissionUpdate = (snap: MissionSnapshot, change: MissionChange): void => {
+    missionPanel?.render(snap, change.newlyDone);
+    if (!mission || !celebration) return;
+    const loc = getLocale();
+    const nextId = snap.evaluation.currentStepId;
+    const nextIndex = nextId ? mission.steps.findIndex((s) => s.id === nextId) : -1;
+    for (const id of change.newlyDone) {
+      const index = mission.steps.findIndex((s) => s.id === id);
+      if (index < 0) continue;
+      celebration.goalDone({
+        index: index + 1,
+        total: mission.steps.length,
+        title: mission.steps[index]!.title[loc],
+        next: nextIndex >= 0 ? { index: nextIndex + 1, title: mission.steps[nextIndex]!.title[loc] } : null,
+      });
+    }
+    if (change.objectiveNewlyDone) celebration.objectiveDone(change.newlyDone.length > 0);
   };
   const missionTracker: MissionTracker | null = mission
     ? createMissionTracker({
@@ -2082,6 +2104,7 @@ export function mountPhaseNavigation(
       estimatePanel?.destroy();
       missionTracker?.destroy();
       missionPanel?.destroy();
+      celebration?.destroy();
       window.removeEventListener(LOCALE_CHANGE_EVENT, refreshMissionPanel);
       findingsPanel.destroy();
       workloadPanel?.destroy();

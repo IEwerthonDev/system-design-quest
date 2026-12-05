@@ -1,4 +1,4 @@
-export type SoundId = 'place' | 'connect' | 'submit';
+export type SoundId = 'place' | 'connect' | 'submit' | 'goal';
 
 export interface PlaySoundOptions {
   enabled?: boolean;
@@ -35,6 +35,7 @@ const FREQUENCIES: Record<SoundId, number> = {
   place: 520,
   connect: 660,
   submit: 880,
+  goal: 1760,
 };
 
 let sharedContext: AudioContextLike | null | undefined;

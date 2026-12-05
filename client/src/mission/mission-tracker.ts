@@ -29,6 +29,7 @@ export interface MissionSnapshot {
 export interface MissionChange {
   /** Steps done for the first time in this attempt (the celebration plays only for these). */
   newlyDone: string[];
+  /** Objective and every step met for the first time in this attempt ("Pronto para Submeter"). */
   objectiveNewlyDone: boolean;
   /** The current step moved to another step (or to none). */
   currentChanged: boolean;
@@ -104,7 +105,7 @@ export function createMissionTracker(options: MissionTrackerOptions): MissionTra
       if (!first) newlyDone.push(s.id);
     }
     let objectiveNewlyDone = false;
-    if (snap.evaluation.objectiveDone && !objectiveCelebrated) {
+    if (snap.evaluation.objectiveDone && snap.evaluation.currentStepId === null && !objectiveCelebrated) {
       objectiveCelebrated = true;
       objectiveNewlyDone = !first;
     }
