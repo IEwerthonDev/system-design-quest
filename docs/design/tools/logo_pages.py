@@ -55,6 +55,25 @@ h2.g-h2{margin-bottom:6px}
 .r-ios{border-radius:22.5%}
 .safe{position:relative}
 .safe::after{content:"";position:absolute;inset:10%;border:1px dashed var(--g-arcane-hi);border-radius:50%}
+.vh{margin-top:36px}
+.vars{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-top:14px}
+.var{display:grid;gap:10px;align-content:start}
+.vbg{display:flex;flex-wrap:wrap;gap:8px}
+.vbg img{image-rendering:pixelated;display:block;padding:8px;max-width:calc(50% - 4px);height:auto}
+.vbg img.on-light{background:#dedbe3}.vbg img.on-dark{background:#2c2636}
+.var figcaption{color:var(--g-ash);font-size:15px;max-width:44ch}
+.var figcaption strong{color:var(--g-bone);margin-right:8px}
+.var figcaption span{display:block;margin-top:4px}
+.pick{display:inline!important;margin:0!important;color:var(--g-arcane);font:600 13px var(--g-font-mono)}
+.homes{display:flex;flex-wrap:wrap;gap:28px;margin-top:14px}
+.homes figure{display:grid;gap:8px}
+.home{display:grid;grid-template-columns:repeat(4,60px);gap:22px 18px;padding:28px 22px;border-radius:28px;background:#34405a}
+.home.android{grid-template-columns:repeat(4,48px);gap:22px 26px;border-radius:18px;background:#22333a}
+.app{display:grid;justify-items:center;gap:5px}
+.app img,.app i{display:block;width:60px;height:60px}
+.android .app img,.android .app i{width:48px;height:48px}
+.app span{font:500 11px -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);white-space:nowrap}
+.r-and{border-radius:50%}
 .colors{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--g-line-iron);border:1px solid var(--g-line-iron);margin-top:18px}
 .colors div{background:var(--g-crypt);padding:12px}
 .colors i{display:block;height:56px;margin-bottom:10px;border:1px solid rgba(255,255,255,.08)}
@@ -79,7 +98,7 @@ th{font-weight:700;color:var(--g-bone)}td{color:var(--g-ash)}
 .ladder img{display:block}
 @media(max-width:1000px){.colors{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.lede .big{max-width:280px}.lede,.pair,.trio{grid-template-columns:1fr}.mast nav{display:none}.g-h1{font-size:32px}.pair>div{padding:32px 18px}
-.zoom .tab{font-size:16px;padding:12px 14px}.zoom .tab img{width:96px;height:96px}.zoom .tab:not(.on){display:none}table{font-size:14px}td,th{padding-right:10px}}
+.zoom .tab{font-size:16px;padding:12px 14px}.zoom .tab img{width:96px;height:96px}.zoom .tab:not(.on){display:none}.home{grid-template-columns:repeat(4,52px);gap:18px 14px;padding:22px 16px}.app img,.app i{width:52px;height:52px}table{font-size:14px}td,th{padding-right:10px}}
 '''
 
 
@@ -115,8 +134,8 @@ def marca_page(files, cor):
              f'<div class="pair"><div class="stack">{F("logo-empilhado.svg", "", "Systems Grimoire empilhado")}<span class="cap">logo-empilhado.svg</span></div>'
              f'<div class="light stack">{F("logo-empilhado-mono.svg", "", "Systems Grimoire empilhado em uma cor")}<span class="cap">logo-empilhado-mono.svg</span></div></div></section>')
 
-    o.append('<section id="aba"><h2 class="g-h2">Favicon</h2><p class="note">Em 16 e 32 px o livro detalhado vira borrão, então o favicon é outro desenho: '
-             'silhueta do livro com lombada roxa, folhas brancas no topo, quatro cantos de ouro e o selo reduzido a um anel e quatro nós. '
+    o.append('<section id="aba"><h2 class="g-h2">Favicon</h2><p class="note">Em 16 e 32 px o livro detalhado vira borrão, então o favicon é um redesenho do mesmo livro: '
+             'lombada roxa à esquerda, folhas brancas no topo, capa escura, quatro cantos de ouro com a rosácea marcada, e no meio o selo com anel de ouro, losango e os cinco nós acesos na mesma posição do logo. '
              'O de 16 px é desenhado no pixel, sem meio-tom.</p>')
     o.append('<div class="zoom browser"><div class="tabs"><div class="tab on"><img src="' + M + '/favicon-16.png" alt="Favicon de 16 px ampliado 8 vezes"/>16 px ×8</div>'
              '<div class="tab"><img src="' + M + '/favicon-32.png" alt="Favicon de 32 px ampliado 4 vezes"/>32 px ×4</div></div></div>')
@@ -128,15 +147,41 @@ def marca_page(files, cor):
     for src, w, cap in (('favicon-16.png', 16, '16 px real'), ('favicon-32.png', 32, '32 px real'), ('favicon-16.png', 128, '16 px ×8'), ('favicon-32.png', 128, '32 px ×4')):
         for bg in ('on-light', 'on-dark'):
             o.append(f'<figure><img class="{bg}" src="{M}/{src}" width="{w}" height="{w}" alt="Favicon, {cap}"/><figcaption class="cap">{cap}</figcaption></figure>')
+    o.append('</div>')
+    o.append('<h3 class="g-h3 vh">Variantes testadas</h3><p class="note">Cinco desenhos, ampliados 8 vezes ponto a ponto sobre aba clara e escura. O escolhido de cada tamanho está marcado.</p><div class="vars">')
+    V = 'favicon-variantes/favicon-'
+    for size, v, nome, por in (
+            (32, 'b', 'B · rede e fecho', 'Escolhido. É o único que repete o logo inteiro: as linhas roxas fecham o losango entre os nós como no selo, e as duas tiras de ouro na lombada são o fecho.'),
+            (32, 'a', 'A · cinco nós', 'Limpo, mas sem as linhas os nós parecem soltos e sem as tiras a lombada vira só uma barra roxa.'),
+            (32, 'c', 'C · com brilho', 'O brilho embaixo encolhe o livro em 12% e some na aba clara. Fica pro livro de destaque.'),
+            (16, 'a', 'A · selo com halo', 'Escolhido. Anel de 5 px com o losango num ponto e cada nó com uma cruz roxa em volta, que lê como aceso.'),
+            (16, 'b', 'B · com fecho', 'As tiras de 1 px grudam no canto de cima e viram um bloco dourado na lombada.')):
+        tag = '<span class="pick">escolhido</span>' if (size, v) in ((32, 'b'), (16, 'a')) else ''
+        z = size * 8
+        o.append(f'<figure class="var"><div class="vbg"><img class="on-light" src="{M}/{V}{size}-{v}.png" width="{z}" height="{z}" alt="Variante {nome} em fundo claro"/>'
+                 f'<img class="on-dark" src="{M}/{V}{size}-{v}.png" width="{z}" height="{z}" alt="Variante {nome} em fundo escuro"/></div>'
+                 f'<figcaption><strong>{size} px · {nome}</strong>{tag}<span>{por}</span></figcaption></figure>')
     o.append('</div></section>')
 
-    o.append('<section id="icones"><h2 class="g-h2">Ícones de app</h2><p class="note">iOS recorta sozinho, então o de 180 vai com fundo até a borda. '
+    o.append('<section id="icones"><h2 class="g-h2">Ícones de app</h2><p class="note">De 180 px pra cima cabe o livro detalhado. iOS recorta sozinho, então o de 180 vai com fundo até a borda. '
              'O maskable deixa o livro inteiro dentro do círculo seguro de 80% (tracejado), pra sobreviver ao recorte redondo do Android.</p><div class="apps">'
              f'<figure><img class="r-ios" src="{M}/apple-touch-icon.png" width="120" height="120" alt="Ícone para iOS"/><figcaption class="cap">apple-touch-icon 180</figcaption></figure>'
              f'<figure><img src="{M}/icon-192.png" width="96" height="96" alt="Ícone 192"/><figcaption class="cap">icon-192</figcaption></figure>'
              f'<figure><img src="{M}/icon-512.png" width="144" height="144" alt="Ícone 512"/><figcaption class="cap">icon-512</figcaption></figure>'
              f'<figure><div class="safe"><img src="{M}/icon-maskable-512.png" width="144" height="144" alt="Ícone maskable com zona segura"/></div><figcaption class="cap">maskable 512</figcaption></figure>'
-             f'<figure><img src="{M}/icon-maskable-512.png" width="144" height="144" style="border-radius:50%" alt="Ícone maskable recortado em círculo"/><figcaption class="cap">recorte redondo</figcaption></figure></div></section>')
+             f'<figure><img src="{M}/icon-maskable-512.png" width="144" height="144" style="border-radius:50%" alt="Ícone maskable recortado em círculo"/><figcaption class="cap">recorte redondo</figcaption></figure></div>')
+    o.append('<h3 class="g-h3 vh">Na tela inicial</h3><p class="note">Tamanho real: 60 px no iPhone, 48 px no Android, com o nome curto <b>Grimoire</b> embaixo.</p><div class="homes">')
+    viz = ['#3d7be0', '#e0563d', '#3dbf7a', '#e0b53d', '#8a8a96', '#d64f9a', '#4fb8d6']
+    for kind, img, cls in (('ios', 'apple-touch-icon.png', 'r-ios'), ('android', 'icon-maskable-512.png', 'r-and')):
+        cells = []
+        for i in range(8):
+            if i == 5:
+                cells.append(f'<div class="app"><img class="{cls}" src="{M}/{img}" alt="Systems Grimoire na tela inicial"/><span>Grimoire</span></div>')
+            else:
+                cells.append(f'<div class="app"><i class="{cls}" style="background:{viz[i % len(viz)]}"></i><span>App</span></div>')
+        nome = 'iPhone · apple-touch-icon' if kind == 'ios' else 'Android · maskable em círculo'
+        o.append(f'<figure><div class="home {kind}">{"".join(cells)}</div><figcaption class="cap">{nome}</figcaption></figure>')
+    o.append('</div></section>')
 
     sw = [('Abismo', 'abyss', 'fundo, placa dos ícones'), ('Capa', 'cover', 'capa do livro'), ('Lombada', 'spine_hi', 'lombada, borda no favicon'),
           ('Ouro', 'gold', 'cantos, fecho, anel do selo'), ('Ametista', 'node_ring', 'nós e linhas'), ('Osso', 'bone', 'nome no escuro')]
