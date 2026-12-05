@@ -1,22 +1,59 @@
 /// <reference types='vitest' />
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { readFile, writeFile } from 'node:fs/promises';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { renderLandingMarkup } from './src/landing/markup';
+import { extractCriticalCss, inlineCriticalCss } from './src/landing/critical-css';
+import { LANDING_FILES, prerenderIndexHtml } from './src/landing/prerender';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
-/** Landing no HTML antes do JS (h1, apoio, h2 e o resto da página em PT; LANDING-V2 §9). */
+/**
+ * Landing no HTML antes do JS (LANDING-V2 §9): PT no index.html e, no build, a mesma página em EN
+ * (`index.en.html`, servida em `/?lang=en` pelo vercel.json) e a cópia PT `index.pt.html`.
+ */
 function prerenderLanding(ultimatumEnabled: boolean): Plugin {
+  let outDir = '';
   return {
     name: 'prerender-landing',
+    configResolved(config) {
+      if (config.command === 'build') outDir = path.resolve(config.root, config.build.outDir);
+    },
     transformIndexHtml: {
       order: 'pre',
       handler(html, ctx) {
         if (!ctx.filename.endsWith(`${path.sep}index.html`) || !html.includes('<!--landing-->')) return html;
-        return html.replace('<!--landing-->', renderLandingMarkup({ locale: 'pt-BR', ultimatumEnabled }));
+        return prerenderIndexHtml(html, { locale: 'pt-BR', ultimatumEnabled });
+      },
+    },
+    async closeBundle() {
+      if (!outDir) return;
+      const pt = await readFile(path.join(outDir, 'index.html'), 'utf8').catch(() => '');
+      if (!pt.includes('<!--landing:start-->')) return;
+      await writeFile(path.join(outDir, LANDING_FILES['pt-BR']), pt);
+      await writeFile(path.join(outDir, LANDING_FILES.en), prerenderIndexHtml(pt, { locale: 'en', ultimatumEnabled }));
+    },
+  };
+}
+
+/** CSS crítico do topo e do hero inline; o resto do CSS deixa de bloquear o primeiro paint (LANDING-V2 §8). */
+function criticalCss(): Plugin {
+  return {
+    name: 'critical-css',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      async handler(html, ctx) {
+        if (!ctx.bundle || !html.includes('class="lp-hero"')) return html;
+        const href = html.match(/<link rel="stylesheet"[^>]* href="(\/assets\/main-[^"]+\.css)"/)?.[1];
+        const asset = href ? ctx.bundle[href.slice(1)] : undefined;
+        if (!href || !asset || asset.type !== 'asset') return html;
+        const { JSDOM } = await import('jsdom');
+        const doc = new JSDOM(html).window.document;
+        for (const el of doc.querySelectorAll('#landing main > :not(.lp-hero), #landing footer, #app')) el.remove();
+        return inlineCriticalCss(html, href, extractCriticalCss(String(asset.source), doc));
       },
     },
   };
@@ -63,7 +100,7 @@ export default defineConfig(({ mode }) => ({
       allow: ['..'],
     },
   },
-  plugins: [nxViteTsPaths(), prerenderLanding(loadEnv(mode, root, 'VITE_').VITE_ULTIMATUM_ENABLED === 'true'), gamePreload()],
+  plugins: [nxViteTsPaths(), prerenderLanding(loadEnv(mode, root, 'VITE_').VITE_ULTIMATUM_ENABLED === 'true'), gamePreload(), criticalCss()],
   build: {
     outDir: '../dist/client',
     emptyOutDir: true,

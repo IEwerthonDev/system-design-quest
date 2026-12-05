@@ -75,6 +75,7 @@ ${picked ? `<span class="lp-curse__picked">${k('ult.picked')}</span>` : ''}
 <a class="lp-brand" href="/" aria-label="Systems Grimoire"><picture><source media="(max-width: 640px)" srcset="/brand/selo.svg" type="image/svg+xml" /><img src="/brand/logo-horizontal-compacto.svg" alt="Systems Grimoire" width="190" height="44" /></picture></a>
 <div class="lp-locale" role="group" ${aria('top.locale')}><button type="button" lang="en" data-lang="en" aria-pressed="${locale === 'en'}" data-testid="landing-locale-en">EN</button><button type="button" lang="pt-BR" data-lang="pt-BR" aria-pressed="${locale === 'pt-BR'}" data-testid="landing-locale-pt-BR">PT</button></div>
 <a class="lp-btn lp-btn--ghost lp-signin-top" href="/api/auth/google" data-signin data-testid="landing-signin-top">${k('top.signIn')}</a>
+<a class="lp-avatar" href="/play" data-play data-avatar hidden data-testid="landing-avatar"><span class="lp-avatar__initial" aria-hidden="true"></span></a>
 </header>
 <main>
 <section class="lp-hero" aria-labelledby="lp-h1">

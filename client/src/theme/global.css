@@ -27,8 +27,8 @@
   --g-warn: #ff9f43;
   --g-hot: #ff5a6e;
   --g-hot-night: #2a1420;
-  --g-font-display: 'Grenze Gotisch', Georgia, serif;
-  --g-font-body: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+  --g-font-display: 'Grenze Gotisch', 'Grenze Fallback', 'Grenze Fallback Noto', Georgia, serif;
+  --g-font-body: 'Alegreya Sans', 'Alegreya Fallback', 'Segoe UI', system-ui, sans-serif;
   --g-font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   --g-s1: 4px;
   --g-s2: 8px;

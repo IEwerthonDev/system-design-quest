@@ -42,20 +42,82 @@ describe('landing v2 (LANDING-V2 §3–§10)', () => {
     expect(onPlay).toHaveBeenCalledTimes(1);
   });
 
+  const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+  const ME = { name: 'Ewerthon Silva', pictureUrl: 'https://lh3.googleusercontent.com/a/photo=s96-c' };
+
   it('returning players see "Continuar jogando"; signed-in players lose the sign-in buttons', async () => {
-    let resolveAuth: (v: boolean) => void = () => undefined;
+    let resolveAuth: (v: typeof ME | null) => void = () => undefined;
     await mount({ returning: true, checkAuth: () => new Promise((r) => (resolveAuth = r)) });
     expect(host.querySelector('[data-testid="landing-play-guest"]')?.textContent).toBe('Continuar jogando');
-    resolveAuth(true);
-    await Promise.resolve();
-    await Promise.resolve();
+    resolveAuth(ME);
+    await settle();
     expect(document.documentElement.dataset.auth).toBe('in');
+    for (const id of ['landing-signin', 'landing-signin-top']) {
+      expect(host.querySelector(`[data-testid="${id}"]`)?.hasAttribute('data-signin')).toBe(true);
+    }
   });
 
   it('signed in on a first visit also turns the CTA into "Continuar jogando"', async () => {
-    await mount({ checkAuth: async () => true });
-    await new Promise((r) => setTimeout(r, 0));
+    await mount({ checkAuth: async () => ME });
+    await settle();
     expect(host.querySelector('[data-testid="landing-play-guest"]')?.textContent).toBe('Continuar jogando');
+  });
+
+  it('signed in: the Google photo takes the place of "Entrar com Google" and leads to the game', async () => {
+    const onPlay = vi.fn();
+    let resolveAuth: (v: typeof ME) => void = () => undefined;
+    await mount({ onPlay, checkAuth: () => new Promise((r) => (resolveAuth = r)) });
+    const avatar = host.querySelector<HTMLAnchorElement>('[data-testid="landing-avatar"]')!;
+    expect(avatar.hidden).toBe(true);
+    resolveAuth(ME);
+    await settle();
+    expect(avatar.hidden).toBe(false);
+    const img = avatar.querySelector('img')!;
+    expect(img.getAttribute('src')).toBe(ME.pictureUrl);
+    expect(img.alt).toBe('');
+    expect(img.referrerPolicy).toBe('no-referrer');
+    expect(avatar.getAttribute('aria-label')).toBe('Continuar jogando como Ewerthon Silva');
+    expect(avatar.getAttribute('href')).toBe('/play');
+    avatar.click();
+    expect(onPlay).toHaveBeenCalledTimes(1);
+  });
+
+  it('without a photo, or when it fails to load, the avatar shows the initial', async () => {
+    await mount({ checkAuth: async () => ({ name: 'ewerthon' }) });
+    await settle();
+    const avatar = host.querySelector<HTMLAnchorElement>('[data-testid="landing-avatar"]')!;
+    expect(avatar.querySelector('img')).toBeNull();
+    expect(avatar.querySelector('.lp-avatar__initial')?.textContent).toBe('E');
+    landing!.destroy();
+    host.innerHTML = '';
+    await mount({ checkAuth: async () => ME });
+    await settle();
+    const again = host.querySelector<HTMLAnchorElement>('[data-testid="landing-avatar"]')!;
+    again.querySelector('img')!.dispatchEvent(new Event('error'));
+    expect(again.querySelector('img')).toBeNull();
+    expect(again.hasAttribute('data-photo')).toBe(false);
+    expect(again.querySelector('.lp-avatar__initial')?.textContent).toBe('E');
+  });
+
+  it('a picture URL from outside Google never reaches the page', async () => {
+    await mount({ checkAuth: async () => ({ name: 'X', pictureUrl: 'https://evil.example/p.png' }) });
+    await settle();
+    expect(host.querySelector('[data-testid="landing-avatar"] img')).toBeNull();
+  });
+
+  it('signed out: no avatar, sign-in buttons stay, first visit keeps "Jogar agora"', async () => {
+    await mount({ checkAuth: async () => null });
+    await settle();
+    expect(host.querySelector<HTMLElement>('[data-testid="landing-avatar"]')!.hidden).toBe(true);
+    expect(document.documentElement.dataset.auth).toBeUndefined();
+    expect(host.querySelector('[data-testid="landing-play-guest"]')?.textContent).toBe('Jogar agora, sem login');
+  });
+
+  it('the avatar label follows the language switch', async () => {
+    await mount({ checkAuth: async () => ME });
+    await settle();
+    host.querySelector<HTMLButtonElement>('[data-testid="landing-locale-en"]')!.click();
+    expect(host.querySelector('[data-testid="landing-avatar"]')!.getAttribute('aria-label')).toBe('Keep playing as Ewerthon Silva');
   });
 
   it('EN switch rewrites the page, the title and the html lang, and reports the choice', async () => {

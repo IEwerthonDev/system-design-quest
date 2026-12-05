@@ -1,6 +1,7 @@
 import { copy, copyHtml, isLandingLocale, type CopyKey, type LandingLocale } from './copy';
 import { ULTIMATUM_ENABLED } from './facts';
 import { mountHordeStage, type HordeStage } from './horde-stage';
+import { initialOf, safePictureUrl, type LandingUser } from './session';
 
 export interface LandingOptions {
   locale: LandingLocale;
@@ -11,8 +12,8 @@ export interface LandingOptions {
   onLocaleChange?(locale: LandingLocale): void;
   /** Visita anterior neste navegador (troca o rótulo do CTA). */
   returning?: boolean;
-  /** Sessão do Google; resolve depois do primeiro paint. */
-  checkAuth?(): Promise<boolean>;
+  /** Sessão do Google; resolve depois do primeiro paint. `null` = deslogado. */
+  checkAuth?(): Promise<LandingUser | null>;
   /** Testes: sem quadros de animação. */
   still?: boolean;
 }
@@ -88,10 +89,45 @@ export async function mountLanding(root: HTMLElement, options: LandingOptions): 
     document.title = copy(next, 'meta.title');
     for (const [sel, key] of META) document.head.querySelector(sel)?.setAttribute('content', copy(next, key));
     applyCta();
+    labelAvatar();
     stage?.setLocale(next);
   };
 
   let stage: HordeStage | null = null;
+  let user: LandingUser | null = null;
+
+  const avatar = root.querySelector<HTMLAnchorElement>('[data-avatar]');
+  const labelAvatar = (): void => {
+    if (!avatar || !user) return;
+    const label = user.name ? copy(locale, 'top.account', { name: user.name }) : copy(locale, 'top.accountAnon');
+    avatar.setAttribute('aria-label', label);
+    avatar.title = label;
+  };
+  /* foto do Google; sem foto (ou se ela não carregar) fica a inicial */
+  const showAvatar = (): void => {
+    if (!avatar || !user) return;
+    const initial = avatar.querySelector<HTMLElement>('.lp-avatar__initial');
+    if (initial) initial.textContent = initialOf(user.name) || '•';
+    avatar.querySelector('img')?.remove();
+    const src = safePictureUrl(user.pictureUrl);
+    if (src) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.width = 40;
+      img.height = 40;
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', () => {
+        img.remove();
+        delete avatar.dataset.photo;
+      }, { once: true });
+      img.src = src;
+      avatar.dataset.photo = 'true';
+      avatar.prepend(img);
+    }
+    labelAvatar();
+    avatar.hidden = false;
+  };
 
   const onClick = (ev: MouseEvent): void => {
     const target = ev.target as Element;
@@ -145,9 +181,11 @@ export async function mountLanding(root: HTMLElement, options: LandingOptions): 
   void options.checkAuth?.().then(
     (signedIn) => {
       if (!signedIn || !root.isConnected) return;
+      user = signedIn;
       document.documentElement.dataset.auth = 'in';
       ctaKey = 'cta.continue';
       applyCta();
+      showAvatar();
     },
     () => undefined,
   );

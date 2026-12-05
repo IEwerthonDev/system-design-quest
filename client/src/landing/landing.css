@@ -143,6 +143,33 @@ html[data-auth='in'] [data-signin] {
   background: var(--g-arcane-night);
   color: var(--g-bone);
 }
+.lp-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--g-line-rune);
+  background: var(--g-arcane-night);
+  color: var(--g-bone);
+  font: 700 18px/1 var(--g-font-body);
+  text-decoration: none;
+  overflow: hidden;
+}
+.lp-avatar:hover {
+  border-color: var(--g-arcane);
+}
+.lp-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lp-avatar[data-photo] .lp-avatar__initial {
+  visibility: hidden;
+}
 
 /* ── hero: o campo ocupa a largura toda; o texto fica na parte calma, à esquerda ── */
 .lp-hero {
@@ -379,6 +406,25 @@ html[data-auth='in'] [data-signin] {
 }
 .lp-h1-line {
   display: block;
+}
+/* Entrada do h1: sobe da fenda uma vez. Nunca começa invisível (o h1 é o LCP); só transform/opacity. */
+@media (prefers-reduced-motion: no-preference) {
+  .lp-h1-line {
+    animation: lp-h1-rise 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .lp-h1-line + .lp-h1-line {
+    animation-delay: 90ms;
+  }
+}
+@keyframes lp-h1-rise {
+  from {
+    opacity: 0.5;
+    transform: translateY(0.18em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .lp-hero__lede {
   font-size: 20px;
