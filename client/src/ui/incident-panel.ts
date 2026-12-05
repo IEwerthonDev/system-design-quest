@@ -2,6 +2,7 @@ import { getChaosEvent, INCIDENT_EVENT_POOL, type ChaosEventId, type IncidentSta
 import { t } from '../i18n/t';
 import { getLocale } from '../i18n/locale';
 import { uiIcon } from '../theme/runes';
+import { availabilityGap, formatAvailability } from './format-availability';
 
 export function formatGameTime(t: number): string {
   const s = Math.max(0, Math.round(t));
@@ -197,7 +198,13 @@ export function mountIncidentPanel(cb: IncidentPanelCallbacks): IncidentPanel {
       return el;
     };
     tiles.append(
-      tile(t('incident.availability'), last ? `${num(last.availability, 1)}%` : '—', t('incident.slo').replace('{v}', `${num(sc.slo.availabilityTarget, 1)}%`), !!last && last.availability < sc.slo.availabilityTarget, 'availability'),
+      (() => {
+        const target = sc.slo.availabilityTarget;
+        const f = last ? formatAvailability(last.availability, target) : null;
+        const gap = last ? availabilityGap(last.availability, target) : '';
+        const sloText = t('incident.slo').replace('{v}', f?.slo ?? `${num(target, 1)}%`);
+        return tile(t('incident.availability'), f?.value ?? '—', gap ? `${sloText} · ${gap}` : sloText, !!last && last.availability < target, 'availability');
+      })(),
       tile(t('incident.p99'), last ? `${num(last.p99)} ms` : '—', t('incident.slo').replace('{v}', `${num(sc.slo.latencyP99TargetMs)} ms`), !!last && last.p99 > sc.slo.latencyP99TargetMs, 'p99'),
       tile(t('incident.failed'), num(Math.round(state.failedRequests)), t('incident.since').replace('{t}', formatGameTime(sc.onsetAt)), state.failedRequests > 0, 'failed'),
     );
