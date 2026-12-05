@@ -182,7 +182,7 @@ button.g-chip { cursor: pointer; border-color: var(--g-line-rune); }
 .g-tab { flex: none; min-height: var(--g-touch); padding: 0 var(--g-s3); background: none; border: 0; border-bottom: 2px solid transparent; color: var(--g-ash); font: 700 15px var(--g-font-body); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .g-tab:hover { color: var(--g-bone); }
 .g-tab[aria-selected='true'] { color: var(--g-bone); border-bottom-color: var(--g-arcane); }
-.g-badge { min-width: 20px; height: 20px; padding: 0 5px; display: inline-grid; place-items: center; font: 700 11px var(--g-font-mono); color: var(--g-ink); background: var(--g-warn); border-radius: var(--g-r-badge); }
+.g-badge { min-width: 20px; height: 20px; padding: 0 5px; display: inline-grid; place-items: center; font: 700 12px var(--g-font-mono); color: var(--g-ink); background: var(--g-warn); border-radius: var(--g-r-badge); }
 
 /* ── Linha do tempo ─────────────────────────────────── */
 .timeline { list-style: none; position: relative; display: grid; gap: var(--g-s3); }
