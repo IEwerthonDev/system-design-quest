@@ -159,6 +159,31 @@ SCHOOLS = {
     'security': {'d': 'M12 2.75 19.5 5.5v6c0 4.6-3.2 7.9-7.5 9.75C7.7 19.4 4.5 16.1 4.5 11.5v-6Z M12 13.25v3', 'nodes': [(12, 10.75, 1.5, 'a')]},
 }
 
+def cube_16(cx, cy, w, h):
+    return (f'M{cx:g} {cy - h:g} L{cx + w:g} {cy - h / 2:g} V{cy + h / 2:g} L{cx:g} {cy + h:g} '
+            f'L{cx - w:g} {cy + h / 2:g} V{cy - h / 2:g}Z M{cx - w:g} {cy - h / 2:g} L{cx:g} {cy:g} L{cx + w:g} {cy - h / 2:g}')
+
+
+# versão de 16 px: menos elementos, usada no lugar da simples em tamanhos <= 16
+GLYPHS_16 = {
+    'reverse_proxy': {
+        'd': 'M11 3h2a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 13 21h-2a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 11 3Z M14.5 8H21 M18.25 5.25 21 8l-2.75 2.75 M9.5 16H3 M5.75 13.25 3 16l2.75 2.75',
+        'nodes': [],
+    },
+    'microservice': {
+        'd': cube_16(12, 7.25, 4.25, 4.5) + ' ' + cube_16(6.75, 16.5, 4.25, 4.5) + ' ' + cube_16(17.25, 16.5, 4.25, 4.5),
+        'nodes': [],
+    },
+    'cdn': {
+        'd': 'M19.5 13.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z M4.5 13.5h15 M12 6c-2.75 2.3-2.75 12.7 0 15 M12 6c2.75 2.3 2.75 12.7 0 15',
+        'nodes': [(12, 2.9, 1.4, 'a')],
+    },
+    'nosql_db': {
+        'd': 'M20 5.5c0 1.4-3.6 2.5-8 2.5S4 6.9 4 5.5 7.6 3 12 3s8 1.1 8 2.5Z M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13 M10.25 10H9.5c-.9 0-1.5.5-1.5 1.5v1.25L6.75 14 8 15.25v1.25c0 1 .6 1.5 1.5 1.5h.75 M13.75 10h.75c.9 0 1.5.5 1.5 1.5v1.25L17.25 14 16 15.25v1.25c0 1-.6 1.5-1.5 1.5h-.75',
+        'nodes': [],
+    },
+}
+
 # ---------------------------------------------------------------- metadados
 
 META = {
@@ -391,11 +416,18 @@ def main():
         with open(os.path.join(OUT, 'detalhada', f'{rid}.svg'), 'w') as fh:
             fh.write(svg_detailed(rid, cat, g, title))
         symbols_s.append(f'<symbol id="rv2-{rid}" viewBox="0 0 24 24" {SIMPLE_ATTRS}><title>{title}</title>{simple_body(g)}</symbol>')
+        files = {'simples': f'simples/{rid}.svg', 'detalhada': f'detalhada/{rid}.svg'}
+        if rid in GLYPHS_16:
+            g16 = GLYPHS_16[rid]
+            with open(os.path.join(OUT, 'simples', f'{rid}-16.svg'), 'w') as fh:
+                fh.write(svg_simple(rid, g16, title).replace('width="24" height="24"', 'width="16" height="16"'))
+            symbols_s.append(f'<symbol id="rv2-{rid}-16" viewBox="0 0 24 24" {SIMPLE_ATTRS}><title>{title}</title>{simple_body(g16)}</symbol>')
+            files['simples_16'] = f'simples/{rid}-16.svg'
         symbols_d.append(f'<symbol id="rv2-{rid}-d" viewBox="0 0 96 96"><title>{title}</title>{detailed_body(cat, g)}</symbol>')
         entries.append({
             'id': rid, 'tipo': kind, 'escola': cat, 'nome': {'pt': pt, 'en': en}, 'metafora': metaphor,
             'referencias': [{'nome': n, 'url': u} for n, u in refs],
-            'arquivos': {'simples': f'simples/{rid}.svg', 'detalhada': f'detalhada/{rid}.svg'},
+            'arquivos': files,
         })
     sprite = ('<svg xmlns="http://www.w3.org/2000/svg" style="display:none">' + DEFS
               + ''.join(symbols_s) + ''.join(symbols_d) + '</svg>\n')
@@ -404,6 +436,7 @@ def main():
     doc = {
         'versao': 2,
         'grade': {'simples': '24 px, traço 1,75, ponta e junta redondas, currentColor; nó ametista por --rune-node',
+                  'simples_16': 'quando existir (arquivos.simples_16, símbolo rv2-<id>-16), usar no lugar da simples em tamanhos <= 16 px',
                   'detalhada': '96 px, moldura da escola com filigrana, ouro #c9a45c, nós ametista #9b6bff'},
         'licenca': 'Desenhos originais. As referências foram consultadas só pela metáfora visual; nenhum path de terceiro foi copiado.',
         'runas': entries,

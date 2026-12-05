@@ -2,6 +2,7 @@
   "versao": 2,
   "grade": {
     "simples": "24 px, traço 1,75, ponta e junta redondas, currentColor; nó ametista por --rune-node",
+    "simples_16": "quando existir (arquivos.simples_16, símbolo rv2-<id>-16), usar no lugar da simples em tamanhos <= 16 px",
     "detalhada": "96 px, moldura da escola com filigrana, ouro #c9a45c, nós ametista #9b6bff"
   },
   "licenca": "Desenhos originais. As referências foram consultadas só pela metáfora visual; nenhum path de terceiro foi copiado.",
@@ -107,7 +108,8 @@
       ],
       "arquivos": {
         "simples": "simples/cdn.svg",
-        "detalhada": "detalhada/cdn.svg"
+        "detalhada": "detalhada/cdn.svg",
+        "simples_16": "simples/cdn-16.svg"
       }
     },
     {
@@ -215,7 +217,8 @@
       ],
       "arquivos": {
         "simples": "simples/reverse_proxy.svg",
-        "detalhada": "detalhada/reverse_proxy.svg"
+        "detalhada": "detalhada/reverse_proxy.svg",
+        "simples_16": "simples/reverse_proxy-16.svg"
       }
     },
     {
@@ -295,7 +298,8 @@
       ],
       "arquivos": {
         "simples": "simples/microservice.svg",
-        "detalhada": "detalhada/microservice.svg"
+        "detalhada": "detalhada/microservice.svg",
+        "simples_16": "simples/microservice-16.svg"
       }
     },
     {
@@ -487,7 +491,8 @@
       ],
       "arquivos": {
         "simples": "simples/nosql_db.svg",
-        "detalhada": "detalhada/nosql_db.svg"
+        "detalhada": "detalhada/nosql_db.svg",
+        "simples_16": "simples/nosql_db-16.svg"
       }
     },
     {
