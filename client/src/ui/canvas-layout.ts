@@ -811,7 +811,7 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
   componentsBtn.type = 'button';
   componentsBtn.setAttribute('data-testid', 'tabbar-components');
   const componentsLabel = document.createElement('span');
-  componentsBtn.append(uiIcon('seal'), componentsLabel);
+  componentsBtn.append(uiIcon('grimoire'), componentsLabel);
   componentsBtn.addEventListener('click', () => {
     setSheet(false);
     options.onOpenPalette();

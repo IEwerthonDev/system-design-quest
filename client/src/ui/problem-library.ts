@@ -823,7 +823,7 @@ export function mountProblemLibrary(
     const rankingLabel = t('library.rankingOf', currentLocale, storage).replace('{title}', view.title);
     rankingButton.setAttribute('aria-label', rankingLabel);
     rankingButton.title = rankingLabel;
-    rankingButton.append(uiIcon('seal'));
+    rankingButton.append(uiIcon('crown'));
     rankingButton.addEventListener('click', () => {
       void leaderboardPanel.show(problem.id, view.title);
     });

@@ -2,7 +2,6 @@
 import type { ComponentCategory, ComponentType } from '@sdq/shared';
 
 const GLYPHS: Readonly<Record<string, string>> = {
-  'ui-check': "<path d=\"M5 12.5l4.5 4.5L19 7.5\"/>",
   'ui-close': "<path d=\"M6 6l12 12M18 6L6 18\"/>",
   'ui-chevron-left': "<path d=\"M15 5l-7 7 7 7\"/>",
   'ui-chevron-right': "<path d=\"M9 5l7 7-7 7\"/>",
@@ -71,6 +70,10 @@ const GLYPHS: Readonly<Record<string, string>> = {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export type UiGlyph =
+  | 'crown'
+  | 'grimoire'
+  | 'gear'
+  | 'share'
   | 'check'
   | 'close'
   | 'chevron-left'
