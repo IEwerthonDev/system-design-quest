@@ -2,7 +2,8 @@ import type { ArchitectureFinding, ArchitectureGraph, SimulationSettings } from 
 import type { Locale } from '../schema/problem';
 import { normalizeGraph } from '../schema/normalize-graph';
 import type { ChaosContext } from '../resilience/chaos-modifiers';
-import { getChaosEvent, type ChaosEventId } from '../resilience/failure-catalog';
+import { getChaosEvent } from '../resilience/failure-catalog';
+import { isMissionEvent } from '../resilience/mission-events';
 import { evaluateSimulation, type SimulationEvaluation } from '../simulation/evaluate-simulation';
 import { findHeadroom, type Headroom } from '../simulation/headroom';
 import { analyzeTopology } from '../simulation/analyze-topology';
@@ -85,8 +86,8 @@ function compareAny(value: unknown, cmp: Cmp, target: string | number | boolean)
   return cmp === 'eq' && value === target;
 }
 
-function isCatalogEvent(id: DisasterId): id is ChaosEventId {
-  return getChaosEvent(id as ChaosEventId) !== undefined;
+function isKnownEvent(id: DisasterId): boolean {
+  return getChaosEvent(id) !== undefined || isMissionEvent(id);
 }
 
 /** Evaluates predicates of one mission against one drawing, caching every engine run per scenario. */
@@ -108,7 +109,7 @@ export class MissionContext {
     let supported = true;
     if (s.event) {
       const target = s.target ? nodesOfType(graph, s.target)[0] : undefined;
-      if (!isCatalogEvent(s.event) || (s.target && !target)) {
+      if (!isKnownEvent(s.event) || (s.target && !target)) {
         supported = false;
       } else {
         chaos = { eventId: s.event, ...(target ? { targetNodeId: target.id } : {}), ...(s.magnitude ? { magnitude: s.magnitude } : {}) };

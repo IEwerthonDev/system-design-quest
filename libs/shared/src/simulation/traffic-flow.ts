@@ -19,6 +19,8 @@ export interface NodeFlow {
   excessOffered: number;
   /** Part of `served` that is excess traffic. */
   excessServed: number;
+  /** Messages per second the consumers take off the queue (queues only, in queue messages). */
+  drainRps?: number;
 }
 
 /** Share of the legitimate traffic a node served (excess shed with 429 does not count). */
@@ -258,6 +260,8 @@ export interface PropagateOptions {
   edgeFactor?: Record<string, number>;
   /** Fraction of the ingress that is excess traffic (0–1). */
   excessShare?: number;
+  /** Extra messages per second injected on a connection after fan-out, by edge id (celebrity_post). */
+  edgeExtra?: Record<string, number>;
 }
 
 export function propagate(
@@ -268,6 +272,7 @@ export function propagate(
   options: PropagateOptions = {},
 ): FlowResult {
   const edgeFactor = options.edgeFactor ?? {};
+  const edgeExtra = options.edgeExtra ?? {};
   const excessShare = Math.min(1, Math.max(0, options.excessShare ?? 0));
   const ctx = buildFlowContext(graph);
   for (const [id, m] of Object.entries(capacityMultiplier)) {
@@ -324,13 +329,20 @@ export function propagate(
       excess[edge.to]! += (r + w) * excessFrac;
       edgeRps[edge.id] = (edgeRps[edge.id] ?? 0) + r + w;
     }
+    for (const edge of forwardEdges(ctx, id)) {
+      const extra = edgeExtra[edge.id] ?? 0;
+      if (extra <= 0) continue;
+      offered[edge.to]!.w += extra;
+      edgeRps[edge.id] = (edgeRps[edge.id] ?? 0) + extra;
+    }
   }
 
   for (const id of ctx.order) {
     const node = ctx.nodes.get(id)!;
     if (roleOf(node) !== 'queue') continue;
     const consumerEdges = forwardEdges(ctx, id);
-    const accepted = flows[id]!.served.r + flows[id]!.served.w;
+    const burst = consumerEdges.reduce((sum, e) => sum + (edgeExtra[e.id] ?? 0) / (edgeFactor[e.id] ?? 1), 0);
+    const accepted = flows[id]!.served.r + flows[id]!.served.w + burst;
     if (consumerEdges.length === 0) {
       flows[id]!.backlogGrowthRps = accepted;
       continue;
@@ -344,6 +356,7 @@ export function propagate(
         ? consumerEdges.reduce((s, e) => s + drainOf(e), 0)
         : Math.min(...consumerEdges.map(drainOf));
     flows[id]!.backlogGrowthRps = Math.max(0, accepted - drained);
+    flows[id]!.drainRps = Math.min(accepted, drained);
     for (const e of consumerEdges) {
       flows[e.to]!.droppedRps = 0;
     }

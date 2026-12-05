@@ -7,7 +7,9 @@ import type {
   CacheEviction,
   ComponentConfig,
   ComponentNode,
+  ConnectionEdge,
   ConsistencyMode,
+  EdgeIntent,
   DbTopologyRole,
   DeliveryGuarantee,
   FanOutRule,
@@ -23,6 +25,7 @@ import type {
   StorageClass,
   StorageReplication,
 } from './architecture-graph';
+import { EDGE_INTENTS } from './architecture-graph';
 
 export const DEFAULT_SIMULATION: SimulationSettings = {
   running: false,
@@ -367,6 +370,7 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
         1,
         1024,
       ),
+      ...(r.geoIndex === true ? { geoIndex: true } : {}),
     };
   }
 
@@ -633,11 +637,16 @@ export function normalizeSimulation(
   return result;
 }
 
+export function normalizeEdge(edge: ConnectionEdge): ConnectionEdge {
+  const { intent, ...rest } = edge;
+  return EDGE_INTENTS.includes(intent as EdgeIntent) ? { ...rest, intent } : { ...rest };
+}
+
 /** Fill defaults for legacy graphs missing replicas / simulation / notes. */
 export function normalizeGraph(graph: ArchitectureGraph): ArchitectureGraph {
   return {
     nodes: graph.nodes.map(normalizeNode),
-    edges: graph.edges.map((edge) => ({ ...edge })),
+    edges: graph.edges.map(normalizeEdge),
     simulation: normalizeSimulation(graph.simulation),
   };
 }

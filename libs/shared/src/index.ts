@@ -12,6 +12,7 @@ export type {
   ComponentNode,
   ComputeConfig,
   ConnectionEdge,
+  EdgeIntent,
   ConsistencyMode,
   DbTopologyRole,
   DeliveryGuarantee,
@@ -51,6 +52,7 @@ export {
   defaultConfigForType,
   hasAbsoluteWorkload,
   normalizeGraph,
+  normalizeEdge,
   normalizeNode,
   normalizeSimulation,
   applySimulationChange,
@@ -92,6 +94,16 @@ export type {
   ChaosEventScope,
 } from './resilience/failure-catalog';
 export { pickChaosTarget, resolveChaosEffects } from './resilience/chaos-modifiers';
+export {
+  BOT_SWARM_KEY_SHARE,
+  CELEBRITY_WINDOW_SECONDS,
+  getMissionEvent,
+  isMissionEvent,
+  listMissionEvents,
+  PRIMARY_FAILOVER_SECONDS,
+  type MissionEventDef,
+} from './resilience/mission-events';
+export { EDGE_INTENTS } from './schema/architecture-graph';
 export type { ChaosEffects } from './resilience/chaos-modifiers';
 export { deriveLiveMetrics } from './resilience/derive-live-metrics';
 export type { LiveMetrics, SloStatus, SloTargets } from './resilience/derive-live-metrics';

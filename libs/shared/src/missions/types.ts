@@ -1,7 +1,7 @@
 import type { ComponentType } from '../schema/component-types';
 import type { FanOutRule, FindingCode } from '../schema/architecture-graph';
 import type { Locale, ProblemDefinition } from '../schema/problem';
-import type { ChaosEventId } from '../resilience/failure-catalog';
+import type { DisasterId } from '../resilience/mission-events';
 
 export type MissionId = 'url-shortener' | 'rate-limiter' | 'chat-system' | 'news-feed' | 'delivery-app';
 export type MissionTier = 'F1' | 'F2' | 'M1' | 'M2' | 'D1';
@@ -9,9 +9,7 @@ export type MissionTier = 'F1' | 'F2' | 'M1' | 'M2' | 'D1';
 export type MissionText = Record<Locale, string>;
 export type TypeSet = ComponentType | readonly ComponentType[];
 
-/** Events that exist only inside missions (MISSOES-V2 §4); they sit next to the chaos catalog. */
-export type MissionEventId = 'celebrity_post';
-export type DisasterId = ChaosEventId | MissionEventId;
+export type { DisasterId, MissionEventId } from '../resilience/mission-events';
 
 export type MetricKey =
   | 'capacityFactor'

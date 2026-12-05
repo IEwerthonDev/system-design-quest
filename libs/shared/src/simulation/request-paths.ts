@@ -40,6 +40,8 @@ export interface PathInputs {
   failoverEnabled: boolean;
   serviceMultiplier: Record<string, number>;
   errorRate: Record<string, number>;
+  /** Fraction of writes failing at a node (reads untouched). */
+  writeErrorRate?: Record<string, number>;
   extraRttMs: number;
   hopLossRate: number;
 }
@@ -97,7 +99,8 @@ function ownDistribution(inputs: PathInputs, node: ComponentNode, kind: OpKind):
   const wait = roleOf(node) === 'queue' ? 0 : meanWaitMs(service, flow.utilization, serversOf(node));
   const dist = nodeTimeDistribution(service, wait);
   const servedFrac = roleOf(node) === 'queue' ? 1 : legitServedFraction(flow);
-  const failing = 1 - Math.min(1, inputs.errorRate[node.id] ?? 0);
+  const writeFailing = kind === 'write' ? Math.min(1, inputs.writeErrorRate?.[node.id] ?? 0) : 0;
+  const failing = (1 - Math.min(1, inputs.errorRate[node.id] ?? 0)) * (1 - writeFailing);
   return scale(dist, nodeAvailability(node, kind, inputs.failoverEnabled) * servedFrac * failing);
 }
 
