@@ -479,7 +479,7 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 > 4. `normalizeSimulation` corta `rps`, `readRps` e `writeRps` em 10.000.000: cabe 1M e o pico de 5× (5M); a pergunta "E se 10×?" da M2 (3,06M) também cabe.
 > 5. Réplicas por nó vão até 10.000 (`normalize-graph.ts`). Worker a 400/s por réplica precisa de ~2.150 réplicas para 600 mil/s a 70 % (cabe), e a pergunta 10× (6 milhões/s) só fecha com `concurrency` alta (até 8×, 3.200/s por réplica, ~1.900 réplicas). Vale um número de réplicas legível no Inspetor ("×2.150").
 > 6. `rate_limiter.limitPerSec` e `fanOutLimit` são cortados em 1.000.000: com o HUD em 1M, um limite global acima disso não é configurável. Não afeta a F2 (5.000 de base), só o laboratório livre.
-> 7. Custos ficam na casa de dezenas de milhares por mês: o medidor de Custo e o "Custo/mês" do HUD precisam abreviar ("$71 mil") sem quebrar a largura. Não conferi o formato atual do HUD para valores com 5 dígitos.
+> 7. Custos ficam na casa de dezenas de milhares por mês. `formatUsd` (`judge/evaluate-cost-budget.ts`) escreve o número inteiro ("$89.000 / $71.400" na bolsa do teto): cabe, mas a bolsa e o medidor de Custo do painel ficam mais largos; abreviar ("$71 mil") só se a revisão visual pedir.
 > 8. `landing/stage-graph.ts` tem `STAGE_MAX_RPS = 80_000`: é só a cena da landing, não precisa acompanhar.
 
 **Objetivo.** Aguentar **30.600 RPS com p99 de leitura ≤ 150 ms, fila de fan-out escoando em até 5 s e custo ≤ $9.000/mês** (prov.; BALANCEAMENTO §8 mediu push + cache + Kafka 3,6× mais barato que pull, ~$71 mil contra ~$258 mil na escala cheia).
