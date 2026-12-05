@@ -800,7 +800,7 @@ export const CATALOG_EN: UiCatalog = {
   'sim.speed': 'Speed',
   'sim.traffic': 'Traffic',
   'sim.readRatio': "Read/write",
-  'sim.readPct': '{n}% read',
+  'sim.readPct': "{n}/{w}",
   'sim.hint.readHeavy': 'Read-heavy · {n}% write',
   'sim.hint.writeHeavy': 'Write-heavy · {n}% read',
   'sim.hint.balanced': 'Balanced · {n}% write',

@@ -120,9 +120,12 @@ function injectStyles(): void {
     html.${CANVAS_LAYOUT_CLASS} .sdq-palette {
       top: var(--cv-top);
       height: auto;
+      max-height: none;
       bottom: 0;
       width: 248px;
       padding-left: 12px;
+      border-bottom: 0;
+      border-right: 1px solid var(--g-line-iron);
     }
     html.${CANVAS_LAYOUT_CLASS} .sdq-palette.sdq-palette--collapsed { width: 52px; padding: 12px 6px; }
     html.${CANVAS_LAYOUT_CLASS} .sdq-problem-tab { display: none !important; }

@@ -170,72 +170,6 @@ function injectResponsiveStyles(): void {
       margin-bottom: 12px;
     }
 
-    /* Phone: compact header card + sim panel (sim styles in sim-controls.css @media) */
-    .sdq-layout--phone .sdq-session-header {
-      left: 0 !important;
-      right: 0;
-      top: 0;
-      height: auto;
-      min-height: 0;
-      padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 8px;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 6px;
-      background: transparent;
-      pointer-events: none;
-    }
-    .sdq-layout--phone .sdq-session-header__row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      pointer-events: auto;
-      padding: 10px 12px;
-      border-radius: var(--sdq-radius, 10px);
-      background: var(--sdq-bg-elevated);
-      border: 1px solid var(--sdq-border);
-      box-shadow: var(--sdq-shadow);
-    }
-    .sdq-layout--phone .sdq-session-header__trailing {
-      flex-shrink: 0;
-    }
-    .sdq-layout--phone .sdq-settings-btn--in-header,
-    .sdq-layout--phone .sdq-phase-share {
-      padding: 6px 10px;
-      font-size: 13px;
-      white-space: nowrap;
-    }
-    .sdq-layout--phone .sdq-session-header__brand-sub {
-      display: none;
-    }
-    .sdq-layout--phone .sdq-session-header__brand {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-    }
-    .sdq-layout--phone .sdq-session-header__brand strong {
-      font-size: 12px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      display: block;
-    }
-    .sdq-layout--phone .sdq-session-header__controls {
-      flex: none;
-      width: 100%;
-      order: 0;
-      justify-content: stretch;
-      pointer-events: auto;
-    }
-    .sdq-layout--phone .sdq-blueprint-zoom {
-      left: auto;
-      right: 12px;
-      bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-    }
-    .sdq-layout--phone .sdq-blueprint-zoom button {
-      width: 44px;
-      height: 44px;
-      font-size: 18px;
-    }
     .sdq-layout--phone .sdq-blueprint-link-hint {
       top: calc(200px + env(safe-area-inset-top, 0px));
     }
@@ -284,12 +218,6 @@ function injectResponsiveStyles(): void {
     }
     .sdq-layout--phone .sdq-phase-back--in-header {
       position: static;
-    }
-    .sdq-layout--phone .sdq-submit-panel {
-      left: 12px !important;
-      right: 12px !important;
-      bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
-      width: auto !important;
     }
   `;
   document.head.appendChild(style);

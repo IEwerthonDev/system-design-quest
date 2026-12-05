@@ -332,7 +332,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'sim.speed': 'Velocidade',
   'sim.traffic': 'Tráfego',
   'sim.readRatio': "Leitura/escrita",
-  'sim.readPct': '{n}% leitura',
+  'sim.readPct': "{n}/{w}",
   'sim.hint.readHeavy': 'Leitura pesada · {n}% escrita',
   'sim.hint.writeHeavy': 'Escrita pesada · {n}% leitura',
   'sim.hint.balanced': 'Equilibrado · {n}% escrita',

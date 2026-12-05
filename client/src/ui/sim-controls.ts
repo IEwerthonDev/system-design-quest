@@ -70,7 +70,7 @@ function injectStyles(): void {
       max-width: 180px;
     }
     .sdq-sim-controls__field:first-of-type { flex: 0 1 90px; min-width: 76px; }
-    .sdq-sim-controls__field:last-of-type { min-width: 150px; }
+    .sdq-sim-controls__field:last-of-type { min-width: 130px; }
     .sdq-sim-controls__field label {
       display: flex;
       justify-content: space-between;
@@ -201,7 +201,7 @@ export function mountSimControls(
     traffic.input.value = String(hasAbsoluteWorkload(s) ? trafficTierForRps(ingress) : s.traffic);
     traffic.valueEl.textContent = formatRps(ingress);
     rw.input.value = String(s.readRatio);
-    rw.valueEl.textContent = tReplace('sim.readPct', { n: s.readRatio });
+    rw.valueEl.textContent = tReplace('sim.readPct', { n: s.readRatio, w: 100 - s.readRatio });
     if (s.readRatio >= 70) {
       hint.textContent = tReplace('sim.hint.readHeavy', { n: 100 - s.readRatio });
     } else if (s.readRatio <= 30) {
