@@ -92,14 +92,15 @@ def brush(segs, w0, w1=0.6, bulge=0.0):
 
 
 ARM = [
-    ([(54, 16), (88, 26), (118, 14), (154, 5)],),
-    ([(94, 19), (102, 6), (90, -1), (80, 5)], [(80, 5), (76, 8), (78, 13), (83, 12)]),
-    ([(70, 22), (78, 42), (98, 48), (110, 39)], [(110, 39), (115, 34), (109, 29), (104, 33)]),
-    ([(116, 17), (124, 28), (136, 32), (145, 25)],),
-    ([(124, 12), (130, 3), (140, 0), (146, 4)],),
-    ([(64, 30), (66, 44), (60, 56), (54, 62)],),
+    ([(54, 15), (90, 24), (124, 12), (164, 4)],),
+    ([(88, 18), (98, 4), (114, -1), (126, 4)], [(126, 4), (132, 8), (126, 14), (121, 10)]),
+    ([(96, 20), (90, 8), (80, 2), (70, 5)],),
+    ([(68, 22), (76, 44), (96, 52), (110, 43)], [(110, 43), (116, 37), (109, 31), (104, 36)]),
+    ([(112, 17), (122, 30), (136, 34), (150, 27)],),
+    ([(132, 10), (140, 3), (148, 1), (156, -1)],),
+    ([(62, 30), (64, 46), (58, 58), (50, 66)],),
 ]
-ARM_W = [(11, 1, 7), (7, 1.2, 6), (9, 1.2, 7), (6, 1, 5), (5, 1, 3.5), (7, 1, 4)]
+ARM_W = [(11, .8, 7), (7, 1, 7), (7, .8, 6), (9, 1, 8), (7, .8, 6), (5, .6, 3.5), (7, .8, 5)]
 
 
 def rosette(cx, cy, r, p):
@@ -133,7 +134,7 @@ def corner(p):
             f'<path d="{tip}" fill="{p["gold"]}" stroke="{o}" stroke-width="{sw}" paint-order="stroke"/>'
             f'<path d="{P(plate)}" fill="{p.get("plate", p["gold"])}" stroke="{o}" stroke-width="{sw}" stroke-linejoin="round" paint-order="stroke"/>'
             f'<path d="{shade}" fill="none" stroke="{p["gold_lo"]}" stroke-width="1.2" opacity=".8"/>'
-            + rosette(33, 33, 19, p))
+            + rosette(33, 33, 21, p))
 
 
 def strap(y, p):
@@ -169,7 +170,7 @@ RUNES = [
     'M0-7V7M-4-3l4-4 4 4',
     'M0-7V7M-3-2l6 4',
 ]
-RUNE_AT = [(-28, -36), (-10, -40), (10, -40), (28, -36), (-40, 0), (40, 0), (-27, 30), (0, 41), (27, 30)]
+RUNE_AT = [(-30, -32), (-11, -38), (11, -38), (30, -32), (-38, 0), (38, 0), (-28, 30), (0, 39), (28, 30)]
 
 NODES_BIG = [(-66, -42), (66, -42), (-66, 36), (66, 36), (0, 79)]
 NODES_SMALL = [(0, -101), (0, -86), (-109, 0), (111, 0), (0, 110), (-87, -60), (89, 58)]
@@ -205,8 +206,8 @@ def seal(p, detail='full', uid='s'):
     edges = ''.join(f'M{f(a[0])} {f(a[1])}L{f(b[0])} {f(b[1])}' for a, b in EDGES)
     out.append(f'<path d="{edges}" fill="none" stroke="{p["edge"]}" stroke-width="{p.get("edge_w", 1.6)}" stroke-linecap="round"/>')
     out.append(f'<circle r="57" fill="{p.get("seal_bg", "none")}" stroke="{p["seal_gold"]}" stroke-width="3"/>')
-    runes = ''.join(f'<path d="{g}" transform="translate({x} {y})"/>' for g, (x, y) in zip(RUNES, RUNE_AT))
-    out.append(f'<g fill="none" stroke="{p["seal_gold"]}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{runes}'
+    runes = ''.join(f'<path d="{g}" transform="translate({x} {y}) scale(1.3)"/>' for g, (x, y) in zip(RUNES, RUNE_AT))
+    out.append(f'<g fill="none" stroke="{p["seal_gold"]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{runes}'
                f'<path d="M0-22 12 0 0 22-12 0ZM0-22V22M-12 0H12" stroke-width="2.4"/></g>')
     for x, y in NODES_SMALL:
         out.append(f'<circle cx="{x}" cy="{y}" r="5.6" fill="{p["node_bg"]}" stroke="{p["node_ring"]}" stroke-width="1.8"/>'
