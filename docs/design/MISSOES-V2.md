@@ -140,3 +140,348 @@ Os `{campos}` vêm do grafo e da avaliação no momento da dica, então a dica f
 - **Estrela**: +15 % do XP base da dificuldade, uma vez por estrela (fácil 15, médio 30, difícil 52) (prov.). Entra como linha `star` no `XpLine` e respeita a regra "só a melhora conta".
 - **Conquistas novas** (propostas): `constellation` (3 estrelas em 5 missões, 75 XP) e `unaided` (selar 5 missões sem abrir dica nível 3, 50 XP).
 - **Desbloqueio**: o que a missão abre na trilha (§5), mostrado no resultado: "Liberou: Fila com veneno e Gerador de ID".
+
+---
+
+## 3. Fichas das 27 missões
+
+### 3.0 Como ler as fichas
+
+Notação curta dos predicados (o modelo completo está na §6):
+
+| Notação | Significa |
+|---|---|
+| `has(T)` · `has(T, n)` | existe nó do tipo T (pelo menos n) |
+| `edge(A→B)` | aresta direta de um nó A para um nó B |
+| `reach(A⇒B)` | existe caminho de A até B |
+| `via(A⇒B : X)` | **todo** caminho de A até B passa por X |
+| `cfg(T.campo op v)` | config de algum nó T (ou de todos, com `∀`) |
+| `reps(T ≥ n)` | réplicas do nó T |
+| `no(CÓDIGO @ T)` | `analyzeTopology` não aponta o achado CÓDIGO (opcionalmente só em nós T) |
+| `m(métrica op v)` | métrica do motor **na carga da missão**: `cap` (fator do `findHeadroom`), `p99`, `p99r`/`p99w` (leitura/escrita), `disp`, `custo`, `util[T]`, `drop[T]`, `lag[T]`, `hit` |
+| `sob(D @ alvo){…}` | o mesmo, com o Desastre D do catálogo (`failure-catalog.ts`) aplicado ao alvo |
+| `client_*`, `store_*`, `cache_*` | grupos: clientes; `sql_db`/`nosql_db`/`object_storage`; `cache_redis`/`cdn` |
+
+"Carga da missão" é a escala de jogo (cabe no slider de 500 a 80.000 RPS); o enunciado continua com os números de entrevista, que a ficha cita no Pedido quando ajudam. ⚑ marca a meta-chave, a única com dicas escritas à mão; as outras usam os modelos da §2.2. Tudo marcado (prov.) é para balancear com `BALANCEAMENTO.md`.
+
+### 3.1 Ato I
+
+#### 1 · Encurtador de URL · `url-shortener` · fácil · tutorial
+- **Pedido:** Cartório dos Atalhos (no molde do Bit.ly): "Nossos endereços são enormes. Queremos um código curto que leve ao original, e rápido, mesmo quando um link viraliza."
+- **Ensina:** cache-aside numa carga de leitura pesada · apoio: balanceador, armazenamento persistente.
+- **Objetivo:** aguentar 3.000 RPS (99 % leitura) com p99 ≤ 60 ms e disponibilidade ≥ 99,9 % (prov.).
+- **Metas:**
+  1. Quem pede — `has(client_*)`
+  2. Porta de entrada — `edge(client_* → load_balancer)` e `edge(load_balancer → app_server)`
+  3. Onde mora o link — `reach(app_server ⇒ store_*)`
+  4. ⚑ Lembrar o que é lido — `has(cache_redis)` e `no(CACHE_OFF_PATH)` e `cfg(cache_redis.hitRate ≥ 80)`
+  5. Aguentar o viral — `m(cap ≥ 1)` e `m(p99 ≤ 60)`
+- **Bônus:** ★ sem ponto único no caminho de leitura `no(SPOF @ load_balancer, app_server, cache_redis)` · ★ custo ≤ $900/mês (prov.) · ★ aguenta `sob(cache_stampede @ cache_redis){ m(disp ≥ 99,5) }`
+- **Dicas ⚑:** 1) "De cada 100 acessos, 99 só leem. Precisa ir no banco toda vez?" 2) "A escola Dados tem algo que guarda resposta recente na memória." 3) "Um Cache entre o App Server e o banco, com taxa de acerto alta, tira a maioria das leituras do banco."
+- **Tutorial:** as metas 1–4 substituem os 13 passos de `guided-mode.ts`. No modo guiado, o nível 3 de cada meta abre sozinho e o holofote aponta a runa ou a porta certa; ao cumprir, o holofote some. O resto do painel é igual ao das outras missões, então quem termina o tutorial já sabe ler qualquer missão.
+- **Recompensa:** selo + 100 XP; libera Rate Limiter e Pastebin.
+
+#### 2 · Rate Limiter · `rate-limiter` · fácil
+- **Pedido:** Tesouraria de Arkam (no molde da Stripe): "Um script está esgotando nossa API. Limite cada chave, sem punir os honestos e sem contar em dobro entre servidores."
+- **Ensina:** contador compartilhado e descarte de excesso (429) · apoio: gateway na borda, Redis.
+- **Objetivo:** aguentar 1.000 RPS (90 % leitura) com p99 ≤ 50 ms, disponibilidade ≥ 99,9 % e custo ≤ $3.550/mês (teto atual, AD-051).
+- **Metas:**
+  1. Porta de entrada — `edge(client_* → api_gateway)`
+  2. Contar antes de gastar — `via(client_* ⇒ app_server : rate_limiter)`
+  3. Contador compartilhado — `edge(rate_limiter → cache_redis)`
+  4. ⚑ Segure a enxurrada — `sob(traffic_surge){ m(util[app_server] < 1) e m(drop[rate_limiter] > 0) }`
+- **Bônus:** ★ custo ≤ 85 % do teto · ★ contador sem ponto único `no(SPOF @ cache_redis)` · ★ aguenta `sob(connection_flap @ cache_redis){ m(disp ≥ 99,9) }`
+- **Dicas ⚑:** 1) "Num pico de 5×, quem passou do limite deveria chegar no App Server?" 2) "Abra Configurar no Rate Limiter e olhe o limite por segundo." 3) "O limite total tem que caber no que as réplicas do App Server atendem; o que passar disso vira 429 antes de chegar nelas."
+- **Recompensa:** selo + 100 XP; libera Cache que mente (nova). É o exemplo dos mockups.
+
+#### 3 · Pastebin · `pastebin` · fácil
+- **Pedido:** Copistas do Arquivo (no molde do Pastebin): "Gente cola textos e compartilha o link. Quase ninguém escreve, todo mundo lê, e os textos vencem sozinhos."
+- **Ensina:** separar conteúdo grande (blob) de metadados · apoio: TTL, cache na frente.
+- **Objetivo:** 1.530 RPS (98 % leitura) com p99 ≤ 80 ms e custo ≤ $3.350/mês (teto atual).
+- **Metas:**
+  1. Onde mora o texto — `reach(app_server ⇒ object_storage)`
+  2. Onde mora o índice — `reach(app_server ⇒ sql_db|nosql_db)` sem `forbidden: paste-in-sql-rows` (anti-padrão da rubrica)
+  3. ⚑ Leitura barata — `has(cache_redis)` e `no(CACHE_OFF_PATH)` e `cfg(cache_redis.hitRate ≥ 80)`
+  4. Limpeza sozinha — `reach(* ⇒ worker)` ligado ao armazenamento (job de expiração)
+- **Bônus:** ★ custo ≤ 85 % do teto · ★ `m(p99r ≤ 30)` · ★ aguenta `sob(instance_crash @ app_server){ m(disp ≥ 99,9) }`
+- **Dicas ⚑:** 1) "O mesmo texto é lido milhares de vezes. Onde ele poderia ficar mais perto?" 2) "Um Cache precisa estar no caminho entre o App Server e o armazenamento, não solto." 3) "App Server consulta o Cache primeiro; só o que errar vai ao armazenamento."
+- **Recompensa:** selo + 100 XP; libera Sistema de notificações.
+
+#### 4 · Gerador de ID distribuído · `unique-id-gen` · fácil
+- **Pedido:** Ordem dos Selos (no molde do X): "Cada mensagem precisa de um número único e em ordem de tempo, gerado em vários servidores sem perguntar a um banco."
+- **Ensina:** coordenação sem ponto central (Snowflake) · apoio: escala horizontal sem estado.
+- **Objetivo:** 10.000 RPS de escrita com p99 ≤ 20 ms (prov.).
+- **Metas:**
+  1. Servidores que geram — `reps(app_server ≥ 2)` e `cfg(∀ app_server.stateless = true)`
+  2. ⚑ Sem ida ao banco por ID — `não reach(app_server ⇒ sql_db|nosql_db)` no caminho de escrita
+  3. Distribuir quem pede — `has(load_balancer)` antes dos App Servers
+  4. Aguentar — `m(cap ≥ 1)` e `m(p99 ≤ 20)`
+- **Bônus:** ★ `no(SPOF)` · ★ aguenta `sob(instance_crash @ app_server){ m(disp ≥ 99,9) }`
+- **Dicas ⚑:** 1) "Se cada ID pede um número ao banco, quem vira o gargalo?" 2) "Olhe a seta App Server → banco: ela está no caminho de cada ID." 3) "Cada servidor monta o ID com relógio + número da máquina + contador local; o banco sai do caminho."
+- **Observação:** o motor não modela relógio nem colisão; a missão ensina a forma (sem ida ao banco), e o juiz LLM avalia a explicação nas notas de implementação.
+- **Recompensa:** selo + 100 XP; libera Cache distribuído.
+
+#### 5 · Cache distribuído · `distributed-cache` · fácil
+- **Pedido:** Guilda da Memória (no molde da Meta): "Nosso cache único não aguenta mais. Espalhe as chaves por vários nós sem que um nó novo apague tudo."
+- **Ensina:** espalhar chaves (hash consistente) e proteger de avalanche · apoio: LRU.
+- **Objetivo:** 20.000 RPS (98 % leitura) com p99 ≤ 15 ms (prov.).
+- **Metas:**
+  1. Vários nós de cache — `reps(cache_redis ≥ 3)` ou `has(cache_redis, 3)`
+  2. Distribuir — `has(load_balancer)` com `cfg(load_balancer.algorithm = consistent_hash)`
+  3. Despejo certo — `cfg(cache_redis.eviction = lru)`
+  4. ⚑ Avalanche contida — `sob(cache_stampede @ cache_redis){ m(util[store_*] < 1) }`
+- **Bônus:** ★ `m(hit ≥ 95)` · ★ custo ≤ teto (prov.) · ★ `no(SPOF @ load_balancer)`
+- **Dicas ⚑:** 1) "Se todo o cache esvaziar de uma vez, o que acontece com o banco atrás?" 2) "Veja a utilização da origem com Avalanche no cache ligada no modo Desastre." 3) "A origem precisa aguentar a onda de erros, ou só uma requisição por chave pode ir buscar (singleflight)."
+- **Recompensa:** selo + 100 XP; libera Key-Value Store.
+
+#### 6 · Sistema de notificações · `notification-system` · fácil
+- **Pedido:** Correio dos Corvos (no molde da Uber): "Avisos por push, e-mail e SMS. Quem pede o aviso não pode esperar a entrega."
+- **Ensina:** fila desacoplando produtor e consumidor · apoio: worker por canal.
+- **Objetivo:** 4.000 RPS de escrita com p99 de aceite ≤ 50 ms e fila sem crescer (prov.).
+- **Metas:**
+  1. ⚑ Aceitar e enfileirar — `via(app_server ⇒ worker : message_queue)`
+  2. Quem entrega — `edge(message_queue → worker)` e `reach(worker ⇒ notification)`
+  3. Fila que esvazia — `m(lag[message_queue] ≤ 5 s)` e `no(QUEUE_BACKLOG)`
+  4. Aceite rápido — `m(p99w ≤ 50)`
+- **Bônus:** ★ `cfg(worker.dlq = true)` · ★ `cfg(notification.dedupeWindowSec ≥ 60)` · ★ aguenta `sob(traffic_surge){ m(lag[message_queue] ≤ 60 s) }`
+- **Dicas ⚑:** 1) "Quem pede o aviso precisa esperar o SMS chegar?" 2) "A escola Mensageria tem quem guarda pedidos pra depois." 3) "App Server publica na Message Queue e responde; Workers consomem da fila e entregam."
+- **Recompensa:** selo + 100 XP; libera Fila com veneno (nova).
+
+#### 7 · Key-Value Store · `key-value-store` · fácil
+- **Pedido:** Cofres de Amazônia (no molde da Amazon): "Guardar bilhões de pares chave-valor, sempre de pé, mesmo perdendo um cofre."
+- **Ensina:** particionar e replicar (quórum) · apoio: CAP.
+- **Objetivo:** 15.000 RPS (80 % leitura) com p99 ≤ 25 ms e disponibilidade ≥ 99,95 % (prov.).
+- **Metas:**
+  1. Armazém distribuído — `has(nosql_db)` com `cfg(nosql_db.shardCount ≥ 3)`
+  2. Rotear pra partição certa — `edge(load_balancer → *)` antes do `nosql_db`
+  3. ⚑ Cópias — `cfg(nosql_db.replicationFactor ≥ 3)` e `cfg(nosql_db.consistency = quorum)`
+  4. Aguentar — `m(cap ≥ 1)` e `m(disp ≥ 99,95)`
+- **Bônus:** ★ `no(CONSISTENCY_RISK)` · ★ aguenta `sob(az_failure){ m(disp ≥ 99,9) }` · ★ `no(HOT_PARTITION)`
+- **Dicas ⚑:** 1) "Se um cofre cai, onde está a cópia daquela chave?" 2) "Configurar no NoSQL: fator de replicação e consistência." 3) "Três cópias, e ler/escrever em maioria (quórum), garante que leitura e escrita se encontram."
+- **Recompensa:** selo + 100 XP; com 5 selos do Ato I abre o Ato II.
+
+### 3.2 Ato II
+
+#### 8 · Chat em tempo real · `chat-system` · médio
+- **Pedido:** Sussurros de Vel (no molde do WhatsApp): "Mensagens instantâneas entre duas pessoas, e quem está offline recebe quando voltar."
+- **Ensina:** conexão persistente + entrega offline · apoio: histórico particionado.
+- **Objetivo:** 10.000 RPS com p99 de entrega ≤ 150 ms (prov.).
+- **Metas:**
+  1. Conexão aberta — `edge(client_* → websocket_gateway)`
+  2. ⚑ Quem está offline — `reach(app_server ⇒ message_queue)` e consumidor ligado
+  3. Histórico particionado — `has(nosql_db)` com `cfg(nosql_db.shardCount ≥ 4)`
+  4. Aguentar — `m(cap ≥ 1)` e `m(p99 ≤ 150)`
+- **Bônus:** ★ `no(SPOF @ websocket_gateway)` · ★ `cfg(websocket_gateway.fanOutLimit ≥ …)` (prov.) · ★ aguenta `sob(instance_crash @ websocket_gateway)`
+- **Dicas ⚑:** 1) "Se o destinatário está desconectado, onde a mensagem espera?" 2) "Mensageria: algo que segura até alguém consumir." 3) "O App Server publica numa fila por destinatário; quando ele reconecta, o gateway entrega o que acumulou."
+- **Recompensa:** selo + 200 XP.
+
+#### 9 · News Feed · `news-feed` · médio
+- **Pedido:** Mural da Cidade (no molde do feed da Meta/X): "Cada um vê as postagens de quem segue, na hora. Alguns têm milhões de seguidores."
+- **Ensina:** fan-out na escrita vs na leitura (híbrido) · apoio: timeline em cache.
+- **Objetivo:** 11.000 RPS (90 % leitura) com p99 de leitura ≤ 100 ms (prov.).
+- **Metas:**
+  1. Timeline pronta — `has(cache_redis)` no caminho de leitura do feed
+  2. ⚑ Espalhar sem travar — `via(app_server ⇒ worker : message_queue)` no caminho de escrita
+  3. Grafo social guardado — `reach(app_server ⇒ nosql_db)`
+  4. Aguentar — `m(cap ≥ 1)` e `m(p99r ≤ 100)`
+- **Bônus:** ★ `m(hit ≥ 90)` · ★ `no(QUEUE_BACKLOG)` · ★ aguenta `sob(traffic_surge)`
+- **Dicas ⚑:** 1) "Quando alguém posta, quem precisa saber? Isso deve acontecer antes de responder?" 2) "O fan-out é trabalho de fundo: Mensageria + Worker." 3) "Postar grava e publica na fila; Workers escrevem nas timelines em cache. Contas gigantes ficam de fora e são lidas na hora."
+- **Recompensa:** selo + 200 XP.
+
+#### 10 · Autocomplete · `search-autocomplete` · médio
+- **Pedido:** Oráculo das Letras (no molde do Google): "A cada letra digitada, as dez sugestões mais buscadas, em menos que um piscar."
+- **Ensina:** cache na borda para respostas iguais · apoio: estrutura de prefixo, atualização fora do caminho.
+- **Objetivo:** 20.000 RPS (99 % leitura) com p99 ≤ 40 ms (prov.).
+- **Metas:**
+  1. ⚑ Resposta na borda — `edge(client_* → cdn)` e `cfg(cdn.hitRate ≥ 80)`
+  2. Prefixos quentes em memória — `has(cache_redis)` atrás do App Server
+  3. Atualizar fora do caminho — `reach(* ⇒ worker)` sem estar em `via(client ⇒ app_server)`
+  4. Rápido — `m(p99 ≤ 40)`
+- **Bônus:** ★ `cfg(cdn.ttlSeconds ≥ 300)` · ★ custo ≤ teto (prov.) · ★ aguenta `sob(high_latency)`
+- **Dicas ⚑:** 1) "Quantas pessoas digitam 'pre' por segundo? Elas recebem a mesma resposta?" 2) "Escola Borda." 3) "Uma CDN na frente responde prefixos populares sem chegar no App Server."
+- **Recompensa:** selo + 200 XP.
+
+#### 11 · Instagram · `instagram` · médio
+- **Pedido:** Galeria Viva (no molde do Instagram): "Fotos postadas aos milhões, vistas aos bilhões, com miniaturas prontas."
+- **Ensina:** mídia em object storage + CDN + processamento assíncrono.
+- **Objetivo:** 15.000 RPS (90 % leitura) com p99 de leitura ≤ 80 ms (prov.).
+- **Metas:**
+  1. Onde mora a foto — `reach(app_server ⇒ object_storage)`
+  2. ⚑ Entregar da borda — `via(client_* ⇒ object_storage : cdn)` no caminho de leitura
+  3. Miniaturas depois — `reach(* ⇒ worker)` a partir de uma fila
+  4. Aguentar — `m(cap ≥ 1)` e `m(p99r ≤ 80)`
+- **Bônus:** ★ `cfg(cdn.hitRate ≥ 90)` · ★ `cfg(worker.dlq = true)` · ★ aguenta `sob(traffic_surge)`
+- **Dicas ⚑:** 1) "Uma foto viral é baixada do mesmo lugar por todo mundo?" 2) "Escola Borda: CDN entre o cliente e o armazenamento." 3) "Leitura de mídia passa pela CDN; só o que ela não tem vai ao object storage."
+- **Recompensa:** selo + 200 XP.
+
+#### 12 · Armazenamento em nuvem · `google-drive` · médio · **em reforma**
+- **Pedido:** Baú Compartilhado (no molde do Google Drive): "Arquivos grandes que sincronizam entre aparelhos e retomam o envio se a conexão cair."
+- **Ensina:** metadados separados de blocos + envio em partes.
+- **Bloqueio:** a rubrica exige `metadata_db`, que não existe. **Proposta:** trocar por `sql_db` com `accessPattern` qualquer e um novo campo opcional de papel `role: 'metadata'` (ou simplesmente aceitar `sql_db|nosql_db` na rubrica).
+- **Objetivo:** 6.000 RPS (70 % leitura) com p99 de metadados ≤ 60 ms (prov.).
+- **Metas:**
+  1. Blocos no armazém — `reach(app_server ⇒ object_storage)`
+  2. ⚑ Índice à parte — `reach(app_server ⇒ sql_db|nosql_db)` e os dois armazenamentos distintos
+  3. Avisar outros aparelhos — `reach(app_server ⇒ message_queue|pub_sub)`
+  4. Aguentar — `m(cap ≥ 1)`
+- **Bônus:** ★ `cfg(object_storage.replication = multi_region)` · ★ `no(SINGLE_PRIMARY)` · ★ aguenta `sob(disk_failure @ sql_db)`
+- **Dicas ⚑:** 1) "Listar uma pasta precisa abrir os arquivos?" 2) "O nome, tamanho e versão de cada arquivo podem morar num banco pequeno." 3) "Blocos no object storage; quem é dono de quê e qual a versão, num banco separado."
+- **Recompensa:** selo + 200 XP.
+
+#### 13 · Busca por proximidade · `yelp-nearby` · médio
+- **Pedido:** Mapa das Tavernas (no molde do Yelp): "Os lugares abertos num raio de 2 km, ordenados por nota."
+- **Ensina:** índice espacial (geohash) num motor de busca · apoio: cache de áreas populares.
+- **Objetivo:** 10.000 RPS (95 % leitura) com p99 ≤ 120 ms (prov.).
+- **Metas:**
+  1. ⚑ Índice que entende lugar — `reach(app_server ⇒ search_engine)`
+  2. Áreas quentes — `has(cache_redis)` no caminho de leitura
+  3. Busca com fôlego — `cfg(search_engine.replicaCount ≥ 2)`
+  4. Aguentar — `m(cap ≥ 1)` e `m(p99 ≤ 120)`
+- **Bônus:** ★ `m(hit ≥ 70)` · ★ `cfg(search.shardCount ≥ 2)` · ★ aguenta `sob(instance_crash @ search_engine)`
+- **Dicas ⚑:** 1) "Calcular a distância de todos os lugares do mundo a cada busca escala?" 2) "Dados: Search Engine sabe filtrar por região." 3) "Indexe por geohash no Search Engine e calcule distância só no punhado que caiu na célula."
+- **Recompensa:** selo + 200 XP.
+
+#### 14 · Reserva de hotel · `hotel-booking` · médio
+- **Pedido:** Estalagens do Reino (no molde do Booking.com): "Dois viajantes não podem ficar com o mesmo quarto, e a reserva segura o quarto enquanto pagam."
+- **Ensina:** transação com consistência forte no inventário · apoio: reserva temporária (TTL).
+- **Objetivo:** 5.000 RPS (90 % leitura) com p99 de escrita ≤ 120 ms (prov.).
+- **Metas:**
+  1. Inventário transacional — `reach(app_server ⇒ sql_db)` com `cfg(sql_db.consistency = strong)`
+  2. ⚑ Escrever num lugar só — `cfg(sql_db.topologyRole = primary)` recebe todas as escritas (nenhuma escrita em réplica)
+  3. Busca sem pesar no primário — `has(cache_redis)` ou `sql_db` réplica de leitura no caminho de leitura
+  4. Aguentar — `m(cap ≥ 1)` e `m(p99w ≤ 120)`
+- **Bônus:** ★ `no(SINGLE_PRIMARY)` (réplica pronta pra assumir) · ★ `m(util[sql_db primary] ≤ 0,7)` · ★ aguenta `sob(instance_crash @ sql_db)`
+- **Dicas ⚑:** 1) "Se duas cópias do banco aceitam a mesma reserva ao mesmo tempo, quem ganha?" 2) "Configurar no SQL: papel do nó e acesso." 3) "Todas as reservas vão ao primário; réplicas e cache só servem busca."
+- **Recompensa:** selo + 200 XP.
+
+#### 15 · Streaming de vídeo · `youtube` · médio
+- **Pedido:** Teatro das Lanternas (no molde do YouTube): "Vídeos enviados o dia todo, convertidos em várias qualidades e assistidos sem travar."
+- **Ensina:** pipeline assíncrono de transcodificação + CDN.
+- **Objetivo:** 3.060 RPS (98 % leitura) com p99 de leitura ≤ 80 ms e custo ≤ $8.450/mês (teto atual).
+- **Metas:**
+  1. Enviar e guardar — `reach(app_server ⇒ object_storage)`
+  2. ⚑ Converter sem travar o envio — `via(app_server ⇒ worker : message_queue)`
+  3. Assistir pela borda — `via(client_* ⇒ object_storage : cdn)` e `cfg(cdn.hitRate ≥ 90)`
+  4. Metadados à parte — `reach(app_server ⇒ sql_db|nosql_db)`
+  5. Aguentar dentro do teto — `m(cap ≥ 1)` e `m(custo ≤ teto)`
+- **Bônus:** ★ custo ≤ 85 % · ★ `no(QUEUE_BACKLOG)` · ★ aguenta `sob(traffic_surge){ m(disp ≥ 99,5) }`
+- **Dicas ⚑:** 1) "Converter um vídeo leva minutos. Quem enviou precisa esperar com a página aberta?" 2) "Mensageria + Worker." 3) "O envio grava o original e publica um pedido; Workers convertem e gravam cada qualidade."
+- **Recompensa:** selo + 200 XP.
+
+#### 16 · Motoristas próximos · `uber-ride` · médio
+- **Pedido:** Carruagens de Aluguel (no molde da Uber): "Mostrar os carros perto do passageiro e atualizar a posição a cada poucos segundos."
+- **Ensina:** posição volátil em memória + atualização em tempo real.
+- **Objetivo:** 20.000 RPS (60 % escrita: posições) com p99 ≤ 100 ms (prov.).
+- **Metas:**
+  1. Canal ao vivo — `edge(client_* → websocket_gateway)`
+  2. ⚑ Posição em memória — `reach(app_server ⇒ cache_redis)` recebe as escritas de posição, não o SQL
+  3. Eventos da corrida — `reach(app_server ⇒ message_queue)`
+  4. Aguentar — `m(cap ≥ 1)` e `m(util[sql_db] < 0,7)` se houver SQL
+- **Bônus:** ★ `no(SPOF @ cache_redis)` · ★ `no(SPOF @ websocket_gateway)` · ★ aguenta `sob(network_partition)`
+- **Dicas ⚑:** 1) "Uma posição de 3 s atrás ainda vale alguma coisa? Precisa durar pra sempre?" 2) "O SQL está recebendo todas as posições: veja a utilização dele." 3) "Posições vão a um Cache (geohash por chave); o banco guarda só a corrida."
+- **Recompensa:** selo + 200 XP.
+
+#### 17 · Feed de vídeos curtos · `tiktok-feed` · médio · **em reforma**
+- **Pedido:** Praça dos Bufões (no molde do TikTok): "Um vídeo atrás do outro, escolhido pro gosto de cada um, começando na hora."
+- **Ensina:** recomendação fora do caminho de entrega + CDN.
+- **Bloqueio:** a rubrica exige `ml_service`, que não existe. **Proposta:** aceitar `microservice` com nota de implementação "ranking", ou criar o tipo `ml_service` na escola Computação.
+- **Objetivo:** 25.000 RPS (99 % leitura) com p99 ≤ 80 ms (prov.).
+- **Metas:** 1) Vídeos na borda `via(client ⇒ object_storage : cdn)` · 2) ⚑ Ranking à parte `reach(app_server ⇒ microservice)` com cache das listas `has(cache_redis)` · 3) Moderação depois `reach(* ⇒ worker)` via fila · 4) `m(cap ≥ 1)` e `m(p99 ≤ 80)`
+- **Bônus:** ★ `cfg(cdn.hitRate ≥ 95)` · ★ `m(hit ≥ 90)` · ★ aguenta `sob(instance_crash @ microservice)` com feed ainda servido do cache
+- **Dicas ⚑:** 1) "Calcular a recomendação a cada deslizar é necessário?" 2) "Um serviço próprio de ranking, com o resultado guardado em Cache." 3) "O ranking roda num serviço separado e grava listas prontas; o App Server só lê a lista."
+- **Recompensa:** selo + 200 XP; com 5 selos do Ato II (e Tempestade de retries) abre o Ato III.
+
+### 3.3 Ato III
+
+#### 18 · Netflix, streaming adaptativo · `netflix-streaming` · difícil
+- **Pedido:** Companhia dos Espelhos (no molde da Netflix): "Filmes inteiros em qualidade que se ajusta à conexão, perto de cada casa."
+- **Ensina:** CDN de borda com escada de qualidades · apoio: pipeline de conversão.
+- **Objetivo:** 40.000 RPS (99 % leitura) com p99 ≤ 60 ms e disponibilidade ≥ 99,95 % (prov.).
+- **Metas:** 1) Escada de qualidades `via(app_server ⇒ worker : message_queue)` gravando em `object_storage` · 2) ⚑ Borda perto de casa `cfg(cdn.edgeRegions ≥ 5)` e `cfg(cdn.hitRate ≥ 95)` · 3) Origem protegida `m(util[object_storage] < 0,5)` · 4) `m(cap ≥ 1)` e `m(disp ≥ 99,95)`
+- **Bônus:** ★ custo ≤ teto (prov.) · ★ aguenta `sob(az_failure)` · ★ aguenta `sob(cache_stampede @ cdn){ m(util[object_storage] < 1) }`
+- **Dicas ⚑:** 1) "De onde sai o vídeo pra quem mora longe da origem?" 2) "Configurar na CDN: regiões e acerto." 3) "Muitas regiões e acerto alto: a origem quase não vê o tráfego de exibição."
+- **Recompensa:** selo + 350 XP.
+
+#### 19 · Venda de ingressos · `ticketmaster` · difícil
+- **Pedido:** Arena dos Arautos (no molde da Ticketmaster): "Abriu a venda, meio reino entrou junto. Ninguém pode comprar um assento que não existe."
+- **Ensina:** sala de espera (fila) + inventário com consistência forte · apoio: reserva com TTL.
+- **Objetivo:** 2.200 RPS (90 % leitura) com p99 ≤ 200 ms e custo ≤ $2.750/mês (teto atual, **hard**).
+- **Metas:**
+  1. ⚑ Sala de espera — `via(client_* ⇒ app_server : message_queue)` no caminho de compra e `cfg(message_queue.durability = disk)`
+  2. Inventário que não mente — `cfg(sql_db.consistency = strong)` e escritas só no primário
+  3. Particionar o inventário — `cfg(sql_db.shardCount ≥ 2)`
+  4. Segurar o assento — `has(cache_redis)` (reserva temporária) no caminho de compra
+  5. Dentro do teto — `m(cap ≥ 1)` e `m(custo ≤ teto)`
+- **Bônus:** ★ custo ≤ 85 % · ★ aguenta `sob(traffic_surge){ m(disp ≥ 99,5) }` · ★ `no(SPOF @ message_queue)`
+- **Dicas ⚑:** 1) "Se todo mundo chega ao mesmo tempo no App Server, o que acontece com os primeiros?" 2) "Mensageria segura gente na ordem de chegada; configure durabilidade." 3) "Os compradores entram numa fila durável; o App Server admite no ritmo que o inventário aguenta."
+- **Recompensa:** selo + 350 XP.
+
+#### 20 · Google Maps · `google-maps` · difícil
+- **Pedido:** Cartógrafos Reais (no molde do Google Maps): "O mapa em qualquer zoom, a rota mais curta, e a busca de endereços."
+- **Ensina:** conteúdo pré-calculado na borda (tiles) · apoio: busca, rota pré-processada.
+- **Objetivo:** 40.000 RPS (99 % leitura) com p99 ≤ 80 ms (prov.).
+- **Metas:** 1) ⚑ Tiles na borda `via(client ⇒ object_storage : cdn)` com `cfg(cdn.ttlSeconds ≥ 3600)` · 2) Endereços `reach(app_server ⇒ search_engine)` · 3) Rotas quentes `has(cache_redis)` · 4) `m(cap ≥ 1)` e `m(p99 ≤ 80)`
+- **Bônus:** ★ `cfg(cdn.hitRate ≥ 95)` · ★ rota pré-processada por Worker `reach(* ⇒ worker)` · ★ aguenta `sob(high_latency)`
+- **Dicas ⚑:** 1) "O pedaço de mapa da Avenida Paulista no zoom 15 muda a cada segundo?" 2) "Borda + armazenamento de objetos, com TTL longo." 3) "Gere os tiles antes, guarde no object storage e sirva pela CDN."
+- **Recompensa:** selo + 350 XP.
+
+#### 21 · Edição colaborativa · `google-docs` · difícil
+- **Pedido:** Scriptorium (no molde do Google Docs): "Vários escribas no mesmo pergaminho, vendo as letras uns dos outros, sem perder nada."
+- **Ensina:** difusão de operações em tempo real + log de operações.
+- **Objetivo:** 15.000 RPS (50/50) com p99 ≤ 100 ms (prov.).
+- **Metas:** 1) Canal ao vivo `edge(client_* → websocket_gateway)` · 2) ⚑ Log de operações `reach(app_server ⇒ message_queue|kafka)` antes do armazenamento · 3) Documento persistido `reach(* ⇒ nosql_db)` · 4) `m(cap ≥ 1)` e `m(p99 ≤ 100)`
+- **Bônus:** ★ `no(SPOF @ websocket_gateway)` · ★ `cfg(kafka.partitions ≥ 4)` · ★ aguenta `sob(connection_flap @ websocket_gateway)`
+- **Dicas ⚑:** 1) "Se duas pessoas digitam na mesma linha, em que ordem as letras entram?" 2) "Um log ordenado de operações (Mensageria) antes de gravar." 3) "Toda edição vira uma operação num log por documento; o servidor aplica em ordem e difunde."
+- **Observação:** OT/CRDT não é modelado; o juiz LLM avalia a explicação nas notas.
+- **Recompensa:** selo + 350 XP.
+
+#### 22 · Sistema de pagamentos · `stripe-payments` · difícil
+- **Pedido:** Banco do Selo Duplo (no molde da Stripe): "Cobrar uma vez, mesmo que o cliente aperte três vezes, e nunca perder um centavo no livro."
+- **Ensina:** idempotência + livro contábil imutável · apoio: webhook com retentativa.
+- **Objetivo:** 8.000 RPS (50/50) com p99 de escrita ≤ 200 ms e disponibilidade ≥ 99,95 % (prov.).
+- **Metas:** 1) Porta autenticada `edge(client_* → api_gateway)` com `cfg(api_gateway.authRequired = true)` · 2) ⚑ Chave de idempotência `reach(app_server ⇒ cache_redis)` antes do `sql_db` · 3) Livro forte `cfg(sql_db.consistency = strong)` e `cfg(sql_db.replicationFactor ≥ 2)` · 4) Webhooks depois `via(app_server ⇒ worker : message_queue)` com `cfg(worker.dlq = true)` · 5) `m(disp ≥ 99,95)`
+- **Bônus:** ★ `no(SINGLE_PRIMARY)` · ★ aguenta `sob(instance_crash @ sql_db)` · ★ `cfg(api_gateway.retryMax ≤ 2)` (retentativa contida)
+- **Dicas ⚑:** 1) "O cliente apertou 'pagar' de novo porque a tela travou. Como o servidor sabe que é o mesmo pedido?" 2) "Algo rápido que lembra 'esta chave já foi processada'." 3) "Cada cobrança traz uma chave; o App Server confere no Cache antes de gravar e devolve a resposta salva se já existir."
+- **Recompensa:** selo + 350 XP.
+
+#### 23 · Videoconferência · `zoom-conference` · difícil · **em reforma**
+- **Bloqueio:** a rubrica exige `media_server`, `signaling_server`, `turn_server`. **Proposta:** criar a escola "Mídia" (ou entrar em Tráfego) com os três tipos, perfis no `component-profiles.ts` e runas; até lá a missão fica fora da trilha.
+- **Pedido:** Conselho à Distância (no molde do Zoom): "Reuniões de vídeo com dezenas de rostos, atravessando qualquer rede."
+- **Ensina:** SFU, sinalização e travessia de NAT.
+- **Metas (com os tipos novos):** 1) Sinalização `edge(client → signaling_server)` · 2) ⚑ Mídia por SFU `edge(client → media_server)` e `não edge(client → client)` · 3) Rede difícil `has(turn_server)` · 4) `m(cap ≥ 1)` com `reps(media_server ≥ 2)`
+- **Dicas ⚑:** 1) "Com 20 pessoas, cada uma mandando vídeo pra 19, quanto sobe da sua conexão?" 2) "Um servidor no meio que recebe uma vez e repassa." 3) "Cada participante manda um fluxo ao SFU; o SFU encaminha a cada um só o que ele precisa."
+- **Recompensa:** selo + 350 XP.
+
+#### 24 · Delivery de comida · `doordash-delivery` · difícil
+- **Pedido:** Mensageiros da Feira (no molde da DoorDash): "Pedido feito, cozinha avisada, entregador escolhido, cliente acompanhando no mapa."
+- **Ensina:** máquina de estados por eventos + despacho · apoio: tempo real.
+- **Objetivo:** 12.000 RPS (70 % leitura) com p99 ≤ 150 ms (prov.).
+- **Metas:** 1) ⚑ Eventos do pedido `reach(app_server ⇒ message_queue)` com consumidor `worker` · 2) Posição viva `reach(* ⇒ cache_redis)` · 3) Acompanhar `edge(client_* → websocket_gateway)` · 4) `m(cap ≥ 1)` e `no(QUEUE_BACKLOG)`
+- **Bônus:** ★ `cfg(worker.dlq = true)` · ★ `no(SPOF @ message_queue)` · ★ aguenta `sob(traffic_surge)` (hora do almoço)
+- **Dicas ⚑:** 1) "'Pedido aceito', 'saiu da cozinha', 'entregue': quem precisa saber de cada um?" 2) "Mensageria: cada mudança de estado vira um evento." 3) "O App Server publica a transição; despacho, notificação e rastreio consomem do mesmo fluxo."
+- **Recompensa:** selo + 350 XP.
+
+#### 25 · Message queue distribuída · `distributed-kafka` · difícil
+- **Pedido:** Rio dos Registros (no molde do Kafka/LinkedIn): "Um fluxo de eventos que nunca perde nada, em ordem por chave, lido por muitos grupos."
+- **Ensina:** log particionado e replicado · apoio: grupos de consumo.
+- **Objetivo:** 30.000 RPS de escrita com atraso de consumo ≤ 5 s (prov.).
+- **Metas:** 1) Log particionado `has(kafka)` com `cfg(kafka.partitions ≥ 8)` · 2) ⚑ Não perder nada `cfg(kafka.replicationFactor ≥ 3)` · 3) Grupos de consumo `has(worker, 2)` lendo do mesmo `kafka` · 4) `m(lag[kafka] ≤ 5 s)` e `no(QUEUE_BACKLOG)`
+- **Bônus:** ★ retenção longa em `object_storage` · ★ aguenta `sob(instance_crash @ kafka)` · ★ `no(HOT_PARTITION)`
+- **Dicas ⚑:** 1) "Se o nó líder de uma partição morre, quem tem as últimas mensagens?" 2) "Configurar no Kafka: fator de replicação." 3) "Três cópias por partição, e o líder só confirma depois que as réplicas sincronizadas gravaram."
+- **Recompensa:** selo + 350 XP.
+
+#### 26 · Object storage · `s3-storage` · difícil · **em reforma**
+- **Bloqueio:** `metadata_db` (ver missão 12). Mesma proposta.
+- **Pedido:** Grande Armazém (no molde do S3): "Guardar qualquer coisa, de qualquer tamanho, e não perder mesmo se um galpão pegar fogo."
+- **Ensina:** dados e metadados separados + durabilidade entre zonas.
+- **Metas:** 1) Metadados à parte `reach(app_server ⇒ sql_db|nosql_db)` · 2) ⚑ Durável entre zonas `cfg(object_storage.replication = multi_region)` e aguenta `sob(az_failure){ m(disp ≥ 99,9) }` · 3) Distribuir `has(load_balancer)` · 4) `m(cap ≥ 1)`
+- **Dicas ⚑:** 1) "Se uma zona inteira some, onde estão os pedaços do arquivo?" 2) "Configurar no Object Storage: replicação." 3) "Espalhe os dados por regiões (ou por partes com paridade) e mantenha o índice num banco replicado."
+- **Recompensa:** selo + 350 XP.
+
+#### 27 · Lock distribuído · `distributed-lock` · difícil · **em reforma**
+- **Bloqueio:** `consensus_service` não existe. **Proposta:** criar o tipo na escola Dados (perfil: 3 a 5 réplicas, escrita lenta, consistência forte).
+- **Pedido:** Guardiões da Chave (no molde do Chubby): "Só um servidor por vez pode mexer num recurso, mesmo com rede caindo."
+- **Ensina:** consenso, lease e fencing token.
+- **Metas:** 1) Serviço de consenso `has(consensus_service)` com `reps ≥ 3` (ímpar) · 2) ⚑ Lease com prazo (config nova `leaseTtlSec`) · 3) `no(SPOF)` · 4) aguenta `sob(network_partition){ no write em dois líderes }` (exige o motor saber de líder)
+- **Dicas ⚑:** 1) "Se o dono do lock trava e nunca devolve, quem libera?" 2) "O lock precisa de prazo." 3) "Lease com TTL renovado por batimento; quem perde o prazo perde o lock, e um número crescente (fencing) barra o atrasado."
+- **Recompensa:** selo + 350 XP.
