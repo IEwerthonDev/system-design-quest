@@ -1,0 +1,279 @@
+import { formatMetric, type Cmp, type Locale, type MetricKey, type Mission } from '@sdq/shared';
+import { getLocale } from '../i18n/locale';
+import { t, tReplace } from '../i18n/t';
+import type { MissionSnapshot } from '../mission/mission-tracker';
+import { uiIcon } from '../theme/runes';
+
+export interface MissionPanelOptions {
+  mission: Mission;
+  /** Reference designs unlock after the first submission (MISSOES-V2 §5). */
+  hasSubmitted?(): boolean;
+  getLocale?(): Locale;
+}
+
+export interface MissionPanel {
+  root: HTMLElement;
+  render(snapshot: MissionSnapshot): void;
+  /** Card of the current step, where hints and the nudge live. */
+  currentCard(): HTMLElement | null;
+  destroy(): void;
+}
+
+const CMP_SIGN: Record<Cmp, string> = { lt: '<', lte: '≤', gt: '>', gte: '≥', eq: '=' };
+
+export function gaugeLabel(metric: MetricKey): string {
+  return t(`goals.gauge.${metric}`);
+}
+
+function injectStyles(): void {
+  if (document.getElementById('sdq-goals-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'sdq-goals-styles';
+  style.textContent = `
+    .sdq-goals { display: grid; gap: 16px; font: 15px/1.45 var(--g-font-body); color: var(--g-bone); }
+    .sdq-goals__id { margin: 0; font-size: 15px; color: var(--g-dust); }
+    .sdq-goals__id b { color: var(--g-kind, #e3c27a); font-weight: 700; }
+    .sdq-goals__objective { margin: 0; color: var(--g-bone); }
+    .sdq-goals__gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
+    .sdq-goals__gauge {
+      padding: 6px 8px 7px; border-radius: var(--g-r-ctl, 4px); background: var(--g-stone);
+      border-bottom: 2px solid var(--g-line-iron); min-width: 0;
+    }
+    .sdq-goals__gauge[data-ok="true"] { border-bottom-color: var(--g-ok); }
+    .sdq-goals__gauge span { display: block; font-size: 12px; color: var(--g-dust); }
+    .sdq-goals__gauge b { display: block; font: 600 14px/1.3 var(--g-font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .sdq-goals__gauge small { font: 500 12px var(--g-font-mono); color: var(--g-dust); }
+    .sdq-goals__progress { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; color: var(--g-ash); }
+    .sdq-goals__stars { color: var(--g-rare, #f0d264); letter-spacing: 2px; font-size: 16px; }
+    .sdq-goals__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .sdq-goals__step { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 8px; align-items: start; }
+    .sdq-goals__mark { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font: 600 12px var(--g-font-mono); color: var(--g-dust); border: 1px solid var(--g-line-iron); box-sizing: border-box; }
+    .sdq-goals__mark svg { width: 16px; height: 16px; }
+    .sdq-goals__step[data-state="done"] .sdq-goals__mark { color: var(--g-ok); border-color: color-mix(in srgb, var(--g-ok) 60%, transparent); }
+    .sdq-goals__step[data-state="done"] .sdq-goals__title { color: var(--g-ash); }
+    .sdq-goals__step[data-state="next"] .sdq-goals__title { color: var(--g-dust); }
+    .sdq-goals__title { font-weight: 600; margin: 0; }
+    .sdq-goals__how { grid-column: 2; margin: 0; font-size: 13px; color: var(--g-dust); }
+    .sdq-goals__summary {
+      grid-column: 2; min-height: 44px; margin: -11px 0; padding: 0; background: none; border: 0; text-align: left;
+      color: inherit; font: inherit; cursor: pointer;
+    }
+    .sdq-goals__summary:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: 2px; }
+    .sdq-goals__current {
+      grid-column: 1 / -1; display: grid; gap: 6px; padding: 10px 12px; margin: 2px 0;
+      background: var(--g-stone); border-radius: var(--g-r-ctl, 4px); box-shadow: inset 3px 0 0 var(--g-warn);
+    }
+    .sdq-goals__current .sdq-goals__title { font-size: 16px; }
+    .sdq-goals__current p { margin: 0; }
+    .sdq-goals__live { font: 500 13px/1.4 var(--g-font-mono); color: var(--g-bone); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .sdq-goals h4 { margin: 0 0 6px; font: 700 14px var(--g-font-body); color: var(--g-bone); }
+    .sdq-goals__bonus { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+    .sdq-goals__bonus li { display: flex; gap: 8px; align-items: baseline; color: var(--g-ash); }
+    .sdq-goals__bonus li[data-done="true"] { color: var(--g-bone); }
+    .sdq-goals__bonus li span:first-child { color: var(--g-dust); width: 16px; flex: none; }
+    .sdq-goals__bonus li[data-done="true"] span:first-child { color: var(--g-rare, #f0d264); }
+    .sdq-goals__ref p { margin: 0 0 6px; font-size: 14px; color: var(--g-ash); }
+    .sdq-goals__ref b { color: var(--g-bone); }
+    .sdq-goals__done-all { margin: 0; padding: 8px 10px; border-radius: var(--g-r-ctl, 4px); background: color-mix(in srgb, var(--g-ok) 12%, transparent); color: var(--g-bone); font-size: 14px; }
+  `;
+  document.head.append(style);
+}
+
+/** Aba Metas do painel Missão (MISSOES-V2 §5.1, M-12): identity, objective, progress, checklist, stars. */
+export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
+  injectStyles();
+  const { mission } = options;
+  const locale = (): Locale => options.getLocale?.() ?? getLocale();
+  const root = document.createElement('section');
+  root.className = 'sdq-goals';
+  root.setAttribute('data-testid', 'mission-goals');
+  let current: HTMLElement | null = null;
+  const expanded = new Set<string>();
+  let last: MissionSnapshot | null = null;
+
+  const render = (snap: MissionSnapshot): void => {
+    last = snap;
+    const loc = locale();
+    const ev = snap.evaluation;
+    const parts: HTMLElement[] = [];
+
+    const id = document.createElement('p');
+    id.className = 'sdq-goals__id';
+    id.setAttribute('data-testid', 'mission-identity');
+    const kind = document.createElement('b');
+    kind.textContent = mission.kind[loc];
+    id.append(kind, document.createTextNode(` · ${mission.name[loc]}`));
+    parts.push(id);
+
+    const objective = document.createElement('p');
+    objective.className = 'sdq-goals__objective';
+    objective.textContent = mission.objective.text[loc];
+    const gauges = document.createElement('div');
+    gauges.className = 'sdq-goals__gauges';
+    gauges.setAttribute('data-testid', 'mission-gauges');
+    mission.objective.gauges.forEach((g, i) => {
+      const st = ev.gauges[i];
+      const box = document.createElement('div');
+      box.className = 'sdq-goals__gauge';
+      box.dataset.ok = String(st?.ok ?? false);
+      box.setAttribute('data-testid', `mission-gauge-${g.metric}`);
+      const label = document.createElement('span');
+      label.textContent = gaugeLabel(g.metric);
+      const value = document.createElement('b');
+      value.textContent = formatMetric(g.metric, st?.value ?? null, loc);
+      const target = document.createElement('small');
+      target.textContent = `${CMP_SIGN[g.cmp]} ${formatMetric(g.metric, g.target, loc)}`;
+      box.append(label, value, target);
+      gauges.append(box);
+    });
+    parts.push(objective, gauges);
+
+    const doneCount = ev.steps.filter((s) => s.done).length;
+    const starCount = ev.bonuses.filter((b) => b.done).length;
+    const progress = document.createElement('div');
+    progress.className = 'sdq-goals__progress';
+    const count = document.createElement('span');
+    count.setAttribute('data-testid', 'mission-progress');
+    count.textContent = tReplace('goals.progress', { n: doneCount, m: ev.steps.length });
+    const stars = document.createElement('span');
+    stars.className = 'sdq-goals__stars';
+    stars.setAttribute('aria-label', tReplace('goals.starsAria', { n: starCount, m: ev.bonuses.length }));
+    stars.textContent = ev.bonuses.map((b) => (b.done ? '★' : '☆')).join('');
+    progress.append(count, stars);
+    parts.push(progress);
+
+    if (ev.objectiveDone && !ev.currentStepId) {
+      const ready = document.createElement('p');
+      ready.className = 'sdq-goals__done-all';
+      ready.setAttribute('data-testid', 'mission-ready');
+      ready.textContent = t('goals.ready');
+      parts.push(ready);
+    }
+
+    const list = document.createElement('ol');
+    list.className = 'sdq-goals__list';
+    list.setAttribute('data-testid', 'mission-steps');
+    current = null;
+    mission.steps.forEach((step, i) => {
+      const st = ev.steps.find((s) => s.id === step.id);
+      const isCurrent = step.id === ev.currentStepId;
+      const state = st?.done ? 'done' : isCurrent ? 'current' : 'next';
+      const li = document.createElement('li');
+      li.className = 'sdq-goals__step';
+      li.dataset.state = state;
+      li.dataset.stepId = step.id;
+      li.setAttribute('data-testid', `mission-step-${step.id}`);
+      const mark = document.createElement('span');
+      mark.className = 'sdq-goals__mark';
+      if (st?.done) mark.append(uiIcon('check'));
+      else mark.textContent = String(i + 1);
+      mark.setAttribute('aria-hidden', 'true');
+      const title = document.createElement('p');
+      title.className = 'sdq-goals__title';
+      title.textContent = step.title[loc];
+      const sr = document.createElement('span');
+      sr.className = 'sr-only';
+      sr.textContent = ` (${t(`goals.state.${state}`)})`;
+      title.append(sr);
+      if (isCurrent) {
+        const card = document.createElement('div');
+        card.className = 'sdq-goals__current';
+        card.setAttribute('data-testid', 'mission-current');
+        const head = document.createElement('div');
+        head.className = 'sdq-goals__step';
+        head.append(mark, title);
+        const how = document.createElement('p');
+        how.textContent = step.howToKnow[loc];
+        how.style.color = 'var(--g-ash)';
+        const live = document.createElement('p');
+        live.className = 'sdq-goals__live';
+        live.setAttribute('data-testid', 'mission-live');
+        live.textContent = st?.live ?? '';
+        card.append(head, how, live);
+        li.style.display = 'block';
+        li.append(card);
+        current = card;
+      } else if (st?.done) {
+        const how = document.createElement('p');
+        how.className = 'sdq-goals__how';
+        how.textContent = st.live;
+        li.append(mark, title, how);
+      } else {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sdq-goals__summary';
+        btn.setAttribute('aria-expanded', String(expanded.has(step.id)));
+        btn.append(title);
+        btn.addEventListener('click', () => {
+          if (expanded.has(step.id)) expanded.delete(step.id);
+          else expanded.add(step.id);
+          if (last) render(last);
+        });
+        li.append(mark, btn);
+        if (expanded.has(step.id)) {
+          const how = document.createElement('p');
+          how.className = 'sdq-goals__how';
+          how.textContent = `${step.howToKnow[loc]} ${st?.live ? `· ${st.live}` : ''}`.trim();
+          li.append(how);
+        }
+      }
+      list.append(li);
+    });
+    parts.push(list);
+
+    const bonusWrap = document.createElement('div');
+    const bonusTitle = document.createElement('h4');
+    bonusTitle.textContent = t('goals.bonus');
+    const bonusList = document.createElement('ul');
+    bonusList.className = 'sdq-goals__bonus';
+    bonusList.setAttribute('data-testid', 'mission-bonuses');
+    for (const b of mission.bonuses) {
+      const done = ev.bonuses.find((x) => x.id === b.id)?.done ?? false;
+      const li = document.createElement('li');
+      li.dataset.done = String(done);
+      const star = document.createElement('span');
+      star.textContent = done ? '★' : '☆';
+      star.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span');
+      text.textContent = b.title[loc];
+      const sr = document.createElement('span');
+      sr.className = 'sr-only';
+      sr.textContent = ` (${t(done ? 'goals.bonusDone' : 'goals.bonusOpen')})`;
+      text.append(sr);
+      li.append(star, text);
+      bonusList.append(li);
+    }
+    bonusWrap.append(bonusTitle, bonusList);
+    parts.push(bonusWrap);
+
+    const ref = document.createElement('div');
+    ref.className = 'sdq-goals__ref';
+    ref.setAttribute('data-testid', 'mission-reference');
+    const refTitle = document.createElement('h4');
+    refTitle.textContent = t('goals.reference');
+    ref.append(refTitle);
+    if (options.hasSubmitted?.()) {
+      for (const r of mission.references) {
+        const p = document.createElement('p');
+        const b = document.createElement('b');
+        b.textContent = `${t(`goals.ref.${r.level}`)}: `;
+        p.append(b, document.createTextNode(r.why[loc]));
+        ref.append(p);
+      }
+    } else {
+      const p = document.createElement('p');
+      p.textContent = t('goals.referenceLocked');
+      ref.append(p);
+    }
+    parts.push(ref);
+
+    root.replaceChildren(...parts);
+  };
+
+  return {
+    root,
+    render,
+    currentCard: () => current,
+    destroy: () => root.remove(),
+  };
+}

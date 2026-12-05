@@ -80,6 +80,7 @@ function syncToGameState(session: Session, now: () => number = Date.now): void {
     elapsedMs: session.mode === 'speedrun' ? getElapsedMs(session, now) : null,
     canvasInteraction: previous?.canvasInteraction ?? null,
     ...(previous?.canvasView ? { canvasView: previous.canvasView } : {}),
+    ...(previous?.mission && previous.problemId === session.problemId ? { mission: previous.mission } : {}),
   });
   for (const listener of sessionChangeListeners) {
     listener();

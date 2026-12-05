@@ -11,6 +11,8 @@ export interface ProblemDrawer {
   isOpen(): boolean;
   /** Re-reads the player's requirements and the last judged coverage. */
   refresh(): void;
+  selectTab(id: MissionTab): void;
+  selectedTab(): MissionTab;
   destroy(): void;
 }
 
@@ -20,6 +22,8 @@ export interface ProblemDrawerOptions {
   /** Coverage from the last submission, when there is one (judge output). */
   getCoverage?: () => readonly ReqCoverageItem[] | null;
   onClose?: () => void;
+  /** Aba Metas (MISSOES-V2 §5): v2 missions open on it. */
+  goals?: { root: HTMLElement };
 }
 
 /** One requirement and whether the last judged submission covered it (null: not judged yet). */
@@ -132,7 +136,7 @@ function injectStyles(): void {
   document.head.append(style);
 }
 
-type MissionTab = 'problem';
+export type MissionTab = 'goals' | 'problem';
 
 export function mountProblemDrawer(container: HTMLElement, problem: Problem, options: ProblemDrawerOptions = {}): ProblemDrawer {
   injectStyles();
@@ -160,7 +164,8 @@ export function mountProblemDrawer(container: HTMLElement, problem: Problem, opt
   head.append(heading, closeBtn);
 
   /* Aprender and Referência join this list when a mission has readings or a reference design (CANVAS-V2 §6). */
-  const tabs: MissionTab[] = ['problem'];
+  const tabs: MissionTab[] = options.goals ? ['goals', 'problem'] : ['problem'];
+  let selected: MissionTab = tabs[0]!;
   const tablist = document.createElement('div');
   tablist.className = 'sdq-problem-drawer__tabs';
   tablist.setAttribute('role', 'tablist');
@@ -182,12 +187,20 @@ export function mountProblemDrawer(container: HTMLElement, problem: Problem, opt
         const b = document.createElement('button');
         b.type = 'button';
         b.setAttribute('role', 'tab');
-        b.setAttribute('aria-selected', 'true');
+        b.setAttribute('aria-selected', String(id === selected));
         b.setAttribute('data-testid', `mission-tab-${id}`);
-        b.textContent = t('problem.heading');
+        b.textContent = id === 'goals' ? t('goals.tab') : tabs.length > 1 ? t('goals.problemTab') : t('problem.heading');
+        b.addEventListener('click', () => {
+          selected = id;
+          render();
+        });
         return b;
       }),
     );
+    if (selected === 'goals' && options.goals) {
+      body.replaceChildren(options.goals.root);
+      return;
+    }
     const title = document.createElement('h3');
     title.textContent = copy.title;
     const description = document.createElement('p');
@@ -275,6 +288,12 @@ export function mountProblemDrawer(container: HTMLElement, problem: Problem, opt
     toggle: () => setOpen(!openState),
     isOpen: () => openState,
     refresh: render,
+    selectTab: (id) => {
+      if (!tabs.includes(id)) return;
+      selected = id;
+      render();
+    },
+    selectedTab: () => selected,
     destroy: () => {
       window.removeEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
       tab.remove();

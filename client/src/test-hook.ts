@@ -53,6 +53,18 @@ export interface GameState {
     minimap?: boolean;
     leftPanel?: string | null;
   };
+  /** Mission v2 goals at the mission load (MISSOES-V2 §5); never persisted on the graph. */
+  mission?: {
+    id: string;
+    currentStepId: string | null;
+    done: string[];
+    objectiveDone: boolean;
+    bonuses: string[];
+    /** Hint levels opened on the current step (0–3). */
+    hintLevel: number;
+    /** The idle nudge is showing on the current step. */
+    nudge: boolean;
+  } | null;
   /** Ephemeral incident drill (AD-054); never persisted on the graph. */
   incident?: {
     status: 'calm' | 'active' | 'mitigated' | 'ended';

@@ -76,6 +76,8 @@ import { mountSessionHeader } from '../ui/session-header';
 import { mountSettingsPanel } from '../ui/settings-panel';
 import { mountSimControls } from '../ui/sim-controls';
 import { mountProblemDrawer } from '../ui/problem-drawer';
+import { mountMissionPanel, type MissionPanel } from '../ui/mission-panel';
+import { createMissionTracker, type MissionChange, type MissionClock, type MissionSnapshot, type MissionTracker } from '../mission/mission-tracker';
 import { mountFindingsPanel } from '../ui/findings-panel';
 import { mountWorkloadPanel } from '../ui/workload-panel';
 import { mountMentorPanel } from '../ui/mentor-panel';
@@ -172,6 +174,8 @@ export interface MountPhaseNavigationOptions {
   /** Injectable analytics emitter (tests). */
   trackFn?: typeof track;
   now?: () => number;
+  /** Timer seam for the mission goals debounce and the idle nudge (tests). */
+  missionClock?: MissionClock;
 }
 
 export interface PhaseNavigation {
@@ -800,9 +804,35 @@ export function mountPhaseNavigation(
   });
   simControlsRef.current = simControls;
 
+  let submittedOnce = Boolean(getJudgeResult());
+  const missionPanel: MissionPanel | null = mission
+    ? mountMissionPanel({ mission, hasSubmitted: () => submittedOnce })
+    : null;
+  const onMissionUpdate = (snap: MissionSnapshot, _change: MissionChange): void => {
+    missionPanel?.render(snap);
+  };
+  const missionTracker: MissionTracker | null = mission
+    ? createMissionTracker({
+        mission,
+        getGraph,
+        getLocale,
+        clock: options.missionClock,
+        onUpdate: (snap, change) => onMissionUpdate(snap, change),
+      })
+    : null;
+  const refreshMissionPanel = (): void => {
+    if (!shell.isConnected) {
+      window.removeEventListener(LOCALE_CHANGE_EVENT, refreshMissionPanel);
+      return;
+    }
+    missionTracker?.flush();
+  };
+  window.addEventListener(LOCALE_CHANGE_EVENT, refreshMissionPanel);
+
   const problemDrawer = isSandbox
     ? null
     : mountProblemDrawer(shell, problem, {
+        ...(missionPanel ? { goals: missionPanel } : {}),
         getRequirements,
         getCoverage: () => getJudgeResult()?.requirementCoverage ?? null,
         onClose: () => canvasLayoutRef.current?.syncLeft(),
@@ -1677,6 +1707,7 @@ export function mountPhaseNavigation(
     loadPopover?.sync();
     workloadPanel?.sync(simulation);
     refreshFindings();
+    missionTracker?.schedule();
     if (componentPanel) componentPanel.render(selectedComponent && graph.nodes.some((n) => n.id === selectedComponent) ? selectedComponent : null);
     if (guidedMode) {
       sync();
@@ -1813,6 +1844,10 @@ export function mountPhaseNavigation(
     }
 
     const judgeResult = getJudgeResult();
+    if (judgeResult && !submittedOnce) {
+      submittedOnce = true;
+      missionTracker?.flush();
+    }
     if (phase === 'result' && judgeResult) {
       if (!isSandbox && lastProgress?.result !== judgeResult) {
         const active = getSession();
@@ -1995,6 +2030,9 @@ export function mountPhaseNavigation(
       sessionHeader.destroy();
       problemDrawer?.destroy();
       estimatePanel?.destroy();
+      missionTracker?.destroy();
+      missionPanel?.destroy();
+      window.removeEventListener(LOCALE_CHANGE_EVENT, refreshMissionPanel);
       findingsPanel.destroy();
       workloadPanel?.destroy();
       mentorPanel?.destroy();
