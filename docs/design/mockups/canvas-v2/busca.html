@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>SDQ · Canvas v2 · busca no Grimório (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../grimoire.css" />
+<link rel="stylesheet" href="canvas-v2.css" />
+</head>
+<body data-state="build search" data-left="grimorio" data-panel="inspetor" data-sel="app">
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="rune-client_web" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><circle cx="12" cy="12" r="10"/></g><rect x="7.5" y="8.5" width="9" height="7" rx="1"/><path d="M7.5 10.8h9"/></symbol><symbol id="rune-client_mobile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><circle cx="12" cy="12" r="10"/></g><rect x="9.3" y="6.8" width="5.4" height="10.4" rx="1.2"/><path d="M11.3 15.2h1.4"/></symbol><symbol id="rune-dns" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.8 20.8 6.9v10.2L12 22.2 3.2 17.1V6.9Z"/></g><path d="M12 7v10M12 8.2h3.6l1.4 1.4-1.4 1.4H12M12 12.4H8.4L7 13.8l1.4 1.4H12"/></symbol><symbol id="rune-cdn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.8 20.8 6.9v10.2L12 22.2 3.2 17.1V6.9Z"/></g><circle cx="12" cy="12" r="4.2"/><path d="M7.8 12h8.4M12 7.8c-2.4 2.6-2.4 5.8 0 8.4 2.4-2.6 2.4-5.8 0-8.4"/></symbol><symbol id="rune-load_balancer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/></g><path d="M12 6.8v4.4M12 11.2 8.2 16M12 11.2V16.6M12 11.2 15.8 16"/></symbol><symbol id="rune-api_gateway" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/></g><path d="M8.8 16V11.6a3.2 3.2 0 0 1 6.4 0V16M7.6 16h8.8"/></symbol><symbol id="rune-rate_limiter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/></g><path d="M9 7.6h6M9 16.4h6M9.8 7.6l4.4 8.8M14.2 7.6l-4.4 8.8"/></symbol><symbol id="rune-reverse_proxy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/></g><path d="M7.6 10.4h8l-1.8-1.8M16.4 13.6h-8l1.8 1.8"/></symbol><symbol id="rune-websocket_gateway" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/></g><path d="M6.8 13.2 9.4 10.4l2.6 3.2 2.6-3.2 2.6 2.8"/></symbol><symbol id="rune-app_server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M6 2.5h12L21.5 6v12L18 21.5H6L2.5 18V6Z"/></g><circle cx="12" cy="12" r="2.8"/><path d="M12 6.4v2.2M12 15.4v2.2M6.4 12h2.2M15.4 12h2.2"/></symbol><symbol id="rune-microservice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M6 2.5h12L21.5 6v12L18 21.5H6L2.5 18V6Z"/></g><rect x="7.2" y="7.2" width="4.2" height="4.2"/><rect x="12.6" y="7.2" width="4.2" height="4.2"/><rect x="9.9" y="12.6" width="4.2" height="4.2"/></symbol><symbol id="rune-serverless" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M6 2.5h12L21.5 6v12L18 21.5H6L2.5 18V6Z"/></g><path d="M13 6.4 9 12.4h3l-1 5.2 4-6h-3Z"/></symbol><symbol id="rune-worker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M6 2.5h12L21.5 6v12L18 21.5H6L2.5 18V6Z"/></g><path d="M7.6 8.2h7.4v3H7.6ZM11.3 11.2v6.4"/></symbol><symbol id="rune-auth_service" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 2 20.5 5v6c0 5.5-3.7 9-8.5 11-4.8-2-8.5-5.5-8.5-11V5Z"/></g><circle cx="9.4" cy="11.6" r="2.3"/><path d="M11.7 11.6H17M15.2 11.6v2M16.9 11.6v1.5"/></symbol><symbol id="rune-waf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 2 20.5 5v6c0 5.5-3.7 9-8.5 11-4.8-2-8.5-5.5-8.5-11V5Z"/></g><path d="M7.2 15.6V9.4h1.9v1.8H11V9.4h2v1.8h1.9V9.4h1.9v6.2Z"/></symbol><symbol id="rune-cache_redis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M7 2.8h10l5 6.2-10 13-10-13Z"/><path d="M2 9h20" opacity=".45"/></g><path d="M12 5.4 13.2 9 16.6 10.2 13.2 11.4 12 15 10.8 11.4 7.4 10.2 10.8 9Z"/></symbol><symbol id="rune-sql_db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M7 2.8h10l5 6.2-10 13-10-13Z"/><path d="M2 9h20" opacity=".45"/></g><ellipse cx="12" cy="7.6" rx="3.6" ry="1.3"/><path d="M8.4 7.6v5c0 .8 1.6 1.4 3.6 1.4s3.6-.6 3.6-1.4v-5M8.4 10.1c0 .8 1.6 1.4 3.6 1.4s3.6-.6 3.6-1.4"/></symbol><symbol id="rune-nosql_db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M7 2.8h10l5 6.2-10 13-10-13Z"/><path d="M2 9h20" opacity=".45"/></g><circle cx="9.8" cy="8" r="1.1"/><circle cx="14.2" cy="8" r="1.1"/><circle cx="9.8" cy="12" r="1.1"/><circle cx="14.2" cy="12" r="1.1"/></symbol><symbol id="rune-object_storage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M7 2.8h10l5 6.2-10 13-10-13Z"/><path d="M2 9h20" opacity=".45"/></g><path d="M8 9.6h8v4.6H8ZM8 9.6q4-3.4 8 0M12 11.2v1.4"/></symbol><symbol id="rune-search_engine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M7 2.8h10l5 6.2-10 13-10-13Z"/><path d="M2 9h20" opacity=".45"/></g><circle cx="11.2" cy="9.4" r="2.6"/><path d="m13.1 11.3 2.5 2.5"/></symbol><symbol id="rune-message_queue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M4 21.5V10Q4 3 12 2q8 1 8 8v11.5Z"/></g><path d="m7.4 10.4 2.2 2.8-2.2 2.8M11 10.4l2.2 2.8-2.2 2.8M14.6 10.4l2.2 2.8-2.2 2.8"/></symbol><symbol id="rune-kafka" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M4 21.5V10Q4 3 12 2q8 1 8 8v11.5Z"/></g><path d="M8.2 9v9M10.7 9v9M13.2 9v9M15.7 9v9" /><path d="M7.4 9h9" opacity=".6"/></symbol><symbol id="rune-pub_sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M4 21.5V10Q4 3 12 2q8 1 8 8v11.5Z"/></g><circle cx="12" cy="15.4" r="1.2"/><path d="M9.4 12.8a3.6 3.6 0 0 1 5.2 0M7.6 10.8a6.2 6.2 0 0 1 8.8 0"/></symbol><symbol id="rune-notification" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M4 21.5V10Q4 3 12 2q8 1 8 8v11.5Z"/></g><path d="M9.2 16v-3.4a2.8 2.8 0 0 1 5.6 0V16ZM8.2 16h7.6M11.3 18h1.4"/></symbol><symbol id="rune-monitoring" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M1.5 12Q12 1 22.5 12 12 23 1.5 12Z"/></g><path d="M5.4 12h2.8l1.4-2.8 2 5.6 2-5.6 1.4 2.8h3.6"/></symbol><symbol id="rune-logging" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M1.5 12Q12 1 22.5 12 12 23 1.5 12Z"/></g><path d="M8.4 10.2h7.2M8.4 12h7.2M8.4 13.8h4.6"/></symbol><symbol id="school-client" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-edge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.8 20.8 6.9v10.2L12 22.2 3.2 17.1V6.9Z"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-traffic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-compute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12L21.5 6v12L18 21.5H6L2.5 18V6Z"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-data" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2.8h10l5 6.2-10 13-10-13Z"/><path d="M2 9h20" opacity=".45"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-messaging" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21.5V10Q4 3 12 2q8 1 8 8v11.5Z"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-observability" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12Q12 1 22.5 12 12 23 1.5 12Z"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-security" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 20.5 5v6c0 5.5-3.7 9-8.5 11-4.8-2-8.5-5.5-8.5-11V5Z"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="ui-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></symbol><symbol id="ui-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10-6.5Z"/></symbol><symbol id="ui-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1"/></symbol><symbol id="ui-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-3"/></symbol><symbol id="ui-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 4 4-4 4"/><path d="M19 11h-9a5 5 0 0 0 0 10h3"/></symbol><symbol id="ui-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></symbol><symbol id="ui-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5" opacity=".6"/><path d="M12 9v6"/></symbol><symbol id="ui-hourglass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5s8 3.5 8 8.5"/></symbol><symbol id="ui-skull" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 7 0 0 1 14 0v3l-2 1v3H7v-3l-2-1Z"/><circle cx="9.3" cy="11.5" r="1.6"/><circle cx="14.7" cy="11.5" r="1.6"/><path d="M11 18v-2M13 18v-2"/></symbol><symbol id="ui-chain-broken" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5 7 17a3 3 0 0 1-4-4l2.5-2.5M14.5 9.5 17 7a3 3 0 0 1 4 4l-2.5 2.5M8 4v2M4 8h2M16 20v-2M20 16h-2"/></symbol><symbol id="ui-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12q10-11 20 0-10 11-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ui-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-4 0-6-2.6-6-6 0-4 4-6 4-10 3 2 3.5 4.5 3 6 1.5-.5 2.5-2 2.5-3.5C18 9.5 18 12 18 15c0 3.4-2 6-6 6Z"/></symbol><symbol id="ui-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7l8 4 8-4Z"/><path d="M7 9v5c0 1.5 2.2 3 5 3s5-1.5 5-3V9M20 7v6"/></symbol><symbol id="ui-scales" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a2.5 2.5 0 0 0 5 0ZM19 7l-2.5 6a2.5 2.5 0 0 0 5 0Z"/></symbol><symbol id="ui-seal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.2 1.6 2.7-.2.9 2.6 2.3 1.4-.6 2.6 1 2.5-2 1.8-.3 2.7-2.6.6-1.6 2.2-2.5-1-2.5 1-1.6-2.2-2.6-.6-.3-2.7-2-1.8 1-2.5-.6-2.6 2.3-1.4.9-2.6 2.7.2Z"/><path d="m8.6 12.2 2.3 2.3 4.6-4.8"/></symbol><symbol id="ui-spiral" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a1 1 0 0 1 1 1 2 2 0 0 1-2 2 3 3 0 0 1-3-3 5 5 0 0 1 5-5 8 8 0 0 1 8 8"/></symbol><symbol id="ui-versions" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="11" height="13" rx="1"/><path d="M8 3.5h11.5a1 1 0 0 1 1 1V16"/></symbol><symbol id="ui-compare" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4 7h5v10H4ZM15 5h5v14h-5Z"/></symbol><symbol id="ui-scroll" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2Z"/><path d="M9 9h7M9 12h7M9 15h4"/></symbol><symbol id="ui-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 13h6l-1 9 8-11h-6Z"/></symbol><symbol id="ui-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.3"/><circle cx="18" cy="6" r="2.3"/><circle cx="18" cy="18" r="2.3"/><path d="m8 11 8-4M8 13l8 4"/></symbol><symbol id="ui-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol><symbol id="ui-grimoire" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M5 17a3 3 0 0 1 3-3h10"/><path d="m11.5 6.5 1.2 2.3 2.3 1.2-2.3 1.2-1.2 2.3-1.2-2.3L8 10l2.3-1.2Z"/></symbol><symbol id="ui-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 3 7l5 4 4-6 4 6 5-4-1 10Z"/><path d="M4 20h16"/></symbol><symbol id="ui-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="ui-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="x-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></symbol>
+    <symbol id="x-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="x-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></symbol>
+    <symbol id="x-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1"/><rect x="11" y="9" width="7" height="6" fill="currentColor" fill-opacity=".25"/></symbol>
+    <symbol id="x-fit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="x-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="x-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></symbol>
+    <symbol id="x-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="x-dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="6"/></symbol>
+    <symbol id="x-diagram" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="14" y="4" width="7" height="5" rx="1"/><rect x="8.5" y="15" width="7" height="5" rx="1"/><path d="M6.5 9v3h11V9M12 12v3"/></symbol>
+    <symbol id="x-draw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="9" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="6" rx="1"/><rect x="15" y="14" width="6" height="6" rx="1"/><path d="M9 12c3 0 3-5 6-5M9 12c3 0 3 5 6 5"/></symbol>
+    <symbol id="x-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V4H4v12h4"/></symbol>
+    <symbol id="x-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/></symbol>
+    <symbol id="x-chevr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="x-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9c5-4.5 13-4.5 18 0M6.5 12.5c3-2.7 8-2.7 11 0M10 16c1.2-1 2.8-1 4 0"/><path d="M4 4l16 16"/></symbol>
+    <symbol id="x-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+    <symbol id="x-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="x-surge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18 9 11l4 4 8-9"/><path d="M15 6h6v6"/></symbol>
+    <symbol id="x-snow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></symbol>
+    <symbol id="x-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3 2.8 3 6"/></symbol>
+    <symbol id="x-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#b7aec2"/></marker>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- ═══ barra da sessão ═══ -->
+  <header class="bar">
+    <div class="bar__l">
+      <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Voltar ao Quadro de missões"><svg class="i"><use href="#ui-back"/></svg></button>
+      <div class="bar__title"><b title="Rate Limiter">Rate Limiter</b><small>Stripe · Fácil · Praticar</small></div>
+    </div>
+    <nav class="modes bar__c" role="tablist" aria-label="Modo do canvas">
+      <button role="tab" data-mode="desenho" aria-selected="true"><svg><use href="#x-draw"/></svg>Desenho <kbd>1</kbd></button>
+      <button role="tab" data-mode="caos" aria-selected="false"><svg><use href="#ui-flame"/></svg>Caos <kbd>2</kbd></button>
+      <button role="tab" data-mode="diagrama" aria-selected="false"><svg><use href="#x-diagram"/></svg>Diagrama <kbd>3</kbd></button>
+    </nav>
+    <div class="bar__r">
+      <div class="purse" role="meter" aria-label="Custo por mês na carga da missão (1.000 RPS)" aria-valuenow="1180" aria-valuemax="3550">
+        <div class="purse__row"><span class="purse__label">Custo/mês</span><span class="mono"><span class="d-only">$1.180 / $3.550</span><span class="m-only">$1,2k/3,6k</span></span></div>
+        <div class="g-meter g-meter--cap" style="--v:33%;--c:var(--g-ok);--cap:100%"><span></span></div>
+      </div>
+      <span class="sep d-only"></span>
+      <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Mais: compartilhar, exportar, configurações, atalhos, ver apresentação" aria-haspopup="menu"><svg class="i"><use href="#ui-more"/></svg></button>
+      <button class="g-btn g-btn--primary d-only"><svg class="i"><use href="#ui-scales"/></svg>Submeter</button>
+    </div>
+  </header>
+
+  <!-- ═══ trilho esquerdo ═══ -->
+  <nav class="rail" aria-label="Painéis da esquerda">
+    <button data-left="missao" aria-pressed="false" title="Missão (enunciado, requisitos, leituras)"><svg><use href="#ui-scroll"/></svg>Missão</button>
+    <button data-left="grimorio" aria-pressed="false" title="Grimório: componentes (/)"><svg><use href="#ui-grimoire"/></svg>Grimório</button>
+    <button data-left="versoes" aria-pressed="false" title="Versões seladas"><svg><use href="#ui-versions"/></svg>Versões<span class="g-badge">3</span></button>
+    <button class="rail__push" aria-label="Atalhos de teclado (?)" title="Atalhos de teclado (?)"><kbd>?</kbd>Atalhos</button>
+  </nav>
+
+  <!-- ═══ painel esquerdo ═══ -->
+  <aside class="left" aria-label="Painel da esquerda">
+    <!-- Grimório -->
+    <div class="lp lp--grimorio">
+      <div class="left__head">
+        <h2 class="g-h3">Grimório <small>26 componentes</small><button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Recolher painel"><svg class="i" style="transform:rotate(90deg)"><use href="#x-chev"/></svg></button></h2>
+        <div class="search"><svg><use href="#x-search"/></svg><input id="q" type="search" placeholder="Buscar componente" aria-label="Buscar componente (atalho /)" /><kbd>/</kbd></div>
+      </div>
+      <div class="left__body" id="grimoire"></div>
+      <div class="left__foot" id="gfoot">Arraste pro canvas ou selecione e tecle <kbd>Enter</kbd>.</div>
+    </div>
+    <!-- Missão -->
+    <div class="lp lp--missao">
+      <div class="left__head">
+        <h2 class="g-h3">Missão <button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Recolher painel"><svg class="i" style="transform:rotate(90deg)"><use href="#x-chev"/></svg></button></h2>
+        <div class="ptabs" role="tablist"><button class="g-tab" role="tab" aria-selected="true">Problema</button><button class="g-tab" role="tab" aria-selected="false">Aprender</button><button class="g-tab" role="tab" aria-selected="false">Referência</button></div>
+      </div>
+      <div class="left__body brief">
+        <p>Limite requisições por janela de tempo, de forma justa entre servidores distribuídos. Acima do limite, responda HTTP 429 com Retry-After.</p>
+        <div class="minis"><div class="mini"><span>DAU</span><b>10 mi</b></div><div class="mini"><span>Leitura:escrita</span><b>10:1</b></div><div class="mini"><span>Carga do teto</span><b>1.000/s</b></div></div>
+        <h3 class="g-h3">Seus requisitos <small class="dust" style="font:500 13px var(--g-font-body)">2 de 4 cobertos</small></h3>
+        <ul>
+          <li><svg><use href="#x-check"/></svg>429 com Retry-After acima do limite</li>
+          <li><svg><use href="#x-check"/></svg>Limite por API key (100 req/min)</li>
+          <li class="todo"><svg><use href="#x-dot"/></svg>Verificação de quota &lt; 5 ms no p99</li>
+          <li class="todo"><svg><use href="#x-dot"/></svg>Várias instâncias de gateway sem contar duas vezes</li>
+        </ul>
+        <h3 class="g-h3">Aprender antes de resolver</h3>
+        <div class="read">
+          <a class="article" href="#" data-done="true"><b>Token bucket e janela deslizante</b><time><svg class="i" style="width:12px;height:12px;vertical-align:-1px"><use href="#x-check"/></svg> lido</time><span>Os dois algoritmos, com a conta de memória por chave.</span></a>
+          <a class="article" href="#"><b>Contador atômico no Redis</b><time>4 min</time><span>INCR + EXPIRE, e por que Lua evita a corrida.</span></a>
+          <a class="article" href="#"><b>Falhar aberto ou fechado</b><time>3 min</time><span>O que o gateway faz quando o Redis não responde.</span></a>
+        </div>
+        <h3 class="g-h3">Arquitetura de referência</h3>
+        <div class="locked"><svg class="ghostmap" viewBox="0 0 240 72" aria-hidden="true"><g fill="none" stroke="#3a3046" stroke-width="1.5"><rect x="6" y="28" width="36" height="16" rx="2"/><rect x="70" y="28" width="36" height="16" rx="2"/><rect x="134" y="8" width="36" height="16" rx="2"/><rect x="134" y="48" width="36" height="16" rx="2"/><rect x="198" y="8" width="36" height="16" rx="2"/><path d="M42 36h28M106 36c14 0 14-20 28-20M106 36c14 0 14 20 28 20M170 16h28"/></g></svg><p><svg class="i" style="width:16px;height:16px;vertical-align:-3px"><use href="#x-lock"/></svg> Libera depois da sua primeira submissão. Aí dá pra comparar com o seu desenho, lado a lado.</p></div>
+      </div>
+    </div>
+    <!-- Versões -->
+    <div class="lp lp--versoes">
+      <div class="left__head">
+        <h2 class="g-h3">Versões <small>3 de 12</small><button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Recolher painel"><svg class="i" style="transform:rotate(90deg)"><use href="#x-chev"/></svg></button></h2>
+        <button class="g-btn g-btn--sm"><svg class="i"><use href="#ui-seal"/></svg>Selar versão atual</button>
+      </div>
+      <div class="left__body">
+        <div class="ver" aria-current="true"><b>Submetida</b><span>hoje, 14:32</span><span class="seal s-ok">85</span></div>
+        <div class="ver"><b>Com Redis em cluster</b><span>hoje, 14:05</span><span class="seal dust">sem nota</span></div>
+        <div class="ver"><b>Primeira tentativa</b><span>ontem, 21:48</span><span class="seal s-hot">62</span></div>
+      </div>
+      <div class="left__foot">Escolha uma versão pra comparar com o desenho atual.</div>
+    </div>
+  </aside>
+
+  <!-- ═══ palco ═══ -->
+  <section class="stage" aria-label="Área de desenho">
+    <div class="hud" aria-label="Simulação">
+      <div class="round" aria-label="Rodada">
+        <b>Rodada 3 de 8</b>
+        <div class="relics" aria-label="Relíquias: 2"><span title="Relíquia (placeholder)"><svg><use href="#ui-seal"/></svg></span><span title="Relíquia (placeholder)"><svg><use href="#ui-crown"/></svg></span></div>
+      </div>
+      <button class="g-btn" id="runbtn"><svg class="i"><use href="#ui-play"/></svg><span>Simular</span></button>
+      <div class="rps"><label for="rpsf">Tráfego de entrada</label><span class="field"><input id="rpsf" inputmode="numeric" value="1.000" /><span>RPS</span></span><input type="range" min="0" max="100" value="22" aria-label="Tráfego (escala log, 500 a 80.000 RPS)" /></div>
+      <button class="g-btn g-btn--sm" id="cargabtn" aria-haspopup="dialog" title="Carga: leitura/escrita, usuários simultâneos, SLO">Carga <span class="mono dust">90/10</span><svg class="i" style="width:14px;height:14px"><use href="#x-chev"/></svg></button>
+      <p class="readout" aria-live="polite" id="readout"></p>
+      <div class="clock hud__push" id="clock"><span>Tempo simulado</span><b>—</b></div>
+      <div class="speed" role="group" aria-label="Velocidade do tempo simulado"><button aria-pressed="true">1×</button><button aria-pressed="false">2×</button><button aria-pressed="false">5×</button></div>
+    </div>
+    <div class="inc" role="status"><svg class="i"><use href="#ui-chain-broken"/></svg><span><b>Incidente:</b> conexão instável no Redis</span><span class="mono">T+00:41</span><button class="g-btn g-btn--sm g-btn--ghost">Ver linha do tempo</button></div>
+    <main class="canvas" aria-label="Canvas de arquitetura" id="canvas">
+      <div class="world" id="world"><svg class="edges" id="edges" aria-hidden="true"></svg></div>
+      <div class="empty">
+        <h2>Comece pelo cliente</h2>
+        <p>Arraste <b>Web Client</b> do Grimório ou tecle <kbd>/</kbd>, digite "web" e <kbd>Enter</kbd>. Depois ligue a saída ◆ de um cartão na entrada do próximo.</p>
+        <div class="ghost">solte aqui</div>
+      </div>
+      <figure class="minimap" aria-label="Minimapa"><svg id="mini" viewBox="0 0 184 116"></svg></figure>
+    </main>
+    <div class="diagram" aria-label="Diagrama exportável">
+      <div class="diagram__code">
+        <div class="diagram__bar"><b>Mermaid</b><span class="dust" style="font-size:13px">gerado do desenho, só leitura</span><span class="grow"></span><button class="g-btn g-btn--sm"><svg class="i"><use href="#x-copy"/></svg>Copiar</button><button class="g-btn g-btn--sm"><svg class="i"><use href="#x-download"/></svg>.mmd</button></div>
+<pre><span class="k">flowchart</span> LR
+  web[<span class="s">"Web Client"</span>]
+  gw[<span class="s">"API Gateway ×2"</span>]
+  rl[<span class="s">"Rate Limiter ×2"</span>]
+  app[<span class="s">"App Server ×2"</span>]
+  redis[(<span class="s">"Redis · contadores"</span>)]
+  db[(<span class="s">"Postgres · regras"</span>)]
+  web --&gt; gw
+  gw --&gt;|<span class="s">REQ</span>| rl
+  rl --&gt;|<span class="s">INCR</span>| redis
+  rl --&gt;|<span class="s">ALLOW</span>| app
+  app --&gt;|<span class="s">READ</span>| db
+  <span class="c">%% 1.000 RPS · 90/10 · custo $1.180/mês</span></pre>
+      </div>
+      <div class="diagram__prev">
+        <div class="diagram__bar"><b>Prévia</b><span class="grow"></span><button class="g-btn g-btn--sm"><svg class="i"><use href="#x-download"/></svg>SVG</button><button class="g-btn g-btn--sm"><svg class="i"><use href="#x-download"/></svg>PNG</button></div>
+        <svg viewBox="0 0 520 420" aria-label="Prévia do diagrama">
+          <g class="box"><rect x="190" y="16" width="140" height="40" rx="3"/><text x="260" y="41" text-anchor="middle">Web Client</text></g>
+          <g class="box"><rect x="190" y="96" width="140" height="40" rx="3"/><text x="260" y="121" text-anchor="middle">API Gateway ×2</text></g>
+          <g class="box"><rect x="190" y="176" width="140" height="40" rx="3"/><text x="260" y="201" text-anchor="middle">Rate Limiter ×2</text></g>
+          <g class="box"><rect x="60" y="276" width="140" height="40" rx="3"/><text x="130" y="301" text-anchor="middle">App Server ×2</text></g>
+          <g class="box"><rect x="320" y="276" width="150" height="40" rx="18"/><text x="395" y="301" text-anchor="middle">Redis · contadores</text></g>
+          <g class="box"><rect x="60" y="360" width="140" height="40" rx="18"/><text x="130" y="385" text-anchor="middle">Postgres · regras</text></g>
+          <path class="ln" d="M260 56v38"/><path class="ln" d="M260 136v38"/>
+          <path class="ln" d="M240 216c0 30-110 30-110 58"/><path class="ln" d="M280 216c0 30 115 30 115 58"/><path class="ln" d="M130 316v42"/>
+          <text class="lbl" x="268" y="160">REQ</text><text class="lbl" x="150" y="246">ALLOW</text><text class="lbl" x="340" y="246">INCR</text><text class="lbl" x="138" y="342">READ</text>
+        </svg>
+      </div>
+    </div>
+    <div class="hand" aria-label="Ferramentas do canvas">
+      <button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Desfazer (Ctrl+Z)" title="Desfazer (Ctrl+Z)"><svg class="i"><use href="#ui-undo"/></svg></button>
+      <button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Refazer (Ctrl+Shift+Z)" title="Refazer (Ctrl+Shift+Z)" aria-disabled="true" style="opacity:.45"><svg class="i"><use href="#ui-redo"/></svg></button>
+      <p class="hint" id="hint">Rolar aproxima no cursor · <kbd>Espaço</kbd> + arrastar move · <kbd>F</kbd> enquadra</p>
+      <button class="g-btn g-btn--ghost g-btn--sm" id="mapbtn" aria-pressed="false" title="Minimapa (M)"><svg class="i"><use href="#x-map"/></svg>Mapa</button>
+      <span class="sep"></span>
+      <button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Afastar (−)">−</button>
+      <span class="zoomv" id="zoomv">100%</span>
+      <button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Aproximar (+)">+</button>
+      <button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Enquadrar o desenho (F)" title="Enquadrar (F)"><svg class="i"><use href="#x-fit"/></svg></button>
+      <button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Travar edição (L)" title="Travar edição: só navega, não move cartão (L)" aria-pressed="false"><svg class="i"><use href="#x-lock"/></svg></button>
+    </div>
+
+    <!-- popover Carga (pedido) -->
+    <div class="pop pop--carga" role="dialog" aria-label="Carga" id="popcarga">
+      <h3 class="g-h3">Carga <button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></h3>
+      <div class="fld"><label>Leitura / escrita <span class="mono">90% / 10%</span></label><input type="range" min="0" max="100" value="90" aria-label="Porcentagem de leitura" /></div>
+      <div class="fld"><label for="cu">Usuários simultâneos</label><input id="cu" type="text" inputmode="numeric" placeholder="ex.: 50.000" /><small>Vazio: o tráfego vem só do RPS acima.</small></div>
+      <div class="fld"><label for="slo">Meta de disponibilidade (SLO)</label><input id="slo" type="text" value="99,90%" /></div>
+      <a class="g-link" href="#">Abrir a carga completa no painel</a>
+    </div>
+  </section>
+
+  <!-- ═══ painel direito ═══ -->
+  <aside class="side" aria-label="Painéis da direita">
+    <section class="panel">
+      <div class="g-tabs" role="tablist" id="rtabs"></div>
+      <div class="panel__body">
+        <!-- inspetor -->
+        <div class="rp rp--inspetor">
+          <div class="insp__head"><span class="rn__sock" style="--rc:var(--g-rare)"><svg><use href="#rune-app_server"/></svg></span>
+            <div><button class="insp__name" aria-label="Renomear: App Server">App Server <svg><use href="#x-pencil"/></svg></button><div class="insp__type"><span class="r-rare">Computação</span> · app_server</div></div></div>
+          <p class="insp__desc">Recebe o que o Rate Limiter deixou passar e responde à API.</p>
+          <div>
+            <div class="row"><span>Réplicas</span><div class="big-stepper"><button aria-label="Menos réplicas">−</button><output>2</output><button aria-label="Mais réplicas">+</button></div><small>Cada uma atende 2.000 RPS e custa $140/mês.</small></div>
+            <div class="row"><span>Máx. RPS por réplica</span><span class="mono">2.000</span></div>
+            <div class="row"><span>Escalonamento</span><span class="mono">manual</span></div>
+            <div class="row"><span>Estado</span><span class="mono">sem estado</span></div>
+          </div>
+          <div class="now-wrap only-sim"><h3 class="g-h3" style="margin-bottom:8px">Agora <small class="dust" style="font:500 13px var(--g-font-body)">a 4.000 RPS</small></h3>
+            <div class="now"><div class="stat"><span class="stat__k">Entrada</span><span class="stat__v">3.840</span></div><div class="stat"><span class="stat__k">Saída</span><span class="stat__v">3.840</span></div><div class="stat"><span class="stat__k">Sucesso</span><span class="stat__v">99,9%</span></div><div class="stat"><span class="stat__k">p99</span><span class="stat__v s-warn">42 ms</span></div></div></div>
+        </div>
+        <!-- achados -->
+        <div class="rp rp--achados">
+          <div class="finding"><svg class="s-warn"><use href="#ui-flame"/></svg><b>App Server a 96% da capacidade<span class="sev-word s-warn">aviso</span></b><p>Aguenta até 4.160 RPS. Com mais uma réplica, a folga vai pra 6.240.</p><button class="g-btn g-btn--sm">Mostrar no canvas</button></div>
+          <div class="finding"><svg class="s-hot"><use href="#ui-chain-broken"/></svg><b>Redis é ponto único de falha<span class="sev-word s-hot">crítico</span></b><p>Se ele cair, toda verificação de quota falha. Réplica ou cluster resolve.</p><button class="g-btn g-btn--sm">Mostrar no canvas</button></div>
+          <div class="finding"><svg class="s-warn"><use href="#ui-eye"/></svg><b>Sem Monitoring ligado<span class="sev-word s-warn">aviso</span></b><p>O requisito de p99 &lt; 5 ms pede medir a latência da verificação.</p></div>
+          <div class="finding"><svg class="dust"><use href="#ui-check"/></svg><b>Contagem compartilhada entre gateways<span class="sev-word s-ok">ok</span></b><p>Os dois gateways usam o mesmo Redis: nada é contado duas vezes.</p></div>
+        </div>
+        <!-- resumo (nada selecionado) -->
+        <div class="rp rp--resumo">
+          <h2 class="g-h3">Nada selecionado</h2>
+          <p class="insp__desc">Clique num cartão pra ver e mudar réplicas e configuração. Aqui fica o resumo do desenho.</p>
+          <div class="stats2"><div class="stat"><span class="stat__k">Componentes</span><span class="stat__v">0</span></div><div class="stat"><span class="stat__k">Conexões</span><span class="stat__v">0</span></div></div>
+          <p class="tip" style="font-size:14px;color:var(--g-ash)">Primeiro passo da missão: um cliente, um API Gateway e algo que guarde o contador.</p>
+        </div>
+        <!-- caos -->
+        <div class="rp rp--caos">
+          <div class="target"><svg class="i s-hot"><use href="#ui-chain-broken"/></svg><span>Alvo: <b>Redis</b></span><button class="g-btn g-btn--sm g-btn--ghost">Trocar</button></div>
+          <div class="stats2">
+            <div class="stat"><span class="stat__k">Disponibilidade</span><span class="stat__v s-hot">99,88%</span><span class="stat__d">SLO 99,90%<br>0,02 pp abaixo</span></div>
+            <div class="stat"><span class="stat__k">Latência p99</span><span class="stat__v s-warn">41 ms</span><span class="stat__d">antes: 18 ms</span></div>
+          </div>
+          <div class="fgroup"><h3>Rápidas <small>no alvo</small></h3>
+            <button class="fcard" aria-pressed="true"><svg><use href="#x-wifi"/></svg><b>Conexão instável <small>ligada · desligar</small></b><span>As conexões com o alvo caem de forma intermitente: 1 em cada 5 requests falha na primeira tentativa.</span></button>
+            <button class="fcard" aria-pressed="false"><svg><use href="#ui-skull"/></svg><b>Queda de instância</b><span>Uma instância do alvo morre. O que acontece depois depende de existir quem assuma o tráfego dela.</span></button>
+            <button class="fcard" aria-pressed="false"><svg><use href="#x-cpu"/></svg><b>Pico de CPU</b><span>Cada request demora o dobro e o nó atende metade.</span></button>
+            <button class="fcard" aria-pressed="false"><svg><use href="#x-snow"/></svg><b>Avalanche no cache</b><span>O cache esfria: toda leitura erra ao mesmo tempo e vai pra origem.</span></button>
+          </div>
+          <div class="fgroup"><h3>Globais <small>no sistema todo</small></h3>
+            <button class="fcard" aria-pressed="false"><svg><use href="#x-surge"/></svg><b>Pico de tráfego</b><span>Um lançamento ou viral multiplica o tráfego de entrada por 5x.</span></button>
+            <button class="fcard" aria-pressed="false"><svg><use href="#x-clock"/></svg><b>Alta latência</b><span>Toda ida e volta entre usuários e a origem fica 200 ms mais lenta.</span></button>
+          </div>
+          <p class="dust" style="font-size:13px">Mais 12 em Infra e Rede. Uma falha por vez; o caos muda o sistema, nunca a nota.</p>
+        </div>
+        <!-- incidente -->
+        <div class="rp rp--incidente">
+          <h2 class="g-h3" style="display:flex;gap:8px;align-items:center">Conexão instável no Redis <span class="g-tag s-hot" style="margin-left:auto;border:1px solid currentColor;padding:2px 6px">SEV-2</span></h2>
+          <div class="stats2">
+            <div class="stat"><span class="stat__k">Disponibilidade</span><span class="stat__v s-hot">99,88%</span><span class="stat__d">SLO 99,90%<br>0,02 pp abaixo</span></div>
+            <div class="stat"><span class="stat__k">Orçamento de erro</span><span class="stat__v s-warn">61%</span><div class="g-meter" style="--v:61%;--c:var(--g-warn)"><span></span></div></div>
+          </div>
+          <ol class="timeline">
+            <li data-kind="incident"><time>T+00:10</time><span class="ev">1 em 5 conexões com o <b>Redis</b> cai na primeira tentativa.</span></li>
+            <li data-kind="alert"><time>T+00:12</time><span class="ev">Alerta: disponibilidade 99,88%, abaixo do SLO de 99,90%.</span></li>
+            <li data-kind="action"><time>T+00:33</time><span class="ev">Você ligou 2 tentativas no Rate Limiter.</span></li>
+          </ol>
+        </div>
+      </div>
+      <div class="panel__foot" id="rfoot"></div>
+    </section>
+    <nav class="siderail" aria-label="Painéis da direita (recolhidos)">
+      <button><svg><use href="#ui-gear"/></svg>Inspetor</button>
+      <button><svg><use href="#ui-eye"/></svg>Achados<span class="g-badge">3</span></button>
+      <button><svg><use href="#ui-bolt"/></svg>Métricas</button>
+      <button><svg><use href="#ui-sage"/></svg>Mentor</button>
+    </nav>
+  </aside>
+
+  <!-- ═══ mobile: simulação + barra de abas ═══ -->
+  <div class="msim m-only" aria-label="Simulação">
+    <button class="g-btn g-btn--icon" id="mrun" aria-label="Simular"><svg class="i"><use href="#ui-play"/></svg></button>
+    <div class="rps"><span class="field"><input inputmode="numeric" value="1.000" aria-label="Tráfego em RPS" /><span>RPS</span></span><input type="range" min="0" max="100" value="22" aria-label="Tráfego" /></div>
+    <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Desfazer"><svg class="i"><use href="#ui-undo"/></svg></button>
+    <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Refazer" aria-disabled="true" style="opacity:.45"><svg class="i"><use href="#ui-redo"/></svg></button>
+    <p class="readout" id="mreadout"></p>
+  </div>
+  <nav class="tabbar m-only" aria-label="Ações">
+    <button data-sheet="componentes" aria-expanded="false"><svg><use href="#ui-grimoire"/></svg>Componentes</button>
+    <button data-sheet="missao" aria-expanded="false"><svg><use href="#ui-scroll"/></svg>Missão</button>
+    <button data-sheet="inspetor" aria-expanded="false"><svg><use href="#ui-eye"/></svg>Painéis<span class="g-badge">3</span></button>
+    <button data-sheet="caos" aria-expanded="false"><svg><use href="#ui-flame"/></svg>Caos</button>
+    <button class="submit"><svg><use href="#ui-scales"/></svg>Submeter</button>
+  </nav>
+
+  <!-- ═══ mobile: folhas ═══ -->
+  <section class="sheet sheet--componentes" role="dialog" aria-label="Componentes">
+    <div class="sheet__head"><h2 class="g-h3">Componentes</h2><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></div>
+    <div style="padding:0 16px 8px"><div class="search"><svg><use href="#x-search"/></svg><input id="mq" type="search" placeholder="Buscar componente" aria-label="Buscar componente" /></div></div>
+    <div class="sheet__body" id="mgrimoire"></div>
+    <div class="sheet__foot"><span class="dust" style="font-size:13px;align-self:center">Toque pra adicionar perto do selecionado.</span></div>
+  </section>
+  <section class="sheet sheet--missao" role="dialog" aria-label="Missão">
+    <div class="sheet__head"><h2 class="g-h3">Missão</h2><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></div>
+    <div class="ptabs" role="tablist"><button class="g-tab" role="tab" aria-selected="true">Problema</button><button class="g-tab" role="tab" aria-selected="false">Aprender</button><button class="g-tab" role="tab" aria-selected="false">Referência</button></div>
+    <div class="sheet__body brief" style="padding-top:12px">
+      <p>Limite requisições por janela de tempo, de forma justa entre servidores distribuídos. Acima do limite, responda HTTP 429 com Retry-After.</p>
+      <div class="minis"><div class="mini"><span>DAU</span><b>10 mi</b></div><div class="mini"><span>Leit.:escr.</span><b>10:1</b></div><div class="mini"><span>Teto a</span><b>1.000/s</b></div></div>
+      <h3 class="g-h3">Seus requisitos <small class="dust" style="font:500 13px var(--g-font-body)">2 de 4 cobertos</small></h3>
+      <ul>
+        <li><svg><use href="#x-check"/></svg>429 com Retry-After acima do limite</li>
+        <li><svg><use href="#x-check"/></svg>Limite por API key (100 req/min)</li>
+        <li class="todo"><svg><use href="#x-dot"/></svg>Verificação de quota &lt; 5 ms no p99</li>
+        <li class="todo"><svg><use href="#x-dot"/></svg>Várias instâncias de gateway sem contar duas vezes</li>
+      </ul>
+    </div>
+  </section>
+  <section class="sheet sheet--inspetor" role="dialog" aria-label="Componente selecionado">
+    <div class="sheet__head"><span class="rn__sock" style="--rc:var(--g-rare)"><svg><use href="#rune-app_server"/></svg></span><h2 class="g-h3">App Server <small class="r-rare" style="font:400 13px var(--g-font-body)">Computação</small></h2><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></div>
+    <div class="ptabs" role="tablist" style="margin:0 16px"><button class="g-tab" role="tab" aria-selected="true">Componente</button><button class="g-tab" role="tab" aria-selected="false">Achados <span class="g-badge">3</span></button><button class="g-tab" role="tab" aria-selected="false">Métricas</button><button class="g-tab" role="tab" aria-selected="false">Mentor</button></div>
+    <div class="sheet__body" style="padding-top:4px">
+      <div class="row"><span>Réplicas</span><div class="big-stepper"><button aria-label="Menos réplicas">−</button><output>2</output><button aria-label="Mais réplicas">+</button></div><small>Cada uma atende 2.000 RPS e custa $140/mês.</small></div>
+      <div class="row"><span>Máx. RPS por réplica</span><span class="mono">2.000</span></div>
+    </div>
+    <div class="sheet__foot"><button class="g-btn"><svg class="i"><use href="#x-gear"/></svg>Configurar</button><button class="g-btn g-btn--ghost danger-link">Apagar</button></div>
+  </section>
+  <section class="sheet sheet--caos" role="dialog" aria-label="Caos">
+    <div class="sheet__head"><h2 class="g-h3">Caos</h2><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></div>
+    <div class="sheet__body">
+      <div class="target"><svg class="i s-hot"><use href="#ui-chain-broken"/></svg><span>Alvo: <b>Redis</b> (toque num cartão pra trocar)</span></div>
+      <div class="stats2">
+        <div class="stat"><span class="stat__k">Disponibilidade</span><span class="stat__v s-hot">99,88%</span><span class="stat__d">SLO 99,90%<br>0,02 pp abaixo</span></div>
+        <div class="stat"><span class="stat__k">Latência p99</span><span class="stat__v s-warn">41 ms</span><span class="stat__d">antes: 18 ms</span></div>
+      </div>
+      <button class="fcard" aria-pressed="true"><svg><use href="#x-wifi"/></svg><b>Conexão instável <small>ligada</small></b><span>1 em cada 5 requests ao alvo falha na primeira tentativa.</span></button>
+      <button class="fcard" aria-pressed="false"><svg><use href="#ui-skull"/></svg><b>Queda de instância</b><span>Uma instância do alvo morre. Depende de existir quem assuma o tráfego.</span></button>
+      <button class="fcard" aria-pressed="false"><svg><use href="#x-surge"/></svg><b>Pico de tráfego <small>global</small></b><span>O tráfego de entrada multiplica por 5x.</span></button>
+    </div>
+  </section>
+  <section class="sheet sheet--versoes" role="dialog" aria-label="Versões">
+    <div class="sheet__head"><h2 class="g-h3">Versões <small class="dust" style="font:500 13px var(--g-font-body)">3 de 12</small></h2><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></div>
+    <div class="sheet__body">
+      <div class="ver" aria-current="true"><b>Submetida</b><span>hoje, 14:32</span><span class="seal s-ok">85</span></div>
+      <div class="ver"><b>Com Redis em cluster</b><span>hoje, 14:05</span><span class="seal dust">sem nota</span></div>
+      <div class="ver"><b>Primeira tentativa</b><span>ontem, 21:48</span><span class="seal s-hot">62</span></div>
+    </div>
+    <div class="sheet__foot"><button class="g-btn"><svg class="i"><use href="#ui-seal"/></svg>Selar versão atual</button></div>
+  </section>
+
+  <!-- ═══ diálogo: comparar versões ═══ -->
+  <section class="dialog dialog--versoes" role="dialog" aria-label="Comparar versões">
+    <div class="dialog__head"><h2 class="g-h3">Comparar: atual × Submetida (hoje, 14:32)</h2><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></div>
+    <div class="dialog__body">
+      <table class="cmp">
+        <caption>As duas medidas na carga da missão: 1.000 RPS, 90% leitura.</caption>
+        <thead><tr><th>Medida</th><th>Desenho atual</th><th>Submetida · 85</th></tr></thead>
+        <tbody>
+          <tr><td>Aguenta até</td><td class="mono" data-better>6.240 RPS<span class="sr-only"> melhor</span></td><td class="mono">4.160 RPS</td></tr>
+          <tr><td>Gargalo</td><td>Redis</td><td>App Server</td></tr>
+          <tr><td>Custo/mês</td><td class="mono">$1.320</td><td class="mono" data-better>$1.180<span class="sr-only"> melhor</span></td></tr>
+          <tr><td>Latência p99</td><td class="mono" data-better>14 ms<span class="sr-only"> melhor</span></td><td class="mono">18 ms</td></tr>
+          <tr><td>Disponibilidade</td><td class="mono">99,95%</td><td class="mono">99,95%</td></tr>
+          <tr><td>Pontos únicos de falha</td><td class="mono" data-better>0<span class="sr-only"> melhor</span></td><td class="mono">1 (Redis)</td></tr>
+          <tr><td>Rubrica estrutural</td><td class="mono" data-better>88<span class="sr-only"> melhor</span></td><td class="mono">85</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="dialog__foot"><span class="dust" style="margin-right:auto;align-self:center;font-size:14px">Restaurar troca o desenho atual e vira um passo de desfazer.</span><button class="g-btn">Fechar</button><button class="g-btn">Restaurar a Submetida</button></div>
+  </section>
+
+  <!-- ═══ diálogo: escolha de rodada (reserva do modo roguelike) ═══ -->
+  <section class="dialog dialog--rogue" role="dialog" aria-label="Escolha um modificador">
+    <div class="dialog__head"><h2 class="g-h3">Fim da rodada 3: escolha 1 de 3</h2><span class="placeholder-note">espaço reservado; conteúdo do modo vem de outro desenho</span></div>
+    <div class="dialog__body">
+      <div class="offers">
+        <button class="offer"><b>[Modificador A]</b><span>[efeito no sistema, 1 frase]</span><span class="g-tag">[custo / risco]</span></button>
+        <button class="offer"><b>[Modificador B]</b><span>[efeito no sistema, 1 frase]</span><span class="g-tag">[custo / risco]</span></button>
+        <button class="offer"><b>[Relíquia C]</b><span>[efeito permanente, 1 frase]</span><span class="g-tag">[raridade]</span></button>
+      </div>
+    </div>
+    <div class="dialog__foot"><span class="dust" style="margin-right:auto;align-self:center;font-size:14px">Próxima rodada: 8.000 RPS. O canvas fica visível atrás.</span><button class="g-btn g-btn--ghost">Ver o canvas</button></div>
+  </section>
+  <div class="scrim"></div>
+</div>
+
+<script>
+const B = document.body;
+const S = (B.dataset.state || '').split(' ');
+const has = (s) => S.includes(s);
+const mobile = matchMedia('(max-width: 900px)').matches;
+
+/* ── modo, trilho, abas ── */
+const mode = has('diagram') ? 'diagrama' : has('chaos') ? 'caos' : 'desenho';
+document.querySelectorAll('.modes button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
+document.querySelectorAll('.rail button[data-left]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.left === B.dataset.left)));
+document.querySelectorAll('.tabbar button[data-sheet]').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.sheet === B.dataset.sheet)));
+document.getElementById('mapbtn').setAttribute('aria-pressed', String(B.dataset.map === 'on'));
+const panel = B.dataset.panel || 'inspetor';
+if (!document.querySelector('.rp--' + panel + '.show')) document.querySelectorAll('.rp--' + panel).forEach((el) => el.style.display = 'contents');
+document.querySelectorAll('.only-sim').forEach((el) => el.style.display = has('sim') ? '' : 'none');
+const tabsets = {
+  desenho: [['inspetor', 'Inspetor'], ['achados', 'Achados', 3], ['metricas', 'Métricas'], ['mentor', 'Mentor']],
+  caos: [['caos', 'Falhas'], ...(has('incident') ? [['incidente', 'Incidente']] : []), ['achados', 'Achados', 3], ['metricas', 'Métricas']],
+};
+const tabs = tabsets[mode === 'caos' ? 'caos' : 'desenho'].map((t) => has('empty') ? t.slice(0, 2) : t);
+if (has('empty')) { document.querySelector('.purse .d-only').textContent = '$0 / $3.550'; document.querySelector('.purse .g-meter').style.setProperty('--v', '0%'); document.querySelectorAll('.siderail .g-badge, .tabbar .g-badge').forEach((b) => b.remove()); }
+const sel = panel === 'resumo' ? 'inspetor' : panel;
+document.getElementById('rtabs').innerHTML = tabs.map(([id, t, n]) => `<button class="g-tab" role="tab" aria-selected="${id === sel}">${t}${n ? ` <span class="g-badge">${n}</span>` : ''}</button>`).join('') +
+  `<button class="g-btn g-btn--ghost g-btn--icon g-btn--sm collapse" aria-label="Recolher painel (])" title="Recolher (])"><svg class="i" style="transform:rotate(-90deg)"><use href="#x-chev"/></svg></button>`;
+document.getElementById('rfoot').innerHTML = {
+  inspetor: `<button class="g-btn g-btn--sm"><svg class="i"><use href="#x-gear"/></svg>Configurar tudo</button><button class="g-btn g-btn--sm g-btn--ghost">Duplicar</button><span class="grow"></span><button class="g-btn g-btn--sm g-btn--ghost danger-link" title="Apagar (Del)">Apagar</button>`,
+  achados: `<span class="dust" style="font-size:13px;align-self:center">Atualiza a cada mudança no desenho.</span>`,
+  resumo: `<button class="g-btn g-btn--sm">Abrir a missão</button>`,
+  caos: `<button class="g-btn g-btn--sm"><svg class="i"><use href="#ui-flame"/></svg>Simular incidente</button><span class="grow"></span><button class="g-btn g-btn--sm g-btn--ghost">Desligar falha</button>`,
+  incidente: `<button class="g-btn g-btn--sm">Pedir dica</button><span class="grow"></span><button class="g-btn g-btn--sm">Encerrar e escrever postmortem</button>`,
+}[panel] || '';
+
+/* ── HUD ── */
+const running = has('sim');
+const rps = has('rogue') ? '6.000' : running ? '4.000' : '1.000';
+document.querySelectorAll('#rpsf, .msim .field input').forEach((i) => i.value = rps);
+document.querySelectorAll('.rps input[type=range]').forEach((r) => r.value = running ? 62 : 22);
+const runbtn = document.getElementById('runbtn');
+if (running) { runbtn.className = 'g-btn g-btn--danger'; runbtn.innerHTML = '<svg class="i"><use href="#ui-stop"/></svg><span>Parar</span>'; runbtn.setAttribute('aria-pressed', 'true');
+  const m = document.getElementById('mrun'); m.className = 'g-btn g-btn--danger g-btn--icon'; m.innerHTML = '<svg class="i"><use href="#ui-stop"/></svg>'; m.setAttribute('aria-label', 'Parar simulação'); }
+document.getElementById('clock').innerHTML = running ? `<span>Tempo simulado</span><b>T+04:12</b>` : `<span>Tempo simulado</span><b class="dust">parado</b>`;
+const ro = has('empty') ? 'Ligue um cliente a algo que responda pra medir a capacidade.'
+  : has('chaos') ? '<span class="s-hot">Sob falha.</span> Aguenta até <b class="mono">3.300 RPS</b>; gargalo: <b>Redis</b> · disponibilidade <b class="mono s-hot">99,88%</b> (SLO 99,90%) · p99 <b class="mono">41 ms</b>'
+  : running ? '<span class="s-warn">Perto do limite.</span> Aguenta até <b class="mono">4.160 RPS</b>; gargalo: <b>App Server</b> (96%) · p99 <b class="mono">42 ms</b> · 4% recebe 429'
+  : 'Aguenta até <b class="mono">4.160 RPS</b>; gargalo: <b>App Server</b> · na carga da missão (1.000 RPS) sobra 4×';
+const mro = has('empty') ? 'Ligue um cliente a algo que responda.'
+  : has('chaos') ? '<span class="s-hot">Sob falha.</span> Aguenta até <b class="mono">3.300</b>; gargalo: <b>Redis</b>'
+  : running ? '<span class="s-warn">Perto do limite.</span> Aguenta até <b class="mono">4.160</b>; gargalo: <b>App Server</b>'
+  : 'Aguenta até <b class="mono">4.160 RPS</b>; gargalo: <b>App Server</b>';
+document.getElementById('readout').innerHTML = ro;
+document.getElementById('mreadout').innerHTML = mro;
+if (B.dataset.state.includes('search')) document.getElementById('hint').innerHTML = '<kbd>↑</kbd><kbd>↓</kbd> escolhe · <kbd>Enter</kbd> adiciona ao lado do App Server · <kbd>Esc</kbd> limpa';
+if (has('chaos')) document.getElementById('hint').innerHTML = 'Clique num cartão pra mirar a falha nele';
+
+/* ── Grimório ── */
+const RUNES = {
+  client: ['Cliente', 'normal', 'Normal', [['client_web', 'Web Client'], ['client_mobile', 'Mobile Client']]],
+  edge: ['Borda', 'magic', 'Mágica', [['dns', 'DNS'], ['cdn', 'CDN']]],
+  traffic: ['Tráfego', 'magic', 'Mágica', [['load_balancer', 'Load Balancer'], ['api_gateway', 'API Gateway'], ['rate_limiter', 'Rate Limiter'], ['reverse_proxy', 'Reverse Proxy'], ['websocket_gateway', 'WebSocket Gateway']]],
+  security: ['Segurança', 'magic', 'Mágica', [['auth_service', 'Auth Service'], ['waf', 'WAF']]],
+  compute: ['Computação', 'rare', 'Rara', [['app_server', 'App Server'], ['microservice', 'Microservice'], ['serverless', 'Serverless'], ['worker', 'Worker']]],
+  data: ['Dados', 'unique', 'Única', [['cache_redis', 'Cache'], ['sql_db', 'SQL DB'], ['nosql_db', 'NoSQL DB'], ['object_storage', 'Object Storage'], ['search_engine', 'Search Engine']]],
+  messaging: ['Mensageria', 'rare', 'Rara', [['message_queue', 'Message Queue'], ['kafka', 'Kafka'], ['pub_sub', 'Pub/Sub'], ['notification', 'Notification']]],
+  observability: ['Observabilidade', 'normal', 'Normal', [['monitoring', 'Monitoring'], ['logging', 'Logging']]],
+};
+const SUGG = [['rate_limiter', 'Rate Limiter', 'magic'], ['cache_redis', 'Cache', 'unique'], ['api_gateway', 'API Gateway', 'magic'], ['monitoring', 'Monitoring', 'normal']];
+const tile = (t, l, r, q, selected) => {
+  const label = q ? l.replace(new RegExp(`(${q})`, 'i'), '<mark>$1</mark>') : l;
+  return `<button class="tile" data-rarity="${r}" title="${l}"${selected ? ' aria-selected="true"' : ''}><span class="sock"><svg><use href="#rune-${t}"/></svg></span><span class="t">${label}</span></button>`;
+};
+function grimoire(q, root, openSchools) {
+  let html = '';
+  if (q) {
+    const hits = [];
+    for (const [k, [name, r, , items]] of Object.entries(RUNES)) for (const [t, l] of items) if (l.toLowerCase().includes(q) || (q === 'cach' && t === 'cdn')) hits.push([t, l, r, name]);
+    const extra = { cdn: 'cache na borda' };
+    html += `<p class="hint-row">${hits.length} resultados pra “${q}”</p><div class="tiles">` + hits.map(([t, l, r, name], i) => tile(t, l, r, q, i === 0).replace('</button>', `<small>${extra[t] || name}</small></button>`)).join('') + '</div>';
+    html += `<p class="hint-row" style="margin-top:4px">Também busca por uso: “fila”, “contador”, “429”.</p>`;
+  } else {
+    html += `<div class="school" data-open="true"><button aria-expanded="true"><svg class="chev"><use href="#x-chev"/></svg>Sugeridos pra esta missão</button><div class="tiles">${SUGG.map(([t, l, r]) => tile(t, l, r)).join('')}</div></div>`;
+    for (const [k, [name, r, word, items]] of Object.entries(RUNES)) {
+      const open = openSchools.includes(k);
+      html += `<div class="school" data-open="${open}"><button aria-expanded="${open}"><svg class="chev"><use href="#x-chev"/></svg><svg class="r-${r}"><use href="#school-${k}"/></svg>${name}<em class="r-${r}">${word} · ${items.length}</em></button><div class="tiles">${items.map(([t, l]) => tile(t, l, r)).join('')}</div></div>`;
+    }
+  }
+  root.innerHTML = html;
+}
+const q = B.dataset.state.includes('search') ? 'cach' : '';
+grimoire(q, document.getElementById('grimoire'), ['traffic']);
+grimoire(q, document.getElementById('mgrimoire'), ['traffic', 'compute']);
+if (q) { const i = document.getElementById('q'); i.value = q; i.focus(); document.getElementById('mq').value = q;
+  document.getElementById('gfoot').innerHTML = '<kbd>Enter</kbd> adiciona · <kbd>Ctrl</kbd>+<kbd>K</kbd> abre comandos'; }
+
+/* ── nós ── */
+const NODES = [
+  // id, rune, nome, tipo, raridade, réplicas, cfg, desktop x,y, mobile x,y, métricas sim [in,out,ok,p99,load,state]
+  ['web', 'client_web', 'Web', 'Cliente', 'normal', 0, [], 0, 140, 95, 0, ['—', '4.000', '—', '—', null]],
+  ['gw', 'api_gateway', 'API Gateway', 'Tráfego', 'magic', 2, ['TLS', 'auth: key'], 246, 130, 95, 132, ['4.000', '4.000', '100%', '3 ms', 20]],
+  ['rl', 'rate_limiter', 'Rate Limiter', 'Tráfego', 'magic', 2, ['token bucket', '100/min'], 518, 130, 95, 290, ['4.000', '3.840', '96%', '6 ms', 34, '', '4% 429']],
+  ['app', 'app_server', 'App Server', 'Computação', 'rare', 2, ['2.000 RPS/réplica'], 790, 0, 0, 450, ['3.840', '3.840', '99,9%', '42 ms', 96, 'warn']],
+  ['redis', 'cache_redis', 'Redis', 'Cache', 'unique', 1, ['4 GB', 'TTL 60 s'], 790, 270, 190, 450, ['4.000', '4.000', '100%', '1 ms', 22]],
+  ['db', 'sql_db', 'Postgres', 'SQL DB', 'unique', 1, ['primary', 'read_write'], 1062, 0, 0, 610, ['380', '380', '100%', '9 ms', 31]],
+];
+const EDGES = [['web', 'gw', null, 4000], ['gw', 'rl', 'REQ', 4000], ['rl', 'app', 'ALLOW', 3840], ['rl', 'redis', 'INCR', 4000], ['app', 'db', 'READ', 380]];
+const selId = B.dataset.sel || '';
+const world = document.getElementById('world');
+const chaos = has('chaos');
+const building = !running && !has('diagram');
+if (!has('empty')) for (let [id, rune, name, type, rar, reps, cfg, dx, dy, mx, my, m] of NODES) {
+  if (building && id === 'db') continue; // construindo: o Postgres ainda não entrou
+  const el = document.createElement('div');
+  el.className = 'rn'; el.dataset.id = id; el.dataset.rarity = rar;
+  if (id === 'web') el.style.width = mobile ? '160px' : '150px';
+  el.style.left = (mobile ? mx : dx) + 'px'; el.style.top = (mobile ? my : dy) + 'px';
+  if (id === selId) el.setAttribute('aria-selected', 'true');
+  let st = running && m[5] ? m[5] : '';
+  let ok = m[2], p99 = m[3], load = m[4];
+  if (chaos && id === 'redis') { st = 'hot'; ok = '80%'; p99 = '19 ms'; load = 88; m = [...m]; m[6] = '1 em 5 falha'; el.dataset.cursed = 'true'; }
+  if (chaos && id === 'rl') { ok = '99,88%'; p99 = '41 ms'; }
+  if (st) el.dataset.state = st;
+  const okShort = mobile ? String(ok).split(' ·')[0] : ok;
+  el.innerHTML = `${id !== 'web' ? '<span class="port port--in"></span>' : ''}${!['db', 'redis'].includes(id) ? '<span class="port port--out"></span>' : ''}
+    <div class="rn__head"><span class="rn__sock"><svg><use href="#rune-${rune}"/></svg></span><div style="min-width:0"><div class="rn__name">${name}</div><div class="rn__type">${type}${reps ? ` <span class="rn__reps" aria-label="${reps} réplicas">×${reps}</span>` : ''}</div></div></div>
+    ${cfg.length ? `<div class="rn__cfg">${cfg.map((c) => `<span class="g-tag">${c}</span>`).join('')}</div>` : ''}
+    ${load != null ? `<div class="rn__m"><div><span>Entrada</span><b>${m[0]}</b></div><div><span>Saída</span><b>${m[1]}</b></div><div><span>Sucesso</span><b class="${chaos && (id === 'rl' || id === 'redis') ? 's-hot' : ''}">${okShort}</b></div><div><span>p99</span><b class="${st === 'warn' ? 's-warn' : ''}">${p99}</b></div></div>
+    <div class="rn__line"><b>${m[0]}/s</b> · p99 <b class="${st === 'warn' ? 's-warn' : st === 'hot' ? 's-hot' : ''}">${p99}</b></div>
+    <div class="rn__load"><div class="g-meter" style="--v:${Math.min(load, 100)}%;--c:var(--g-${st === 'hot' ? 'hot' : st === 'warn' ? 'warn' : 'ok'})"><span></span></div><span class="mono">${load}%${m[6] ? ' · ' + m[6] : ''}</span></div>` : `<div class="rn__m" style="grid-template-columns:1fr"><div><span>Saída (origem do tráfego)</span><b>${m[1]}</b></div></div>`}
+    ${reps ? `<div class="rn__edit"><div class="stepper"><button aria-label="Menos réplicas">−</button><span>×${reps}</span><button aria-label="Mais réplicas">+</button></div><button class="g-btn g-btn--sm g-btn--ghost g-btn--icon" aria-label="Configurar ${name}" title="Configurar (Enter)"><svg class="i"><use href="#x-gear"/></svg></button></div>` : ''}
+    ${chaos && id === 'redis' ? '<span class="rn__flag s-hot"><svg><use href="#ui-chain-broken"/></svg>Alvo do caos</span>' : ''}
+    ${running && !chaos && st === 'warn' ? '<span class="rn__flag s-warn" style="background:var(--g-crypt)">Gargalo · 96%</span>' : ''}`;
+  world.append(el);
+}
+
+/* ── arestas + enquadrar ── */
+function layout() {
+  const svg = document.getElementById('edges');
+  const NS = 'http://www.w3.org/2000/svg';
+  const els = [...world.querySelectorAll('.rn')];
+  if (!els.length) return;
+  const box = (id) => { const e = world.querySelector(`[data-id="${id}"]`); return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; };
+  const W = Math.max(...els.map((e) => e.offsetLeft + e.offsetWidth)) + 10, H = Math.max(...els.map((e) => e.offsetTop + e.offsetHeight)) + 10;
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  world.style.width = W + 'px'; world.style.height = H + 'px';
+  const fmt = (r) => r >= 1000 ? `${(r / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil/s` : `${r}/s`; // Intl, PT
+  const pills = [];
+  for (const [f, t, label, r] of EDGES) {
+    if (!world.querySelector(`[data-id="${t}"]`)) continue;
+    const A = box(f), Bx = box(t);
+    let a, b, P;
+    if (mobile) { a = { x: A.x + A.w / 2, y: A.y + A.h + 6 }; b = { x: Bx.x + Bx.w / 2, y: Bx.y - 6 }; const dy = Math.abs(b.y - a.y) * 0.45; P = [a, { x: a.x, y: a.y + dy }, { x: b.x, y: b.y - dy }, b]; }
+    else { a = { x: A.x + A.w + 6, y: A.y + A.h / 2 }; b = { x: Bx.x - 6, y: Bx.y + Bx.h / 2 }; const dx = Math.abs(b.x - a.x) * 0.45; P = [a, { x: a.x + dx, y: a.y }, { x: b.x - dx, y: b.y }, b]; }
+    const hot = chaos && t === 'redis', warn = running && !chaos && t === 'app';
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', `M ${a.x} ${a.y} C ${P[1].x} ${P[1].y}, ${P[2].x} ${P[2].y}, ${b.x} ${b.y}`);
+    path.setAttribute('fill', 'none'); path.setAttribute('stroke', hot ? '#ff5a6e' : warn ? '#ff9f43' : 'rgba(226,201,247,.5)'); path.setAttribute('stroke-width', '1.6');
+    if (!running) path.setAttribute('stroke-dasharray', '5 5');
+    svg.append(path);
+    // pílula no meio; no mobile só quando o vão entre cartões cabe a pílula (>= 56px), senão vai pro toque na aresta
+    const u = 0.5, mx = (1 - u) ** 3 * P[0].x + 3 * (1 - u) ** 2 * u * P[1].x + 3 * (1 - u) * u * u * P[2].x + u ** 3 * P[3].x;
+    const my = (1 - u) ** 3 * P[0].y + 3 * (1 - u) ** 2 * u * P[1].y + 3 * (1 - u) * u * u * P[2].y + u ** 3 * P[3].y;
+    const gap = mobile ? Math.abs(b.y - a.y) : Math.abs(b.x - a.x);
+    // simulando: só o número (a intenção fica no toque/hover da aresta); parado: só a intenção
+    let text = running ? fmt(r) : label;
+    if (!text) continue;
+    const w = text.length * 6.7 + 12, h = 18;
+    if (gap < (mobile ? 40 : w + 6)) continue;
+    let cx = mx, cy = mobile ? my : my - 0;
+    // evita sobrepor nó (teste AABB) e outras pílulas: desliza ao longo da normal
+    const hits = (x, y) => els.some((e) => x + w / 2 > e.offsetLeft - 4 && x - w / 2 < e.offsetLeft + e.offsetWidth + 4 && y + h / 2 > e.offsetTop - 4 && y - h / 2 < e.offsetTop + e.offsetHeight + 4)
+      || pills.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < h + 4);
+    let k = 0; while (hits(cx, cy) && k < 6) { cy += (k % 2 ? 1 : -1) * 12 * (k + 1); k++; }
+    if (hits(cx, cy)) continue;
+    pills.push({ x: cx, y: cy, w });
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'edge-label' + (hot ? ' hot' : warn ? ' warn' : ''));
+    g.innerHTML = `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="2"/><text x="${cx}" y="${cy + 4}" text-anchor="middle">${text}</text>`;
+    svg.append(g);
+  }
+  const c = document.getElementById('canvas');
+  const pad = mobile ? 20 : 40;
+  const s = Math.min((c.clientWidth - pad * 2) / W, (c.clientHeight - pad * 2) / H, 1);
+  const ox = (c.clientWidth - W * s) / 2, oy = (c.clientHeight - H * s) / 2;
+  let tx = ox, ty = oy, sc = s;
+  // folha do componente aberta no toque: o canvas desliza pra o nó selecionado ficar visível acima da folha
+  if (mobile && B.dataset.sheet === 'inspetor' && selId) { const e = world.querySelector(`[data-id="${selId}"]`); sc = Math.max(s, 0.9); tx = c.clientWidth / 2 - (e.offsetLeft + e.offsetWidth / 2) * sc; ty = c.clientHeight * 0.22 - (e.offsetTop + e.offsetHeight / 2) * sc; }
+  world.style.transform = `translate(${tx}px, ${ty}px) scale(${sc})`;
+  document.getElementById('zoomv').textContent = Math.round(s * 100) + '%';
+  // minimapa
+  const mini = document.getElementById('mini'); const ms = Math.min(168 / W, 100 / H);
+  mini.innerHTML = els.map((e) => `<rect x="${8 + e.offsetLeft * ms}" y="${8 + e.offsetTop * ms}" width="${e.offsetWidth * ms}" height="${e.offsetHeight * ms}" fill="${e.dataset.state === 'warn' ? '#ff9f43' : e.dataset.state === 'hot' ? '#ff5a6e' : '#7d6a92'}" rx="1"/>`).join('')
+    + `<rect class="vp" x="${8 + 120 * ms}" y="${6}" width="${Math.min(W, c.clientWidth / s * 0.62) * ms}" height="${Math.min(H, c.clientHeight / s) * ms}" rx="1"/>`;
+}
+function placePop() { const b = document.getElementById('cargabtn').getBoundingClientRect(), st = document.querySelector('.stage').getBoundingClientRect(), p = document.getElementById('popcarga');
+  p.style.left = Math.max(8, Math.min(b.left - st.left, st.width - 328)) + 'px'; p.style.top = (b.bottom - st.top + 6) + 'px'; }
+document.fonts.ready.then(() => { layout(); placePop(); });
+</script>
+</body>
+</html>
