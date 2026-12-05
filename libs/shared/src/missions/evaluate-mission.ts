@@ -1,4 +1,4 @@
-import type { ArchitectureFinding, ArchitectureGraph, SimulationSettings } from '../schema/architecture-graph';
+import type { ArchitectureFinding, ArchitectureGraph, FanOutRule, SimulationSettings } from '../schema/architecture-graph';
 import type { Locale } from '../schema/problem';
 import { normalizeGraph } from '../schema/normalize-graph';
 import type { ChaosContext } from '../resilience/chaos-modifiers';
@@ -60,7 +60,7 @@ export function withMissionWorkload(graph: ArchitectureGraph, workload: MissionW
     rps,
     growthFactor: 1,
     ...(workload.excessShare ? { excessShare: workload.excessShare } : {}),
-    ...(workload.fanOut ? { fanOut: [workload.fanOut] } : {}),
+    ...(workload.fanOut ? { fanOut: Array.isArray(workload.fanOut) ? [...workload.fanOut] : [workload.fanOut as FanOutRule] } : {}),
     ...(workload.flows?.length
       ? { flows: workload.flows.map((f) => ({ id: f.id, share: f.share, readRatio: f.readRatio, entry: [...typesOf(f.entry)] })) }
       : {}),

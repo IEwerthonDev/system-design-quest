@@ -1,3 +1,5 @@
+import type { FanOutRule, NamedFlow } from './architecture-graph';
+
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
 /** UI / problem narrative locale */
@@ -77,12 +79,22 @@ export interface ProblemCopy {
   suggestedRequirements: SuggestedRequirements;
 }
 
+/** Reference load of a cost cap; the optional fields carry a v2 mission load (excess, fan-out, flows, connections). */
+export interface BudgetWorkload {
+  readRps: number;
+  writeRps: number;
+  excessShare?: number;
+  fanOut?: FanOutRule[];
+  flows?: NamedFlow[];
+  concurrentUsers?: number;
+}
+
 /** Monthly cost cap, judged at an explicit reference workload (AD-051). */
 export interface CostBudget {
   monthlyUsd: number;
   enforcement: 'hard' | 'soft';
   /** Workload the cost (and capacity) is evaluated at. Never the player's slider. */
-  workload: { readRps: number; writeRps: number };
+  workload: BudgetWorkload;
   /** Default true: the design must also hold the reference workload. */
   requireCapacity?: boolean;
 }

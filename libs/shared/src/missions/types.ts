@@ -106,7 +106,7 @@ export interface MissionWorkload {
   /** Fraction of totalRps (0–1) that is excess traffic (robots); 429s on it stay out of the SLI. */
   excessShare?: number;
   /** Each message on the from → to connection becomes `factor` messages (fan-out on write). */
-  fanOut?: FanOutRule;
+  fanOut?: FanOutRule | readonly FanOutRule[];
   /** Named shares of the load that enter through given types (D1: position × order). */
   flows?: MissionFlow[];
   /** Open connections at the WebSocket Gateways (concurrent users); scales with the load. */

@@ -1,6 +1,7 @@
 import type { ArchitectureGraph, ComponentConfig, ComponentNode, ConnectionEdge, EdgeIntent } from '../../schema/architecture-graph';
 import type { ComponentType } from '../../schema/component-types';
-import type { Hint, MissionText } from '../types';
+import type { BudgetWorkload } from '../../schema/problem';
+import type { Hint, MissionText, MissionWorkload } from '../types';
 
 /** Builders shared by the mission sheets and their reference designs. */
 export const t = (pt: string, en: string): MissionText => ({ 'pt-BR': pt, en });
@@ -80,3 +81,17 @@ export const ws = (connectionsPerReplica?: number): ComponentConfig => ({
   stickySessions: true,
   ...(connectionsPerReplica ? { connectionsPerReplica } : {}),
 });
+
+/** The mission load as a cost-cap reference load (AD-051), so the cap is priced at the same traffic as the goals. */
+export function budgetLoad(w: MissionWorkload): BudgetWorkload {
+  const read = Math.round((w.totalRps * w.readRatio) / 100);
+  const fanOut = w.fanOut ? (Array.isArray(w.fanOut) ? w.fanOut : [w.fanOut]) : [];
+  return {
+    readRps: read,
+    writeRps: w.totalRps - read,
+    ...(w.excessShare ? { excessShare: w.excessShare } : {}),
+    ...(fanOut.length ? { fanOut: [...fanOut] } : {}),
+    ...(w.flows?.length ? { flows: w.flows.map((f) => ({ id: f.id, share: f.share, readRatio: f.readRatio, entry: typeof f.entry === 'string' ? [f.entry] : [...f.entry] })) } : {}),
+    ...(w.connections ? { concurrentUsers: w.connections } : {}),
+  };
+}

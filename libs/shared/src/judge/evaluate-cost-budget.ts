@@ -25,7 +25,7 @@ export interface CostBudgetReport {
   issue: FeedbackItem | null;
   issues: FeedbackItem[];
   codes: Array<'COST_OVER_BUDGET' | 'BUDGET_CAPACITY'>;
-  workload: { readRps: number; writeRps: number };
+  workload: CostBudget['workload'];
 }
 
 export const BUDGET_NEAR_RATIO = 0.85;
@@ -64,6 +64,10 @@ export function withBudgetWorkload(graph: ArchitectureGraph, workload: CostBudge
     readRps: workload.readRps,
     writeRps: workload.writeRps,
     growthFactor: 1,
+    ...(workload.excessShare ? { excessShare: workload.excessShare } : {}),
+    ...(workload.fanOut?.length ? { fanOut: workload.fanOut } : {}),
+    ...(workload.flows?.length ? { flows: workload.flows } : {}),
+    ...(workload.concurrentUsers ? { concurrentUsers: workload.concurrentUsers } : {}),
   };
   return { nodes: graph.nodes, edges: graph.edges, simulation };
 }
