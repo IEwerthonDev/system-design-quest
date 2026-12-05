@@ -14,7 +14,7 @@ import { componentUse, searchComponents } from './component-search';
 import {
   applyPaletteCollapsed,
   isCoarsePointer,
-  PHONE_MAX_WIDTH,
+  isPhoneSize,
 } from './responsive';
 
 export const PALETTE_DROP_EVENT = 'palette:drop';
@@ -394,7 +394,7 @@ function attachDropTarget(dropTarget: HTMLElement): () => void {
 }
 
 function isPhoneLayout(): boolean {
-  return typeof window !== 'undefined' && window.innerWidth <= PHONE_MAX_WIDTH;
+  return typeof window !== 'undefined' && isPhoneSize(window.innerWidth);
 }
 
 export function mountPalette(
@@ -552,7 +552,7 @@ export function mountPalette(
   if (typeof window !== 'undefined') {
     window.addEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
   }
-  if (typeof window !== 'undefined' && window.innerWidth <= PHONE_MAX_WIDTH) {
+  if (isPhoneLayout()) {
     hint.style.display = 'block';
   }
 
@@ -655,7 +655,7 @@ export function mountPalette(
         return;
       }
       const coarse = isCoarsePointer();
-      const phone = window.innerWidth <= PHONE_MAX_WIDTH;
+      const phone = isPhoneLayout();
       // HTML5 DnD is unreliable on touch — tap-to-add is the mobile path.
       if (!coarse && !phone) {
         return;

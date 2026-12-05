@@ -3,6 +3,7 @@ import { mountBlueprintCanvas, type BlueprintCanvas } from './blueprint/blueprin
 import { bootstrapApp } from './bootstrap';
 import { applyDocumentLanguage, getLocale } from './i18n/locale';
 import { startResponsiveLayout } from './ui/responsive';
+import { watchKeyboardInset, watchLayoutBand } from './ui/breakpoints';
 import { installE2eHooks } from './e2e-hooks';
 
 const app = document.getElementById('app');
@@ -28,6 +29,8 @@ try {
 
 applyDocumentLanguage(getLocale());
 startResponsiveLayout();
+watchLayoutBand();
+watchKeyboardInset();
 installE2eHooks();
 
 if (app) {

@@ -2,6 +2,7 @@ import { compareDesigns, resolveCompareWorkload, type ArchitectureGraph, type Lo
 import { getLocale } from '../i18n/locale';
 import { t } from '../i18n/t';
 import { uiIcon } from '../theme/runes';
+import { MQ } from './breakpoints';
 import { deleteVersion, formatClock, loadVersions, renameVersion, sealVersion, type DesignVersion } from '../storage/versions';
 import { mountCompareView, type CompareView } from './compare-view';
 import { renderMiniMap } from './mini-map';
@@ -64,7 +65,7 @@ function injectStyles(): void {
     .sdq-versions__thumb svg { width: 132px; height: 84px; }
     .sdq-versions__foot { display: flex; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--g-line-iron); }
     .sdq-versions__foot .sdq-btn { flex: 1; }
-    @media (max-width: 900px) {
+    @media ${MQ.portrait} {
       .sdq-versions { top: auto; left: 0; width: 100%; height: 80dvh; border-left: 0; border-top: 1px solid var(--g-line-rune); border-radius: 8px 8px 0 0; }
     }
   `;

@@ -1,6 +1,7 @@
 import type { SimulationSettings } from '@sdq/shared';
 import { t } from '../i18n/t';
 import { uiIcon } from '../theme/runes';
+import { MQ } from './breakpoints';
 
 export interface LoadPopoverOptions {
   getSettings(): SimulationSettings;
@@ -38,7 +39,7 @@ function injectStyles(): void {
     .sdq-load__help { font: 400 13px var(--g-font-body); color: var(--g-dust); }
     .sdq-load__pop input::placeholder { color: var(--g-dust); font-weight: 400; }
     .sdq-load__more { justify-self: start; min-height: var(--g-touch); background: none; border: 0; padding: 0; color: var(--g-arcane); text-decoration: underline; text-underline-offset: 3px; font: 500 14px var(--g-font-body); cursor: pointer; }
-    @media (max-width: 900px) { .sdq-load { display: none; } }
+    @media ${MQ.touch} { .sdq-load { display: none; } }
     @container cvdock (max-width: 760px) { .sdq-load { display: none; } }
   `;
   document.head.append(style);

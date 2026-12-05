@@ -1,6 +1,7 @@
 import { formatUsd, type CostBudgetReport, type Locale } from '@sdq/shared';
 import { t } from '../i18n/t';
 import { uiIcon } from '../theme/runes';
+import { MQ } from './breakpoints';
 
 /** Cost per month at the quest's reference workload against its cap (AD-051, DESIGN §B.4). */
 export interface BudgetPurse {
@@ -43,12 +44,13 @@ function injectStyles(): void {
     .sdq-purse[data-state="hot"] .sdq-purse__fill { background: var(--g-hot); }
     .sdq-purse[data-state="hot"] .sdq-purse__value { color: var(--g-hot); }
     .sdq-purse svg { display: none; }
-    @media (max-width: 900px) {
+    .sdq-purse__short { display: none; font: 600 13px var(--g-font-mono); color: var(--g-bone); font-variant-numeric: tabular-nums; }
+    @media ${MQ.touch} {
       .sdq-purse { grid-template-columns: auto auto; column-gap: 4px; }
-      .sdq-purse__label { display: none; }
+      .sdq-purse__label, .sdq-purse__value { display: none; }
+      .sdq-purse__short { display: inline; }
+      .sdq-purse[data-state="hot"] .sdq-purse__short { color: var(--g-hot); }
       .sdq-purse svg { display: inline-block; width: 14px; height: 14px; color: var(--g-unique); align-self: center; }
-      .sdq-purse__value { font-size: 0; }
-      .sdq-purse__value::after { content: attr(data-compact); font-size: 12px; }
     }
   `;
   document.head.append(style);
@@ -74,6 +76,9 @@ export function mountBudgetPurse(host: HTMLElement): BudgetPurse {
   const value = document.createElement('span');
   value.className = 'sdq-purse__value';
   value.setAttribute('data-testid', 'budget-purse-value');
+  const short = document.createElement('span');
+  short.className = 'sdq-purse__short';
+  short.setAttribute('aria-hidden', 'true');
   const bar = document.createElement('span');
   bar.className = 'sdq-purse__bar';
   bar.setAttribute('aria-hidden', 'true');
@@ -85,7 +90,7 @@ export function mountBudgetPurse(host: HTMLElement): BudgetPurse {
   const head = document.createElement('span');
   head.style.display = 'contents';
   head.append(icon, label);
-  root.append(head, value, bar);
+  root.append(head, value, short, bar);
   host.prepend(root);
 
   return {
@@ -99,6 +104,7 @@ export function mountBudgetPurse(host: HTMLElement): BudgetPurse {
       label.textContent = t('budget.purse.label');
       value.textContent = text;
       value.dataset.compact = `${compactUsd(report.costUsd, locale)}/${compactUsd(report.capUsd, locale)}`;
+      short.textContent = value.dataset.compact;
       const state = purseState(report);
       root.dataset.state = state;
       root.setAttribute('aria-valuenow', String(report.costUsd));

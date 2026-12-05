@@ -1,3 +1,5 @@
+import { MQ } from './breakpoints';
+
 export interface SessionHeader {
   root: HTMLElement;
   setTitle(title: string): void;
@@ -74,7 +76,7 @@ function injectStyles(): void {
     }
     .sdq-session-header__trailing { justify-content: flex-end; }
     .sdq-session-header__controls { display: none; }
-    @media (max-width: 900px) {
+    @media ${MQ.touch} {
       .sdq-session-header {
         height: 52px;
         gap: 6px;

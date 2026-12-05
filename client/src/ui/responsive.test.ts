@@ -25,7 +25,7 @@ describe('responsive layout', () => {
     expect(root.classList.contains(LAYOUT_TABLET_CLASS)).toBe(false);
   });
 
-  it('applies phone class at width <= 768 with left-drawer styles', () => {
+  it('applies phone class up to the 900px phone band with left-drawer styles', () => {
     const root = document.createElement('div');
     applyLayoutForWidth(PHONE_MAX_WIDTH, root);
     expect(root.classList.contains(LAYOUT_PHONE_CLASS)).toBe(true);
@@ -52,7 +52,8 @@ describe('responsive layout', () => {
 
     const controller = startResponsiveLayout({
       root,
-      getWidth: () => 800,
+      getWidth: () => 1000,
+      getHeight: () => 800,
     });
 
     expect(controller.isTablet()).toBe(true);

@@ -823,7 +823,26 @@ export type UiStringKey =
   | 'compare.done'
   | 'versions.today'
   | 'canvas.loadUsersPlaceholder'
-  | 'canvas.loadUsersHelp';
+  | 'canvas.loadUsersHelp'
+  | 'sim.rpsUp'
+  | 'sim.rpsDown'
+  | 'canvas.land.label'
+  | 'canvas.rhand.label'
+  | 'canvas.tabbar.label'
+  | 'node.line.lat'
+  | 'canvas.ctx.nodeLabel'
+  | 'canvas.ctx.canvasLabel'
+  | 'canvas.ctx.configure'
+  | 'canvas.ctx.duplicate'
+  | 'canvas.ctx.link'
+  | 'canvas.ctx.delete'
+  | 'canvas.ctx.addHere'
+  | 'mission.sheet.title'
+  | 'mission.close'
+  | 'mission.requirements'
+  | 'mission.coverage'
+  | 'mission.coverageLater'
+  | 'mission.requirementsEmpty';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -1658,6 +1677,25 @@ export const CATALOG_EN: UiCatalog = {
   'versions.today': "today",
   'canvas.loadUsersPlaceholder': "e.g. 50,000",
   'canvas.loadUsersHelp': "Empty: traffic comes only from the RPS above.",
+  'sim.rpsUp': "Next traffic tier",
+  'sim.rpsDown': "Previous traffic tier",
+  'canvas.land.label': "Panels and editing",
+  'canvas.rhand.label': "Simulate and submit",
+  'canvas.tabbar.label': "Canvas actions",
+  'node.line.lat': "lat.",
+  'canvas.ctx.nodeLabel': "Component actions",
+  'canvas.ctx.canvasLabel': "Canvas actions",
+  'canvas.ctx.configure': "Configure",
+  'canvas.ctx.duplicate': "Duplicate",
+  'canvas.ctx.link': "Connect to…",
+  'canvas.ctx.delete': "Delete",
+  'canvas.ctx.addHere': "Add here…",
+  'mission.sheet.title': "Mission",
+  'mission.close': "Close mission",
+  'mission.requirements': "Your requirements",
+  'mission.coverage': "{n} of {m} covered in the last submission",
+  'mission.coverageLater': "The judges mark what is covered when you submit.",
+  'mission.requirementsEmpty': "You wrote no requirements for this mission.",
 };
 
 export type { Locale };
