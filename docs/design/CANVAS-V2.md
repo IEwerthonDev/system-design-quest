@@ -214,7 +214,7 @@ Comparar versões (`versoes`): diálogo com altura máxima `100dvh − 48px`, co
 
 ## 5. Mobile (390×844) e correções pendentes
 
-Princípio de AD-023 mantido: canvas primeiro, folhas só quando pedidas, alvos de 44px.
+Princípio de AD-023 mantido: canvas primeiro, folhas só quando pedidas, alvos de 44px. Celular deitado, tablet e a checklist de QA mobile: `MOBILE.md` (mão nas laterais em paisagem, gavetas laterais, rotação sem reload, gestos).
 
 - Barra de abas: **Componentes · Missão · Painéis · Desastre · Submeter**. Desfazer/Refazer foram pra faixa da simulação (estão sempre a um toque, ao lado do polegar).
 - Folhas abrem com alça, scrim, cabeçalho com botão Fechar e corpo rolável (layout em coluna flexível; nenhum bloco se espreme).
