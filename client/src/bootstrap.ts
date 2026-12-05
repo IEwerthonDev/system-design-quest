@@ -1,7 +1,7 @@
 import { mountPhaseNavigation } from './session/phase-navigation';
 import { setCanvasInteractive } from './ui/canvas-interactivity';
 import { loadPreferences, type UserPreferences } from './storage/preferences';
-import { getProblem, type ArchitectureGraph, type DesignSessionStatus } from '@sdq/shared';
+import { getProblem, SANDBOX_PROBLEM_ID, type ArchitectureGraph, type DesignSessionStatus } from '@sdq/shared';
 import { fetchLeaderboard } from './leaderboard/leaderboard-api';
 import { mountProblemLibrary, type LibrarySelection } from './ui/problem-library';
 import { mountSessionsDashboard } from './ui/sessions-dashboard';
@@ -11,9 +11,7 @@ import { isKnownAppPath, mountNotFound } from './ui/not-found';
 import { t } from './i18n/t';
 import { clearDraft, loadDraft } from './session/draft';
 import { sharedPayloadToDesignSession } from './share/share-design';
-import { shouldShowIntro } from './storage/intro';
-import { mountLanding } from './ui/landing';
-import { startGoogleLogin } from './auth/auth-api';
+import { PLAY_PATH, SANDBOX_PATH } from './routing/routes';
 
 export interface BootstrapOptions {
   storage?: Storage;
@@ -23,6 +21,15 @@ export interface BootstrapOptions {
 }
 
 let optionsStorage: Storage | undefined;
+let optionsHistory: Pick<History, 'replaceState'> | undefined;
+let optionsLocation: Pick<Location, 'pathname' | 'search' | 'hash'> | undefined;
+
+/** A URL acompanha a tela do jogo sem empilhar histórico: Quadro = /play, Laboratório = /play/sandbox. */
+function syncPlayUrl(path: string): void {
+  const loc = optionsLocation;
+  if (!loc || !optionsHistory || loc.pathname === path) return;
+  optionsHistory.replaceState(null, '', `${path}${loc.search ?? ''}`);
+}
 
 /** Clear UI chrome without destroying the blueprint host. */
 export function clearAppUi(
@@ -48,6 +55,7 @@ function startGame(
   preferences: UserPreferences,
   selection: LibrarySelection,
 ): void {
+  syncPlayUrl(selection.mode === 'sandbox' && !selection.incident ? SANDBOX_PATH : PLAY_PATH);
   mountPhaseNavigation(container, {
     canvas: blueprintHost,
     problemId: selection.problemId,
@@ -151,6 +159,7 @@ function showLibrary(
   preferences: UserPreferences,
 ): void {
   setCanvasInteractive(blueprintHost, false);
+  syncPlayUrl(PLAY_PATH);
   mountProblemLibrary(
     container,
     {
@@ -208,25 +217,6 @@ function showLibrary(
   );
 }
 
-function showLanding(
-  container: HTMLElement,
-  blueprintHost: HTMLElement | null,
-  preferences: UserPreferences,
-  history: Pick<History, 'replaceState'> | undefined,
-): void {
-  setCanvasInteractive(blueprintHost, false);
-  const landing = mountLanding(container, {
-    storage: optionsStorage,
-    onPlayGuest: () => {
-      history?.replaceState(null, '', '/');
-      landing.destroy();
-      clearAppUi(container, blueprintHost);
-      showLibrary(container, blueprintHost, preferences);
-    },
-    onSignIn: () => startGoogleLogin(),
-  });
-}
-
 export function bootstrapApp(
   container: HTMLElement,
   blueprintHost: HTMLElement | null,
@@ -237,10 +227,12 @@ export function bootstrapApp(
   const preferences = loadPreferences(storage);
   const loc = options.location ?? (typeof window !== 'undefined' ? window.location : undefined);
   const history = options.history ?? (typeof window !== 'undefined' ? window.history : undefined);
+  optionsHistory = history;
+  optionsLocation = loc;
   if (loc && !isKnownAppPath(loc.pathname)) {
     setCanvasInteractive(blueprintHost, false);
     mountNotFound(container, () => {
-      history?.replaceState(null, '', '/');
+      history?.replaceState(null, '', PLAY_PATH);
       clearAppUi(container, blueprintHost);
       showLibrary(container, blueprintHost, preferences);
     });
@@ -248,9 +240,8 @@ export function bootstrapApp(
   }
   const inspection = loc ? inspectShareHash(loc.hash) : { status: 'none' as const };
   if (inspection.status === 'none' || !loc) {
-    const storageForIntro = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
-    if (loc && shouldShowIntro({ search: loc.search, hash: loc.hash, storage: storageForIntro })) {
-      showLanding(container, blueprintHost, preferences, history);
+    if (loc?.pathname === SANDBOX_PATH) {
+      startGame(container, blueprintHost, preferences, { problemId: SANDBOX_PROBLEM_ID, mode: 'sandbox' });
       return;
     }
     showLibrary(container, blueprintHost, preferences);

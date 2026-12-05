@@ -78,9 +78,8 @@ describe('bootstrapApp', () => {
     expect(container.querySelector('[data-testid="chrome"]')).toBeNull();
   });
 
-  it('opens the problem library as home once the intro was seen', () => {
-    storage.setItem('sdq-intro-seen', '1');
-    bootstrapApp(container, null, { storage });
+  it('opens the problem library as the home of /play', () => {
+    bootstrapApp(container, null, { storage, location: { hash: '', pathname: '/play', search: '' } as Location });
     expect(mountProblemLibrary).toHaveBeenCalled();
     expect(mountPhaseNavigation).not.toHaveBeenCalled();
   });
@@ -161,13 +160,13 @@ describe('bootstrapApp', () => {
 
     bootstrapApp(container, null, {
       storage,
-      location: { hash, pathname: '/', search: '' } as Location,
+      location: { hash, pathname: '/play', search: '' } as Location,
       history: { replaceState },
     });
 
     expect(mountPhaseNavigation).not.toHaveBeenCalled();
     expect(mountProblemLibrary).toHaveBeenCalled();
-    expect(replaceState).toHaveBeenCalledWith(null, '', '/');
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/play');
     expect(container.querySelector('[data-testid="share-invalid-notice"]')?.textContent).toMatch(/link/i);
   });
 
@@ -175,7 +174,7 @@ describe('bootstrapApp', () => {
     const json = JSON.stringify({ v: 1, problemId: 'gone-problem', graph: { nodes: [], edges: [] } });
     const hash = `#sdq1.${Buffer.from(json).toString('base64').replace(/=+$/g, '')}`;
     const replaceState = vi.fn();
-    bootstrapApp(container, null, { storage, location: { hash, pathname: '/', search: '' } as Location, history: { replaceState } });
+    bootstrapApp(container, null, { storage, location: { hash, pathname: '/play', search: '' } as Location, history: { replaceState } });
     expect(mountProblemLibrary).toHaveBeenCalled();
     expect(replaceState).toHaveBeenCalled();
     expect(container.querySelector('[data-testid="share-invalid-notice"]')).not.toBeNull();
@@ -188,11 +187,11 @@ describe('bootstrapApp', () => {
     const replaceState = vi.fn();
     bootstrapApp(container, null, {
       storage,
-      location: { hash: `#${encoded.hash}`, pathname: '/', search: '' } as Location,
+      location: { hash: `#${encoded.hash}`, pathname: '/play', search: '' } as Location,
       history: { replaceState },
     });
     expect(mountPhaseNavigation).toHaveBeenCalled();
-    expect(replaceState).toHaveBeenCalledWith(null, '', '/');
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/play');
   });
 
   it('offers to resume a local draft from the library', async () => {
@@ -222,7 +221,6 @@ describe('bootstrapApp', () => {
   });
 
   it('opens the URL shortener in guided mode when the tutorial is chosen', () => {
-    storage.setItem('sdq-intro-seen', '1');
     bootstrapApp(container, null, { storage });
     const callbacks = vi.mocked(mountProblemLibrary).mock.calls[0]![1];
     callbacks.onSelect({ problemId: 'url-shortener', mode: 'study', guided: true });
@@ -243,41 +241,39 @@ describe('bootstrapApp', () => {
     expect(mountProblemLibrary).not.toHaveBeenCalled();
 
     container.querySelector<HTMLButtonElement>('[data-testid="not-found-home"]')!.click();
-    expect(replaceState).toHaveBeenCalledWith(null, '', '/');
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/play');
     expect(container.querySelector('[data-testid="not-found"]')).toBeNull();
     expect(mountProblemLibrary).toHaveBeenCalled();
   });
 
-  it('serves the library for the app root and index.html', () => {
-    storage.setItem('sdq-intro-seen', '1');
-    for (const pathname of ['/', '/index.html']) {
+  it('serves the library for /play and unknown /play/* paths, which go back to /play', () => {
+    for (const pathname of ['/play', '/play/whatever']) {
       vi.mocked(mountProblemLibrary).mockClear();
-      bootstrapApp(container, null, { storage, location: { hash: '', pathname, search: '' } as Location });
+      const replaceState = vi.fn();
+      bootstrapApp(container, null, { storage, location: { hash: '', pathname, search: '' } as Location, history: { replaceState } });
       expect(mountProblemLibrary).toHaveBeenCalled();
+      expect(container.querySelector('[data-testid="not-found"]')).toBeNull();
+      if (pathname !== '/play') expect(replaceState).toHaveBeenCalledWith(null, '', '/play');
     }
   });
 
-  it('first visit shows the landing; "Jogar agora, sem login" remembers it and opens the board', () => {
-    const replaceState = vi.fn();
-    bootstrapApp(container, null, {
-      storage,
-      location: { hash: '', pathname: '/', search: '' } as Location,
-      history: { replaceState },
-    });
-    expect(container.querySelector('[data-testid="landing"]')).not.toBeNull();
+  it('/play/sandbox deep link opens the sandbox lab directly', () => {
+    bootstrapApp(container, null, { storage, location: { hash: '', pathname: '/play/sandbox', search: '' } as Location, history: { replaceState: vi.fn() } });
     expect(mountProblemLibrary).not.toHaveBeenCalled();
-    container.querySelector<HTMLButtonElement>('[data-testid="landing-play-guest"]')!.click();
-    expect(storage.getItem('sdq-intro-seen')).toBe('1');
-    expect(container.querySelector('[data-testid="landing"]')).toBeNull();
-    expect(mountProblemLibrary).toHaveBeenCalled();
+    expect(mountPhaseNavigation).toHaveBeenCalledWith(container, expect.objectContaining({ problemId: '__sandbox__', mode: 'sandbox' }));
   });
 
-  it('second visit skips the landing; /?intro=1 reopens it', () => {
-    storage.setItem('sdq-intro-seen', '1');
-    bootstrapApp(container, null, { storage, location: { hash: '', pathname: '/', search: '' } as Location });
-    expect(container.querySelector('[data-testid="landing"]')).toBeNull();
-    container.replaceChildren();
-    bootstrapApp(container, null, { storage, location: { hash: '', pathname: '/', search: '?intro=1' } as Location });
-    expect(container.querySelector('[data-testid="landing"]')).not.toBeNull();
+  it('picking the sandbox on the board moves the URL to /play/sandbox without a history entry', () => {
+    const replaceState = vi.fn();
+    bootstrapApp(container, null, { storage, location: { hash: '', pathname: '/play', search: '' } as Location, history: { replaceState } });
+    vi.mocked(mountProblemLibrary).mock.calls[0]![1].onSelect({ problemId: '__sandbox__', mode: 'sandbox' });
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/play/sandbox');
+  });
+
+  it('keeps the OAuth return query on /play for the auth controls to read', () => {
+    const replaceState = vi.fn();
+    bootstrapApp(container, null, { storage, location: { hash: '', pathname: '/play', search: '?auth=ok' } as Location, history: { replaceState } });
+    expect(mountProblemLibrary).toHaveBeenCalled();
+    expect(replaceState).not.toHaveBeenCalled();
   });
 });

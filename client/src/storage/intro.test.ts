@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INTRO_SEEN_KEY, markIntroSeen, shouldShowIntro } from './intro';
+import { hasPriorVisit, INTRO_SEEN_KEY, markIntroSeen } from './intro';
 
 function memory(entries: Record<string, string> = {}): Storage {
   const map = new Map(Object.entries(entries));
@@ -15,29 +15,23 @@ function memory(entries: Record<string, string> = {}): Storage {
   };
 }
 
-describe('shouldShowIntro (landing entry rule)', () => {
+describe('hasPriorVisit (the landing CTA turns into "Continuar jogando")', () => {
   it.each([
-    ['first visit', { search: '', storage: memory() }, true],
-    ['came back after seeing it', { search: '', storage: memory({ [INTRO_SEEN_KEY]: '1' }) }, false],
-    ['signed in', { search: '', storage: memory(), signedIn: true }, false],
-    ['has a local session', { search: '', storage: memory({ 'sdq-sessions': '[{"id":"s1"}]' }) }, false],
-    ['has progress', { search: '', storage: memory({ 'sdq-progress': '{"completions":{"url-shortener":{}}}' }) }, false],
-    ['has a draft', { search: '', storage: memory({ 'sdq-draft': '{}' }) }, false],
-    ['old player who finished onboarding', { search: '', storage: memory({ 'sdq-user-preferences': '{"onboardingCompleted":true}' }) }, false],
-    ['signed in before (merge prompt answered)', { search: '', storage: memory({ 'sdq-auth-merge-answered:u1': '1' }) }, false],
-    ['?intro=1 reopens even after seen', { search: '?intro=1', storage: memory({ [INTRO_SEEN_KEY]: '1' }) }, true],
-    ['?intro=1 reopens for signed-in', { search: '?intro=1', storage: memory(), signedIn: true }, true],
-    ['share link never shows it', { search: '', hash: '#d=abc', storage: memory() }, false],
-    ['OAuth return ?auth=ok never shows it', { search: '?auth=ok', storage: memory() }, false],
-    ['empty sessions list still counts as first visit', { search: '', storage: memory({ 'sdq-sessions': '[]' }) }, true],
-  ])('%s', (_name, inputs, expected) => {
-    expect(shouldShowIntro(inputs)).toBe(expected);
+    ['first visit', memory(), false],
+    ['played before', memory({ [INTRO_SEEN_KEY]: '1' }), true],
+    ['has a local session', memory({ 'sdq-sessions': '[{"id":"s1"}]' }), true],
+    ['has progress', memory({ 'sdq-progress': '{"completions":{"url-shortener":{}}}' }), true],
+    ['has a draft', memory({ 'sdq-draft': '{}' }), true],
+    ['old player who finished onboarding', memory({ 'sdq-user-preferences': '{"onboardingCompleted":true}' }), true],
+    ['signed in before (merge prompt answered)', memory({ 'sdq-auth-merge-answered:u1': '1' }), true],
+    ['empty sessions list still counts as first visit', memory({ 'sdq-sessions': '[]' }), false],
+  ])('%s', (_name, storage, expected) => {
+    expect(hasPriorVisit(storage)).toBe(expected);
   });
 
-  it('markIntroSeen makes the next visit skip the landing', () => {
+  it('markIntroSeen counts as a prior visit', () => {
     const storage = memory();
-    expect(shouldShowIntro({ search: '', storage })).toBe(true);
     markIntroSeen(storage);
-    expect(shouldShowIntro({ search: '', storage })).toBe(false);
+    expect(hasPriorVisit(storage)).toBe(true);
   });
 });

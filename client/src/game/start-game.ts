@@ -1,0 +1,36 @@
+import { mountBlueprintCanvas, type BlueprintCanvas } from '../blueprint/blueprint-canvas';
+import { bootstrapApp } from '../bootstrap';
+import { applyDocumentLanguage, getLocale } from '../i18n/locale';
+import { startResponsiveLayout } from '../ui/responsive';
+import { watchKeyboardInset, watchLayoutBand } from '../ui/breakpoints';
+import { installE2eHooks } from '../e2e-hooks';
+
+let started = false;
+
+/** Monta o jogo uma vez (Quadro de missões, canvas, painéis). Carregado sob demanda ao entrar em /play. */
+export function startGame(app: HTMLElement): void {
+  if (started) return;
+  started = true;
+  const blueprintHost =
+    (document.getElementById('blueprint-root') as HTMLElement | null) ??
+    (() => {
+      const el = document.createElement('div');
+      el.id = 'blueprint-root';
+      app.prepend(el);
+      return el;
+    })();
+
+  try {
+    const blueprint: BlueprintCanvas = mountBlueprintCanvas(blueprintHost);
+    (window as Window & { __BLUEPRINT__?: BlueprintCanvas }).__BLUEPRINT__ = blueprint;
+  } catch {
+    // UI still boots for tests / headless
+  }
+
+  applyDocumentLanguage(getLocale());
+  startResponsiveLayout();
+  watchLayoutBand();
+  watchKeyboardInset();
+  installE2eHooks();
+  bootstrapApp(app, blueprintHost);
+}

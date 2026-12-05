@@ -334,7 +334,7 @@ export function mountProblemLibrary(
 
   const brand = document.createElement('a');
   brand.className = 'sdq-library__brand';
-  brand.href = '/?intro=1';
+  brand.href = '/';
   brand.setAttribute('data-testid', 'library-brand');
   brand.append(brandLogo('sdq-library__logo'));
 
@@ -578,7 +578,7 @@ export function mountProblemLibrary(
   const footer = document.createElement('footer');
   footer.className = 'sdq-library__footer';
   const introLink = document.createElement('a');
-  introLink.href = '/?intro=1';
+  introLink.href = '/';
   introLink.setAttribute('data-testid', 'library-intro-link');
   const repoLink = document.createElement('a');
   repoLink.href = 'https://github.com/IEwerthonDev/system-design-quest';

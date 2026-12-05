@@ -3,7 +3,7 @@
   "short_name": "Grimoire",
   "description": "Jogo de system design no navegador: monte a arquitetura e veja onde ela quebra.",
   "lang": "pt-BR",
-  "start_url": "/",
+  "start_url": "/play",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0a0810",

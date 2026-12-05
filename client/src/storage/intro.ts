@@ -1,23 +1,17 @@
-import { DRAFT_STORAGE_KEY } from '../session/draft';
-import { SESSIONS_STORAGE_KEY } from '../sessions/local-sessions';
-import { NICKNAME_STORAGE_KEY } from './nickname';
-import { PREFERENCES_STORAGE_KEY } from './preferences';
-import { PROGRESS_STORAGE_KEY } from './progress';
+import {
+  DRAFT_STORAGE_KEY,
+  NICKNAME_STORAGE_KEY,
+  PREFERENCES_STORAGE_KEY,
+  PROGRESS_STORAGE_KEY,
+  SESSIONS_STORAGE_KEY,
+} from './keys';
 
 export const INTRO_SEEN_KEY = 'sdq-intro-seen';
 const AUTH_MERGE_PREFIX = 'sdq-auth-merge-answered:';
 
-export interface IntroInputs {
-  /** location.search, e.g. "?intro=1" */
-  search: string;
-  /** location.hash (share links start with "#") */
-  hash?: string;
-  storage?: Pick<Storage, 'getItem' | 'length' | 'key'> | null;
-  /** Known signed-in state, when the caller already has it. */
-  signedIn?: boolean;
-}
+type VisitStorage = Pick<Storage, 'getItem' | 'length' | 'key'> | null | undefined;
 
-function readJson(storage: IntroInputs['storage'], key: string): unknown {
+function readJson(storage: VisitStorage, key: string): unknown {
   try {
     const raw = storage?.getItem(key);
     return raw ? JSON.parse(raw) : null;
@@ -27,7 +21,7 @@ function readJson(storage: IntroInputs['storage'], key: string): unknown {
 }
 
 /** Anything that proves this browser has been here before (or signed in). */
-export function hasPriorVisit(storage: IntroInputs['storage']): boolean {
+export function hasPriorVisit(storage: VisitStorage): boolean {
   if (!storage) return false;
   if (storage.getItem(INTRO_SEEN_KEY)) return true;
   const prefs = readJson(storage, PREFERENCES_STORAGE_KEY) as { onboardingCompleted?: boolean } | null;
@@ -44,19 +38,6 @@ export function hasPriorVisit(storage: IntroInputs['storage']): boolean {
     if (storage.key(i)?.startsWith(AUTH_MERGE_PREFIX)) return true;
   }
   return false;
-}
-
-/**
- * Landing rule (PLAN L1): show it with `?intro=1`, or on a first visit (no intro key, not signed
- * in, no local session/progress). Never on a share link (`#…`) or an OAuth return (`?auth=`).
- */
-export function shouldShowIntro(inputs: IntroInputs): boolean {
-  const params = new URLSearchParams(inputs.search);
-  if (inputs.hash && inputs.hash.length > 1) return false;
-  if (params.has('auth')) return false;
-  if (params.get('intro') === '1') return true;
-  if (inputs.signedIn) return false;
-  return !hasPriorVisit(inputs.storage ?? null);
 }
 
 export function markIntroSeen(storage?: Pick<Storage, 'setItem'> | null): void {

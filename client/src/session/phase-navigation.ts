@@ -999,7 +999,7 @@ export function mountPhaseNavigation(
   problemMenuBtn.type = 'button';
   problemMenuBtn.setAttribute('data-testid', 'canvas-menu-problem');
   const introLink = document.createElement('a');
-  introLink.href = '/?intro=1';
+  introLink.href = '/';
   introLink.setAttribute('data-testid', 'canvas-intro-link');
   const labelCanvasChrome = (): void => {
     problemBtn.textContent = t('canvas.problem');

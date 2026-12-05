@@ -2,10 +2,11 @@ import { t } from '../i18n/t';
 
 const STYLE_ID = 'sdq-not-found-styles';
 
-export const KNOWN_APP_PATHS = new Set(['', '/', '/index.html']);
+export const KNOWN_APP_PATHS = new Set(['', '/', '/index.html', '/play']);
 
+/** O jogo responde em `/play` e `/play/*`; `/` é da landing. */
 export function isKnownAppPath(pathname: string | undefined): boolean {
-  return pathname == null || KNOWN_APP_PATHS.has(pathname);
+  return pathname == null || KNOWN_APP_PATHS.has(pathname) || pathname.startsWith('/play/');
 }
 
 function ensureStyles(): void {
