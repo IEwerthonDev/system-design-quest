@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ArchitectureGraph } from '../schema/architecture-graph';
 import type { Problem } from '../schema/problem';
-import { getProblem, listProblems } from '../problems/index';
+import { getProblem, listArchivedProblems, listProblems } from '../problems/index';
+import { getMission, MISSION_FIXTURES } from '../missions/fichas';
 import { BUDGET_REFERENCE_GRAPHS } from '../problems/budget-fixtures';
 import { evaluateCostBudget, formatUsd, withBudgetWorkload } from './evaluate-cost-budget';
 import { evaluateStructuralRubric } from './evaluate-structural-rubric';
@@ -99,7 +100,11 @@ describe('evaluateCostBudget (AD-051)', () => {
 });
 
 describe('budget catalogue (AC8)', () => {
-  const budgeted = listProblems().filter((p) => p.costBudget);
+  const budgeted = [...listProblems(), ...listArchivedProblems()].filter((p) => p.costBudget);
+  const referenceOf = (id: string) => {
+    const great = getMission(id)?.references.find((r) => r.level === 'great');
+    return great ? MISSION_FIXTURES[great.graphFixture] : BUDGET_REFERENCE_GRAPHS[id];
+  };
 
   it('has at least four budget quests, one with a hard cap', () => {
     expect(budgeted.length).toBeGreaterThanOrEqual(4);
@@ -107,7 +112,7 @@ describe('budget catalogue (AC8)', () => {
   });
 
   it.each(budgeted.map((p) => [p.id, p] as const))('%s: the reference design passes its own budget and rubric', (id, problem) => {
-    const graph = BUDGET_REFERENCE_GRAPHS[id];
+    const graph = referenceOf(id);
     expect(graph, `missing reference graph for ${id}`).toBeDefined();
     const report = evaluateCostBudget(problem, graph!, 'pt-BR')!;
     expect(report.issues).toEqual([]);

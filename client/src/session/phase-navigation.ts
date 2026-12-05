@@ -456,7 +456,7 @@ export function mountPhaseNavigation(
       });
     const fromRubric = [
       ...named,
-      ...rubric.expectedComponents,
+      ...rubric.expectedComponents.flatMap((entry) => entry.split('|')),
       ...(rubric.antiPatterns ?? []).flatMap((a) => a.requiredAnyOf ?? []),
     ];
     return [...new Set(fromRubric)] as ComponentType[];

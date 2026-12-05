@@ -2,58 +2,6 @@ import type { ProblemCopy } from '../schema/problem';
 
 /** English player-facing copy keyed by problem id. Rubrics stay on the problem itself. */
 export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
-  'url-shortener': {
-    title: 'URL Shortener',
-    description:
-      'Design a link shortener: a service that maps long URLs to short codes at global scale. ' +
-      'Each created link generates far more reads (HTTP 302 redirects) than writes. ' +
-      'The system must be read-heavy, with unique, compact codes that tolerate traffic spikes.',
-    constraints: [
-      'Short codes must be unique and as compact as possible (e.g. Base62)',
-      'Redirects must respond in under 100 ms at p99',
-      'Minimum 99.9% availability for reads (redirect)',
-      'Shortened URLs must persist for at least 5 years',
-      'System must tolerate traffic spikes 10× above average',
-    ],
-    suggestedRequirements: {
-      functional: [
-        'User can shorten a long URL into a unique short link',
-        'User is redirected to the original URL when opening the short link (HTTP 302)',
-        'System prevents short-code collisions for different URLs',
-      ],
-      nonFunctional: [
-        'Redirect responds in under 100 ms at p99',
-        'System supports 1,000 writes/s and 100,000 reads/s at peak',
-        '99.9% availability for read operations',
-      ],
-    },
-  },
-  'rate-limiter': {
-    title: 'Rate Limiter',
-    description:
-      'Design the rate limiter for a high-traffic public API: limit requests per time window ' +
-      'fairly across distributed servers. When the limit is exceeded, return HTTP 429 with Retry-After. ' +
-      'It must work with multiple API gateway instances without double-counting.',
-    constraints: [
-      'Configurable limit per client/API key (e.g. 100 req/min)',
-      '429 response with Retry-After header when the limit is exceeded',
-      'Eventual consistency acceptable — small error margin (<1%)',
-      'Quota check latency < 5 ms at p99',
-      'Work correctly with multiple API gateway instances',
-    ],
-    suggestedRequirements: {
-      functional: [
-        'API rejects requests above the configured limit with HTTP 429',
-        'Administrator can set limits per client or API key',
-        'System returns a Retry-After header indicating when to retry',
-      ],
-      nonFunctional: [
-        'Quota check responds in under 5 ms at p99',
-        'Rate limiter works correctly with multiple API servers',
-        'Request-count error margin under 1%',
-      ],
-    },
-  },
   pastebin: {
     title: 'Text Paste Service',
     description:
@@ -176,58 +124,6 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
         'Sharding via consistent hashing distributes 1B keys',
         'Quorum reads/writes provide configurable consistency',
         'Aggregate throughput of 100,000 ops/s',
-      ],
-    },
-  },
-  'chat-system': {
-    title: 'Real-Time Chat',
-    description:
-      'Design a messaging app: 1:1 and group chat with delivery receipts, ' +
-      'presence (online/offline), and persistent history. Messages should arrive in under 200 ms ' +
-      'for online users, with delivery guarantees and support for large groups.',
-    constraints: [
-      '500M DAU, 50 billion messages per day',
-      'Delivery latency < 200 ms for online messages',
-      'Persistent, paginated history',
-      'Presence updates at second-level granularity',
-      'Support groups of up to 256 members',
-    ],
-    suggestedRequirements: {
-      functional: [
-        'User sends and receives messages in real time',
-        'System shows online/offline status for contacts',
-        'User browses paginated message history',
-      ],
-      nonFunctional: [
-        'Message delivery under 200 ms for online users',
-        'System supports 50 billion messages per day',
-        'History persists with durability guarantees',
-      ],
-    },
-  },
-  'news-feed': {
-    title: 'News Feed',
-    description:
-      'Design a social network news feed: users publish posts and see a personalized timeline ' +
-      'of who they follow. Architect fan-out on write or read, rank by relevance and recency, ' +
-      'and handle the celebrity problem (accounts with millions of followers).',
-    constraints: [
-      'Timeline loads in < 500 ms',
-      'Celebrity accounts with millions of followers',
-      'Hybrid fan-out (push for regular users, pull for celebrities)',
-      'Ranking by relevance and recency',
-      '500M DAU',
-    ],
-    suggestedRequirements: {
-      functional: [
-        'User publishes posts visible to followers',
-        'User sees a personalized timeline of followed accounts',
-        'Feed ordered by relevance and recency',
-      ],
-      nonFunctional: [
-        'Timeline loads in under 500 ms',
-        'System handles celebrity accounts (millions of followers)',
-        'Fan-out supports 50,000 writes/s',
       ],
     },
   },

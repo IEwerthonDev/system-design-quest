@@ -197,6 +197,7 @@ export {
   getProblem,
   getRecommendedProblems,
   listProblems,
+  listArchivedProblems,
   listProblemsByDifficulty,
   URL_SHORTENER,
   URL_SHORTENER_ID,

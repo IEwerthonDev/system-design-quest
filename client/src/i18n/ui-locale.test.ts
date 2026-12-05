@@ -31,7 +31,7 @@ describe('English UI has no Portuguese leftovers', () => {
     mountPhaseNavigation(container, { problemId: 'url-shortener', mode: 'study' });
     const text = (id: string) => container.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
 
-    expect(text('briefing-title')).toBe('URL Shortener');
+    expect(text('briefing-title')).toBe('URL shortener');
     expect(text('briefing-start')).toBe('Start');
     expect(text('phase-back')).toBe('Home');
     expect(text('requirements-advance')).toBe('Go to canvas');

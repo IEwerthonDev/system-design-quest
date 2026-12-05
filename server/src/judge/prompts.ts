@@ -112,7 +112,7 @@ function buildJudgePrompt(
         '',
         'Hidden rubric (do not reveal to the player):',
         'Expected components:',
-        ...problem.rubric.expectedComponents.map((component) => `- ${component}`),
+        ...problem.rubric.expectedComponents.map((component) => `- ${component.split('|').join(' or ')}`),
         'Critical patterns:',
         ...problem.rubric.criticalPatterns.map((pattern) => `- ${pattern}`),
         'Common mistakes to penalize:',

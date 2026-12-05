@@ -3,9 +3,20 @@ import type { ArchitectureGraph, ComponentNode } from '../schema/architecture-gr
 import type { ComponentType } from '../schema/component-types';
 import type { ReqCoverageItem } from '../schema/judge';
 import { analyzeRequirementCoverage, classifyRequirement } from './requirement-coverage';
-import { URL_SHORTENER } from '../problems/url-shortener';
 
-const SHORTENER_REQS = URL_SHORTENER.suggestedRequirements;
+/** Classic shortener requirements (pre-v2 suggestions), kept as classifier fixtures. */
+const SHORTENER_REQS = {
+  functional: [
+    'Usuário pode encurtar uma URL longa em um link curto único',
+    'Usuário é redirecionado para a URL original ao acessar o link curto (HTTP 302)',
+    'Sistema impede colisão de códigos curtos para URLs diferentes',
+  ],
+  nonFunctional: [
+    'Redirect responde em menos de 100 ms no percentil 99',
+    'Sistema suporta 1.000 escritas/s e 100.000 leituras/s em pico',
+    'Disponibilidade de 99,9% para operações de leitura',
+  ],
+};
 
 function node(
   id: string,

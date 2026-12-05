@@ -90,7 +90,7 @@ describe('progress storage', () => {
 
     const easy = countCompletedByDifficulty('easy', idsForDifficulty, storage);
     expect(easy.completed).toBe(2);
-    expect(easy.total).toBe(7);
+    expect(easy.total).toBe(2);
   });
 
   it('completionPercentByDifficulty returns approved/total percent and persists across reload', () => {
@@ -101,7 +101,7 @@ describe('progress storage', () => {
 
     recordCompletion('url-shortener', 'PASS', 85, storage);
     const percent = completionPercentByDifficulty('easy', idsForDifficulty, storage);
-    expect(percent).toBe(Math.round((1 / 7) * 100));
+    expect(percent).toBe(50);
 
     const reloaded = new MemoryStorage();
     const raw = storage.getItem(PROGRESS_STORAGE_KEY);

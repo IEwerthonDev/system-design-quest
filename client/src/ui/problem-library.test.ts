@@ -82,19 +82,20 @@ describe('problem library UI', () => {
     expect(container.querySelectorAll('[data-testid^="problem-tutorial-"]')).toHaveLength(1);
   });
 
-  it('renders library with 27 problem cards by default', () => {
+  it('renders the board with the 5 v2 missions in track order', () => {
     mountProblemLibrary(container, { onSelect: () => undefined }, storage);
     expect(container.querySelector('[data-testid="problem-library"]')).toBeTruthy();
-    expect(container.querySelectorAll('[data-testid^="problem-card-"]')).toHaveLength(27);
+    const cards = [...container.querySelectorAll<HTMLElement>('[data-testid^="problem-card-"]')];
+    expect(cards.map((c) => c.dataset.testid!.replace('problem-card-', ''))).toEqual(['url-shortener', 'rate-limiter', 'chat-system', 'news-feed', 'delivery-app']);
+    expect(container.querySelector('[data-testid="problem-card-netflix-streaming"]')).toBeNull();
   });
 
-  it('filters hard problems to show netflix-streaming and ticketmaster', () => {
+  it('filters hard missions to the delivery app', () => {
     const library = mountProblemLibrary(container, { onSelect: () => undefined }, storage);
     library.setFilter('hard');
 
-    expect(container.querySelector('[data-testid="problem-card-netflix-streaming"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="problem-card-ticketmaster"]')).toBeTruthy();
-    expect(container.querySelectorAll('[data-testid^="problem-card-"]')).toHaveLength(10);
+    expect(container.querySelector('[data-testid="problem-card-delivery-app"]')).toBeTruthy();
+    expect(container.querySelectorAll('[data-testid^="problem-card-"]')).toHaveLength(1);
   });
 
   it('"Com teto de custo" lists only quests with a cost cap and shows the cap on each row', () => {
@@ -104,8 +105,8 @@ describe('problem library UI', () => {
     const budgeted = listProblems().filter((p) => p.costBudget).map((p) => p.id).sort();
     expect(rows.map((r) => r.dataset.testid!.replace('problem-card-', '')).sort()).toEqual(budgeted);
     expect(container.querySelector('[data-testid="library-filter-budget"]')?.getAttribute('aria-pressed')).toBe('true');
-    const cap = container.querySelector('[data-testid="problem-budget-ticketmaster"]');
-    expect(cap?.textContent).toContain(formatUsd(getProblem('ticketmaster')!.costBudget!.monthlyUsd, 'pt-BR'));
+    const cap = container.querySelector('[data-testid="problem-budget-rate-limiter"]');
+    expect(cap?.textContent).toContain(formatUsd(getProblem('rate-limiter')!.costBudget!.monthlyUsd, 'pt-BR'));
     expect(container.querySelector('[data-testid="problem-budget-url-shortener"]')).toBeNull();
   });
 
@@ -125,7 +126,7 @@ describe('problem library UI', () => {
     const crest = container.querySelector<HTMLButtonElement>('[data-testid="library-crest"]')!;
     expect(crest.querySelector('[data-testid="library-crest-xp"]')!.textContent).toBe('113 / 200 XP');
     expect(crest.getAttribute('aria-label')).toContain('Aprendiz');
-    expect(container.querySelector('[data-testid="problem-xp-ticketmaster"]')!.textContent).toBe('+350 XP');
+    expect(container.querySelector('[data-testid="problem-xp-delivery-app"]')!.textContent).toBe('+350 XP');
     crest.click();
     const panel = document.querySelector('[data-testid="profile-panel"]')!;
     expect(panel.querySelector('[data-testid="profile-ach-first_seal"]')!.getAttribute('data-locked')).toBe('false');
@@ -142,7 +143,7 @@ describe('problem library UI', () => {
     const card = container.querySelector('[data-testid="problem-card-url-shortener"]');
     expect(card).toBeTruthy();
     expect(card?.textContent).toContain('Tutorial');
-    expect(container.querySelectorAll('[data-testid^="problem-card-"]')).toHaveLength(7);
+    expect(container.querySelectorAll('[data-testid^="problem-card-"]')).toHaveLength(2);
   });
 
   it('shows progress counters per difficulty tier', () => {
@@ -153,7 +154,7 @@ describe('problem library UI', () => {
 
     expect(
       container.querySelector('[data-testid="library-progress-easy"]')?.textContent,
-    ).toContain('2 de 7');
+    ).toContain('2 de 2');
   });
 
   it('shows progress percent badges by difficulty and persists after remount', () => {
@@ -161,7 +162,7 @@ describe('problem library UI', () => {
 
     mountProblemLibrary(container, { onSelect: () => undefined }, storage);
 
-    const expected = Math.round((1 / 7) * 100);
+    const expected = Math.round((1 / 2) * 100);
     expect(
       container.querySelector('[data-testid="library-progress-easy"]')?.getAttribute(
         'data-progress-percent',
@@ -169,7 +170,7 @@ describe('problem library UI', () => {
     ).toBe(String(expected));
     expect(
       container.querySelector('[data-testid="library-progress-easy"]')?.textContent,
-    ).toContain('1 de 7');
+    ).toContain('1 de 2');
 
     container.replaceChildren();
     mountProblemLibrary(container, { onSelect: () => undefined }, storage);
@@ -235,10 +236,10 @@ describe('problem library UI', () => {
   });
 
   it('marks completed problems with Concluído badge', () => {
-    recordCompletion('youtube', 'PASS', 90, storage);
+    recordCompletion('chat-system', 'PASS', 90, storage);
     mountProblemLibrary(container, { onSelect: () => undefined }, storage);
 
-    const card = container.querySelector('[data-testid="problem-card-youtube"]');
+    const card = container.querySelector('[data-testid="problem-card-chat-system"]');
     expect(card?.textContent).toContain('Concluído');
   });
 
@@ -254,7 +255,7 @@ describe('problem library UI', () => {
     expect(container.querySelector('.sdq-library__title')?.textContent).toBe('Quadro de missões');
     expect(
       container.querySelector('[data-testid="problem-title-url-shortener"]')?.textContent,
-    ).toBe('Encurtador de URL');
+    ).toBe('Encurtador de links');
   });
 
   it('switches the sign-in button language with the locale buttons', () => {
@@ -284,7 +285,7 @@ describe('problem library UI', () => {
     ).toBe('My sessions');
     expect(
       container.querySelector('[data-testid="problem-title-url-shortener"]')?.textContent,
-    ).toBe('URL Shortener');
+    ).toBe('URL shortener');
 
     container.querySelector<HTMLButtonElement>('[data-testid="locale-pt-BR"]')?.click();
 
@@ -296,7 +297,7 @@ describe('problem library UI', () => {
     expect(container.querySelector('.sdq-library__title')?.textContent).toBe('Quadro de missões');
     expect(
       container.querySelector('[data-testid="problem-title-url-shortener"]')?.textContent,
-    ).toBe('Encurtador de URL');
+    ).toBe('Encurtador de links');
   });
 
   it('locale preference survives remount via storage', () => {
@@ -315,7 +316,7 @@ describe('problem library UI', () => {
     expect(container.querySelector('.sdq-library__title')?.textContent).toBe('Quest board');
     expect(
       container.querySelector('[data-testid="problem-title-url-shortener"]')?.textContent,
-    ).toBe('URL Shortener');
+    ).toBe('URL shortener');
   });
 
   it('shows continue-session for latest in_progress and opens it on click', async () => {
@@ -531,6 +532,6 @@ describe('problem library UI', () => {
 function librarySetHardAndClick(container: ParentNode): void {
   container.querySelector<HTMLButtonElement>('[data-testid="library-filter-hard"]')?.click();
   container
-    .querySelector<HTMLButtonElement>('[data-testid="problem-study-netflix-streaming"]')
+    .querySelector<HTMLButtonElement>('[data-testid="problem-study-delivery-app"]')
     ?.click();
 }

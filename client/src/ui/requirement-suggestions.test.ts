@@ -43,8 +43,8 @@ describe('requirement suggestion cards', () => {
     });
 
     expect(container.querySelector('[data-testid="requirement-suggestions"]')).toBeTruthy();
-    expect(container.querySelectorAll('[data-testid^="suggestion-card-functional-"]')).toHaveLength(3);
-    expect(container.querySelectorAll('[data-testid^="suggestion-card-nonFunctional-"]')).toHaveLength(3);
+    expect(container.querySelectorAll('[data-testid^="suggestion-card-functional-"]')).toHaveLength(URL_SHORTENER.suggestedRequirements.functional.length);
+    expect(container.querySelectorAll('[data-testid^="suggestion-card-nonFunctional-"]')).toHaveLength(URL_SHORTENER.suggestedRequirements.nonFunctional.length);
   });
 
   it('calls onAdd with text and kind when a suggestion card is clicked', () => {

@@ -138,7 +138,7 @@ describe('sessions dashboard (PP-07)', () => {
         `[data-testid="session-card-${seeded.find((s) => s.status === status)!.id}"]`,
       );
       expect(card).toBeTruthy();
-      expect(list?.textContent).toContain('Encurtador de URL');
+      expect(list?.textContent).toContain('Encurtador de links');
       expect(list?.textContent).toMatch(/2026-07-27/);
     }
 

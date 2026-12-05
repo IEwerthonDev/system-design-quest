@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { localizeProblem } from '../i18n/localize-problem';
-import { listProblems } from './index';
-import { PROBLEM_COPY_EN } from './copy-en';
+import { listArchivedProblems, listProblems } from './index';
 
 describe('bilingual problem copy', () => {
   it('every problem has en and pt-BR copy without undefined title/description', () => {
-    const problems = listProblems();
-    expect(problems.length).toBeGreaterThan(0);
+    const problems = [...listProblems(), ...listArchivedProblems()];
+    expect(problems).toHaveLength(28);
 
     for (const problem of problems) {
-      expect(PROBLEM_COPY_EN[problem.id], `missing EN map entry for ${problem.id}`).toBeDefined();
       expect(problem.copy.en).toBeDefined();
       expect(problem.copy['pt-BR']).toBeDefined();
 
@@ -25,7 +23,7 @@ describe('bilingual problem copy', () => {
   });
 
   it('unit test fails if any problem is missing a locale entry', () => {
-    for (const problem of listProblems()) {
+    for (const problem of [...listProblems(), ...listArchivedProblems()]) {
       expect(Object.keys(problem.copy).sort()).toEqual(['en', 'pt-BR'].sort());
     }
   });
@@ -40,11 +38,13 @@ describe('bilingual problem copy', () => {
     const en = localizeProblem(problem, 'en');
     const pt = localizeProblem(problem, 'pt-BR');
 
-    expect(en.title).toBe('URL Shortener');
-    expect(pt.title).toBe('Encurtador de URL');
+    expect(en.title).toBe('URL shortener');
+    expect(pt.title).toBe('Encurtador de links');
+    expect(en.company).toBe('Kingdom Scribe');
+    expect(pt.company).toBe('Escriba do Reino');
     expect(en.description).not.toEqual(pt.description);
-    expect(en.constraints[0]).toMatch(/Short codes|Base62/i);
-    expect(pt.constraints[0]).toMatch(/Códigos curtos|Base62/i);
+    expect(en.constraints[0]).toMatch(/new links a day/);
+    expect(pt.constraints[0]).toMatch(/links novos por dia/);
   });
 
   it('keeps industry component types / rubric English regardless of locale', () => {

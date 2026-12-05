@@ -85,7 +85,7 @@ describe('buildRigorousPrompt / buildPragmaticPrompt', () => {
   it('includes rate-limiter rubric patterns in prompt', () => {
     const rateLimiter = getProblem('rate-limiter')!;
     const prompt = buildRigorousPrompt(rateLimiter, input);
-    expect(prompt).toContain('Token bucket');
+    expect(prompt).toContain('atomic increment');
     expect(prompt).toContain('api_gateway');
   });
 

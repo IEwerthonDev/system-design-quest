@@ -1,87 +1,5 @@
 import type { ProblemDefinition } from '../schema/problem';
 
-export const RATE_LIMITER: ProblemDefinition = {
-  id: 'rate-limiter',
-  costBudget: { monthlyUsd: 3550, enforcement: 'soft', workload: { readRps: 900, writeRps: 100 } },
-  company: 'Stripe',
-  title: 'Rate Limiter',
-  difficulty: 'easy',
-  description:
-    'Projete o rate limiter de uma API pública de alto tráfego: limite requisições por janela de tempo ' +
-    'de forma justa entre servidores distribuídos. Quando o limite é excedido, retorne HTTP 429 com Retry-After. ' +
-    'Deve funcionar com múltiplas instâncias de API gateway sem contagem duplicada.',
-  metrics: {
-    dau: 10_000_000,
-    rps: 1_000_000,
-    readWriteRatio: '10:1',
-    storageGb: 50,
-  },
-  constraints: [
-    'Limite configurável por cliente/API key (ex.: 100 req/min)',
-    'Resposta 429 com header Retry-After quando limite excedido',
-    'Consistência eventual aceitável — pequena margem de erro (<1%)',
-    'Latência de verificação de quota < 5 ms no p99',
-    'Funcionar com múltiplas instâncias de API gateway',
-  ],
-  tags: ['token-bucket', 'redis', 'api-gateway'],
-  suggestedRequirements: {
-    functional: [
-      'API rejeita requisições acima do limite configurado com HTTP 429',
-      'Administrador pode definir limites por cliente ou API key',
-      'Sistema retorna header Retry-After indicando quando tentar novamente',
-    ],
-    nonFunctional: [
-      'Verificação de quota responde em menos de 5 ms no p99',
-      'Rate limiter funciona corretamente com múltiplos servidores de API',
-      'Margem de erro na contagem de requisições menor que 1%',
-    ],
-  },
-  orderInTrack: 2,
-  isRecommended: true,
-  estimatedMinutes: { study: 20, speedrun: 12 },
-  rubric: {
-    expectedComponents: ['api_gateway', 'cache_redis', 'app_server'],
-    criticalPatterns: [
-      'Token bucket or sliding window counter in shared store',
-      'Rate check before request reaches backend services',
-      'Distributed counter with Redis or similar',
-    ],
-    commonMistakes: [
-      'In-memory counter only — breaks with multiple API servers',
-      'No 429 response or Retry-After header',
-      'Rate limit check after expensive backend processing',
-    ],
-    structuralDepth: 'deep',
-    antiPatterns: [
-      {
-        code: 'in-memory-only-counter',
-        requiredAnyOf: ['cache_redis'],
-        severity: 'blocker',
-        messageKey: 'rate_limiter.in_memory_only',
-      },
-    ],
-    configRules: [
-      {
-        code: 'hitRate-too-low',
-        componentType: 'cache_redis',
-        minHitRate: 90,
-        severity: 'major',
-        messageKey: 'rate_limiter.hit_rate_too_low',
-      },
-    ],
-    scaleChecklist: {
-      en: [
-        'Plan quota checks for ~1,000,000 RPS across gateway instances with a shared counter.',
-        'Keep p99 quota-check latency under 5 ms while tolerating <1% count skew.',
-      ],
-      'pt-BR': [
-        'Planeje verificação de quota para ~1.000.000 RPS entre gateways com contador compartilhado.',
-        'Mantenha latência p99 de quota < 5 ms tolerando <1% de erro de contagem.',
-      ],
-    },
-  },
-};
-
 export const PASTEBIN: ProblemDefinition = {
   id: 'pastebin',
   costBudget: { monthlyUsd: 3350, enforcement: 'soft', workload: { readRps: 1500, writeRps: 30 } },
@@ -465,7 +383,6 @@ export const KEY_VALUE_STORE: ProblemDefinition = {
 };
 
 export const EASY_PROBLEMS = [
-  RATE_LIMITER,
   PASTEBIN,
   UNIQUE_ID_GEN,
   DISTRIBUTED_CACHE,

@@ -76,7 +76,7 @@ describe('evaluateStructuralRubric (Baseline)', () => {
 
     const report = evaluateStructuralRubric({
       problem,
-      graph: graphWithTypes(...problem.rubric.expectedComponents),
+      graph: graphWithTypes(...problem.rubric.expectedComponents.map((c) => c.split('|')[0]!)),
       locale: 'en',
     });
 
@@ -91,7 +91,7 @@ describe('evaluateStructuralRubric (Baseline)', () => {
     expect(problem).toBeDefined();
     if (!problem) return;
 
-    const partial = problem.rubric.expectedComponents.filter((t) => t !== 'media_server');
+    const partial = problem.rubric.expectedComponents.map((c) => c.split('|')[0]!).filter((t) => t !== 'media_server');
     const report = evaluateStructuralRubric({
       problem,
       graph: graphWithTypes(...partial),
@@ -108,7 +108,7 @@ describe('evaluateStructuralRubric (Baseline)', () => {
 });
 
 describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
-  it('fires sql-without-cache anti-pattern when sql_db present without cache_redis', () => {
+  it('fires store-without-cache anti-pattern when the store has no cache in front', () => {
     const problem = getProblem('url-shortener');
     expect(problem).toBeDefined();
     if (!problem) return;
@@ -120,26 +120,22 @@ describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
     });
 
     expect(report.depth).toBe('deep');
-    expect(report.codes).toContain('sql-without-cache');
-    expect(
-      report.blockers.some(
-        (b) => b.severity === 'blocker' && b.relatedComponents?.includes('sql_db'),
-      ),
-    ).toBe(true);
+    expect(report.codes).toContain('store-without-cache');
+    expect(report.majors.some((m) => m.relatedComponents?.includes('cache_redis'))).toBe(true);
   });
 
-  it('does not fire sql-without-cache when cache_redis is present', () => {
+  it('does not fire store-without-cache when cache_redis is present', () => {
     const problem = getProblem('url-shortener');
     expect(problem).toBeDefined();
     if (!problem) return;
 
     const report = evaluateStructuralRubric({
       problem,
-      graph: graphWithTypes(...problem.rubric.expectedComponents),
+      graph: graphWithTypes(...problem.rubric.expectedComponents.map((c) => c.split('|')[0]!)),
       locale: 'en',
     });
 
-    expect(report.codes).not.toContain('sql-without-cache');
+    expect(report.codes).not.toContain('store-without-cache');
   });
 
   it('hitRate-too-low on url-shortener changes structural outcome vs adequate hitRate', () => {
@@ -147,7 +143,7 @@ describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
     expect(problem).toBeDefined();
     if (!problem) return;
 
-    const types = problem.rubric.expectedComponents;
+    const types = problem.rubric.expectedComponents.map((c) => c.split('|')[0]!);
     const lowHit = normalizeGraph({
       nodes: types.map((type, i) => ({
         id: `n${i}`,
@@ -189,7 +185,7 @@ describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
       problem,
       locale: 'en',
       graph: {
-        nodes: problem.rubric.expectedComponents.map((type, i) => ({
+        nodes: problem.rubric.expectedComponents.map((c) => c.split('|')[0]!).map((type, i) => ({
           id: `n${i}`,
           type: type as ArchitectureGraph['nodes'][number]['type'],
           label: type,
@@ -202,7 +198,7 @@ describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
       problem,
       locale: 'en',
       graph: {
-        nodes: problem.rubric.expectedComponents.map((type, i) => ({
+        nodes: problem.rubric.expectedComponents.map((c) => c.split('|')[0]!).map((type, i) => ({
           id: `n${i}`,
           type: type as ArchitectureGraph['nodes'][number]['type'],
           label: type,

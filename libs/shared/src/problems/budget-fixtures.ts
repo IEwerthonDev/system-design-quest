@@ -2,8 +2,8 @@ import type { ArchitectureGraph, ComponentConfig, ComponentNode } from '../schem
 import type { ComponentType } from '../schema/component-types';
 
 /**
- * Reference designs that pass each budget quest (AD-051). The caps in the catalogue are
- * calibrated at ≈1.2–1.3× the reference cost; the catalogue test keeps them honest.
+ * Reference designs that pass each archived budget quest (AD-051). The caps are calibrated at
+ * ≈1.2–1.3× the reference cost; v2 missions use the "great" design of their sheet instead.
  */
 const node = (
   id: string,
@@ -29,19 +29,6 @@ const edge = (from: string, to: string, label?: string) => ({
 const sim = { running: false, speed: 1, traffic: 1, readRatio: 80 };
 
 export const BUDGET_REFERENCE_GRAPHS: Record<string, ArchitectureGraph> = {
-  'rate-limiter': {
-    nodes: [
-      node('client', 'client_web', 0, 0, { label: 'Web' }),
-      node('gw', 'api_gateway', 220, 0, { label: 'API Gateway' }),
-      node('app', 'app_server', 440, 0, { label: 'App Server', replicas: 2 }),
-      node('redis', 'cache_redis', 660, 0, {
-        label: 'Redis',
-        config: { kind: 'cache', hitRate: 95, eviction: 'lru', maxMemoryGb: 4 },
-      }),
-    ],
-    edges: [edge('client', 'gw'), edge('gw', 'app'), edge('app', 'redis')],
-    simulation: sim,
-  },
   pastebin: {
     nodes: [
       node('client', 'client_web', 0, 0, { label: 'Web' }),

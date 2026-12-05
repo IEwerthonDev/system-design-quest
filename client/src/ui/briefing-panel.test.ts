@@ -55,10 +55,10 @@ describe('briefing panel', () => {
     panel.render(URL_SHORTENER);
 
     expect(container.querySelector('[data-testid="briefing-title"]')?.textContent).toBe(
-      'Encurtador de URL',
+      'Encurtador de links',
     );
     expect(container.querySelector('[data-testid="briefing-description"]')?.textContent).toContain(
-      'encurtador de links',
+      'selo curto',
     );
     expect(container.textContent).not.toContain(URL_SHORTENER.company);
     expect(container.querySelector('[data-testid="briefing-company"]')).toBeNull();

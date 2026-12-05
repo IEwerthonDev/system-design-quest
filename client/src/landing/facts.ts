@@ -3,7 +3,7 @@
  * `facts.test.ts` confere cada um contra o catálogo real e quebra o gate se o jogo mudar.
  */
 export const LANDING_FACTS = {
-  quests: 27,
+  quests: 5,
   components: 26,
   failures: 18,
   achievements: 18,
