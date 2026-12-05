@@ -2,6 +2,7 @@
   "versao": 2,
   "grade": {
     "simples": "24 px, traço 1,75, ponta e junta redondas, currentColor; nó ametista por --rune-node",
+    "simples_16": "quando existir (arquivos.simples_16, símbolo rv2-<id>-16), usar no lugar da simples em tamanhos <= 16 px",
     "detalhada": "96 px, moldura da escola com filigrana, ouro #c9a45c, nós ametista #9b6bff"
   },
   "licenca": "Desenhos originais. As referências foram consultadas só pela metáfora visual; nenhum path de terceiro foi copiado.",
@@ -107,7 +108,8 @@
       ],
       "arquivos": {
         "simples": "simples/cdn.svg",
-        "detalhada": "detalhada/cdn.svg"
+        "detalhada": "detalhada/cdn.svg",
+        "simples_16": "simples/cdn-16.svg"
       }
     },
     {
@@ -215,7 +217,8 @@
       ],
       "arquivos": {
         "simples": "simples/reverse_proxy.svg",
-        "detalhada": "detalhada/reverse_proxy.svg"
+        "detalhada": "detalhada/reverse_proxy.svg",
+        "simples_16": "simples/reverse_proxy-16.svg"
       }
     },
     {
@@ -226,19 +229,19 @@
         "pt": "Gateway WebSocket",
         "en": "WebSocket Gateway"
       },
-      "metafora": "Plugue ligado, com o cabo que fica conectado.",
+      "metafora": "Elo de corrente com duas setas opostas dentro: o canal fica aberto e passa recado nos dois sentidos.",
       "referencias": [
         {
-          "nome": "Lucide plug-zap",
-          "url": "https://lucide.dev/icons/plug-zap"
+          "nome": "Lucide arrow-left-right",
+          "url": "https://lucide.dev/icons/arrow-left-right"
         },
         {
-          "nome": "Tabler plug-connected",
-          "url": "https://tabler.io/icons/icon/plug-connected"
+          "nome": "Tabler arrows-exchange",
+          "url": "https://tabler.io/icons/icon/arrows-exchange"
         },
         {
-          "nome": "game-icons plug",
-          "url": "https://game-icons.net/1x1/delapouite/plug.html"
+          "nome": "Lucide link-2",
+          "url": "https://lucide.dev/icons/link-2"
         }
       ],
       "arquivos": {
@@ -295,7 +298,8 @@
       ],
       "arquivos": {
         "simples": "simples/microservice.svg",
-        "detalhada": "detalhada/microservice.svg"
+        "detalhada": "detalhada/microservice.svg",
+        "simples_16": "simples/microservice-16.svg"
       }
     },
     {
@@ -487,7 +491,8 @@
       ],
       "arquivos": {
         "simples": "simples/nosql_db.svg",
-        "detalhada": "detalhada/nosql_db.svg"
+        "detalhada": "detalhada/nosql_db.svg",
+        "simples_16": "simples/nosql_db-16.svg"
       }
     },
     {
@@ -574,7 +579,7 @@
         "pt": "Log de eventos",
         "en": "Event Log"
       },
-      "metafora": "Três trilhas que só crescem pra frente: registros marcados e a ponta de escrita acesa.",
+      "metafora": "Fita de registros que só cresce pra frente (seta de append na ponta aberta) e o cursor de leitura parado num registro.",
       "referencias": [
         {
           "nome": "Tabler timeline-event",

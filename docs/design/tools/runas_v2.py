@@ -75,8 +75,8 @@ GLYPHS = {
         'nodes': [(12, 12, 1.1, 'a')],
     },
     'websocket_gateway': {
-        'd': 'M9 2.75v3.75 M15 2.75v3.75 M6.5 6.5h11v3a5.5 5.5 0 0 1-11 0Z M12 15v2.25a3 3 0 0 0 3 3h2.5 M3.6 9.5a8.5 8.5 0 0 0 1.6 5 M20.4 9.5a8.5 8.5 0 0 1-1.6 5',
-        'nodes': [(19.6, 20.25, 1.25, 'a')],
+        'd': 'M9.5 5h5a7 7 0 0 1 0 14h-5a7 7 0 0 1 0-14Z M7 9.5h10 M15 7.5l2 2-2 2 M17 14.5H7 M9 12.5l-2 2 2 2',
+        'nodes': [],
     },
     'app_server': {
         'd': 'M5.5 3.5h13a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 9.5V5a1.5 1.5 0 0 1 1.5-1.5Z M5.5 13h13a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-4.5A1.5 1.5 0 0 1 5.5 13Z M12.5 7.25h4 M12.5 16.75h4',
@@ -127,8 +127,8 @@ GLYPHS = {
         'nodes': [(18.5, 14, 1.1, 'a')],
     },
     'kafka': {
-        'd': 'M3 6h10.5 M11.25 3.75 13.5 6l-2.25 2.25 M3 12h14 M3 18h8 M8.75 15.75 11 18l-2.25 2.25 M6 4.5v3 M6 10.5v3 M10 10.5v3 M6 16.5v3',
-        'nodes': [(19.6, 12, 1.4, 'a')],
+        'd': 'M15 4H4.25A1.25 1.25 0 0 0 3 5.25v7.5A1.25 1.25 0 0 0 4.25 14H15 M7 4v10 M11 4v10 M15 9h6 M18.5 6.5 21 9l-2.5 2.5 M6.25 21.25 9 18l2.75 3.25',
+        'nodes': [(9, 9, 1.05, 'a')],
     },
     'pub_sub': {
         'd': 'M8.6 6.6a4.8 4.8 0 0 0 0 6.8 M15.4 6.6a4.8 4.8 0 0 1 0 6.8 M5.8 3.8a8.8 8.8 0 0 0 0 12.4 M18.2 3.8a8.8 8.8 0 0 1 0 12.4 M12 12.5v9 M9 21.5h6',
@@ -159,6 +159,31 @@ SCHOOLS = {
     'security': {'d': 'M12 2.75 19.5 5.5v6c0 4.6-3.2 7.9-7.5 9.75C7.7 19.4 4.5 16.1 4.5 11.5v-6Z M12 13.25v3', 'nodes': [(12, 10.75, 1.5, 'a')]},
 }
 
+def cube_16(cx, cy, w, h):
+    return (f'M{cx:g} {cy - h:g} L{cx + w:g} {cy - h / 2:g} V{cy + h / 2:g} L{cx:g} {cy + h:g} '
+            f'L{cx - w:g} {cy + h / 2:g} V{cy - h / 2:g}Z M{cx - w:g} {cy - h / 2:g} L{cx:g} {cy:g} L{cx + w:g} {cy - h / 2:g}')
+
+
+# versão de 16 px: menos elementos, usada no lugar da simples em tamanhos <= 16
+GLYPHS_16 = {
+    'reverse_proxy': {
+        'd': 'M11 3h2a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 13 21h-2a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 11 3Z M14.5 8H21 M18.25 5.25 21 8l-2.75 2.75 M9.5 16H3 M5.75 13.25 3 16l2.75 2.75',
+        'nodes': [],
+    },
+    'microservice': {
+        'd': cube_16(12, 7.25, 4.25, 4.5) + ' ' + cube_16(6.75, 16.5, 4.25, 4.5) + ' ' + cube_16(17.25, 16.5, 4.25, 4.5),
+        'nodes': [],
+    },
+    'cdn': {
+        'd': 'M19.5 13.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z M4.5 13.5h15 M12 6c-2.75 2.3-2.75 12.7 0 15 M12 6c2.75 2.3 2.75 12.7 0 15',
+        'nodes': [(12, 2.9, 1.4, 'a')],
+    },
+    'nosql_db': {
+        'd': 'M20 5.5c0 1.4-3.6 2.5-8 2.5S4 6.9 4 5.5 7.6 3 12 3s8 1.1 8 2.5Z M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13 M10.25 10H9.5c-.9 0-1.5.5-1.5 1.5v1.25L6.75 14 8 15.25v1.25c0 1 .6 1.5 1.5 1.5h.75 M13.75 10h.75c.9 0 1.5.5 1.5 1.5v1.25L17.25 14 16 15.25v1.25c0 1-.6 1.5-1.5 1.5h-.75',
+        'nodes': [],
+    },
+}
+
 # ---------------------------------------------------------------- metadados
 
 META = {
@@ -178,8 +203,8 @@ META = {
                      [('Lucide funnel', 'https://lucide.dev/icons/funnel'), ('game-icons funnel', 'https://game-icons.net/1x1/delapouite/funnel.html'), ('game-icons sands-of-time', 'https://game-icons.net/1x1/lorc/sands-of-time.html')]),
     'reverse_proxy': ('traffic', 'Proxy reverso', 'Reverse Proxy', 'Pilar no meio do caminho: ida e volta passam por ele.',
                       [('Lucide arrow-left-right', 'https://lucide.dev/icons/arrow-left-right'), ('Azure Application Gateway (Azure icons)', 'https://learn.microsoft.com/en-us/azure/architecture/icons/')]),
-    'websocket_gateway': ('traffic', 'Gateway WebSocket', 'WebSocket Gateway', 'Plugue ligado, com o cabo que fica conectado.',
-                          [('Lucide plug-zap', 'https://lucide.dev/icons/plug-zap'), ('Tabler plug-connected', 'https://tabler.io/icons/icon/plug-connected'), ('game-icons plug', 'https://game-icons.net/1x1/delapouite/plug.html')]),
+    'websocket_gateway': ('traffic', 'Gateway WebSocket', 'WebSocket Gateway', 'Elo de corrente com duas setas opostas dentro: o canal fica aberto e passa recado nos dois sentidos.',
+                          [('Lucide arrow-left-right', 'https://lucide.dev/icons/arrow-left-right'), ('Tabler arrows-exchange', 'https://tabler.io/icons/icon/arrows-exchange'), ('Lucide link-2', 'https://lucide.dev/icons/link-2')]),
     'app_server': ('compute', 'Servidor de aplicação', 'App Server', 'Rack de servidor: duas gavetas com luz acesa.',
                    [('Lucide server', 'https://lucide.dev/icons/server'), ('game-icons server-rack', 'https://game-icons.net/1x1/delapouite/server-rack.html'), ('AWS EC2 (Architecture Icons)', 'https://aws.amazon.com/architecture/icons/')]),
     'microservice': ('compute', 'Microsserviço', 'Microservice', 'Três cubos pequenos e independentes.',
@@ -204,7 +229,7 @@ META = {
                       [('Lucide search', 'https://lucide.dev/icons/search'), ('game-icons magnifying-glass', 'https://game-icons.net/1x1/lorc/magnifying-glass.html')]),
     'message_queue': ('messaging', 'Fila de mensagens', 'Message Queue', 'Caixas em fila com a seta de saída por cima.',
                       [('AWS SQS queue (Architecture Icons)', 'https://aws.amazon.com/architecture/icons/'), ('Lucide list-ordered', 'https://lucide.dev/icons/list-ordered')]),
-    'kafka': ('messaging', 'Log de eventos', 'Event Log', 'Três trilhas que só crescem pra frente: registros marcados e a ponta de escrita acesa.',
+    'kafka': ('messaging', 'Log de eventos', 'Event Log', 'Fita de registros que só cresce pra frente (seta de append na ponta aberta) e o cursor de leitura parado num registro.',
               [('Tabler timeline-event', 'https://tabler.io/icons/icon/timeline-event'), ('AWS Kinesis / MSK (Architecture Icons)', 'https://aws.amazon.com/architecture/icons/')]),
     'pub_sub': ('messaging', 'Pub/Sub', 'Pub/Sub', 'Torre que emite ondas pros dois lados.',
                 [('Lucide radio-tower', 'https://lucide.dev/icons/radio-tower'), ('Tabler broadcast', 'https://tabler.io/icons/icon/broadcast'), ('game-icons megaphone', 'https://game-icons.net/1x1/delapouite/megaphone.html')]),
@@ -263,7 +288,7 @@ FRAMES = {
     },
     'observability': {
         'd': 'M8 48Q48-14 88 48 48 110 8 48Z',
-        'c': (48, 48), 's': 1.8, 'gem': (48, 17),
+        'c': (48, 48), 's': 2.08, 'gem': (48, 17),
         'orn': [(8, 48, 180), (88, 48, 0), (28, 26, -120), (68, 26, -60), (28, 70, 120), (68, 70, 60)],
     },
     'security': {
@@ -298,10 +323,12 @@ def ornament(x, y, ang):
     leaf = []
     for s in (1, -1):
         leaf.append(f'M3 {f(-1.2*s)}C5 {f(-1.6*s)} 7.2 {f(-1.2*s)} 8.6 {f(-2.8*s)}C6.6 {f(-3.4*s)} 4.4 {f(-2.9*s)} 3 {f(-1.2*s)}Z')
-    g = f'<g transform="translate({f(x)} {f(y)}) rotate({f(ang)}) scale(1.2)">'
+    beads = ''.join(f'<circle cx="3.6" cy="{f(-5.4*s)}" r=".85"/>' for s in (1, -1))
+    g = f'<g transform="translate({f(x)} {f(y)}) rotate({f(ang)}) scale(1.32)">'
     g += f'<path d="{spear} {" ".join(leaf)}" fill="url(#rv2-gold)" stroke="{INK}" stroke-width=".7" stroke-linejoin="round"/>'
-    g += f'<path d="{" ".join(curl)}" fill="none" stroke="{INK}" stroke-width="2.3" stroke-linecap="round"/>'
-    g += f'<path d="{" ".join(curl)}" fill="none" stroke="url(#rv2-gold)" stroke-width="1" stroke-linecap="round"/>'
+    g += f'<path d="{" ".join(curl)}" fill="none" stroke="{INK}" stroke-width="2.6" stroke-linecap="round"/>'
+    g += f'<path d="{" ".join(curl)}" fill="none" stroke="url(#rv2-gold)" stroke-width="1.2" stroke-linecap="round"/>'
+    g += f'<g fill="url(#rv2-gold)" stroke="{INK}" stroke-width=".45">{beads}</g>'
     g += '</g>'
     return g
 
@@ -345,6 +372,7 @@ def detailed_body(cat, g):
     parts.append(f'<path d="{fr["d"]}" fill="url(#rv2-plate)" stroke="{INK}" stroke-width="4.2" stroke-linejoin="round"/>')
     parts.append(f'<path d="{fr["d"]}" fill="none" stroke="url(#rv2-goldg)" stroke-width="1.9" stroke-linejoin="round"/>')
     parts.append(f'<path d="{fr["d"]}" fill="none" stroke="url(#rv2-goldg)" stroke-width=".7" stroke-linejoin="round" opacity=".7" transform="{inner}" vector-effect="non-scaling-stroke"/>')
+    parts.append(f'<path d="{fr["d"]}" fill="none" stroke="url(#rv2-goldg)" stroke-width="1.7" stroke-linecap="round" pathLength="112" stroke-dasharray="0 4" opacity=".9" transform="{inner}"/>')
     parts.append(f'<circle cx="{f(cx)}" cy="{f(cy)}" r="27" fill="url(#rv2-aura)"/>')
     parts.append(glyph_detail(g, cx, cy, s))
     gx, gy = fr['gem']
@@ -388,11 +416,18 @@ def main():
         with open(os.path.join(OUT, 'detalhada', f'{rid}.svg'), 'w') as fh:
             fh.write(svg_detailed(rid, cat, g, title))
         symbols_s.append(f'<symbol id="rv2-{rid}" viewBox="0 0 24 24" {SIMPLE_ATTRS}><title>{title}</title>{simple_body(g)}</symbol>')
+        files = {'simples': f'simples/{rid}.svg', 'detalhada': f'detalhada/{rid}.svg'}
+        if rid in GLYPHS_16:
+            g16 = GLYPHS_16[rid]
+            with open(os.path.join(OUT, 'simples', f'{rid}-16.svg'), 'w') as fh:
+                fh.write(svg_simple(rid, g16, title).replace('width="24" height="24"', 'width="16" height="16"'))
+            symbols_s.append(f'<symbol id="rv2-{rid}-16" viewBox="0 0 24 24" {SIMPLE_ATTRS}><title>{title}</title>{simple_body(g16)}</symbol>')
+            files['simples_16'] = f'simples/{rid}-16.svg'
         symbols_d.append(f'<symbol id="rv2-{rid}-d" viewBox="0 0 96 96"><title>{title}</title>{detailed_body(cat, g)}</symbol>')
         entries.append({
             'id': rid, 'tipo': kind, 'escola': cat, 'nome': {'pt': pt, 'en': en}, 'metafora': metaphor,
             'referencias': [{'nome': n, 'url': u} for n, u in refs],
-            'arquivos': {'simples': f'simples/{rid}.svg', 'detalhada': f'detalhada/{rid}.svg'},
+            'arquivos': files,
         })
     sprite = ('<svg xmlns="http://www.w3.org/2000/svg" style="display:none">' + DEFS
               + ''.join(symbols_s) + ''.join(symbols_d) + '</svg>\n')
@@ -401,6 +436,7 @@ def main():
     doc = {
         'versao': 2,
         'grade': {'simples': '24 px, traço 1,75, ponta e junta redondas, currentColor; nó ametista por --rune-node',
+                  'simples_16': 'quando existir (arquivos.simples_16, símbolo rv2-<id>-16), usar no lugar da simples em tamanhos <= 16 px',
                   'detalhada': '96 px, moldura da escola com filigrana, ouro #c9a45c, nós ametista #9b6bff'},
         'licenca': 'Desenhos originais. As referências foram consultadas só pela metáfora visual; nenhum path de terceiro foi copiado.',
         'runas': entries,
