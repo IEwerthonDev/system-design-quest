@@ -2,6 +2,8 @@
 // Mede rolagem horizontal, alvos < 44px, texto < 12px, controles cortados ou cobertos,
 // quanto do canvas sobra e o campo com teclado virtual (altura reduzida). Salva print de cada tela.
 // Uso: node docs/design/tools/mobile/audit.cjs <pasta-de-saida> [filtro] [caminho-do-playwright-core]
+// App rodando (vite preview/dev): AUDIT_APP_URL=http://127.0.0.1:4300 audita a landing (/) e o Quadro (/play) no lugar dos mockups;
+// na landing confere também o CTA na primeira dobra e a rotação sem recarregar (posição do slider mantida).
 const path = require('path');
 const fs = require('fs');
 const out = path.resolve(process.argv[2] || '.');
@@ -18,7 +20,10 @@ const SIZES = [
   ['tablet-1180x820', 1180, 820, 2],
 ];
 
-const PAGES = [
+const APP = process.env.AUDIT_APP_URL ? process.env.AUDIT_APP_URL.replace(/\/$/, '') : null;
+const APP_PAGES = { 'app/landing.html': '/', 'app/play.html': '/play' };
+
+const PAGES = APP ? Object.keys(APP_PAGES) : [
   ...fs.readdirSync(path.join(M, 'canvas-v2')).filter((f) => f.endsWith('.html')).map((f) => `canvas-v2/${f}`),
   ...['trilha', 'painel-missao', 'painel-missao-parado'].map((f) => `missoes/${f}.html`),
   ...['hud', 'bencao-hud', 'escolha', 'bencao'].map((f) => `roguelike/${f}.html`),
@@ -88,6 +93,22 @@ function measure() {
   return res;
 }
 
+async function landingChecks(page, w, h) {
+  const cta = await page.getByTestId('landing-play-guest').boundingBox();
+  const ctaFold = !!cta && cta.y >= 0 && cta.y + cta.height <= h && cta.x >= 0 && cta.x + cta.width <= w;
+  await page.getByTestId('landing-traffic').fill('800');
+  await page.waitForTimeout(150);
+  const before = await page.evaluate(() => { window.__noReload = 1; return document.querySelector('#lp-rps').textContent; });
+  await page.setViewportSize({ width: h, height: w });
+  await page.waitForTimeout(250);
+  await page.setViewportSize({ width: w, height: h });
+  await page.waitForTimeout(250);
+  const after = await page.evaluate(() => ({ rps: document.querySelector('#lp-rps').textContent, kept: window.__noReload === 1, value: document.querySelector('#lp-traffic').value }));
+  await page.getByTestId('landing-traffic').fill('546');
+  await page.waitForTimeout(100);
+  return { ctaFold, rotation: { ok: after.kept && after.rps === before && after.value === '800', before, after: after.rps } };
+}
+
 async function keyboard(page, w, h) {
   const kb = w > h ? Math.round(h * 0.55) : Math.round(h * 0.4);
   for (const s of FIELDS) {
@@ -114,7 +135,10 @@ async function keyboard(page, w, h) {
       const page = await ctx.newPage();
       const errs = [];
       page.on('pageerror', (e) => errs.push(e.message));
-      await page.goto(`file://${M}/${p}`, { waitUntil: 'networkidle' }).catch((e) => errs.push(String(e)));
+      const url = APP ? `${APP}${APP_PAGES[p]}` : `file://${M}/${p}`;
+      await page.goto(url, { waitUntil: 'networkidle' }).catch((e) => errs.push(String(e)));
+      if (p === 'app/landing.html') await page.waitForSelector('#landing[data-stage="ready"]', { timeout: 15000 }).catch(() => errs.push('landing não ficou pronta'));
+      if (p === 'app/play.html') await page.waitForSelector('[data-testid="problem-library"]', { timeout: 15000 }).catch(() => errs.push('Quadro não abriu'));
       if (p.startsWith('vfx/')) await page.waitForSelector('html[data-ready="1"]', { timeout: 20000 }).catch(() => errs.push('vfx não ficou pronto'));
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(500);
@@ -122,9 +146,10 @@ async function keyboard(page, w, h) {
       await page.screenshot({ path: path.join(out, `${name}--${tag}.png`) });
       const r = await page.evaluate(measure);
       r.keyboard = await keyboard(page, w, h);
+      if (p === 'app/landing.html') Object.assign(r, await landingChecks(page, w, h));
       r.errors = errs;
       (report[p] ||= {})[tag] = r;
-      const flag = [r.hscroll && 'ROLAGEM-H', r.small.length && `alvos<44:${r.small.length}`, r.tiny.length && `texto<12:${r.tiny.length}`, r.cut.length && `cortes:${r.cut.length}`, r.covered.length && `cobertos:${r.covered.length}`, r.canvas && `canvas ${r.canvas.w}x${r.canvas.h} (${r.canvas.pct}%)`, r.keyboard && !r.keyboard.ok && 'TECLADO-COBRE', errs.length && 'ERRO'].filter(Boolean).join(' · ');
+      const flag = [r.hscroll && 'ROLAGEM-H', r.small.length && `alvos<44:${r.small.length}`, r.tiny.length && `texto<12:${r.tiny.length}`, r.cut.length && `cortes:${r.cut.length}`, r.covered.length && `cobertos:${r.covered.length}`, r.canvas && `canvas ${r.canvas.w}x${r.canvas.h} (${r.canvas.pct}%)`, r.keyboard && !r.keyboard.ok && 'TECLADO-COBRE', r.ctaFold === false && 'CTA-FORA-DA-DOBRA', r.rotation && !r.rotation.ok && 'ROTACAO-PERDE-ESTADO', errs.length && 'ERRO'].filter(Boolean).join(' · ');
       console.log(`${tag.padEnd(17)} ${p.padEnd(36)} ${flag}`);
       await page.close();
     }
