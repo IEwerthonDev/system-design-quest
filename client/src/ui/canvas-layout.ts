@@ -57,6 +57,8 @@ export interface MountCanvasLayoutOptions {
   onToggleMap?(): void;
   onToggleLock?(): void;
   onOpenShortcuts?(): void;
+  /** The Systems Grimoire seal left of the mode tabs: back to the mission board. */
+  onHome?(): void;
   onOpenPalette(): void;
   onClosePalette?(): void;
   isPhone?: () => boolean;
@@ -369,7 +371,23 @@ function injectStyles(): void {
       color: var(--g-ash); font: 600 12px var(--g-font-mono);
     }
 
-    /* ── mode tabs in the session bar ── */
+    /* ── mode tabs in the session bar, the seal on their left ── */
+    .sdq-cv-center { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .sdq-cv-seal {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      display: inline-grid;
+      place-items: center;
+      padding: 0;
+      background: none;
+      border: 1px solid transparent;
+      border-radius: var(--g-r-ctl);
+      cursor: pointer;
+    }
+    .sdq-cv-seal:hover { background: var(--g-stone); border-color: var(--g-line-iron); }
+    .sdq-cv-seal img { width: 26px; height: 26px; display: block; }
+    .sdq-cv-seal[hidden] { display: none; }
     .sdq-cv-modes {
       display: inline-flex;
       align-items: stretch;
@@ -774,7 +792,7 @@ function injectStyles(): void {
       }
       html.${CANVAS_LAYOUT_CLASS} { --cv-hud: 0px; --cv-dock: 156px; }
       html.${CANVAS_LAYOUT_CLASS}.${CANVAS_LEFT_OPEN_CLASS}, html.${CANVAS_PANEL_CLOSED_CLASS} { --cv-left: 0px; --cv-right: 0px; }
-      .sdq-cv-hud, .sdq-cv-hand, .sdq-cv-lrail, .sdq-cv-modes { display: none !important; }
+      .sdq-cv-hud, .sdq-cv-hand, .sdq-cv-lrail, .sdq-cv-modes, .sdq-cv-center { display: none !important; }
       html.${CANVAS_LAYOUT_CLASS} .sdq-session-header { grid-template-columns: auto minmax(0, 1fr) auto auto; }
       html.${CANVAS_LAYOUT_CLASS} .sdq-palette {
         top: auto !important;
@@ -1180,7 +1198,23 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     if (active) html.dataset.cvMode = mode;
     renderHint();
   };
-  options.header.statusSlot.before(modes);
+  const center = document.createElement('div');
+  center.className = 'sdq-cv-center';
+  const seal = document.createElement('button');
+  seal.type = 'button';
+  seal.className = 'sdq-cv-seal';
+  seal.setAttribute('data-testid', 'canvas-brand-home');
+  const sealImg = document.createElement('img');
+  sealImg.src = '/brand/selo.svg';
+  sealImg.alt = '';
+  sealImg.width = 26;
+  sealImg.height = 26;
+  sealImg.decoding = 'async';
+  seal.append(sealImg);
+  seal.addEventListener('click', () => options.onHome?.());
+  seal.hidden = !options.onHome;
+  center.append(seal, modes);
+  options.header.statusSlot.before(center);
 
   /* ── left rail ── */
   const lrail = document.createElement('nav');
@@ -1364,6 +1398,8 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     closeBtn.title = `${t('canvas.panelClose')} (])`;
     closeBtn.setAttribute('aria-keyshortcuts', ']');
     modes.setAttribute('aria-label', t('canvas.modes'));
+    seal.setAttribute('aria-label', t('canvas.brandHome'));
+    seal.title = t('canvas.brandHome');
     for (const [id, { btn, label }] of modeButtons) {
       label.textContent = t(MODE_META[id].labelKey);
       btn.title = `${t(MODE_META[id].labelKey)} (${MODE_META[id].key})`;
@@ -1534,7 +1570,7 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
       lrail.remove();
       hud.remove();
       hand.remove();
-      modes.remove();
+      center.remove();
       dock.remove();
       tabbar.remove();
       more.remove();

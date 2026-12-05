@@ -375,6 +375,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'canvas.zoomOut': "Afastar",
   'canvas.fit': "Enquadrar",
   'canvas.fitHint': "Mostrar o desenho inteiro na tela (F)",
+  'canvas.brandHome': "Systems Grimoire — voltar às missões",
   'sim.ingress': "Tráfego de entrada",
   'sim.clock': "Tempo simulado",
   'sim.clockStopped': "parado",

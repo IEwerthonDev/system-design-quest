@@ -1216,6 +1216,7 @@ export function mountPhaseNavigation(
     onToggleMap: toggleMinimap,
     onToggleLock: toggleLock,
     onOpenShortcuts: () => shortcutsDialog.open(),
+    onHome: () => backButton.click(),
     submit: null,
     problemButton: isSandbox ? null : problemBtn,
     menuItems: [

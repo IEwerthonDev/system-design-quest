@@ -589,6 +589,7 @@ export type UiStringKey =
   | 'canvas.zoomOut'
   | 'canvas.fit'
   | 'canvas.fitHint'
+  | 'canvas.brandHome'
   | 'sim.ingress'
   | 'sim.clock'
   | 'sim.clockStopped'
@@ -1142,6 +1143,7 @@ export const CATALOG_EN: UiCatalog = {
   'canvas.zoomOut': "Zoom out",
   'canvas.fit': "Fit",
   'canvas.fitHint': "Fit the whole drawing on screen (F)",
+  'canvas.brandHome': "Systems Grimoire — back to the missions",
   'sim.ingress': "Incoming traffic",
   'sim.clock': "Simulated time",
   'sim.clockStopped': "stopped",

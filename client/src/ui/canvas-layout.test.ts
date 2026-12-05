@@ -153,7 +153,7 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     expect(phoneCss).toMatch(/\.sdq-cv-dock \.sdq-sim-controls__field--rw \{[^}]*flex-basis:\s*100%/);
     expect(phoneCss).toMatch(/\.sdq-cv-dock \.sdq-sim-controls input\[type="range"\] \{[^}]*min-height:\s*var\(--g-touch\)/);
     expect(phoneCss).toMatch(/\.sdq-cv-capacity \{[^}]*border-left:\s*0/);
-    expect(phoneCss).toMatch(/\.sdq-cv-hud, \.sdq-cv-hand, \.sdq-cv-lrail, \.sdq-cv-modes \{ display: none !important; \}/);
+    expect(phoneCss).toMatch(/\.sdq-cv-hud, \.sdq-cv-hand, \.sdq-cv-lrail, \.sdq-cv-modes, \.sdq-cv-center \{ display: none !important; \}/);
   });
 
   it('read/write value reads "80% leitura" (not "80/20") in the dock, PT and EN', () => {
@@ -215,6 +215,7 @@ describe('canvas v2 structure (CANVAS-V2 §0–2)', () => {
     const onToggleMap = vi.fn();
     const onToggleLock = vi.fn();
     const onOpenShortcuts = vi.fn();
+    const onHome = vi.fn();
     const layout = mountCanvasLayout(shell, {
       header,
       tabs: [{ id: 'findings', labelKey: 'panel.findings', root: document.createElement('div') }],
@@ -227,17 +228,18 @@ describe('canvas v2 structure (CANVAS-V2 §0–2)', () => {
       onToggleMap,
       onToggleLock,
       onOpenShortcuts,
+      onHome,
       onOpenPalette: vi.fn(),
       isPhone: () => false,
     });
     layout.setActive(true);
-    return { shell, header, layout, state, onMode, onToggleMap, onToggleLock, onOpenShortcuts };
+    return { shell, header, layout, state, onMode, onToggleMap, onToggleLock, onOpenShortcuts, onHome };
   }
 
   it('mode tabs Desenho · Desastre · Diagrama sit in the session bar, with their keys', () => {
     const { shell, header, layout, onMode } = setupV2();
     const modes = shell.querySelector<HTMLElement>('[data-testid="canvas-modes"]')!;
-    expect(modes.parentElement).toBe(header.root);
+    expect(modes.parentElement!.parentElement).toBe(header.root);
     const labels = [...modes.querySelectorAll('button')].map((b) => b.textContent);
     expect(labels).toEqual(['Desenho1', 'Desastre2', 'Diagrama3']);
     expect(modes.querySelector('[data-testid="canvas-mode-design"]')!.getAttribute('aria-pressed')).toBe('true');
@@ -296,6 +298,18 @@ describe('canvas v2 structure (CANVAS-V2 §0–2)', () => {
     const narrow = css.slice(css.indexOf('@media (min-width: 1101px) and (max-width: 1279px)'));
     expect(narrow).toMatch(/--cv-leftw: 220px; --cv-right: 316px;/);
     expect(narrow).toMatch(/\.sdq-cv-hud \.sdq-sim-controls__field--traffic \{ display: none; \}/);
+  });
+
+  it('the Systems Grimoire seal sits left of the mode tabs and goes back to the missions', () => {
+    const { shell, onHome } = setupV2();
+    const seal = shell.querySelector<HTMLButtonElement>('[data-testid="canvas-brand-home"]')!;
+    expect(seal.nextElementSibling?.getAttribute('data-testid')).toBe('canvas-modes');
+    expect(seal.getAttribute('aria-label')).toBe('Systems Grimoire — voltar às missões');
+    expect(seal.querySelector('img')!.getAttribute('src')).toBe('/brand/selo.svg');
+    seal.click();
+    expect(onHome).toHaveBeenCalled();
+    setLocale('en');
+    expect(seal.getAttribute('aria-label')).toBe('Systems Grimoire — back to the missions');
   });
 
   it('turning the layout off clears the mode and the left-open class', () => {
