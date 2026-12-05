@@ -469,7 +469,9 @@ function n(v: unknown, max: number): v is number {
 
 /**
  * Shape check for a client-sent state. Unknown fields (such as a bogus `xp`) are dropped:
- * totals are always recomputed. Returns null when the shape or sizes are wrong.
+ * totals are always recomputed. Returns null when the shape or sizes are wrong. Records of
+ * archived missions are kept and marked `legacy`; v2 bonuses on them are dropped, and `legacy`
+ * on any other id is ignored.
  */
 export function sanitizeProgress(raw: unknown): ProgressState | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -492,9 +494,12 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
     const ids = (v: unknown, max: number) => v === undefined || (Array.isArray(v) && v.length <= max && v.every((e) => str(e, 60)));
     if (!ids(x.stars, STARS_PER_MISSION) || !ids(x.followUps, FOLLOW_UPS_PER_MISSION)) return null;
     for (const flag of ['estimateOk', 'hintL3', 'legacy'] as const) if (x[flag] !== undefined && typeof x[flag] !== 'boolean') return null;
+    const archived = isArchivedProblemId(id);
     out.quests[id] = {
       ...v2Extras(
-        { stars: x.stars as string[] | undefined, followUps: x.followUps as string[] | undefined, estimateOk: x.estimateOk === true, hintL3: x.hintL3 === true, legacy: x.legacy === true ? true : undefined },
+        archived
+          ? { hintL3: x.hintL3 === true, legacy: true }
+          : { stars: x.stars as string[] | undefined, followUps: x.followUps as string[] | undefined, estimateOk: x.estimateOk === true, hintL3: x.hintL3 === true },
         {},
       ),
       problemId: id,

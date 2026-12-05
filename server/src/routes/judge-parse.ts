@@ -1,5 +1,6 @@
 import {
   getProblem,
+  isArchivedProblemId,
   validateGraph,
   type ArchitectureGraph,
   type GameMode,
@@ -9,7 +10,7 @@ import {
 
 type ParseResult =
   | { ok: true; input: JudgeInput }
-  | { ok: false; message: string };
+  | { ok: false; message: string; code?: 'ARCHIVED_PROBLEM' };
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
@@ -45,6 +46,10 @@ export function parseJudgeRequestBody(body: unknown): ParseResult {
 
   if (typeof problemId !== 'string' || problemId.trim() === '') {
     return { ok: false, message: 'problemId must be a non-empty string' };
+  }
+
+  if (isArchivedProblemId(problemId)) {
+    return { ok: false, code: 'ARCHIVED_PROBLEM', message: `Mission ${problemId} is in the Archive and no longer accepts submissions` };
   }
 
   if (!getProblem(problemId)) {

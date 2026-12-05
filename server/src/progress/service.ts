@@ -1,4 +1,4 @@
-import { emptyProgress, levelOf, mergeProgress, sanitizeProgress, totalXp, type ProgressState } from '@sdq/shared';
+import { emptyProgress, levelOf, mergeProgress, migrateMissionsV2, sanitizeProgress, totalXp, type ProgressState } from '@sdq/shared';
 import type { AuthService } from '../auth/service';
 import { cookieFromHeaders, requireAuthedUserWithNick } from '../auth/require-user';
 import { logRouteError } from '../observability/route-error-log';
@@ -21,6 +21,7 @@ export interface HandleProgressRequestOptions {
   store?: ProgressStore;
   authService?: AuthService;
   env?: NodeJS.ProcessEnv;
+  now?: () => string;
 }
 
 function payload(state: ProgressState): Record<string, unknown> {
@@ -82,9 +83,10 @@ export async function handleProgressRequest(options: HandleProgressRequestOption
   }
 
   try {
-    const stored = (await store.get(userId)) ?? emptyProgress();
+    const at = (options.now ?? (() => new Date().toISOString()))();
+    const stored = migrateMissionsV2((await store.get(userId)) ?? emptyProgress(), at).state;
     if (!incoming) return { status: 200, body: payload(stored) };
-    const merged = mergeProgress(stored, incoming);
+    const merged = migrateMissionsV2(mergeProgress(stored, incoming), at).state;
     await store.put(userId, merged);
     return { status: 200, body: payload(merged) };
   } catch (err) {

@@ -84,6 +84,23 @@ describe('/api/progress (F3 AC7)', () => {
     expect(g.body.state).toEqual(state);
   });
 
+  it('missions v2: archived records are accepted, kept with their XP, marked legacy, and veteran is granted', async () => {
+    const store = new InMemoryProgressStore();
+    const body = emptyProgress();
+    body.quests.pastebin = { problemId: 'pastebin', bestScore: 88, bestVerdict: 'PASS', bestXp: 98, updatedAt: '2026-10-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], firstPassAt: '2026-10-01T00:00:00.000Z' };
+    body.achievements.first_seal = '2026-10-01T00:00:00.000Z';
+    const before = totalXp(body);
+    const now = () => '2026-12-05T00:00:00.000Z';
+    const r = await handleProgressRequest({ method: 'PUT', headers: { cookie }, body, store, authService, now });
+    expect(r.status).toBe(200);
+    const state = r.body.state as ProgressState;
+    expect(state.quests.pastebin).toMatchObject({ bestXp: 98, legacy: true });
+    expect(state.achievements).toMatchObject({ first_seal: '2026-10-01T00:00:00.000Z', veteran: '2026-12-05T00:00:00.000Z' });
+    expect(r.body.xp).toBe(before + 25);
+    const g = await handleProgressRequest({ method: 'GET', headers: { cookie }, store, authService, now: () => '2027-01-01T00:00:00.000Z' });
+    expect(g.body.state).toEqual(state);
+  });
+
   it('oversized body → 413; malformed body → 400', async () => {
     const store = new InMemoryProgressStore();
     const big = await handleProgressRequest({ method: 'PUT', headers: { cookie, 'content-length': String(70 * 1024) }, body: judgedState(80), store, authService });

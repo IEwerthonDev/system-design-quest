@@ -228,4 +228,13 @@ describe('merge and sync of the new fields', () => {
     expect(bad({ followUps: [1] })).toBeNull();
     expect(bad({ estimateOk: 'yes' })).toBeNull();
   });
+
+  it('sanitizeProgress accepts archived records, marks them legacy and drops v2 bonuses on them', () => {
+    const s = profile([q('pastebin', 'PASS', 88, 98, { stars: ['a'], estimateOk: true }), q('url-shortener', 'PASS', 90, 90, { legacy: true })], ['veteran']);
+    const clean = sanitizeProgress(s)!;
+    expect(clean.quests.pastebin).toEqual(q('pastebin', 'PASS', 88, 98, { legacy: true }));
+    expect(clean.quests['url-shortener']!.legacy).toBeUndefined();
+    expect(clean.achievements.veteran).toBe(T0);
+    for (const id of ARCHIVED_PROBLEM_IDS) expect(sanitizeProgress(profile([q(id, 'FAIL', 10, 0)]))!.quests[id]!.legacy).toBe(true);
+  });
 });

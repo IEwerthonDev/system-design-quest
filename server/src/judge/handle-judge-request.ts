@@ -66,10 +66,9 @@ export async function handleJudgeRequest(
   if (!parsed.ok) {
     return {
       status: 400,
-      body: {
-        error: 'Invalid request',
-        message: parsed.message,
-      },
+      body: parsed.code
+        ? { error: 'Archived problem', code: parsed.code, message: parsed.message }
+        : { error: 'Invalid request', message: parsed.message },
     };
   }
 

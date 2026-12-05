@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { getGoldenGraph, URL_SHORTENER_ID } from '@sdq/shared';
+import { ARCHIVED_PROBLEM_IDS, getGoldenGraph, URL_SHORTENER_ID } from '@sdq/shared';
 import { handleJudgeRequest } from './handle-judge-request';
 import { resetRateLimitsForTests } from './rate-limit';
 import { LlmParseError } from './parse-llm-json';
@@ -38,10 +38,10 @@ describe('handleJudgeRequest', () => {
     );
   });
 
-  it('structural-only: shortener-good graph as zoom-conference returns FAIL with structural codes', async () => {
+  it('structural-only: shortener-good graph as chat-system returns FAIL with structural codes', async () => {
     const result = await handleJudgeRequest({
       body: validPayload({
-        problemId: 'zoom-conference',
+        problemId: 'chat-system',
         graph: getGoldenGraph('good'),
       }),
       ip: TEST_IP,
@@ -64,6 +64,17 @@ describe('handleJudgeRequest', () => {
     expect(body.summary).toMatch(/LLM_API_KEY|estrutural/i);
     expect(body.judgeDebate.consensus).toMatch(/LLM_API_KEY|estrutural/i);
     expect(body.judgeDebate.consensus).not.toMatch(/URL Shortener|encurtador/i);
+  });
+
+  it('refuses an archived mission with 400 ARCHIVED_PROBLEM, before any judging', async () => {
+    for (const problemId of ARCHIVED_PROBLEM_IDS) {
+      const result = await handleJudgeRequest({ body: validPayload({ problemId }), ip: TEST_IP, env: { NODE_ENV: 'test' } });
+      expect(result.status).toBe(400);
+      expect(result.body).toMatchObject({ code: 'ARCHIVED_PROBLEM' });
+      expect((result.body as { message: string }).message).toContain(problemId);
+    }
+    const kept = await handleJudgeRequest({ body: validPayload({ problemId: 'rate-limiter' }), ip: TEST_IP, env: { NODE_ENV: 'test' } });
+    expect(kept.status).toBe(200);
   });
 
   it('returns 400 for invalid body', async () => {
