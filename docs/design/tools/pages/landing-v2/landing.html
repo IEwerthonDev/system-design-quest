@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>System Design Quest · monte o sistema e aguente a horda</title>
+<meta name="description" content="Jogo de system design no navegador. Você liga servidor, cache, fila e banco, o simulador joga de 500 a 80 mil requisições por segundo e mostra onde quebra. Grátis, sem login." />
+<meta property="og:title" content="System Design Quest · Monte o sistema. Aguente a horda." />
+<meta property="og:description" content="Jogo de system design no navegador. Grátis, sem login." />
+<meta property="og:image" content="https://system-design-quest.vercel.app/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#050408" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../grimoire.css" />
+<style>
+  :root { --g-void: #050408; --g-blood: #170a11; --wrap: min(1320px, 100% - 96px); }
+  html, body { background: var(--g-void); }
+  body { overflow-x: hidden; }
+
+  /* ── Topo ── */
+  .top { position: relative; z-index: 5; width: var(--wrap); margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 16px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; color: var(--g-bone); text-decoration: none; }
+  .brand svg { width: 30px; height: 30px; color: var(--g-arcane); }
+  .brand b { font: 700 24px/1 var(--g-font-display); }
+  .locale { display: inline-flex; border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); }
+  .locale button { min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--g-ash); font: 600 13px var(--g-font-mono); cursor: pointer; }
+  .locale button[aria-pressed='true'] { background: var(--g-arcane-night); color: var(--g-bone); }
+
+  /* ── Hero: o campo de batalha ocupa a largura toda; o texto fica na parte calma, à esquerda ── */
+  .hero { position: relative; min-height: min(calc(100dvh - 76px), 860px); height: 824px; }
+  .field { position: absolute; inset: 0; overflow: hidden; }
+  .field svg.layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .world .rune-node { width: 176px; background: var(--g-crypt); }
+  .world .rune-node[data-state='hot'] { background: #1b0d15; }
+  .node-flag { position: absolute; top: -13px; right: 8px; }
+  .node-cap { color: var(--g-hot) !important; }
+  .grid-floor { position: absolute; inset: 0; background-image: linear-gradient(rgba(125,106,146,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(125,106,146,.07) 1px, transparent 1px); background-size: 32px 32px; -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000 62%); mask-image: linear-gradient(90deg, transparent 30%, #000 62%); }
+  .crack { fill: none; stroke: var(--g-hot); stroke-width: 1.2; stroke-linecap: round; opacity: .75; }
+  .edge { fill: none; stroke: var(--g-line-rune); stroke-width: 1.6; }
+  .edge--hot { stroke: #8a3b55; }
+  .packet { fill: var(--g-arcane-hi); }
+  .grunt { fill: var(--g-arcane); }
+  .shed { fill: var(--g-hot); }
+
+  .hero__text { position: relative; z-index: 3; width: var(--wrap); margin: 0 auto; padding-top: 72px; display: grid; gap: 28px; }
+  .hero h1 { font: 700 clamp(56px, 7.4vw, 112px)/.92 var(--g-font-display); max-width: 7.6em; text-wrap: balance; text-shadow: 0 2px 0 var(--g-void), 0 0 24px var(--g-void); }
+  .hero h1 span { display: block; }
+  .hero__lede { font-size: 20px; line-height: 1.5; color: var(--g-ash); max-width: 26em; text-shadow: 0 0 12px var(--g-void), 0 0 4px var(--g-void); }
+  .hero__lede b { color: var(--g-bone); }
+  .ctas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .g-btn--hero { min-height: 60px; padding: 0 28px; font-size: 19px; }
+  .g-btn--hero svg { width: 18px; height: 18px; }
+  .btn-google { background: var(--g-void); }
+  .fine { font-size: 15px; color: var(--g-dust); max-width: 34em; text-shadow: 0 0 8px var(--g-void); }
+
+  .ctl { position: absolute; z-index: 4; right: max(48px, calc((100vw - 1320px) / 2)); bottom: 40px; width: 560px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 14px 18px; background: var(--g-crypt); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel); box-shadow: var(--g-float); }
+  .ctl label { font-weight: 700; }
+  .ctl input { width: 100%; height: 44px; accent-color: var(--g-arcane); }
+  .ctl output { font: 600 18px var(--g-font-mono); min-width: 10ch; text-align: right; }
+  .ctl__msg { grid-column: 1 / -1; font-size: 15px; color: var(--g-ash); }
+  .ctl__msg b { color: var(--g-hot); }
+
+  /* ── Seções ── */
+  .sec { width: var(--wrap); margin: 0 auto; padding-top: 128px; }
+  .sec h2 { font: 700 clamp(40px, 4.6vw, 64px)/1 var(--g-font-display); text-wrap: balance; }
+  .lede { margin-top: 16px; font-size: 19px; line-height: 1.55; color: var(--g-ash); max-width: 36em; }
+  .lede b { color: var(--g-bone); }
+
+  /* Incidente: faixa de sangue sangrando de borda a borda */
+  .band { margin-top: 64px; background: var(--g-blood); border-block: 1px solid #3b1624; }
+  .band .sec { padding: 96px 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: center; }
+  .events { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px; max-width: 34em; }
+  .events span { font-size: 15px; padding: 6px 10px; border: 1px solid #4a2232; border-radius: var(--g-r-ctl); color: var(--g-bone); }
+  .events .more { color: var(--g-dust); border-color: transparent; }
+  .inc { background: var(--g-void); border: 1px solid #5a2236; border-radius: var(--g-r-panel); box-shadow: var(--g-float); }
+  .inc__bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #3b1624; }
+  .inc__bar .sev { white-space: nowrap; font: 700 13px var(--g-font-mono); color: var(--g-ink); background: var(--g-hot); padding: 3px 7px; border-radius: var(--g-r-ctl); }
+  .inc__bar b { font-size: 17px; }
+  .inc__bar .clock { margin-left: auto; font: 600 15px var(--g-font-mono); color: var(--g-hot); }
+  .inc__meters { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: #3b1624; }
+  .inc__meters > div { background: var(--g-void); padding: 14px 16px; display: grid; gap: 4px; }
+  .inc__meters .k { font-size: 14px; color: var(--g-dust); }
+  .inc__meters .v { font: 600 30px/1 var(--g-font-mono); }
+  .inc__meters .slo { font: 500 13px var(--g-font-mono); color: var(--g-dust); }
+  .inc .timeline { padding: 18px 16px 6px; }
+  .inc__end { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-top: 1px solid #3b1624; }
+  .grade { width: 44px; height: 44px; display: grid; place-items: center; font: 700 24px/1 var(--g-font-mono); color: var(--g-ink); background: var(--g-ok); border-radius: var(--g-r-panel); }
+  .inc__end .inc-xp { margin-left: auto; font: 600 15px var(--g-font-mono); color: var(--g-unique); }
+
+  /* Ultimato: a peça nova, a mais escura da página */
+  .ult { padding-top: 160px; }
+  .ult__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; }
+  .ult h2 { font-size: clamp(64px, 8vw, 120px); line-height: .9; display: flex; align-items: center; gap: 20px; }
+  .tag-new { font: 700 15px/1 var(--g-font-body); color: var(--g-ink); background: var(--g-rare); padding: 7px 10px; border-radius: var(--g-r-ctl); transform: translateY(-.6em); }
+  .round { display: grid; gap: 8px; justify-items: end; }
+  .round b { font: 600 15px var(--g-font-mono); color: var(--g-ash); }
+  .pips { display: flex; gap: 11px; padding-right: 3px; }
+  .pips i { width: 14px; height: 14px; transform: rotate(45deg); border: 1px solid var(--g-line-rune); }
+  .pips i.done { background: var(--g-arcane); border-color: var(--g-arcane); }
+  .pips i.now { border-color: var(--g-hot); box-shadow: 0 0 0 2px var(--g-void), 0 0 0 3px var(--g-hot); }
+  .ult .lede { max-width: 40em; }
+  .curses { list-style: none; margin-top: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+  .curse { position: relative; display: grid; grid-template-rows: auto auto 1fr auto; gap: 14px; padding: 22px 22px 20px; background: var(--g-crypt); border: 1px solid #4a2232; border-radius: var(--g-r-panel); }
+  .curse[aria-pressed='true'] { border-color: var(--g-hot); box-shadow: 0 0 0 1px var(--g-hot), var(--g-float); transform: translateY(-10px); background: #160b12; }
+  .curse__sig { width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid #5a2236; border-radius: 50%; color: var(--g-hot); background: var(--g-void); }
+  .curse__sig svg { width: 28px; height: 28px; }
+  .curse h3 { font: 700 26px/1.05 var(--g-font-display); color: var(--g-bone); }
+  .curse__target { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--g-ash); }
+  .curse__target svg { width: 18px; height: 18px; }
+  .curse__fx { font-size: 16px; line-height: 1.45; color: var(--g-bone); }
+  .curse__fx .mono { color: var(--g-hot); }
+  .relic { display: flex; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px solid var(--g-line-iron); font-size: 15px; color: var(--g-ash); }
+  .relic svg { width: 22px; height: 22px; color: var(--g-unique); flex: none; }
+  .relic b { color: var(--g-unique); font-weight: 700; }
+  .picked { position: absolute; top: -13px; left: 20px; font: 700 13px/1 var(--g-font-body); color: var(--g-ink); background: var(--g-hot); padding: 5px 8px; border-radius: var(--g-r-ctl); }
+  .ult__foot { margin-top: 40px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: center; padding-top: 24px; border-top: 1px solid var(--g-line-iron); }
+  .ult__foot p { color: var(--g-ash); font-size: 17px; max-width: 46em; }
+  .relics { display: flex; gap: 10px; align-items: center; }
+  .relics > span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--g-line-gold); border-radius: var(--g-r-ctl); font-size: 14px; color: var(--g-unique); }
+  .relics svg { width: 16px; height: 16px; }
+
+  /* Juízes: frente a frente, selo no meio */
+  .court { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr); gap: 24px; align-items: center; }
+  .judge { display: grid; gap: 12px; padding: 22px; border: 1px solid var(--g-line-iron); border-radius: var(--g-r-panel); background: var(--g-crypt); }
+  .judge__who { display: flex; align-items: center; gap: 12px; }
+  .judge__who svg { width: 30px; height: 30px; color: var(--g-arcane); }
+  .judge__who b { font-size: 18px; display: block; }
+  .judge__who span { font-size: 14px; color: var(--g-dust); }
+  .judge ul { list-style: none; display: grid; gap: 10px; font-size: 16px; color: var(--g-ash); }
+  .judge li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; }
+  .judge li svg { width: 16px; height: 16px; margin-top: 3px; }
+  .seal { text-align: center; padding: 28px 20px; display: grid; gap: 8px; justify-items: center; }
+  .seal svg.big { width: 56px; height: 56px; color: var(--g-ok); }
+  .seal .score { font: 600 56px/1 var(--g-font-mono); }
+  .seal .score small { font-size: 22px; color: var(--g-dust); }
+  .seal .word { font: 700 20px var(--g-font-body); color: var(--g-ok); }
+  .seal q { font-size: 15px; color: var(--g-ash); quotes: '“' '”'; }
+
+  /* XP: trilha de títulos + conquistas */
+  .xp { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 64px; align-items: start; }
+  .ladder { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--g-line-iron); }
+  .ladder li { position: relative; padding: 22px 8px 0 0; display: grid; gap: 4px; }
+  .ladder li::before { content: ''; position: absolute; top: -6px; left: 0; width: 11px; height: 11px; transform: rotate(45deg); background: var(--g-void); border: 1px solid var(--g-line-rune); }
+  .ladder li.on::before { background: var(--g-arcane); border-color: var(--g-arcane); }
+  .ladder b { font: 700 17px/1.15 var(--g-font-body); }
+  .ladder .mono { font-size: 13px; color: var(--g-dust); }
+  .ladder li.on b { color: var(--g-arcane); }
+  .xp__bar { margin-top: 36px; display: grid; gap: 10px; }
+  .xp__bar .row { display: flex; justify-content: space-between; font-size: 15px; color: var(--g-ash); }
+  .xp__bar .mono { color: var(--g-bone); }
+  .xp__bar .g-xp { height: 10px; }
+  .earn { margin-top: 32px; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 8px 40px; }
+  .earn div { display: grid; }
+  .earn span { font-size: 14px; color: var(--g-dust); }
+  .earn b { font: 600 24px var(--g-font-mono); color: var(--g-unique); }
+  .ach { list-style: none; display: grid; gap: 0; }
+  .ach li { display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--g-line-iron); }
+  .ach li:first-child { border-top: 1px solid var(--g-line-iron); }
+  .ach .s { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--g-line-gold); color: var(--g-unique); }
+  .ach .s svg { width: 22px; height: 22px; }
+  .ach li.locked .s { border-color: var(--g-line-iron); color: var(--g-dust); }
+  .ach b { display: block; font-size: 16px; }
+  .ach span { font-size: 14px; color: var(--g-dust); }
+  .ach .mono { font-size: 13px; color: var(--g-unique); }
+  .ach li.locked .mono { color: var(--g-dust); }
+  .ach__more { padding-top: 12px; font-size: 15px; color: var(--g-dust); }
+
+  /* fatos */
+  .facts { margin-top: 128px; border-block: 1px solid var(--g-line-iron); }
+  .facts dl { width: var(--wrap); margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .facts div { padding: 28px 16px 28px 0; display: grid; gap: 4px; }
+  .facts div + div { padding-left: 20px; border-left: 1px solid var(--g-line-iron); }
+  .facts dt { font: 600 30px/1 var(--g-font-mono); }
+  .facts dd { font-size: 15px; color: var(--g-ash); }
+
+  .close { width: var(--wrap); margin: 0 auto; padding: 144px 0 120px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; align-items: end; }
+  .close h2 { font: 700 clamp(48px, 6vw, 88px)/.95 var(--g-font-display); max-width: 9em; text-wrap: balance; }
+  .close p { margin-top: 18px; font-size: 19px; color: var(--g-ash); max-width: 32em; }
+  footer { width: var(--wrap); margin: 0 auto; padding: 24px 0 48px; display: flex; gap: 8px 28px; flex-wrap: wrap; color: var(--g-dust); font-size: 15px; border-top: 1px solid var(--g-line-iron); }
+
+  /* nó compacto (palco vertical do mobile) */
+  .compact .rune-node { width: 120px; padding: 6px; }
+  .compact .rune-node__vigor .mono { font-size: 10px; white-space: nowrap; }
+  .compact .rune-node__name { white-space: nowrap; }
+  .compact .rune-node__type { display: none; }
+  .compact .rune-node__head { gap: 6px; }
+  .compact .rune-node__socket { width: 24px; height: 24px; } .compact .rune-node__socket svg { width: 16px; height: 16px; }
+  .compact .rune-node__name { font-size: 13px; }
+  .compact .rune-node__vigor { margin-top: 6px; grid-template-columns: 1fr; gap: 3px; }
+  .compact .port { display: none; }
+  .compact .node-flag { top: -11px; right: 4px; }
+  .compact .rune-node__status { font-size: 11px; padding: 3px 4px; }
+
+  @media (max-width: 1180px) {
+    .band .sec, .xp { grid-template-columns: 1fr; gap: 40px; }
+    .court { grid-template-columns: 1fr 1fr; } .seal { grid-column: 1 / -1; grid-row: 1; }
+    .facts dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .facts div:nth-child(4) { border-left: 0; padding-left: 0; }
+  }
+  @media (max-width: 860px) {
+    :root { --wrap: calc(100% - 32px); }
+    .top .signin-top { display: none; }
+    .hero { height: auto; min-height: 0; display: flex; flex-direction: column; }
+    .hero__text { padding-top: 20px; gap: 20px; }
+    .hero h1 { font-size: 62px; }
+    .hero__lede { font-size: 18px; }
+    .ctas .g-btn { flex: 1 1 100%; }
+    .hero__text { order: 1; } .field { order: 2; } .ctl { order: 3; }
+    .field { position: relative; inset: auto; height: 560px; margin-top: 28px; border-block: 1px solid var(--g-line-iron); }
+    .grid-floor { -webkit-mask-image: none; mask-image: none; }
+    .ctl { position: relative; right: auto; bottom: auto; width: var(--wrap); margin: 16px auto 0; box-shadow: none; }
+    .sec { padding-top: 88px; }
+    .sec h2 { font-size: 44px; }
+    .band { margin-top: 88px; } .band .sec { padding: 64px 0; }
+    .ult { padding-top: 104px; }
+    .ult__head { grid-template-columns: 1fr; } .round { justify-items: start; }
+    .ult h2 { font-size: 72px; }
+    .curses { grid-template-columns: 1fr; gap: 28px; }
+    .curse[aria-pressed='true'] { transform: none; }
+    .ult__foot { grid-template-columns: 1fr; }
+    .relics { flex-wrap: wrap; }
+    .court { grid-template-columns: 1fr; }
+    .ladder { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 28px; }
+    .earn { grid-template-columns: repeat(3, auto); gap: 8px 24px; }
+    .facts { margin-top: 88px; }
+    .facts dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .facts div, .facts div + div { padding: 20px 0; border-left: 0; }
+    .facts div:nth-child(even) { padding-left: 16px; border-left: 1px solid var(--g-line-iron); }
+    .facts div:nth-child(n+3) { border-top: 1px solid var(--g-line-iron); }
+    .close { grid-template-columns: 1fr; padding: 96px 0 72px; }
+    .close h2 { font-size: 52px; }
+    .close .g-btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+{{sprite}}
+<header class="top">
+  <a class="brand" href="#"><svg aria-hidden="true"><use href="#ui-spiral"/></svg><b>System Design Quest</b></a>
+  <div class="locale" role="group" aria-label="Idioma"><button aria-pressed="false" lang="en" data-lang="en">EN</button><button aria-pressed="true" data-lang="pt">PT</button></div>
+  <button class="g-btn g-btn--ghost signin-top" data-en="Sign in with Google">Entrar com Google</button>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="h1">
+    <div class="field" id="field" aria-hidden="true">
+      <div class="grid-floor"></div>
+      <svg class="layer" id="horde"></svg>
+      <div class="world" id="world"><svg class="layer" id="edges" style="overflow:visible"></svg></div>
+    </div>
+
+    <div class="hero__text">
+      <h1 id="h1"><span data-en="Build the system.">Monte o sistema.</span> <span data-en="Survive the horde.">Aguente a horda.</span></h1>
+      <p class="hero__lede" data-en="A system design game in your browser. You wire up servers, caches, queues and databases. Then the horde comes: <b>500 to 80,000 requests per second</b>. Wherever your design breaks turns red, and you fix it.">Um jogo de system design no navegador. Você liga servidor, cache, fila e banco. Aí vem a horda: <b>de 500 a 80 mil requisições por segundo</b>. Onde o desenho quebra fica vermelho, e você conserta.</p>
+      <div class="ctas">
+        <a class="g-btn g-btn--primary g-btn--hero" href="#" data-testid="landing-play-guest"><svg aria-hidden="true"><use href="#ui-play"/></svg><span data-en="Play now, no sign-up">Jogar agora, sem login</span></a>
+        <button class="g-btn g-btn--hero btn-google" data-testid="landing-signin" data-en="Sign in with Google">Entrar com Google</button>
+      </div>
+      <p class="fine" data-en="Free and open source. You don't need to code: the first quest walks you through it. Without an account your progress stays in this browser.">Grátis e de código aberto. Não precisa saber programar: a primeira missão te guia. Sem login, o progresso fica neste navegador.</p>
+    </div>
+
+    <div class="ctl">
+      <label for="traffic" data-en="Traffic">Tráfego</label>
+      <input id="traffic" type="range" min="0" max="1000" value="546" aria-describedby="msg" data-testid="landing-traffic" />
+      <output id="rps" for="traffic">8.000 RPS</output>
+      <p class="ctl__msg" id="msg" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <div class="band">
+    <section class="sec" aria-labelledby="h-inc">
+      <div>
+        <h2 id="h-inc" data-en="Then the incident hits.">Aí vem o incidente.</h2>
+        <p class="lede" data-en="Ten seconds in, something fails on its own: an instance dies, the network splits, the cache stampedes. The clock runs, the SLO tells you when you're losing, and you fix it live. Then you write the postmortem.">Dez segundos depois do início, alguma coisa falha sozinha: uma instância cai, a rede parte, o cache desaba. O relógio corre, o SLO avisa quando você está perdendo, e você conserta ao vivo. No fim, escreve o postmortem.</p>
+        <div class="events">
+          <span data-en="Instance crash">Queda de instância</span><span data-en="Network partition">Partição de rede</span><span data-en="Cache stampede">Avalanche no cache</span><span data-en="Traffic surge">Pico de tráfego</span><span data-en="Availability zone">Zona de disponibilidade</span><span data-en="Disk corruption">Disco corrompido</span><span class="more" data-en="18 failures in total">18 falhas no total</span>
+        </div>
+      </div>
+      <figure class="inc" aria-label="Exemplo de painel de incidente" data-en-aria="Example incident panel">
+        <div class="inc__bar"><span class="sev">SEV-2</span><b data-en="Instance crash on App Server">Queda de instância no App Server</b><span class="clock">T+0:31</span></div>
+        <div class="inc__meters">
+          <div><span class="k" data-en="Availability">Disponibilidade</span><span class="v s-hot">96,2%</span><span class="slo">SLO 99,9%</span></div>
+          <div><span class="k" data-en="p99 latency">Latência p99</span><span class="v s-hot">612 ms</span><span class="slo">SLO 200 ms</span></div>
+        </div>
+        <ol class="timeline">
+          <li data-kind="incident"><time>T+0:10</time><span class="ev" data-en="Instance crash on App Server.">Queda de instância em App Server.</span></li>
+          <li data-kind="alert"><time>T+0:14</time><span class="ev" data-en="Alert: p99 at 612 ms, above the 200 ms SLO.">Alerta: p99 em 612 ms, acima do SLO de 200 ms.</span></li>
+          <li data-kind="action"><time>T+0:19</time><span class="ev" data-en="App Server: replicas 3 → 5.">App Server: réplicas 3 → 5.</span></li>
+          <li data-kind="recover"><time>T+0:48</time><span class="ev" data-en="Mitigated at T+0:48: SLO back for 5 seconds.">Mitigado em T+0:48: SLO de volta por 5 segundos.</span></li>
+        </ol>
+        <div class="inc__end"><span class="grade">A</span><span data-en="Incident grade">Nota do incidente</span><span class="inc-xp">+90 XP</span></div>
+      </figure>
+    </section>
+  </div>
+
+  <section class="sec ult" aria-labelledby="h-ult">
+    <div class="ult__head">
+      <h2 id="h-ult"><span data-en="Ultimatum">Ultimato</span> <span class="tag-new" data-en="New mode">Modo novo</span></h2>
+      <div class="round"><b data-en="Round 4">Rodada 4</b><div class="pips" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i></div></div>
+    </div>
+    <p class="lede" data-en="A roguelike run. Each round the game reads <b>your</b> canvas and offers three curses made for it. Pick one, survive the round, keep a relic. The further you go, the worse it gets.">Uma corrida roguelike. A cada rodada o jogo lê o <b>seu</b> canvas e oferece três maldições feitas pra ele. Você escolhe uma, aguenta a rodada e leva uma relíquia. Quanto mais longe, pior fica.</p>
+    <ul class="curses">
+      <li class="curse" aria-pressed="false">
+        <span class="curse__sig"><svg aria-hidden="true"><use href="#ui-flame"/></svg></span>
+        <h3 data-en="Stampede">Avalanche</h3>
+        <div><p class="curse__target"><svg class="r-unique" aria-hidden="true"><use href="#rune-cache_redis"/></svg><span data-en="Hits your Redis">Acerta o seu Redis</span></p>
+        <p class="curse__fx" data-en="<span class='mono'>60%</span> of the keys expire in the same second. Every miss falls on Postgres.">TTL de <span class="mono">60%</span> das chaves expira no mesmo segundo. Todo miss cai no Postgres.</p></div>
+        <p class="relic"><svg aria-hidden="true"><use href="#ui-crown"/></svg><span data-en="Relic: <b>Cache warming</b>">Relíquia: <b>Aquecimento de cache</b></span></p>
+      </li>
+      <li class="curse" aria-pressed="true">
+        <span class="picked" data-en="Chosen">Escolhida</span>
+        <span class="curse__sig"><svg aria-hidden="true"><use href="#ui-skull"/></svg></span>
+        <h3 data-en="Severed primary">Primário partido</h3>
+        <div><p class="curse__target"><svg class="r-unique" aria-hidden="true"><use href="#rune-sql_db"/></svg><span data-en="Hits your Postgres">Acerta o seu Postgres</span></p>
+        <p class="curse__fx" data-en="The primary goes down for <span class='mono'>40 s</span>. With no replica, every write fails.">O primário cai por <span class="mono">40 s</span>. Sem réplica, toda escrita falha.</p></div>
+        <p class="relic"><svg aria-hidden="true"><use href="#ui-crown"/></svg><span data-en="Relic: <b>Free read replica</b>">Relíquia: <b>Réplica de leitura grátis</b></span></p>
+      </li>
+      <li class="curse" aria-pressed="false">
+        <span class="curse__sig"><svg aria-hidden="true"><use href="#ui-bolt"/></svg></span>
+        <h3 data-en="Black Friday">Black Friday</h3>
+        <div><p class="curse__target"><svg class="r-magic" aria-hidden="true"><use href="#rune-load_balancer"/></svg><span data-en="Hits your Load Balancer">Acerta o seu Load Balancer</span></p>
+        <p class="curse__fx" data-en="Traffic <span class='mono'>×3</span> for the whole round, 80% of it reads.">Tráfego <span class="mono">×3</span> a rodada inteira, 80% leitura.</p></div>
+        <p class="relic"><svg aria-hidden="true"><use href="#ui-crown"/></svg><span data-en="Relic: <b>Rate limiter</b>">Relíquia: <b>Rate limiter</b></span></p>
+      </li>
+    </ul>
+    <div class="ult__foot">
+      <p data-en="Curses only target pieces that exist on your canvas: no cache, no stampede. Relics stay for the whole run.">As maldições só miram peças que existem no seu canvas: sem cache, sem avalanche. As relíquias ficam até o fim da corrida.</p>
+      <div class="relics" aria-label="Relíquias desta corrida" data-en-aria="Relics in this run"><span><svg aria-hidden="true"><use href="#ui-crown"/></svg><span data-en="Circuit breaker">Circuit breaker</span></span><span><svg aria-hidden="true"><use href="#ui-crown"/></svg><span data-en="+1 worker">+1 worker</span></span></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-court">
+    <h2 id="h-court" data-en="Two judges read your design.">Dois juízes leem o seu desenho.</h2>
+    <p class="lede" data-en="Both are AI. One is strict about scale, the other about trade-offs. They argue, agree on a score, and tell you <b>what's missing and why</b>.">Os dois são IA. Um é rigoroso com escala, o outro com trade-offs. Eles discutem, fecham uma nota e dizem <b>o que faltou e por quê</b>.</p>
+    <div class="court">
+      <article class="judge">
+        <div class="judge__who"><svg aria-hidden="true"><use href="#ui-scales"/></svg><div><b data-en="The strict one">O rigoroso</b><span data-en="scale and failures">escala e falhas</span></div></div>
+        <ul>
+          <li><svg class="s-ok" aria-hidden="true"><use href="#ui-check"/></svg><span data-en="Redis in front of the reads takes the 100k/s off the database.">Redis na frente das leituras tira as 100 mil/s do banco.</span></li>
+          <li><svg class="s-hot" aria-hidden="true"><use href="#ui-x"/></svg><span data-en="A single Postgres is a single point of failure.">Postgres sozinho é ponto único de falha.</span></li>
+        </ul>
+      </article>
+      <div class="seal g-frame g-frame--gold">
+        <span class="g-corners"><i></i><i></i><i></i><i></i></span>
+        <svg class="big" aria-hidden="true"><use href="#ui-seal"/></svg>
+        <div class="score">85<small>/100</small></div>
+        <div class="word" data-en="Passed">Aprovado</div>
+        <q data-en="Both judges converged on 85/100 after weighing scalability rigor against pragmatic trade-offs.">Os dois juízes convergiram na nota 85/100 após equilibrar rigor de escalabilidade e trade-offs pragmáticos.</q>
+      </div>
+      <article class="judge">
+        <div class="judge__who"><svg aria-hidden="true"><use href="#ui-sage"/></svg><div><b data-en="The pragmatic one">O pragmático</b><span data-en="cost and trade-offs">custo e trade-offs</span></div></div>
+        <ul>
+          <li><svg class="s-ok" aria-hidden="true"><use href="#ui-check"/></svg><span data-en="Three App Servers are enough for 1,000 writes/s.">Três App Servers dão conta de 1.000 escritas/s.</span></li>
+          <li><svg class="s-hot" aria-hidden="true"><use href="#ui-x"/></svg><span data-en="The queue has no consumer: the lag only grows.">A fila não tem consumidor: o lag só cresce.</span></li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-xp">
+    <h2 id="h-xp" data-en="Every passed quest levels you up.">Cada missão aprovada sobe o seu nível.</h2>
+    <p class="lede" data-en="Easy quests are worth 100 XP, hard ones 350, and you climb from Apprentice to Legend. Achievements come from what you actually did on the canvas, not from clicking around.">Missão fácil vale 100 XP, difícil vale 350, e você sobe de Aprendiz a Lenda. As conquistas vêm do que você fez no canvas, não de clicar à toa.</p>
+    <div class="xp">
+      <div>
+        <ol class="ladder">
+          <li class="on"><b data-en="Apprentice">Aprendiz</b><span class="mono">0 XP</span></li>
+          <li class="on"><b data-en="Artisan">Artífice</b><span class="mono">200 XP</span></li>
+          <li><b data-en="Architect">Arquiteto</b><span class="mono">500 XP</span></li>
+          <li><b data-en="Master architect">Mestre-arquiteto</b><span class="mono">1.300 XP</span></li>
+          <li><b data-en="Archmage">Arquimago</b><span class="mono">3.400 XP</span></li>
+          <li><b data-en="Legend">Lenda</b><span class="mono">8.900 XP</span></li>
+        </ol>
+        <div class="xp__bar">
+          <div class="row"><span data-en="Level 4 · Artisan">Nível 4 · Artífice</span><span class="mono">340 / 500 XP</span></div>
+          <div class="g-xp" style="--v:68%;--gain:12%"><span></span><b></b></div>
+        </div>
+        <div class="earn">
+          <div><span data-en="Easy quest">Missão fácil</span><b>+100</b></div>
+          <div><span data-en="Medium quest">Missão média</span><b>+200</b></div>
+          <div><span data-en="Hard quest">Missão difícil</span><b>+350</b></div>
+        </div>
+      </div>
+      <div>
+        <ul class="ach">
+          <li><span class="s"><svg aria-hidden="true"><use href="#ui-seal"/></svg></span><div><b data-en="First seal">Primeiro selo</b><span data-en="Passed a quest for the first time.">Passou numa missão pela primeira vez.</span></div><span class="mono" data-en="unlocked">desbloqueada</span></li>
+          <li><span class="s"><svg aria-hidden="true"><use href="#ui-eye"/></svg></span><div><b data-en="No single point of failure">Sem ponto único de falha</b><span data-en="Passed with no SPOF in the design.">Aprovado sem nenhum SPOF no desenho.</span></div><span class="mono" data-en="unlocked">desbloqueada</span></li>
+          <li class="locked"><span class="s"><svg aria-hidden="true"><use href="#ui-skull"/></svg></span><div><b data-en="Survivor">Sobrevivente</b><span data-en="Grade A or S in an incident.">Nota A ou S num incidente.</span></div><span class="mono" data-en="locked">bloqueada</span></li>
+          <li class="locked"><span class="s"><svg aria-hidden="true"><use href="#ui-flame"/></svg></span><div><b data-en="Chaos tamer">Domador do caos</b><span data-en="Survived 5 different failures.">Sobreviveu a 5 falhas diferentes.</span></div><span class="mono" data-en="locked">bloqueada</span></li>
+        </ul>
+        <p class="ach__more" data-en="13 achievements in total.">13 conquistas no total.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="facts" aria-label="O que tem no jogo" data-en-aria="What's in the game">
+    <dl>
+      <div><dt>27</dt><dd data-en="quests, easy to hard">missões, do fácil ao difícil</dd></div>
+      <div><dt>26</dt><dd data-en="components to wire">componentes pra ligar</dd></div>
+      <div><dt>18</dt><dd data-en="failures to inject">falhas pra injetar</dd></div>
+      <div><dt>13</dt><dd data-en="achievements">conquistas</dd></div>
+      <div><dt>PT/EN</dt><dd data-en="including the judges">inclusive os juízes</dd></div>
+      <div><dt>MIT</dt><dd data-en="open source code">código aberto</dd></div>
+    </dl>
+  </section>
+
+  <section class="close" aria-labelledby="h-close">
+    <div>
+      <h2 id="h-close" data-en="The horde is at the gate.">A horda já está no portão.</h2>
+      <p data-en="The first quest is a URL shortener, guided step by step. It takes about 20 minutes.">A primeira missão é um encurtador de URL, com guia passo a passo. Leva uns 20 minutos.</p>
+    </div>
+    <a class="g-btn g-btn--primary g-btn--hero" href="#"><svg aria-hidden="true"><use href="#ui-play"/></svg><span data-en="Play now, no sign-up">Jogar agora, sem login</span></a>
+  </section>
+</main>
+
+<footer>
+  <a class="g-link" href="https://github.com/IEwerthonDev/system-design-quest" data-en="Code on GitHub">Código no GitHub</a>
+  <span class="g-link" data-en="Made in Brazil">Feito no Brasil</span>
+</footer>
+
+<script>
+  // Números do palco: saída real de evaluateSimulation (@sdq/shared) no grafo do tutorial a 500 / 2.000 / 8.000 / 25.000 / 80.000 RPS.
+  // Na implementação o motor roda no client a cada movimento do slider; aqui está a tabela pra o mockup não depender do bundle.
+  const SIM = {
+    500:   { lb: [1, .5, 'ok'], app: [8, 12, 'ok'], redis: [1, .5, 'ok'], db: [9, 8.8, 'ok'], mq: [1, 4, 'hot'], e: [500, 500, 500, 140, 100], b: 'mq' },
+    2000:  { lb: [4, .5, 'ok'], app: [33, 12.8, 'ok'], redis: [2, .5, 'ok'], db: [37, 12.6, 'ok'], mq: [4, 4, 'hot'], e: [2000, 2000, 2000, 560, 400], b: 'mq' },
+    8000:  { lb: [16, .6, 'ok'], app: [133, 204.7, 'hot'], redis: [6, .5, 'ok'], db: [110, 400, 'hot'], mq: [12, 4, 'hot'], e: [8000, 8000, 6000, 1680, 1200], b: 'app' },
+    25000: { lb: [50, 1, 'ok'], app: [417, 204.7, 'hot'], redis: [6, .5, 'ok'], db: [110, 400, 'hot'], mq: [12, 4, 'hot'], e: [25000, 25000, 6000, 1680, 1200], b: 'app' },
+    80000: { lb: [160, 25, 'hot'], app: [833, 204.7, 'hot'], redis: [6, .5, 'ok'], db: [110, 400, 'hot'], mq: [12, 4, 'hot'], e: [80000, 50000, 6000, 1680, 1200], b: 'app' },
+  };
+  const REASON = {
+    pt: { app: (u) => `carga acima da capacidade deste nó (${u}% de uso)`, db: () => 'escritas saturam o primário SQL', mq: () => 'consumidores não acompanham a fila, e o lag cresce a cada segundo', lb: (u) => `carga acima da capacidade com poucas réplicas (${u}% de uso)` },
+    en: { app: (u) => `load above this node's capacity (${u}% used)`, db: () => 'writes saturate the SQL primary', mq: () => "consumers can't keep up, and the lag grows every second", lb: (u) => `load above capacity with too few replicas (${u}% used)` },
+  };
+  const T = {
+    pt: { bott: 'é o gargalo', also: 'Também quente', drag: 'Arraste pra ver o resto quebrar.', type: { client_web: 'Cliente', load_balancer: 'Tráfego', app_server: 'Computação', cache_redis: 'Dados', sql_db: 'Dados', message_queue: 'Mensageria' }, flag: 'Gargalo', mq: 'Fila' },
+    en: { bott: 'is the bottleneck', also: 'Also hot', drag: 'Drag to watch the rest break.', type: { client_web: 'Client', load_balancer: 'Traffic', app_server: 'Compute', cache_redis: 'Data', sql_db: 'Data', message_queue: 'Messaging' }, flag: 'Bottleneck', mq: 'Queue' },
+  };
+  const NODES = [
+    { id: 'web', type: 'client_web', name: 'Web', r: 'normal' },
+    { id: 'lb', type: 'load_balancer', name: 'Load Balancer', r: 'magic' },
+    { id: 'app', type: 'app_server', name: 'App Server', r: 'rare', reps: 3 },
+    { id: 'redis', type: 'cache_redis', name: 'Redis', r: 'unique' },
+    { id: 'db', type: 'sql_db', name: 'Postgres', r: 'unique' },
+    { id: 'mq', type: 'message_queue', name: 'Fila', r: 'rare' },
+  ];
+  const EDGES = [['web', 'lb'], ['lb', 'app'], ['app', 'redis', 'READ'], ['app', 'db', 'WRITE'], ['app', 'mq', 'ASYNC']];
+  const POS = {
+    wide: { w: 930, h: 560, web: [0, 236], lb: [252, 236], app: [504, 236], redis: [754, 40], db: [754, 236], mq: [754, 432] },
+    tall: { w: 372, h: 450, web: [126, 0], lb: [126, 104], app: [126, 214], redis: [0, 366], db: [126, 366], mq: [252, 366] },
+  };
+  const tallName = (n) => n.id === 'lb' && innerWidth < 600 ? 'LB' : n.name;
+  const params = new URLSearchParams(location.search);
+  let lang = params.get('lang') === 'en' ? 'en' : 'pt';
+  const still = params.has('static') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const NS = 'http://www.w3.org/2000/svg';
+  const field = document.getElementById('field'), world = document.getElementById('world'), edgesSvg = document.getElementById('edges'), horde = document.getElementById('horde');
+  const slider = document.getElementById('traffic'), out = document.getElementById('rps'), msg = document.getElementById('msg');
+  const STEPS = [500, 2000, 8000, 25000, 80000];
+  const rpsOf = (v) => { const r = 500 * Math.pow(160, v / 1000); return r < 1000 ? Math.round(r / 10) * 10 : Math.round(r / 100) * 100; };
+  const nf = () => new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: 1 });
+  const nearest = (r) => STEPS.reduce((a, b) => Math.abs(Math.log(b / r)) < Math.abs(Math.log(a / r)) ? b : a);
+
+  // i18n do mockup: data-en guarda o texto em inglês; o PT original fica em data-pt
+  function applyLang() {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR';
+    for (const el of document.querySelectorAll('[data-en]')) { if (!el.dataset.pt) el.dataset.pt = el.innerHTML; el.innerHTML = lang === 'en' ? el.dataset.en : el.dataset.pt; }
+    for (const el of document.querySelectorAll('[data-en-aria]')) { if (!el.dataset.ptAria) el.dataset.ptAria = el.getAttribute('aria-label'); el.setAttribute('aria-label', lang === 'en' ? el.dataset.enAria : el.dataset.ptAria); }
+    for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+  }
+
+  for (const n of NODES) {
+    const el = document.createElement('div');
+    el.className = 'rune-node'; el.dataset.rarity = n.r; el.dataset.id = n.id;
+    el.innerHTML = `${n.id !== 'web' ? '<span class="port port--in"></span>' : ''}${['redis', 'db', 'mq'].includes(n.id) ? '' : '<span class="port port--out"></span>'}
+      <span class="node-flag" hidden><span class="rune-node__status s-hot"><svg style="width:12px;height:12px"><use href="#ui-flame"/></svg><span class="flag-t"></span></span></span>
+      <div class="rune-node__head"><span class="rune-node__socket"><svg><use href="#rune-${n.type}"/></svg></span><div><div class="rune-node__name">${tallName(n)}${n.reps ? ` <span class="mono" style="font-size:12px;color:var(--g-ash)">×${n.reps}</span>` : ''}</div><div class="rune-node__type"></div></div></div>
+      ${n.id === 'web' ? '' : '<div class="rune-node__vigor"><div class="g-meter"><span></span></div><span class="mono"></span></div>'}`;
+    world.append(el);
+  }
+
+  let geom = null, tall = false;
+  const box = (id) => { const el = world.querySelector(`[data-id="${id}"]`); return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }; };
+  function layout() {
+    tall = field.clientWidth < 600;
+    const P = POS[tall ? 'tall' : 'wide'];
+    world.classList.toggle('compact', tall);
+    world.style.width = P.w + 'px'; world.style.height = P.h + 'px';
+    for (const n of NODES) { const el = world.querySelector(`[data-id="${n.id}"]`); el.style.left = P[n.id][0] + 'px'; el.style.top = P[n.id][1] + 'px'; }
+    { const w = box('web'), l = box('lb'); const el = world.querySelector('[data-id="web"]'); if (tall) el.style.left = (l.x + (l.w - w.w) / 2) + 'px'; else el.style.top = (l.y + (l.h - w.h) / 2) + 'px'; }
+    const W = field.clientWidth, H = field.clientHeight;
+    let s, tx, ty;
+    if (tall) { const pad = 16; s = Math.min((W - pad * 2) / P.w, (H - 72) / P.h); tx = (W - P.w * s) / 2; ty = 56 + (H - 56 - P.h * s) / 2; }
+    else { s = Math.min(1, (W * .53) / P.w, (H - 230) / P.h); tx = W - P.w * s - Math.max(48, (W - 1320) / 2); ty = Math.max(64, H * .5 - 280 * s); }
+    world.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+    geom = { s, tx, ty };
+    drawEdges();
+    seedHorde();
+    update();
+  }
+
+  let edgeEls = [];
+  function bez(P, t) { const u = 1 - t; return { x: u*u*u*P[0].x + 3*u*u*t*P[1].x + 3*u*t*t*P[2].x + t*t*t*P[3].x, y: u*u*u*P[0].y + 3*u*u*t*P[1].y + 3*u*t*t*P[2].y + t*t*t*P[3].y }; }
+  function drawEdges() {
+    edgesSvg.replaceChildren(); edgeEls = [];
+    // rachaduras saindo do nó em gargalo (desenhadas atrás dos nós)
+    const crackG = document.createElementNS(NS, 'g'); crackG.id = 'cracks'; edgesSvg.append(crackG);
+    EDGES.forEach(([f, t, intent], i) => {
+      const A = box(f), B = box(t);
+      let a, b, P;
+      if (tall) { a = { x: A.x + A.w / 2, y: A.y + A.h + 2 }; b = { x: B.x + B.w / 2, y: B.y - 2 }; const dy = Math.abs(b.y - a.y) * .5; P = [a, { x: a.x, y: a.y + dy }, { x: b.x, y: b.y - dy }, b]; }
+      else { a = { x: A.x + A.w + 6, y: A.y + A.h / 2 }; b = { x: B.x - 6, y: B.y + B.h / 2 }; const dx = Math.abs(b.x - a.x) * .45; P = [a, { x: a.x + dx, y: a.y }, { x: b.x - dx, y: b.y }, b]; }
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', `M ${a.x} ${a.y} C ${P[1].x} ${P[1].y}, ${P[2].x} ${P[2].y}, ${b.x} ${b.y}`);
+      path.setAttribute('class', 'edge');
+      if (still) path.setAttribute('stroke-dasharray', '2 6');
+      edgesSvg.append(path);
+      const m = bez(P, .5);
+      const off = tall ? { x: -14, y: 4 } : (Math.abs(b.y - a.y) < 4 ? { x: 0, y: -12 } : { x: b.y < a.y ? -24 : -24, y: b.y < a.y ? -2 : 12 });
+      const lab = document.createElementNS(NS, 'text');
+      lab.setAttribute('class', 'edge-rps'); lab.setAttribute('text-anchor', tall ? 'end' : 'middle');
+      lab.setAttribute('x', m.x + off.x); lab.setAttribute('y', m.y + off.y);
+      if (tall && (t === 'redis' || t === 'mq')) lab.style.display = 'none';
+      edgesSvg.append(lab);
+      const packets = [];
+      for (let k = 0; k < 6; k++) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', '2.6'); c.setAttribute('class', 'packet'); edgesSvg.append(c); packets.push({ c, t: k / 6 }); }
+      edgeEls.push({ f, t, P, path, lab, packets, i });
+    });
+  }
+
+  // A horda: requisições entrando pela esquerda e afunilando até o nó Web
+  let grunts = [], sheds = [];
+  function rand(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function seedHorde() {
+    horde.replaceChildren(); grunts = []; sheds = [];
+    const R = rand(7);
+    const count = tall ? 90 : 320;
+    for (let i = 0; i < count; i++) {
+      const c = document.createElementNS(NS, 'circle'); c.setAttribute('class', 'grunt'); horde.append(c);
+      grunts.push({ c, t: R(), lane: (R() - .5) * 2, sp: .05 + R() * .05, r: .9 + R() * 1.8 });
+    }
+    for (let i = 0; i < (tall ? 10 : 26); i++) {
+      const c = document.createElementNS(NS, 'circle'); c.setAttribute('class', 'shed'); horde.append(c);
+      sheds.push({ c, t: R(), dx: (R() - .3) * 70, sp: .25 + R() * .35, r: 1.2 + R() * 1.4 });
+    }
+  }
+  const toField = (p) => ({ x: geom.tx + p.x * geom.s, y: geom.ty + p.y * geom.s });
+
+  let cur = SIM[8000];
+  function update() {
+    const r = rpsOf(+slider.value), f = nf(), L = T[lang];
+    out.textContent = `${f.format(r)} RPS`;
+    slider.setAttribute('aria-valuetext', `${f.format(r)} RPS`);
+    cur = SIM[nearest(r)];
+    for (const n of NODES) {
+      const el = world.querySelector(`[data-id="${n.id}"]`);
+      el.querySelector('.rune-node__type').textContent = L.type[n.type];
+      if (n.id === 'mq') el.querySelector('.rune-node__name').textContent = L.mq;
+      if (n.id === 'web') continue;
+      const [u, ms, lvl] = cur[n.id];
+      el.dataset.state = lvl;
+      const meter = el.querySelector('.g-meter');
+      meter.style.setProperty('--v', Math.min(100, Math.max(3, u)) + '%');
+      meter.style.setProperty('--c', lvl === 'hot' ? 'var(--g-hot)' : lvl === 'warn' ? 'var(--g-warn)' : 'var(--g-ok)');
+      const mono = el.querySelector('.rune-node__vigor .mono');
+      mono.textContent = `${f.format(u)}% · ${f.format(ms)} ms`;
+      mono.classList.toggle('node-cap', u > 100);
+      const flag = el.querySelector('.node-flag'); flag.hidden = lvl !== 'hot'; flag.querySelector('.flag-t').textContent = L.flag;
+    }
+    edgeEls.forEach((e, i) => {
+      e.lab.textContent = `${f.format(cur.e[i])}/s`;
+      e.path.classList.toggle('edge--hot', cur[e.t] && cur[e.t][2] === 'hot');
+    });
+    const B = cur.b, other = ['app', 'db', 'lb', 'mq'].filter((id) => id !== B && cur[id][2] === 'hot');
+    const name = (id) => id === 'mq' ? L.mq : NODES.find((n) => n.id === id).name;
+    msg.innerHTML = `<b>${name(B)} ${L.bott}</b>: ${REASON[lang][B](cur[B][0])}. ` + (other.length ? `${L.also}: ${other.map(name).join(', ')}.` : L.drag);
+    drawCracks();
+    frame(0);
+  }
+
+  function drawCracks() {
+    const g = document.getElementById('cracks'); if (!g) return; g.replaceChildren();
+    for (const id of ['app', 'db', 'lb']) {
+      if (!cur[id] || cur[id][2] !== 'hot' || cur[id][0] < 105) continue;
+      const A = box(id), R = rand(id.length * 13), cx = A.x + A.w / 2, cy = A.y + A.h / 2;
+      const n = id === 'app' ? 7 : 4;
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * Math.PI * 2 + R() * .6; let x = cx + Math.cos(ang) * A.w * .48, y = cy + Math.sin(ang) * A.h * .56; let d = `M ${x} ${y}`;
+        const len = (tall ? 18 : 34) + R() * (tall ? 20 : 46);
+        for (let k = 0; k < 4; k++) { x += Math.cos(ang + (R() - .5) * 1.1) * len / 4; y += Math.sin(ang + (R() - .5) * 1.1) * len / 4; d += ` L ${x.toFixed(1)} ${y.toFixed(1)}`; }
+        const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', 'crack'); g.append(p);
+      }
+    }
+  }
+
+  let last = 0, clock = 0;
+  function frame(ts) {
+    const dt = last ? Math.min(.05, (ts - last) / 1000) : 0; last = ts; clock += dt;
+    const load = Math.min(1, Math.log(rpsOf(+slider.value) / 500) / Math.log(160));
+    const W = field.clientWidth;
+    const web = box('web'), inP = toField(tall ? { x: web.x + web.w / 2, y: web.y } : { x: web.x - 6, y: web.y + web.h / 2 });
+    grunts.forEach((g, i) => {
+      if (!still) g.t = (g.t + dt * g.sp * (.5 + load)) % 1;
+      const visible = i / grunts.length < .25 + load * .75;
+      const t = g.t, ease = t * t;
+      let x, y;
+      if (tall) { x = inP.x + g.lane * (1 - ease) * W * .48; y = inP.y - (1 - t) * 52; }
+      else { const H = field.clientHeight, x0 = W * (.51 + g.lane * .11), y0 = H + 10, cx = x0 + (inP.x - x0) * .15, cy = inP.y + 60, u = 1 - t;
+        x = u * u * x0 + 2 * u * t * cx + t * t * inP.x; y = u * u * y0 + 2 * u * t * cy + t * t * inP.y; }
+      g.c.setAttribute('cx', x.toFixed(1)); g.c.setAttribute('cy', y.toFixed(1)); g.c.setAttribute('r', g.r);
+      g.c.setAttribute('opacity', visible ? (Math.min(1, t * 3) * (.35 + .65 * t)).toFixed(2) : 0);
+    });
+    const hotApp = cur.app[2] === 'hot';
+    const app = box('app'), appC = toField({ x: app.x + app.w / 2, y: app.y + app.h });
+    sheds.forEach((s) => {
+      if (!still) s.t = (s.t + dt * s.sp) % 1;
+      const x = appC.x + s.dx * s.t * geom.s * 1.4, y = appC.y + 6 + (s.t * s.t) * 120 * geom.s * (tall ? .5 : 1);
+      s.c.setAttribute('cx', x.toFixed(1)); s.c.setAttribute('cy', y.toFixed(1)); s.c.setAttribute('r', s.r);
+      s.c.setAttribute('opacity', hotApp ? (1 - s.t).toFixed(2) : 0);
+    });
+    for (const e of edgeEls) for (const p of e.packets) {
+      if (!still) p.t = (p.t + dt * (.35 + load * .5)) % 1;
+      const q = bez(e.P, p.t); p.c.setAttribute('cx', q.x.toFixed(1)); p.c.setAttribute('cy', q.y.toFixed(1));
+      p.c.setAttribute('opacity', still ? 0 : (e.packets.indexOf(p) < 2 + load * 4 ? 1 : 0));
+    }
+    if (!still && ts) requestAnimationFrame(frame);
+  }
+
+  slider.addEventListener('input', update);
+  for (const b of document.querySelectorAll('[data-lang]')) b.addEventListener('click', () => { lang = b.dataset.lang; applyLang(); update(); });
+  addEventListener('resize', layout);
+  applyLang();
+  document.fonts.ready.then(() => { layout(); if (!still) requestAnimationFrame(frame); });
+</script>
+</body>
+</html>
