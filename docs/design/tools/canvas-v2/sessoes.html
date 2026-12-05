@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>SDQ · Minhas sessões (convidado) · correção (mockup)</title>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../grimoire.css" />
+<style>
+  .wrap { width: min(760px, 100% - 32px); margin: 0 auto; padding: 16px 0 40px; display: grid; gap: 16px; }
+  .top { display: flex; align-items: center; gap: 8px; }
+  .guest { display: grid; grid-template-columns: 24px 1fr; gap: 6px 12px; padding: 14px; background: var(--g-crypt); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel); }
+  .guest svg { width: 22px; height: 22px; color: var(--g-arcane); margin-top: 1px; }
+  .guest p { font-size: 15px; color: var(--g-ash); }
+  .guest b { color: var(--g-bone); }
+  .guest .acts { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; }
+  .filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .filters .g-chip { min-height: 44px; flex: none; }
+  .s { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px; background: var(--g-crypt); border: 1px solid var(--g-line-iron); border-radius: var(--g-r-panel); }
+  .s b { font: 700 16px var(--g-font-body); }
+  .s span { font-size: 13px; color: var(--g-dust); }
+  .s .seal { grid-row: 1 / 3; grid-column: 2; align-self: center; font: 600 15px var(--g-font-mono); }
+  .s .seal.s-ok { color: var(--g-ok); } .s .seal.s-hot { color: var(--g-hot); }
+  .s .acts { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 6px; }
+</style>
+</head>
+<body>
+{{sprite}}
+<div class="wrap">
+  <div class="top"><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Voltar"><svg class="i"><use href="#ui-back"/></svg></button><h1 class="g-h1" style="font-size:32px">Crônicas</h1></div>
+  <section class="guest" role="note" aria-label="Você está jogando como convidado">
+    <svg><use href="#ui-seal"/></svg>
+    <p><b>Você está como convidado.</b> Estas 3 sessões ficam só neste navegador: limpar os dados do site apaga tudo. Entre com Google pra guardar na nuvem e aparecer no ranking.</p>
+    <div class="acts"><button class="g-btn g-btn--primary">Entrar com Google</button><button class="g-btn g-btn--ghost">Agora não</button></div>
+  </section>
+  <div class="filters"><button class="g-chip" aria-pressed="true">Todas 3</button><button class="g-chip" aria-pressed="false">Aprovadas 1</button><button class="g-chip" aria-pressed="false">Parciais 0</button><button class="g-chip" aria-pressed="false">Reprovadas 1</button><button class="g-chip" aria-pressed="false">Em progresso 1</button></div>
+  <div class="s"><b>Rate Limiter</b><span>Praticar · hoje, 14:32</span><span class="seal s-ok">Nota 85</span><div class="acts"><button class="g-btn g-btn--sm">Continuar</button><button class="g-btn g-btn--sm g-btn--ghost">Ver veredito</button></div></div>
+  <div class="s"><b>Encurtador de URL</b><span>Speedrun · ontem, 21:48</span><span class="seal s-hot">Nota 62</span><div class="acts"><button class="g-btn g-btn--sm">Continuar</button><button class="g-btn g-btn--sm g-btn--ghost">Ver veredito</button></div></div>
+  <div class="s"><b>Pastebin</b><span>Praticar · em progresso · 2 dez, 19:10</span><span class="seal dust">—</span><div class="acts"><button class="g-btn g-btn--sm">Continuar</button></div></div>
+</div>
+</body>
+</html>
