@@ -4,7 +4,7 @@
 
 Status: **v2 · 2026-12-04** (passada da skill ui-humanizer por cima da v1 aprovada). Análise só de leitura do repositório + prints de produção (`shots/`).
 Mockups: `mockups/{landing,home,canvas,result,runes}.html` + `*-desktop.png` (1440×900), `*-mobile.png` (390×844 @2x), `landing-*-full.png` e `home-*-full.png` (página inteira), `canvas-sheet-mobile.png` (folha de painéis aberta). Fontes editáveis em `tools/pages/`, gerados por `tools/build.py`, PNGs por `tools/shoot.cjs`, revisão em 3 telas por `tools/review.cjs`.
-Leia junto: `BRIEF-LANDING.md` (brief + rascunho da landing), `AUDIT.md` (tells, antes/depois, mudanças de posição do canvas).
+Leia junto: `BRIEF-LANDING.md` (brief + rascunho da landing), `AUDIT.md` (tells, antes/depois, mudanças de posição do canvas), `CANVAS-V2.md` (proposta de novo layout do canvas, em aprovação; mockups em `mockups/canvas-v2/`).
 As seções novas ou reescritas na v2 estão em português (§0.5, §A, §B.0, §B.1, §B.4, §B.5, §E, §F); as que não mudaram seguem em inglês.
 
 Direction: dark-fantasy ARPG grimoire. Components are **runes** with **rarity**, problems are **quests** with **XP**. No marks, logos, fonts or assets from any commercial game or band: every glyph is original geometry (`tools/runes.py`), fonts are Google Fonts under OFL, no lyrics anywhere (including placeholder names).
