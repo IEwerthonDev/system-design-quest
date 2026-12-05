@@ -1,0 +1,96 @@
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** Approximate node card footprint when the DOM cannot measure it (jsdom, first paint). */
+export const NODE_BOX = { w: 200, h: 120 } as const;
+const GAP = 24;
+
+export function boxesIntersect(a: Box, b: Box, pad = 0): boolean {
+  return (
+    a.x < b.x + b.w + pad &&
+    a.x + a.w + pad > b.x &&
+    a.y < b.y + b.h + pad &&
+    a.y + a.h + pad > b.y
+  );
+}
+
+/**
+ * Nearest free spot for a new node (tap / keyboard add): starts at `desired` and walks a
+ * square spiral on a grid one card apart, so successive adds never stack on top of each other.
+ */
+export function findFreePosition(
+  occupied: readonly Box[],
+  desired: Point,
+  size: { w: number; h: number } = NODE_BOX,
+  maxRings = 12,
+): Point {
+  const fits = (p: Point): boolean =>
+    !occupied.some((o) => boxesIntersect({ x: p.x, y: p.y, w: size.w, h: size.h }, o, GAP / 2));
+  if (fits(desired)) {
+    return desired;
+  }
+  const stepX = size.w + GAP;
+  const stepY = size.h + GAP;
+  for (let ring = 1; ring <= maxRings; ring += 1) {
+    const candidates: Point[] = [];
+    for (let dx = -ring; dx <= ring; dx += 1) {
+      for (let dy = -ring; dy <= ring; dy += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
+        candidates.push({ x: desired.x + dx * stepX, y: desired.y + dy * stepY });
+      }
+    }
+    candidates.sort(
+      (a, b) =>
+        Math.hypot(a.x - desired.x, (a.y - desired.y) * 1.5) -
+        Math.hypot(b.x - desired.x, (b.y - desired.y) * 1.5),
+    );
+    const hit = candidates.find((c) => c.x >= 0 && c.y >= 0 && fits(c));
+    if (hit) {
+      return hit;
+    }
+  }
+  return { x: desired.x + GAP, y: desired.y + GAP };
+}
+
+export interface ViewTransform {
+  scale: number;
+  panX: number;
+  panY: number;
+}
+
+/** Pan/zoom so every box fits the viewport with a margin ("ajustar à tela"). */
+export function fitTransform(
+  boxes: readonly Box[],
+  viewport: { width: number; height: number },
+  options: { margin?: number; minScale?: number; maxScale?: number } = {},
+): ViewTransform {
+  const margin = options.margin ?? 48;
+  const minScale = options.minScale ?? 0.4;
+  const maxScale = options.maxScale ?? 1;
+  if (boxes.length === 0 || viewport.width <= 0 || viewport.height <= 0) {
+    return { scale: 1, panX: 0, panY: 0 };
+  }
+  const minX = Math.min(...boxes.map((b) => b.x));
+  const minY = Math.min(...boxes.map((b) => b.y));
+  const maxX = Math.max(...boxes.map((b) => b.x + b.w));
+  const maxY = Math.max(...boxes.map((b) => b.y + b.h));
+  const contentW = Math.max(1, maxX - minX);
+  const contentH = Math.max(1, maxY - minY);
+  const raw = Math.min(
+    (viewport.width - margin * 2) / contentW,
+    (viewport.height - margin * 2) / contentH,
+  );
+  const scale = Math.round(Math.min(maxScale, Math.max(minScale, raw)) * 100) / 100;
+  const panX = (viewport.width - contentW * scale) / 2 - minX * scale;
+  const panY = (viewport.height - contentH * scale) / 2 - minY * scale;
+  return { scale, panX: Math.round(panX), panY: Math.round(panY) };
+}

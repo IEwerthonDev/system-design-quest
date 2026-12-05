@@ -373,4 +373,10 @@ export const CATALOG_PT_BR: UiCatalog = {
   'category.messaging': "Mensageria",
   'category.observability': "Observabilidade",
   'category.security': "Segurança",
+  'canvas.zoomIn': "Aproximar",
+  'canvas.zoomOut': "Afastar",
+  'canvas.fit': "Enquadrar",
+  'canvas.fitHint': "Mostrar o desenho inteiro na tela (F)",
+  'undo.shortcut': "Desfazer (Ctrl+Z)",
+  'redo.shortcut': "Refazer (Ctrl+Shift+Z)",
 };

@@ -18,9 +18,8 @@ import {
 } from '@sdq/shared';
 import { createGraphHistory } from '../canvas/history';
 import { t } from '../i18n/t';
-import { getLocale } from '../i18n/locale';
+import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { PALETTE_DROP_EVENT, type PaletteDropDetail } from '../ui/palette';
-import { isCoarsePointer, PHONE_MAX_WIDTH } from '../ui/responsive';
 import { getGameState } from '../test-hook';
 import { getSession, setGraph as setSessionGraph } from '../session/session-store';
 import { buildNewNode, createNodeCard, type NodeCardHandle } from './node-card';
@@ -34,6 +33,7 @@ import {
   type ConnectionIntentId,
 } from './connection-intents';
 import { createSvgEdgeLayer, type EdgeEndpoints } from './svg-edges';
+import { NODE_BOX, findFreePosition, fitTransform, type Box } from './layout';
 
 export interface BlueprintCanvas {
   root: HTMLElement;
@@ -45,6 +45,13 @@ export interface BlueprintCanvas {
   refreshPressures(): void;
   undo(): boolean;
   redo(): boolean;
+  /** Zoom by a step (+0.1 / −0.1), clamped to 0.4–2. */
+  zoomBy(delta: number): void;
+  getZoom(): number;
+  /** Pan/zoom so the whole drawing fits the visible canvas ("Enquadrar"). */
+  fitToView(): void;
+  /** Called whenever pan/zoom changes (dock shows the % readout). */
+  onViewChange(listener: (zoom: number) => void): () => void;
   destroy(): void;
 }
 
@@ -150,6 +157,15 @@ function injectBlueprintStyles(): void {
     }
   `;
   document.head.append(style);
+}
+
+function cardBox(card: HTMLElement): Box {
+  return {
+    x: Number.parseFloat(card.style.left) || 0,
+    y: Number.parseFloat(card.style.top) || 0,
+    w: card.offsetWidth || NODE_BOX.w,
+    h: card.offsetHeight || NODE_BOX.h,
+  };
 }
 
 function cardAnchor(card: HTMLElement): { out: { x: number; y: number }; in: { x: number; y: number } } {
@@ -290,12 +306,13 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   const zoomIn = document.createElement('button');
   zoomIn.type = 'button';
   zoomIn.textContent = '+';
-  zoomIn.setAttribute('aria-label', 'Zoom in');
+  zoomIn.setAttribute('data-testid', 'canvas-zoom-in');
   const zoomOut = document.createElement('button');
   zoomOut.type = 'button';
   zoomOut.textContent = '−';
-  zoomOut.setAttribute('aria-label', 'Zoom out');
-  zoomBar.append(zoomIn, zoomOut);
+  zoomOut.setAttribute('data-testid', 'canvas-zoom-out');
+  zoomBar.setAttribute('data-testid', 'canvas-zoom');
+  zoomBar.append(zoomOut, zoomIn);
   root.append(zoomBar);
 
   const linkHint = document.createElement('div');
@@ -315,19 +332,48 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     publishInteraction();
   };
 
+  const viewListeners = new Set<(zoom: number) => void>();
   const applyTransform = (): void => {
     world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+    root.classList.toggle('sdq-blueprint--far', scale < 0.6);
+    for (const listener of viewListeners) listener(scale);
   };
   applyTransform();
 
-  zoomIn.addEventListener('click', () => {
-    scale = Math.min(2, scale + 0.1);
+  const zoomBy = (delta: number): void => {
+    scale = Math.round(Math.min(2, Math.max(0.4, scale + delta)) * 10) / 10;
     applyTransform();
-  });
-  zoomOut.addEventListener('click', () => {
-    scale = Math.max(0.4, scale - 0.1);
+  };
+  zoomIn.addEventListener('click', () => zoomBy(0.1));
+  zoomOut.addEventListener('click', () => zoomBy(-0.1));
+
+  const fitToView = (): void => {
+    const boxes = [...cards.values()].map((c) => cardBox(c.root));
+    const rect = root.getBoundingClientRect();
+    if (boxes.length === 0 || rect.width === 0 || rect.height === 0) {
+      return;
+    }
+    const next = fitTransform(boxes, { width: rect.width, height: rect.height });
+    scale = next.scale;
+    panX = next.panX;
+    panY = next.panY;
     applyTransform();
-  });
+  };
+  const fitBtn = document.createElement('button');
+  fitBtn.type = 'button';
+  fitBtn.setAttribute('data-testid', 'canvas-fit');
+  fitBtn.addEventListener('click', fitToView);
+  zoomBar.append(fitBtn);
+  const labelZoomBar = (): void => {
+    zoomIn.setAttribute('aria-label', t('canvas.zoomIn'));
+    zoomOut.setAttribute('aria-label', t('canvas.zoomOut'));
+    zoomIn.title = t('canvas.zoomIn');
+    zoomOut.title = t('canvas.zoomOut');
+    fitBtn.textContent = t('canvas.fit');
+    fitBtn.title = t('canvas.fitHint');
+  };
+  labelZoomBar();
+  window.addEventListener(LOCALE_CHANGE_EVENT, labelZoomBar);
 
   const publishInteraction = (): void => {
     const state = getGameState();
@@ -424,13 +470,10 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   historyBar.append(undoBtn, redoBtn);
   root.append(historyBar);
 
-  const showHistoryChrome = (): boolean =>
-    isCoarsePointer() ||
-    (typeof window !== 'undefined' && window.innerWidth <= PHONE_MAX_WIDTH);
-
   syncHistoryButtons = (): void => {
-    const visible = showHistoryChrome();
-    historyBar.classList.toggle('sdq-blueprint-history--visible', visible);
+    historyBar.classList.add('sdq-blueprint-history--visible');
+    undoBtn.title = t('undo.shortcut');
+    redoBtn.title = t('redo.shortcut');
     undoBtn.disabled = !history.canUndo();
     redoBtn.disabled = !history.canRedo();
   };
@@ -535,7 +578,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     }
     const sim = graph.simulation ?? DEFAULT_SIMULATION;
     edgeLayer.setSelected(selectedEdgeId);
-    edgeLayer.sync(graph.edges, endpoints, sim.running, sim.speed, pairStatus, lastEdgeRps);
+    const obstacles = [...cards.values()].map((c) => cardBox(c.root));
+    edgeLayer.sync(graph.edges, endpoints, sim.running, sim.speed, pairStatus, lastEdgeRps, obstacles);
   };
 
   const remountCards = (): void => {
@@ -807,12 +851,13 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       return;
     }
     const rect = root.getBoundingClientRect();
-    let x = (detail.clientX - rect.left - panX) / scale - 70;
-    let y = (detail.clientY - rect.top - panY) / scale - 30;
+    let x = (detail.clientX - rect.left - panX) / scale - NODE_BOX.w / 2;
+    let y = (detail.clientY - rect.top - panY) / scale - NODE_BOX.h / 2;
     if (detail.source === 'tap') {
-      const stagger = graph.nodes.length * 28;
-      x += (stagger % 160) - 40;
-      y += Math.floor(stagger / 5) % 120;
+      const occupied = [...cards.values()].map((c) => cardBox(c.root));
+      const free = findFreePosition(occupied, { x: Math.max(0, x), y: Math.max(0, y) });
+      x = free.x;
+      y = free.y;
     }
     const node = buildNewNode(detail.type, { x, y }, nextId('node'));
     graph = { ...graph, nodes: [...graph.nodes, node] };
@@ -934,6 +979,15 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       graph = normalizeGraph(next);
       remountCards();
       persist({ recordHistory: true });
+      if (graph.nodes.length > 0) {
+        fitToView();
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => {
+            fitToView();
+            renderEdges();
+          });
+        }
+      }
     },
     updateSimulation(partial) {
       graph = {
@@ -956,7 +1010,16 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     },
     undo: () => performUndo(),
     redo: () => performRedo(),
+    zoomBy,
+    getZoom: () => scale,
+    fitToView,
+    onViewChange(listener) {
+      viewListeners.add(listener);
+      return () => viewListeners.delete(listener);
+    },
     destroy() {
+      viewListeners.clear();
+      window.removeEventListener(LOCALE_CHANGE_EVENT, labelZoomBar);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       document.removeEventListener('keydown', onKeyDown);

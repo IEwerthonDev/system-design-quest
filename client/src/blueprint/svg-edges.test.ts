@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  labelCollides,
   createSvgEdgeLayer,
   curvePath,
   edgeLabelCenter,
@@ -394,3 +395,36 @@ describe('edge label placement on curves', () => {
     expect(da.x * db.x + da.y * db.y).toBeLessThan(0);
   });
 });
+
+describe('edge labels hide when they collide with a node (DESIGN §B.6)', () => {
+  it('labelCollides detects overlap with a node box', () => {
+    expect(labelCollides({ x: 10, y: 10, w: 40, h: 16 }, [{ x: 0, y: 0, w: 200, h: 120 }])).toBe(true);
+    expect(labelCollides({ x: 300, y: 10, w: 40, h: 16 }, [{ x: 0, y: 0, w: 200, h: 120 }])).toBe(false);
+  });
+
+  it('hides the intent pill and RPS text that sit on top of a node, keeps the others', () => {
+    const world = document.createElement('div');
+    document.body.append(world);
+    const layer = createSvgEdgeLayer(world);
+    const edges = [
+      { id: 'e1', from: 'a', to: 'b', direction: 'forward' as const, label: 'READ' },
+      { id: 'e2', from: 'c', to: 'd', direction: 'forward' as const, label: 'WRITE' },
+    ];
+    const endpoints = {
+      e1: { from: { x: 0, y: 0 }, to: { x: 300, y: 0 } },
+      e2: { from: { x: 0, y: 600 }, to: { x: 300, y: 600 } },
+    };
+    layer.sync(edges, endpoints, false, 1, {}, { e1: 500, e2: 500 }, [
+      { x: 100, y: -80, w: 120, h: 160 },
+    ]);
+    const pill1 = world.querySelector('[data-testid="edge-label"][data-edge-id="e1"]');
+    const pill2 = world.querySelector('[data-testid="edge-label"][data-edge-id="e2"]');
+    expect(pill1?.getAttribute('visibility')).toBe('hidden');
+    expect(pill2?.getAttribute('visibility')).toBeNull();
+    const rps = [...world.querySelectorAll('[data-testid="edge-traffic"]')];
+    expect(rps[0]?.getAttribute('visibility')).toBe('hidden');
+    expect(rps[1]?.getAttribute('visibility')).toBeNull();
+    layer.destroy();
+  });
+});
+

@@ -361,7 +361,13 @@ export type UiStringKey =
   | 'category.data'
   | 'category.messaging'
   | 'category.observability'
-  | 'category.security';
+  | 'category.security'
+  | 'canvas.zoomIn'
+  | 'canvas.zoomOut'
+  | 'canvas.fit'
+  | 'canvas.fitHint'
+  | 'undo.shortcut'
+  | 'redo.shortcut';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -736,6 +742,12 @@ export const CATALOG_EN: UiCatalog = {
   'category.messaging': "Messaging",
   'category.observability': "Observability",
   'category.security': "Security",
+  'canvas.zoomIn': "Zoom in",
+  'canvas.zoomOut': "Zoom out",
+  'canvas.fit': "Fit",
+  'canvas.fitHint': "Fit the whole drawing on screen (F)",
+  'undo.shortcut': "Undo (Ctrl+Z)",
+  'redo.shortcut': "Redo (Ctrl+Shift+Z)",
 };
 
 export type { Locale };

@@ -1,5 +1,11 @@
 import type { ConnectionEdge, ConnectionPairStatus } from '@sdq/shared';
 import { SDQ_COLORS } from '../theme/tokens';
+import { boxesIntersect, type Box } from './layout';
+
+/** A label is hidden when its box overlaps any node card (the node always wins). */
+export function labelCollides(label: Box, obstacles: readonly Box[]): boolean {
+  return obstacles.some((o) => boxesIntersect(label, o));
+}
 
 /** Reduced motion (DESIGN §A.6): no packets; the running edge becomes a static dashed stroke. */
 export function prefersReducedMotion(): boolean {
@@ -22,6 +28,7 @@ export interface SvgEdgeLayer {
     speed: number,
     pairStatus?: Record<string, ConnectionPairStatus>,
     traffic?: Record<string, number> | null,
+    obstacles?: readonly Box[],
   ): void;
   setSelected(edgeId: string | null): void;
   setPreview(
@@ -229,6 +236,7 @@ export function createSvgEdgeLayer(
     speed: number,
     pairStatus: Record<string, ConnectionPairStatus> = {},
     traffic: Record<string, number> | null = null,
+    obstacles: readonly Box[] = [],
   ): void => {
     svg.innerHTML = '';
     packetEls.length = 0;
@@ -271,6 +279,13 @@ export function createSvgEdgeLayer(
         const pill = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         pill.setAttribute('data-testid', 'edge-label');
         pill.setAttribute('data-edge-id', edge.id);
+        if (
+          !selected &&
+          labelCollides({ x: midX - approxW / 2, y: midY - h / 2, w: approxW, h }, obstacles)
+        ) {
+          pill.setAttribute('visibility', 'hidden');
+          pill.setAttribute('data-collides', 'true');
+        }
         if (selected) {
           pill.classList.add('is-selected');
           pill.setAttribute('data-selected', 'true');
@@ -295,7 +310,7 @@ export function createSvgEdgeLayer(
         text.setAttribute('text-anchor', 'middle');
         text.setAttribute('fill', selected ? SDQ_COLORS.bg : SDQ_COLORS.text);
         text.setAttribute('font-size', '10');
-        text.setAttribute('font-family', 'ui-monospace, monospace');
+        text.setAttribute('font-family', "'JetBrains Mono', ui-monospace, monospace");
         text.style.pointerEvents = 'none';
         text.textContent = labelText;
 
@@ -309,13 +324,22 @@ export function createSvgEdgeLayer(
         const flowCenter = edgeLabelCenter(ep.from, ep.to, flowText.length * 6.2, 12, -1);
         const flow = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         flow.setAttribute('data-testid', 'edge-traffic');
+        const flowW = flowText.length * 6.2;
+        if (
+          labelCollides({ x: flowCenter.x - flowW / 2, y: flowCenter.y - 6, w: flowW, h: 12 }, obstacles)
+        ) {
+          flow.setAttribute('visibility', 'hidden');
+          flow.setAttribute('data-collides', 'true');
+        }
         flow.setAttribute('x', String(flowCenter.x));
         flow.setAttribute('y', String(flowCenter.y + 3.5));
         flow.setAttribute('text-anchor', 'middle');
-        flow.setAttribute('fill', SDQ_COLORS.text);
-        flow.setAttribute('opacity', '0.75');
-        flow.setAttribute('font-size', '10');
-        flow.setAttribute('font-family', 'ui-monospace, monospace');
+        flow.setAttribute('fill', SDQ_COLORS.textMuted);
+        flow.setAttribute('font-size', '11');
+        flow.setAttribute('paint-order', 'stroke');
+        flow.setAttribute('stroke', SDQ_COLORS.bg);
+        flow.setAttribute('stroke-width', '4');
+        flow.setAttribute('font-family', "'JetBrains Mono', ui-monospace, monospace");
         flow.style.pointerEvents = 'none';
         flow.textContent = flowText;
         g.append(flow);

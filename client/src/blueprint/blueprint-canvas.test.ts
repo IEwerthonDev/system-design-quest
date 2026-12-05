@@ -97,6 +97,32 @@ describe('blueprint canvas', () => {
     canvas.destroy();
   });
 
+  it('places tap/keyboard-added nodes in free space instead of stacking them', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = mountBlueprintCanvas(host);
+    for (let i = 0; i < 4; i += 1) {
+      host.dispatchEvent(
+        new CustomEvent<PaletteDropDetail>(PALETTE_DROP_EVENT, {
+          detail: { type: 'app_server', clientX: 400, clientY: 300, source: 'tap' },
+          bubbles: true,
+        }),
+      );
+    }
+    const nodes = canvas.getGraph().nodes;
+    expect(nodes).toHaveLength(4);
+    const boxes = nodes.map((n) => ({ x: n.position.x, y: n.position.y, w: 200, h: 120 }));
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const a = boxes[i]!;
+        const b = boxes[j]!;
+        const overlap = a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+        expect(overlap).toBe(false);
+      }
+    }
+    canvas.destroy();
+  });
+
   it('applies pan/zoom transform on the world container', () => {
     const host = document.createElement('div');
     document.body.append(host);
@@ -105,7 +131,7 @@ describe('blueprint canvas', () => {
     expect(world.style.transform).toContain('translate');
     expect(world.style.transform).toContain('scale(1)');
 
-    const zoomIn = host.querySelector('.sdq-blueprint-zoom button') as HTMLButtonElement;
+    const zoomIn = host.querySelector('[data-testid="canvas-zoom-in"]') as HTMLButtonElement;
     zoomIn.click();
     expect(world.style.transform).toMatch(/scale\(1\.1\)/);
 
