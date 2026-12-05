@@ -1,4 +1,15 @@
-import type { Difficulty, Verdict } from '@sdq/shared';
+import {
+  applyProgressEvent,
+  emptyProgress,
+  mergeProgress,
+  migrateV1,
+  sanitizeProgress,
+  type Difficulty,
+  type ProgressEvent,
+  type ProgressOutcome,
+  type ProgressState,
+  type Verdict,
+} from '@sdq/shared';
 
 export const PROGRESS_STORAGE_KEY = 'sdq-progress';
 
@@ -44,11 +55,57 @@ export function loadProgress(storage?: Storage): ProgressStore {
   }
 }
 
+function readRaw(target: Storage): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(target.getItem(PROGRESS_STORAGE_KEY) ?? '{}') as unknown;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Writes completions and keeps the v2 progression fields stored next to them (AD-053). */
 export function saveProgress(store: ProgressStore, storage?: Storage): ProgressStore {
   const target = resolveStorage(storage);
-  target.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(store));
+  target.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({ ...readRaw(target), completions: store.completions }));
   return store;
 }
+
+/**
+ * Progression state v2 from `sdq-progress`. A store that only has v1 `completions` is migrated;
+ * completions recorded after a v2 save are merged in, so nothing earned is lost.
+ */
+export function loadProgressState(storage?: Storage): ProgressState {
+  const target = resolveStorage(storage);
+  const raw = readRaw(target);
+  const completions = (raw.completions && typeof raw.completions === 'object' ? raw.completions : {}) as ProgressStore['completions'];
+  const fromV1 = migrateV1({ completions });
+  const v2 = raw.v === 2 ? sanitizeProgress(raw) : null;
+  return v2 ? mergeProgress(v2, fromV1) : fromV1;
+}
+
+export function saveProgressState(state: ProgressState, storage?: Storage): ProgressState {
+  const target = resolveStorage(storage);
+  const raw = readRaw(target);
+  const completions = { ...((raw.completions as ProgressStore['completions']) ?? {}) };
+  for (const q of Object.values(state.quests)) {
+    if (!isQualifyingCompletion(q.bestVerdict, q.bestScore)) continue;
+    const existing = completions[q.problemId];
+    if (!existing || existing.score < q.bestScore) {
+      completions[q.problemId] = { problemId: q.problemId, verdict: q.bestVerdict, score: q.bestScore, completedAt: q.firstPassAt ?? q.updatedAt };
+    }
+  }
+  target.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({ ...state, completions }));
+  return state;
+}
+
+export function recordProgressEvent(event: ProgressEvent, storage?: Storage): ProgressOutcome {
+  const outcome = applyProgressEvent(loadProgressState(storage), event);
+  saveProgressState(outcome.state, storage);
+  return outcome;
+}
+
+export { emptyProgress };
 
 export function isQualifyingCompletion(verdict: Verdict, score: number): boolean {
   return (verdict === 'PASS' || verdict === 'PARTIAL') && score >= 70;

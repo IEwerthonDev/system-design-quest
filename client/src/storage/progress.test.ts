@@ -1,7 +1,9 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import type { Difficulty } from '@sdq/shared';
-import { listProblemsByDifficulty } from '@sdq/shared';
+import { getProblem, listProblemsByDifficulty } from '@sdq/shared';
 import {
+  loadProgressState,
+  recordProgressEvent,
   completionPercentByDifficulty,
   countCompletedByDifficulty,
   isProblemCompleted,
@@ -112,5 +114,29 @@ describe('progress storage', () => {
   it('persists to storage key sdq-progress', () => {
     recordCompletion('chat-system', 'PASS', 90, storage);
     expect(storage.getItem(PROGRESS_STORAGE_KEY)).toContain('chat-system');
+  });
+
+  it('F3 AC6: a v1 store migrates to v2 with XP and stays completed', () => {
+    storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({ completions: { 'url-shortener': { problemId: 'url-shortener', verdict: 'PASS', score: 88, completedAt: '2026-01-01T00:00:00.000Z' } } }));
+    const state = loadProgressState(storage);
+    expect(state.quests['url-shortener']!.bestXp).toBe(88);
+    expect(isProblemCompleted('url-shortener', storage)).toBe(true);
+  });
+
+  it('F3: recording events keeps completions and v2 fields side by side', () => {
+    const problem = getProblem('pastebin')!;
+    const out = recordProgressEvent({ kind: 'judged', problem, result: { verdict: 'PASS', score: 90 }, mode: 'study', findings: [], locale: 'pt-BR', at: '2026-02-01T00:00:00.000Z' }, storage);
+    expect(out.state.quests.pastebin!.bestXp).toBe(90);
+    expect(isProblemCompleted('pastebin', storage)).toBe(true);
+    recordCompletion('chat-system', 'PASS', 90, storage);
+    const after = loadProgressState(storage);
+    expect(after.quests.pastebin!.bestXp).toBe(90);
+    expect(after.quests['chat-system']!.bestXp).toBe(180);
+    expect(after.achievements.first_seal).toBeDefined();
+  });
+
+  it('F3: corrupt v2 fields fall back to the completions', () => {
+    storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({ v: 2, quests: 'nope', completions: { 'url-shortener': { verdict: 'PASS', score: 80 } } }));
+    expect(loadProgressState(storage).quests['url-shortener']!.bestXp).toBe(80);
   });
 });

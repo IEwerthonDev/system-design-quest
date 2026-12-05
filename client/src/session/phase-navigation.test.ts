@@ -287,6 +287,28 @@ describe('phase navigation', () => {
       localStorage.removeItem('sdq-versions:url-shortener');
     });
 
+    it('F3: a judged result records progress once and fills the XP box with the math', async () => {
+      localStorage.removeItem('sdq-progress');
+      const pass = { ...sampleJudgeResult, verdict: 'PASS' as const, score: 85, criticalIssues: [] };
+      const nav = mountPhaseNavigation(container, { submitForJudging: vi.fn().mockResolvedValue(pass) });
+      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
+      clickAdvanceRequirements(container);
+      setGraph(sampleGraph);
+      container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
+      const box = container.querySelector('[data-testid="result-xp"] [data-testid="result-xp-box"]')!;
+      expect(box).toBeTruthy();
+      expect(box.querySelector('[data-testid="result-xp-lines"]')!.textContent).toContain('+85');
+      expect(box.querySelector('[data-testid="result-achievements"] [data-achievement="first_seal"]')).not.toBeNull();
+      const stored = JSON.parse(localStorage.getItem('sdq-progress')!) as { v: number; quests: Record<string, { bestXp: number }> };
+      expect(stored.v).toBe(2);
+      expect(stored.quests['url-shortener']!.bestXp).toBe(85);
+      nav.sync();
+      expect(JSON.parse(localStorage.getItem('sdq-progress')!).quests['url-shortener'].bestXp).toBe(85);
+      expect(container.querySelectorAll('[data-testid="result-xp-box"]')).toHaveLength(1);
+      localStorage.removeItem('sdq-progress');
+    });
+
     it('keeps the plain cost/month on quests without a cap', () => {
       mountPhaseNavigation(container, { problemId: 'url-shortener' });
       expect(container.querySelector('[data-testid="budget-purse"]')).toBeNull();

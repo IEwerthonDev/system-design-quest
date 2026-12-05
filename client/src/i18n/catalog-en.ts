@@ -2,6 +2,63 @@ import type { Locale } from './locale';
 
 /** Extensible UI chrome string keys (library, sessions, result, continue, share, undo). */
 export type UiStringKey =
+  | 'xp.gained'
+  | 'xp.details'
+  | 'xp.level'
+  | 'xp.levelShort'
+  | 'xp.levelUp'
+  | 'xp.none'
+  | 'xp.line.quest'
+  | 'xp.line.speedrun'
+  | 'xp.line.swift'
+  | 'xp.line.budget'
+  | 'xp.line.alreadyEarned'
+  | 'xp.line.incident'
+  | 'xp.line.postmortem'
+  | 'xp.line.achievement'
+  | 'xp.achievement'
+  | 'xp.total'
+  | 'level.title.apprentice'
+  | 'level.title.artisan'
+  | 'level.title.architect'
+  | 'level.title.masterArchitect'
+  | 'level.title.archmage'
+  | 'level.title.legend'
+  | 'ach.first_seal.name'
+  | 'ach.first_seal.desc'
+  | 'ach.no_spof.name'
+  | 'ach.no_spof.desc'
+  | 'ach.light_purse.name'
+  | 'ach.light_purse.desc'
+  | 'ach.act_1.name'
+  | 'ach.act_1.desc'
+  | 'ach.act_2.name'
+  | 'ach.act_2.desc'
+  | 'ach.act_3.name'
+  | 'ach.act_3.desc'
+  | 'ach.swift.name'
+  | 'ach.swift.desc'
+  | 'ach.flawless.name'
+  | 'ach.flawless.desc'
+  | 'ach.cartographer.name'
+  | 'ach.cartographer.desc'
+  | 'ach.survivor.name'
+  | 'ach.survivor.desc'
+  | 'ach.scribe.name'
+  | 'ach.scribe.desc'
+  | 'ach.chaos_tamer.name'
+  | 'ach.chaos_tamer.desc'
+  | 'ach.polyglot.name'
+  | 'ach.polyglot.desc'
+  | 'profile.title'
+  | 'profile.open'
+  | 'profile.track'
+  | 'profile.achievements'
+  | 'profile.locked'
+  | 'profile.unlocked'
+  | 'profile.synced'
+  | 'profile.local'
+  | 'profile.close'
   | 'versions.button'
   | 'versions.title'
   | 'versions.seal'
@@ -1056,6 +1113,63 @@ export const CATALOG_EN: UiCatalog = {
   'compare.showMap': "Map {side}",
   'compare.none': "none",
   'compare.notJudged': "not judged",
+  'xp.gained': "+{n} XP",
+  'xp.details': "see the math",
+  'xp.level': "Level {n} · {title}",
+  'xp.levelShort': "Lv{n} {title}",
+  'xp.levelUp': "Level up: {n} · {title}",
+  'xp.none': "No new XP this time: only a better result than your best counts.",
+  'xp.line.quest': "Quest ({score} × {base})",
+  'xp.line.speedrun': "Speedrun within the estimate",
+  'xp.line.swift': "Speedrun in half the estimate",
+  'xp.line.budget': "Under 85% of the cost cap",
+  'xp.line.alreadyEarned': "Already earned on this quest",
+  'xp.line.incident': "Incident (grade {g})",
+  'xp.line.postmortem': "Postmortem (grade {g})",
+  'xp.line.achievement': "Achievement: {name}",
+  'xp.achievement': "Achievement: {name}",
+  'xp.total': "{xp} XP in total",
+  'level.title.apprentice': "Apprentice",
+  'level.title.artisan': "Artisan",
+  'level.title.architect': "Architect",
+  'level.title.masterArchitect': "Master Architect",
+  'level.title.archmage': "Archmage",
+  'level.title.legend': "Legend",
+  'ach.first_seal.name': "First seal",
+  'ach.first_seal.desc': "Passed a quest for the first time.",
+  'ach.no_spof.name': "No single point of failure",
+  'ach.no_spof.desc': "Passed with no SPOF in the drawing.",
+  'ach.light_purse.name': "Light on the purse",
+  'ach.light_purse.desc': "Passed a quest with a cost cap spending at most 85% of it.",
+  'ach.act_1.name': "Act I complete",
+  'ach.act_1.desc': "Every easy quest passed.",
+  'ach.act_2.name': "Act II complete",
+  'ach.act_2.desc': "Every medium quest passed.",
+  'ach.act_3.name': "Act III complete",
+  'ach.act_3.desc': "Every hard quest passed.",
+  'ach.swift.name': "Swift",
+  'ach.swift.desc': "Passed a speedrun in half the estimated time.",
+  'ach.flawless.name': "Flawless",
+  'ach.flawless.desc': "Passed with a score of 95 or more.",
+  'ach.cartographer.name': "Cartographer",
+  'ach.cartographer.desc': "Compared two versions of a design.",
+  'ach.survivor.name': "Survivor",
+  'ach.survivor.desc': "Grade A or S in an incident.",
+  'ach.scribe.name': "Scribe",
+  'ach.scribe.desc': "Postmortem graded A or S.",
+  'ach.chaos_tamer.name': "Chaos tamer",
+  'ach.chaos_tamer.desc': "Survived 5 different failures in the resilience report.",
+  'ach.polyglot.name': "Polyglot",
+  'ach.polyglot.desc': "Played a quest in Portuguese and in English.",
+  'profile.title': "Profile and achievements",
+  'profile.open': "Open profile: {level}, {xp} XP",
+  'profile.track': "Next level at {next} XP",
+  'profile.achievements': "Achievements",
+  'profile.locked': "Locked",
+  'profile.unlocked': "Unlocked",
+  'profile.synced': "Synced with your account",
+  'profile.local': "Saved in this browser. Sign in to keep it in your account.",
+  'profile.close': "Close profile",
 };
 
 export type { Locale };

@@ -1,5 +1,8 @@
 import {
   formatUsd,
+  levelOf,
+  questXpPreview,
+  totalXp,
   filterProblems,
   getProblem,
   listProblemsByDifficulty,
@@ -30,6 +33,9 @@ import { mountAuthUi, type AuthUi, type MountAuthUiOptions } from '../auth/auth-
 import { mountLeaderboardPanel } from './leaderboard-panel';
 import { uiIcon } from '../theme/runes';
 import { nextQuest } from '../storage/next-quest';
+import { loadProgressState } from '../storage/progress';
+import { isProgressSynced, syncProgress } from '../progress/progress-sync';
+import { mountProfilePanel } from './profile-panel';
 
 export type LibraryFilter = Difficulty | 'all';
 
@@ -138,6 +144,21 @@ function injectLibraryStyles(root: HTMLElement): void {
     }
     .sdq-library__brand svg { width: 22px; height: 22px; color: var(--g-arcane); }
     .sdq-library__header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sdq-library__crest {
+      display: inline-grid; grid-template-columns: 40px minmax(120px, 160px); grid-template-rows: auto auto auto; column-gap: 10px; align-items: center;
+      min-height: var(--g-touch); padding: 2px 12px 2px 4px; background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl);
+      color: var(--g-bone); cursor: pointer; text-align: left; font: inherit;
+    }
+    .sdq-library__crest:hover { border-color: var(--g-line-iron); background: var(--g-stone); }
+    .sdq-library__crest-hex { grid-row: 1 / span 3; width: 40px; height: 40px; display: grid; place-items: center; font: 600 16px var(--g-font-mono); color: var(--g-bone);
+      clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); background: var(--g-unique); position: relative; }
+    .sdq-library__crest-hex::before { content: ""; position: absolute; inset: 2px; clip-path: inherit; background: var(--g-abyss); z-index: 0; }
+    .sdq-library__crest-hex span { position: relative; z-index: 1; }
+    .sdq-library__crest-name { font: 700 14px var(--g-font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sdq-library__crest-name i { font-style: normal; font-weight: 500; color: var(--g-unique); }
+    .sdq-library__crest-bar { height: 5px; margin: 3px 0; border-radius: 3px; background: var(--g-stone-hi); overflow: hidden; }
+    .sdq-library__crest-bar span { display: block; height: 100%; background: var(--g-arcane); }
+    .sdq-library__crest-xp { font: 500 12px var(--g-font-mono); color: var(--g-ash); }
     .sdq-library__locale { display: inline-flex; border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); }
     .sdq-library__locale-btn {
       min-width: var(--g-touch); min-height: var(--g-touch); padding: 0 10px; border: 0; background: none;
@@ -268,6 +289,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       .sdq-library__header-actions { display: contents; }
       .sdq-library__locale { grid-column: 2; grid-row: 1; justify-self: end; }
       .sdq-library__sessions, .sdq-library__auth { grid-row: 2; }
+      .sdq-library__crest { grid-row: 3; grid-column: 1 / -1; justify-self: start; }
       .sdq-library__sessions { justify-self: start; }
       .sdq-library__auth { justify-self: end; }
       .sdq-library__subtitle { display: none; }
@@ -351,7 +373,57 @@ export function mountProblemLibrary(
   authHost.className = 'sdq-library__auth';
   authHost.setAttribute('data-testid', 'library-auth');
 
-  headerActions.append(localeGroup, sessionsButton, authHost);
+  const crest = document.createElement('button');
+  crest.type = 'button';
+  crest.className = 'sdq-library__crest';
+  crest.setAttribute('data-testid', 'library-crest');
+  let accountNickname: string | null = null;
+  const renderCrest = (): void => {
+    let state;
+    try {
+      state = loadProgressState(storage);
+    } catch {
+      crest.hidden = true;
+      return;
+    }
+    const xp = totalXp(state);
+    const level = levelOf(xp);
+    const fmt = (n: number) => new Intl.NumberFormat(currentLocale === 'en' ? 'en-US' : 'pt-BR').format(n);
+    const hex = document.createElement('span');
+    hex.className = 'sdq-library__crest-hex';
+    hex.setAttribute('aria-hidden', 'true');
+    const hexNum = document.createElement('span');
+    hexNum.textContent = String(level.level);
+    hex.append(hexNum);
+    const name = document.createElement('span');
+    name.className = 'sdq-library__crest-name';
+    const titleText = t(`level.title.${level.title}`, currentLocale, storage);
+    const who = accountNickname ?? t('sessions.guest', currentLocale, storage);
+    const titleEl = document.createElement('i');
+    titleEl.textContent = titleText;
+    name.append(document.createTextNode(`${who} · `), titleEl);
+    const bar = document.createElement('span');
+    bar.className = 'sdq-library__crest-bar';
+    const fill = document.createElement('span');
+    fill.style.width = `${Math.min(100, ((xp - level.floor) / Math.max(1, level.next - level.floor)) * 100)}%`;
+    bar.append(fill);
+    const nums = document.createElement('span');
+    nums.className = 'sdq-library__crest-xp';
+    nums.setAttribute('data-testid', 'library-crest-xp');
+    nums.textContent = `${fmt(xp)} / ${fmt(level.next)} XP`;
+    crest.replaceChildren(hex, name, bar, nums);
+    crest.setAttribute(
+      'aria-label',
+      t('profile.open', currentLocale, storage)
+        .replace('{level}', `${level.level} · ${titleText}`)
+        .replace('{xp}', fmt(xp)),
+    );
+  };
+  crest.addEventListener('click', () => {
+    mountProfilePanel(loadProgressState(storage), { synced: isProgressSynced(), onClose: () => crest.focus() });
+  });
+
+  headerActions.append(crest, localeGroup, sessionsButton, authHost);
   header.append(brand, headerActions);
 
   let authUi: AuthUi | null = null;
@@ -361,8 +433,15 @@ export function mountProblemLibrary(
       ...callbacks.authUiOptions,
       storage,
       onAuthChange: (me) => {
+        accountNickname = me.authenticated && me.publicNickname ? me.publicNickname : null;
+        renderCrest();
         if (me.authenticated && me.publicNickname && me.publicNickname !== lastContinueNickname) {
           void resolveContinueSession();
+        }
+        if (me.authenticated && me.publicNickname) {
+          void syncProgress({ storage }).then((state) => {
+            if (state) renderCrest();
+          });
         }
       },
     });
@@ -559,7 +638,16 @@ export function mountProblemLibrary(
     const mins = document.createElement('span');
     mins.className = 'sdq-library__mono';
     mins.textContent = `~${problem.estimatedMinutes.study} min`;
-    meta.append(diff, mins);
+    const xpPreview = document.createElement('span');
+    xpPreview.className = 'sdq-library__mono sdq-library__xp';
+    xpPreview.textContent = `+${questXpPreview(problem)} XP`;
+    meta.append(diff, mins, xpPreview);
+    if (problem.costBudget) {
+      const cap = document.createElement('span');
+      cap.className = 'sdq-library__budget';
+      cap.append(uiIcon('coin'), document.createTextNode(t('library.budget.cap', currentLocale, storage).replace('{usd}', formatUsd(problem.costBudget.monthlyUsd, currentLocale))));
+      meta.append(cap);
+    }
     const actions = document.createElement('div');
     actions.className = 'sdq-library__next-actions';
     const guided = firstVisit && problem.isTutorial === true;
@@ -625,6 +713,7 @@ export function mountProblemLibrary(
     renderLocaleButtons();
     renderDraft();
     renderNext();
+    renderCrest();
   };
 
   const renderProgress = (): void => undefined;
@@ -812,6 +901,7 @@ export function mountProblemLibrary(
     const xpCell = document.createElement('span');
     xpCell.className = 'sdq-library__xp';
     xpCell.setAttribute('data-testid', `problem-xp-${problem.id}`);
+    xpCell.textContent = `+${questXpPreview(problem)} XP`;
     const status = document.createElement('span');
     status.className = 'sdq-library__status';
     status.append(score);

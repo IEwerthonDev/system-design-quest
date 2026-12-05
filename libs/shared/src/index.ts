@@ -194,3 +194,37 @@ export type {
   ConnectionPairAssessment,
   ConnectionPairStatus,
 } from './validation/connection-pair';
+export {
+  BASE_XP,
+  INCIDENT_GRADE_XP,
+  POSTMORTEM_GRADE_XP,
+  bestGrade,
+  gradeAtLeast,
+  incidentXp,
+  levelOf,
+  levelThreshold,
+  questXp,
+  questXpPreview,
+  titleOf,
+} from './progress/xp';
+export type { IncidentGrade, QuestXpInput, TitleKey, XpLine, XpLineKey } from './progress/xp';
+export {
+  ACHIEVEMENT_IDS,
+  ACHIEVEMENT_XP,
+  PROGRESS_LIMITS,
+  applyProgressEvent,
+  emptyProgress,
+  mergeProgress,
+  migrateV1,
+  sanitizeProgress,
+  totalXp,
+} from './progress/progress';
+export type {
+  AchievementId,
+  IncidentRecord,
+  ProgressEvent,
+  ProgressOutcome,
+  ProgressState,
+  QuestRecord,
+  V1Completion,
+} from './progress/progress';

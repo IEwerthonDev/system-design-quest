@@ -5,6 +5,11 @@ import {
   DEFAULT_SIMULATION,
   deriveLiveMetrics,
   evaluateCostBudget,
+  levelOf,
+  questXpPreview,
+  totalXp,
+  type ProgressEvent,
+  type ProgressOutcome,
   evaluateSimulation,
   findHeadroom,
   getChaosEvent,
@@ -75,6 +80,9 @@ import { mountChaosLabPanel } from '../ui/chaos-lab-panel';
 import { mountBudgetPurse, type BudgetPurse } from '../ui/budget-purse';
 import { mountVersionsDrawer } from '../ui/versions-drawer';
 import { formatClock } from '../storage/versions';
+import { recordProgressEvent } from '../storage/progress';
+import { pushProgress } from '../progress/progress-sync';
+import { renderXpBox, showLevelUpToast } from '../ui/xp-box';
 import { mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasPanelTab } from '../ui/canvas-layout';
 import { componentDisplayName } from '@sdq/shared';
 import { t } from '../i18n/t';
@@ -240,6 +248,16 @@ export function mountPhaseNavigation(
   let latestFindings: ArchitectureFinding[] = [];
   const canvasLayoutRef: { current: CanvasLayout | null } = { current: null };
   let budgetPurse: BudgetPurse | null = null;
+  let lastProgress: { result: unknown; outcome: ProgressOutcome; total: number } | null = null;
+  const recordProgress = (event: ProgressEvent): ProgressOutcome | null => {
+    try {
+      const outcome = recordProgressEvent(event, options.storage);
+      pushProgress(outcome.state);
+      return outcome;
+    } catch {
+      return null;
+    }
+  };
 
   // Blueprint host survives library ↔ session transitions; always sync so a new
   // challenge never shows the previous problem's drawing.
@@ -371,6 +389,7 @@ export function mountPhaseNavigation(
   };
 
   const briefingPanel = mountBriefingPanel(shell, {
+    xpPreview: (p) => (isSandbox ? null : questXpPreview(p)),
     onStart: () => {
       advancePhase();
       sync();
@@ -611,6 +630,9 @@ export function mountPhaseNavigation(
     const probe = runResilienceProbe(g, eventId, target, resolveSloTargets());
     if (probe) {
       appendResilienceResult(probe);
+      if (probe.verdict === 'SURVIVED') {
+        recordProgress({ kind: 'resilience', eventId, verdict: probe.verdict, at: new Date(now()).toISOString() });
+      }
     }
     blueprint?.refreshPressures();
     refreshFindings();
@@ -740,6 +762,9 @@ export function mountPhaseNavigation(
       else setGraph(graph);
     },
     onChange: (count) => syncVersionsCount(count),
+    onCompared: () => {
+      recordProgress({ kind: 'compared', at: new Date(now()).toISOString() });
+    },
   });
   const versionsBtn = document.createElement('button');
   versionsBtn.type = 'button';
@@ -1092,6 +1117,26 @@ export function mountPhaseNavigation(
 
     const judgeResult = getJudgeResult();
     if (phase === 'result' && judgeResult) {
+      if (!isSandbox && lastProgress?.result !== judgeResult) {
+        const active = getSession();
+        const outcome = recordProgress({
+          kind: 'judged',
+          problem,
+          result: judgeResult,
+          mode,
+          elapsedMs: active ? getElapsedMs(active, now) : undefined,
+          findings: analyzeTopology(getGraph()),
+          locale: getLocale(),
+          at: new Date(now()).toISOString(),
+        });
+        if (outcome) {
+          const total = totalXp(outcome.state);
+          lastProgress = { result: judgeResult, outcome, total };
+          if (outcome.xpGained > 0 && levelOf(total).level > levelOf(total - outcome.xpGained).level) {
+            showLevelUpToast(shell, total);
+          }
+        }
+      }
       if (isQualifyingCompletion(judgeResult.verdict, judgeResult.score)) {
         recordCompletion(problemId, judgeResult.verdict, judgeResult.score);
       }
@@ -1138,6 +1183,9 @@ export function mountPhaseNavigation(
         resultPanel.setBeginnerMode(beginnerMode);
       }
       resultHost.hidden = false;
+      if (resultPanel && lastProgress && lastProgress.result === judgeResult) {
+        renderXpBox(resultPanel.xpSlot, lastProgress.outcome, lastProgress.total, { problem, score: judgeResult.score });
+      }
       if (mode === 'speedrun') {
         findingsPanel.root.classList.add('sdq-findings--inline');
         resultPanel.attachSection(findingsPanel.root);

@@ -109,6 +109,22 @@ describe('problem library UI', () => {
     expect(container.querySelector('[data-testid="problem-budget-url-shortener"]')).toBeNull();
   });
 
+  it('F3: the crest shows level and XP from local progress and opens the profile', () => {
+    recordCompletion('url-shortener', 'PASS', 88, storage);
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
+    const crest = container.querySelector<HTMLButtonElement>('[data-testid="library-crest"]')!;
+    expect(crest.querySelector('[data-testid="library-crest-xp"]')!.textContent).toBe('113 / 200 XP');
+    expect(crest.getAttribute('aria-label')).toContain('Aprendiz');
+    expect(container.querySelector('[data-testid="problem-xp-ticketmaster"]')!.textContent).toBe('+350 XP');
+    crest.click();
+    const panel = document.querySelector('[data-testid="profile-panel"]')!;
+    expect(panel.querySelector('[data-testid="profile-ach-first_seal"]')!.getAttribute('data-locked')).toBe('false');
+    expect(panel.querySelector('[data-testid="profile-ach-scribe"]')!.getAttribute('data-locked')).toBe('true');
+    expect(panel.querySelectorAll('[data-testid^="profile-ach-"]')).toHaveLength(13);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(document.querySelector('[data-testid="profile-panel"]')).toBeNull();
+  });
+
   it('filters easy problems to include url-shortener with tutorial badge', () => {
     const library = mountProblemLibrary(container, { onSelect: () => undefined }, storage);
     library.setFilter('easy');

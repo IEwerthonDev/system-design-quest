@@ -1,0 +1,106 @@
+import type { Difficulty, Problem } from '../schema/problem';
+import type { Verdict } from '../schema/judge';
+
+export type IncidentGrade = 'S' | 'A' | 'B' | 'C' | 'D';
+
+export const BASE_XP: Record<Difficulty, number> = { easy: 100, medium: 200, hard: 350 };
+export const INCIDENT_GRADE_XP: Record<IncidentGrade, number> = { S: 120, A: 90, B: 60, C: 30, D: 10 };
+export const POSTMORTEM_GRADE_XP: Record<IncidentGrade, number> = { S: 50, A: 40, B: 25, C: 10, D: 0 };
+const GRADE_RANK: Record<IncidentGrade, number> = { S: 4, A: 3, B: 2, C: 1, D: 0 };
+const VERDICT_RANK: Record<Verdict, number> = { PASS: 2, PARTIAL: 1, FAIL: 0 };
+
+export function gradeAtLeast(grade: IncidentGrade, min: IncidentGrade): boolean {
+  return GRADE_RANK[grade] >= GRADE_RANK[min];
+}
+
+export function bestGrade(a: IncidentGrade, b: IncidentGrade): IncidentGrade {
+  return GRADE_RANK[a] >= GRADE_RANK[b] ? a : b;
+}
+
+export function bestVerdict(a: Verdict, b: Verdict): Verdict {
+  return VERDICT_RANK[a] >= VERDICT_RANK[b] ? a : b;
+}
+
+export type XpLineKey =
+  | 'quest'
+  | 'speedrun'
+  | 'swift'
+  | 'budget'
+  | 'alreadyEarned'
+  | 'incident'
+  | 'postmortem'
+  | 'achievement';
+
+export interface XpLine {
+  key: XpLineKey;
+  amount: number;
+  /** Achievement id or other detail for the label. */
+  detail?: string;
+}
+
+export interface QuestXpInput {
+  problem: Pick<Problem, 'difficulty' | 'estimatedMinutes'>;
+  verdict: Verdict;
+  score: number;
+  /** Speedrun only: elapsed time of the attempt. */
+  speedrunElapsedMs?: number | null;
+  /** cost / cap at the reference workload, when the quest has a cap. */
+  budgetRatio?: number | null;
+}
+
+/** XP a judged attempt is worth before the no-farming rule (FEATURES F3). */
+export function questXp(input: QuestXpInput): { xp: number; lines: XpLine[] } {
+  const base = BASE_XP[input.problem.difficulty];
+  const score = Math.max(0, Math.min(100, input.score));
+  const q = input.verdict === 'PASS' ? score / 100 : input.verdict === 'PARTIAL' ? (0.6 * score) / 100 : 0;
+  if (q === 0) return { xp: 0, lines: [] };
+  const lines: XpLine[] = [{ key: 'quest', amount: Math.round(base * q) }];
+  if (input.speedrunElapsedMs != null) {
+    const estMs = input.problem.estimatedMinutes.speedrun * 60_000;
+    if (input.speedrunElapsedMs <= estMs * 0.5) lines.push({ key: 'swift', amount: Math.round(base * 0.5) });
+    else if (input.speedrunElapsedMs <= estMs) lines.push({ key: 'speedrun', amount: Math.round(base * 0.25) });
+  }
+  if (input.budgetRatio != null && input.budgetRatio <= 0.85) lines.push({ key: 'budget', amount: Math.round(base * 0.1) });
+  return { xp: lines.reduce((s, l) => s + l.amount, 0), lines };
+}
+
+/** "+N XP" on a quest card: a perfect first PASS, without speed or budget bonuses. */
+export function questXpPreview(problem: Pick<Problem, 'difficulty'>): number {
+  return BASE_XP[problem.difficulty];
+}
+
+export function incidentXp(grade: IncidentGrade, postmortemGrade?: IncidentGrade | null): number {
+  return INCIDENT_GRADE_XP[grade] + (postmortemGrade ? POSTMORTEM_GRADE_XP[postmortemGrade] : 0);
+}
+
+/** Cumulative XP to reach each level: Fibonacci × 100 (L2 = 100, L3 = 200, L4 = 300, L5 = 500 …). */
+export function levelThreshold(level: number): number {
+  if (level <= 1) return 0;
+  let a = 1;
+  let b = 2;
+  if (level === 2) return 100;
+  if (level === 3) return 200;
+  for (let l = 4; l <= level; l++) {
+    const next = a + b;
+    a = b;
+    b = next;
+  }
+  return b * 100;
+}
+
+export type TitleKey = 'apprentice' | 'artisan' | 'architect' | 'masterArchitect' | 'archmage' | 'legend';
+
+export function titleOf(level: number): TitleKey {
+  if (level <= 2) return 'apprentice';
+  if (level <= 4) return 'artisan';
+  if (level <= 6) return 'architect';
+  if (level <= 8) return 'masterArchitect';
+  if (level <= 10) return 'archmage';
+  return 'legend';
+}
+
+export function levelOf(xp: number): { level: number; title: TitleKey; floor: number; next: number } {
+  let level = 1;
+  while (xp >= levelThreshold(level + 1)) level += 1;
+  return { level, title: titleOf(level), floor: levelThreshold(level), next: levelThreshold(level + 1) };
+}
