@@ -287,19 +287,21 @@ function injectStyles(): void {
       border-top: 1px solid var(--g-line-iron);
       font-family: var(--g-font-body);
     }
-    .sdq-cv-dock > .sdq-sim-controls { flex: 0 1 auto; min-width: 0; }
+    .sdq-cv-dock > .sdq-sim-controls { flex: 0 0 auto; }
     .sdq-cv-dock { container-type: inline-size; container-name: cvdock; }
     @container cvdock (max-width: 980px) {
       .sdq-cv-dock .sdq-sim-controls__field:first-of-type { display: none; }
     }
     @container cvdock (max-width: 820px) {
       .sdq-cv-dock [data-testid="canvas-zoom-in"],
-      .sdq-cv-dock [data-testid="canvas-zoom-out"] { display: none; }
-      .sdq-cv-capacity { font-size: 13px; }
+      .sdq-cv-dock [data-testid="canvas-zoom-out"],
+      .sdq-cv-zoom-value { display: none; }
+      .sdq-cv-capacity { font-size: 13px; line-height: 1.2; }
+      .sdq-cv-dock .sdq-sim-controls__field { min-width: 104px; flex-basis: 110px; }
     }
     .sdq-cv-capacity {
-      flex: 1 1 180px;
-      min-width: 140px;
+      flex: 1 1 0;
+      min-width: 0;
       margin: 0;
       padding-left: 12px;
       border-left: 1px solid var(--g-line-iron);
