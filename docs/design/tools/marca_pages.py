@@ -47,7 +47,7 @@ RUNAS_CSS = '''
 
 
 def runas_page(sprite, marks, escola, old, attrs):
-    out = [HEAD.format(title='SDQ · Runas do Grimório', css=RUNAS_CSS), sprite, '<main class="wrap">']
+    out = [HEAD.format(title='Systems Grimoire · Runas', css=RUNAS_CSS), sprite, '<main class="wrap">']
     out.append('<header class="top"><div><h1 class="g-h1">Runas do Grimório</h1>'
                '<p>26 componentes, desenhados na mesma língua do sigilo: moldura da escola a meia força, '
                'marca interna em traço de 1,5 e pelo menos um nó cheio em cada runa. '
@@ -136,29 +136,29 @@ th{font-weight:700;color:var(--g-bone)}td{color:var(--g-ash)}
 
 def marca_page(files, sprite, marks, cor):
     F = lambda n, cls='', label=None: inline(files[n], cls, label)
-    o = [HEAD.format(title='SDQ · Marca', css=MARCA_CSS), sprite, '<main class="wrap">']
-    o.append(f'<header class="mast">{F("logo-horizontal.svg", "", "System Design Quest")}'
+    o = [HEAD.format(title='Systems Grimoire · Marca', css=MARCA_CSS), sprite, '<main class="wrap">']
+    o.append(f'<header class="mast">{F("logo-horizontal.svg", "", "Systems Grimoire")}'
              '<nav><a class="g-link" href="#aba">Favicon</a><a class="g-link" href="#cores">Cores</a><a class="g-link" href="runas.html">Runas</a></nav></header>')
     o.append(f'<div class="lede"><div><h1 class="g-h1">O sigilo do arquiteto</h1>'
              '<p>Três nós ligados em triângulo: o menor diagrama que ainda tem redundância. Em volta, um anel com doze marcas '
              'feito mostrador de relógio de torre; onde caberiam as marcas das 12, 4 e 8 horas entram losangos que apontam pros nós.</p>'
              '<p>No centro, uma centelha dourada. É o pedaço de grimório: o desenho só vira feitiço quando alguém põe carga nele.</p></div>'
-             f'{F("sigilo.svg", "big", "Sigilo do System Design Quest")}</div>')
+             f'{F("sigilo.svg", "big", "Sigilo do Systems Grimoire")}</div>')
 
     o.append('<section><h2 class="g-h2">Logo horizontal</h2><p class="note">Uso padrão: cabeçalho, README, card de compartilhamento. '
              'O wordmark é Grenze Gotisch 700 convertido em contorno, então não depende da fonte carregar.</p>'
-             f'<div class="pair"><div>{F("logo-horizontal.svg", "", "System Design Quest em fundo escuro")}<span class="cap">logo-horizontal.svg · fundo #0a0810</span></div>'
-             f'<div class="light">{F("logo-horizontal-claro.svg", "", "System Design Quest em fundo claro")}<span class="cap">logo-horizontal-claro.svg · fundo #ede8f1</span></div></div></section>')
+             f'<div class="pair"><div>{F("logo-horizontal.svg", "", "Systems Grimoire em fundo escuro")}<span class="cap">logo-horizontal.svg · fundo #0a0810</span></div>'
+             f'<div class="light">{F("logo-horizontal-claro.svg", "", "Systems Grimoire em fundo claro")}<span class="cap">logo-horizontal-claro.svg · fundo #ede8f1</span></div></div></section>')
 
     o.append('<section><h2 class="g-h2">Empilhado e uma cor</h2><p class="note">Empilhado para espaços quadrados (avatar de perfil, splash, capa de vídeo). '
              'A versão de uma cor serve pra gravação, carimbo, impressão em uma tinta e marca d’água.</p>'
-             f'<div class="pair"><div class="stack">{F("logo-empilhado.svg", "", "System Design Quest empilhado")}<span class="cap">logo-empilhado.svg</span></div>'
-             f'<div class="light stack">{F("logo-empilhado-mono.svg", "", "System Design Quest em uma cor")}<span class="cap">logo-empilhado-mono.svg · currentColor</span></div></div></section>')
+             f'<div class="pair"><div class="stack">{F("logo-empilhado.svg", "", "Systems Grimoire empilhado")}<span class="cap">logo-empilhado.svg</span></div>'
+             f'<div class="light stack">{F("logo-empilhado-mono.svg", "", "Systems Grimoire em uma cor")}<span class="cap">logo-empilhado-mono.svg · currentColor</span></div></div></section>')
 
     o.append('<section id="aba"><h2 class="g-h2">Na aba do navegador</h2><p class="note">No tamanho de aba, de 16 a 32 px, o sigilo perde as marcas do anel e a centelha: '
              'sobram anel grosso e triângulo de nós cheios sobre uma placa escura, que aparece tanto em aba clara quanto escura.</p>')
     for cls in ('', ' light'):
-        o.append(f'<div class="browser{cls}"><div class="tabs"><div class="tab on"><img src="../../marca/favicon-32.png" alt=""/>Encurtador de URL · System Design Quest</div>'
+        o.append(f'<div class="browser{cls}"><div class="tabs"><div class="tab on"><img src="../../marca/favicon-32.png" alt=""/>Encurtador de URL · Systems Grimoire</div>'
                  '<div class="tab"><img src="../../marca/favicon-32.png" alt=""/>Ultimato · semente 4417</div><div class="tab">Nova aba</div></div>'
                  '<div class="url">systemdesignquest.vercel.app/?ultimato=4417</div></div>')
     o.append('<div class="px"><figure><img src="../../marca/favicon-16.png" width="64" height="64" alt="Favicon 16 px ampliado 4 vezes"/><figcaption class="cap">16 px ×4</figcaption></figure>'

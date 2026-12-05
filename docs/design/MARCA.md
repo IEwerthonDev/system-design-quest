@@ -7,7 +7,7 @@ Tudo sai de `tools/marca.py` (SVG + páginas) e `tools/marca_png.sh` (PNG/ICO). 
 
 **O sigilo do arquiteto.** Três nós ligados em triângulo (o menor diagrama que ainda tem redundância) dentro de um anel com doze marcas, como mostrador de relógio de torre. Nas posições das 12, 4 e 8 horas as marcas viram losangos que apontam pros nós. No centro, uma centelha dourada: o desenho só vira feitiço quando alguém põe carga nele. Geometria original, sem símbolo esotérico real nem marca de jogo.
 
-Wordmark: "System Design Quest" em Grenze Gotisch 700 (SIL OFL 1.1), convertido em contorno com o kerning da fonte. Uma cor só, nenhuma palavra destacada.
+Nome: **Systems Grimoire** (substitui "System Design Quest" na marca). Wordmark: "Systems Grimoire" em Grenze Gotisch 700 (SIL OFL 1.1), convertido em contorno com o kerning da fonte. Uma cor só, nenhuma palavra destacada. Empilhado: "Systems" sobre "Grimoire".
 
 ## Peças
 
@@ -50,7 +50,7 @@ Ouro só em traço e detalhe, nunca em área grande. Mesmos tokens do Grimório 
 ## Certo e errado
 
 - Certo: versão escura no abismo; versão clara no pergaminho; versão de uma cor sobre placa quando o fundo é foto ou estampa.
-- Errado: esticar/achatar; brilho, neon ou sombra colorida; trocar as cores do sigilo; colocar o logo colorido direto sobre fundo carregado; destacar "Quest" com outra cor; ponto no fim do nome.
+- Errado: esticar/achatar; brilho, neon ou sombra colorida; trocar as cores do sigilo; colocar o logo colorido direto sobre fundo carregado; destacar "Grimoire" com outra cor; ponto no fim do nome.
 
 ## Runas
 
@@ -60,11 +60,12 @@ Grade 24 com 2 px de respiro, traço 1,5, ponta e junta redondas. Moldura = esco
 
 Nada no client foi trocado ainda. Hoje não há favicon nem manifest. Caminhos a mexer:
 
-- `client/public/` (novos): `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `site.webmanifest` (`name`, `short_name: "SDQ"`, `background_color`/`theme_color: #0a0810`, ícones any + maskable).
+- `client/public/` (novos): `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `site.webmanifest` (`name: "Systems Grimoire"`, `short_name` a definir, `background_color`/`theme_color: #0a0810`, ícones any + maskable).
 - `client/index.html`: `<link rel="icon" href="/favicon.ico" sizes="32x32">`, `<link rel="icon" href="/favicon.svg" type="image/svg+xml">`, `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`, `<link rel="manifest" href="/site.webmanifest">`, `<meta name="theme-color" content="#0a0810">`.
 - `client/vault.html`, `client/component-lab.html`: mesmo `<link rel="icon">`.
 - Marca no cabeçalho: `client/src/ui/landing.ts:152` e `client/src/ui/problem-library.ts:342` usam `uiIcon('spiral')`; trocar pelo sigilo (glifo novo `ui-sigil` em `client/src/theme/runes.ts`, ou o wordmark em contorno).
 - Runas: `client/src/theme/runes.ts` (`rune-*`, `school-*`) + `client/src/theme/runes.test.ts`, gerados de `docs/design/tools/runes.py`; trocar a fonte das marcas por `tools/marca.py` (`FRAMES`/`MARKS`) e mudar o traço de 1,6 pra 1,5.
+- Nome do jogo no client (ainda "System Design Quest"): `client/index.html` (`<title>`), `client/src/ui/landing.ts:152`, `client/src/ui/problem-library.ts:341` e `:728`, `client/src/mentor/byok/vault-frame.ts:27,44`, `client/src/i18n/catalog-pt-BR.ts` e `catalog-en.ts` (`notFound.body` e outros), README. O nome no manifest passa a ser `Systems Grimoire`.
 - Card social: `docs/design/mockups/landing-v2/og-image.html` (`.brand` usa o spiral).
 
 ## Por que não um gerador de terceiro

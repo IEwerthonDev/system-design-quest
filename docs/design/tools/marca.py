@@ -1,4 +1,4 @@
-"""Marca do System Design Quest: sigilo, logos, ícones de app e runas do Grimório.
+"""Marca do Systems Grimoire: sigilo, logos, ícones de app e runas do Grimório.
 
 Uso: python3 -I docs/design/tools/marca.py <GrenzeGotisch-700.ttf>
 Gera docs/design/marca/** (SVG) e as páginas docs/design/mockups/marca/*.html.
@@ -32,6 +32,8 @@ COR = {
     'parchment': '#ede8f1',
     'lilac': '#e2c9f7',
 }
+
+NOME = 'Systems Grimoire'
 
 ESCURO = {'ring': COR['gold'], 'edge': COR['arcane'], 'node': COR['arcane_fill'], 'node_line': COR['arcane'], 'spark': COR['gold'], 'text': COR['bone']}
 CLARO = {'ring': COR['gold_ink'], 'edge': COR['arcane_fill'], 'node': COR['lilac'], 'node_line': COR['arcane_fill'], 'spark': COR['gold_ink'], 'text': COR['abyss']}
@@ -177,7 +179,7 @@ def logos(wm):
     files = {}
     size = 40
     cap = wm.cap * size / wm.upm
-    text = 'System Design Quest'
+    text = 'Systems Grimoire'
     tw = wm.width(text, size)
     gap, h = 18, 64
     w = h + gap + tw + 4
@@ -186,9 +188,9 @@ def logos(wm):
         d, _ = wm.run(text, size, h + gap, baseline)
         body = f'<g>{sigil(p, mono)}</g><path d="{round_path(d)}" fill="{p["text"]}"/>'
         extra = ' color="#0a0810"' if mono else ''
-        files[f'{nome}.svg'] = svg(w, h, body, 'System Design Quest', extra)
+        files[f'{nome}.svg'] = svg(w, h, body, NOME, extra)
 
-    l1, l2 = 'System Design', 'Quest'
+    l1, l2 = 'Systems', 'Grimoire'
     w1, w2 = wm.width(l1, size), wm.width(l2, size)
     sw = max(w1, w2) + 8
     sh = 96 + 20 + cap * 2 + 22 + size * 0.3
@@ -201,18 +203,18 @@ def logos(wm):
         body = (f'<g transform="translate({f((sw - 96) / 2)} 0) scale({f(sx)})">{sigil(p, mono)}</g>'
                 f'<path d="{round_path(d1 + d2)}" fill="{p["text"]}"/>')
         extra = ' color="#0a0810"' if mono else ''
-        files[f'{nome}.svg'] = svg(sw, sh, body, 'System Design Quest', extra)
+        files[f'{nome}.svg'] = svg(sw, sh, body, NOME, extra)
     return files
 
 
 def icons():
     files = {}
-    files['sigilo.svg'] = svg(64, 64, sigil(ESCURO), 'System Design Quest')
-    files['sigilo-claro.svg'] = svg(64, 64, sigil(CLARO), 'System Design Quest')
-    files['sigilo-mono.svg'] = svg(64, 64, sigil(MONO, True), 'System Design Quest', ' color="#0a0810"')
+    files['sigilo.svg'] = svg(64, 64, sigil(ESCURO), NOME)
+    files['sigilo-claro.svg'] = svg(64, 64, sigil(CLARO), NOME)
+    files['sigilo-mono.svg'] = svg(64, 64, sigil(MONO, True), NOME, ' color="#0a0810"')
     tile = f'<rect width="64" height="64" rx="13" fill="{COR["abyss"]}"/>'
-    files['favicon.svg'] = svg(64, 64, tile + sigil_small(ESCURO), 'System Design Quest')
-    files['favicon-mono.svg'] = svg(64, 64, sigil_small(MONO, True), 'System Design Quest', ' color="#0a0810"')
+    files['favicon.svg'] = svg(64, 64, tile + sigil_small(ESCURO), NOME)
+    files['favicon-mono.svg'] = svg(64, 64, sigil_small(MONO, True), NOME, ' color="#0a0810"')
     full = f'<rect width="64" height="64" fill="{COR["abyss"]}"/>'
     files['apple-touch-icon.svg'] = svg(64, 64, full + f'<g transform="translate(6.4 6.4) scale(.8)">{sigil(ESCURO)}</g>')
     files['icon.svg'] = svg(64, 64, f'<rect width="64" height="64" rx="12" fill="{COR["abyss"]}"/>' + f'<g transform="translate(5.12 5.12) scale(.84)">{sigil(ESCURO)}</g>')
