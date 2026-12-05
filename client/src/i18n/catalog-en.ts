@@ -250,6 +250,12 @@ export type UiStringKey =
   | 'board.archive.labNotice'
   | 'board.archive.readOf'
   | 'board.archive.labOf'
+  | 'board.diagnosis.title'
+  | 'board.diagnosis.today'
+  | 'board.diagnosis.prompt'
+  | 'board.diagnosis.cta'
+  | 'board.diagnosis.notice'
+  | 'board.unlocks.diagnosis'
   | 'budget.purse.label'
   | 'budget.purse.aria'
   | 'budget.purse.title'
@@ -1382,6 +1388,12 @@ export const CATALOG_EN: UiCatalog = {
   'board.archive.labNotice': "This quest moved to the Archive; the drawing opened in the lab.",
   'board.archive.readOf': "Read {title}",
   'board.archive.labOf': "Open {title} in the lab",
+  'board.diagnosis.title': "Daily diagnosis",
+  'board.diagnosis.today': "{date} · {kind}",
+  'board.diagnosis.prompt': "After a change, the system stopped meeting the quest goal. Find the cause with as few changes as you can.",
+  'board.diagnosis.cta': "Diagnose",
+  'board.diagnosis.notice': "Daily diagnosis ({kind}): after a change, the system stopped meeting the goal. Find the cause with as few changes as you can.",
+  'board.unlocks.diagnosis': "Sealing this one unlocks {kind} and the daily diagnosis.",
   'budget.purse.label': "Cost/month",
   'budget.purse.aria': "Cost per month at the quest load, against the cap",
   'budget.purse.title': "Cost at the quest load ({rps} RPS) against the {cap} cap. The Traffic slider does not change this number; Metrics shows the cost at the current load.",

@@ -24,12 +24,14 @@ import { loadProgressState } from '../storage/progress';
 import { loadVersions } from '../storage/versions';
 import { isProgressSynced, syncProgress } from '../progress/progress-sync';
 import { mountProfilePanel } from './profile-panel';
+import { dailyDiagnosis } from '../diagnosis/daily-diagnosis';
 import {
   archiveRows,
   boardSummary,
   kindWithArticle,
   missionStations,
   type ArchiveRow,
+  missionRef,
   type MissionRef,
   type StationView,
 } from './mission-board-model';
@@ -71,6 +73,8 @@ export interface ProblemLibraryCallbacks {
   /** Skip mounting auth UI (tests that only exercise library chrome). */
   skipAuthUi?: boolean;
   authUiOptions?: Omit<MountAuthUiOptions, 'storage' | 'onAuthChange'>;
+  /** Clock for the daily diagnosis (tests). */
+  now?: () => Date;
 }
 
 export interface ProblemLibraryPanel {
@@ -209,6 +213,10 @@ function injectLibraryStyles(root: HTMLElement): void {
     .sdq-library__mode h2 svg { width: 18px; height: 18px; color: var(--g-ash); }
     .sdq-library__mode p { margin: 0; font-size: 15px; color: var(--g-ash); max-width: 46ch; }
     .sdq-library__mode .sdq-btn { justify-self: start; }
+    .sdq-library__today { display: grid; gap: 2px; padding: 10px 12px; background: var(--g-stone); border: 1px solid var(--g-line-iron); border-radius: var(--g-r-panel); }
+    .sdq-library__today small { font: 500 12px var(--g-font-mono); color: var(--g-dust); }
+    .sdq-library__today small .sdq-library__kind { font: 700 13px var(--g-font-body); }
+    .sdq-library__mode .sdq-library__today p { color: var(--g-bone); max-width: none; }
 
     .sdq-library__archive { border-top: 1px solid var(--g-line-iron); }
     .sdq-library__archive > summary {
@@ -498,6 +506,11 @@ export function mountProblemLibrary(
   side.className = 'sdq-library__side';
   side.setAttribute('data-testid', 'library-side');
 
+  const diagnosisBox = document.createElement('div');
+  diagnosisBox.className = 'sdq-library__mode sdq-library__mode--daily';
+  diagnosisBox.setAttribute('data-testid', 'library-diagnosis');
+  side.append(diagnosisBox);
+
   const sandboxHero = document.createElement('div');
   sandboxHero.className = 'sdq-library__mode';
   sandboxHero.setAttribute('data-testid', 'library-sandbox');
@@ -758,7 +771,10 @@ export function mountProblemLibrary(
     acts.append(icons);
     li.append(acts);
 
-    if (s.current && s.unlocks) li.append(whyLine(`problem-unlocks-${s.id}`, tl('board.unlocks'), s.unlocks));
+    if (s.current && s.unlocks) {
+      const template = s.tier === 'F1' ? tl('board.unlocks.diagnosis') : tl('board.unlocks');
+      li.append(whyLine(`problem-unlocks-${s.id}`, template, s.unlocks));
+    }
     return li;
   };
 
@@ -848,6 +864,42 @@ export function mountProblemLibrary(
     );
   };
 
+  const renderDiagnosis = (state: ProgressState): void => {
+    const today = dailyDiagnosis(state, callbacks.now?.() ?? new Date());
+    const h = document.createElement('h2');
+    h.append(svgIcon('', 'M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13ZM15.5 15.5 21 21'), document.createTextNode(tl('board.diagnosis.title')));
+    diagnosisBox.dataset.open = String(today.open);
+    if (!today.open) {
+      diagnosisBox.replaceChildren(h, whyLine('library-diagnosis-lock', tl('board.lock'), missionRef('url-shortener', currentLocale)));
+      return;
+    }
+    const ref = missionRef(today.missionId, currentLocale);
+    const box = document.createElement('div');
+    box.className = 'sdq-library__today';
+    box.setAttribute('data-testid', 'library-diagnosis-today');
+    box.dataset.mission = today.missionId;
+    const small = document.createElement('small');
+    const date = new Intl.DateTimeFormat(currentLocale === 'en' ? 'en-US' : 'pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${today.date}T12:00:00Z`));
+    const tpl = tl('board.diagnosis.today').replace('{date}', date);
+    const [before, after = ''] = tpl.split('{kind}');
+    const b = document.createElement('b');
+    b.className = 'sdq-library__kind';
+    b.textContent = ref.kind;
+    small.append(document.createTextNode(before ?? ''), b, document.createTextNode(after));
+    const p = document.createElement('p');
+    p.textContent = tl('board.diagnosis.prompt');
+    box.append(small, p);
+    const cta = actionButton('library-diagnosis-cta', tl('board.diagnosis.cta'), () =>
+      select({
+        problemId: SANDBOX_PROBLEM_ID,
+        mode: 'sandbox',
+        graph: today.graph,
+        notice: tl('board.diagnosis.notice').replace('{kind}', ref.kind),
+      }),
+    );
+    diagnosisBox.replaceChildren(h, box, cta);
+  };
+
   const renderDraft = (): void => {
     const draft = callbacks.getLocalDraft?.() ?? null;
     const problem = draft ? getProblem(draft.problemId) : undefined;
@@ -888,6 +940,7 @@ export function mountProblemLibrary(
       .replace('{stars}', String(summary.stars))
       .replace('{starsTotal}', String(summary.starsTotal));
     renderArchive(state);
+    renderDiagnosis(state);
     sandboxBtn.disabled = edgeFlags.maintenance;
     incidentBtn.disabled = edgeFlags.maintenance;
   };

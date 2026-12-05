@@ -104,7 +104,6 @@ describe('problem library UI', () => {
     expect(lock.textContent).toBe('Sele o Encurtador de links para liberar.');
     expect(lock.querySelector('b.sdq-library__kind')!.textContent).toBe('Encurtador de links');
     expect(q('[data-testid="problem-lock-delivery-app"]')!.textContent).toBe('Sele o Feed de publicações para liberar.');
-    expect(q('[data-testid="problem-unlocks-url-shortener"]')!.textContent).toBe('Selar esta libera a API que aguenta picos.');
   });
 
   it('M-17: sealing F1 opens F2, moves "up next" and shows the seal score', () => {
@@ -115,6 +114,7 @@ describe('problem library UI', () => {
     expect(card('url-shortener').hasAttribute('aria-current')).toBe(false);
     expect(q('[data-testid="problem-seal-url-shortener"]')!.textContent).toContain('88');
     expect(q('[data-testid="problem-lock-chat-system"]')!.textContent).toBe('Sele a API que aguenta picos para liberar.');
+    expect(q('[data-testid="problem-unlocks-rate-limiter"]')!.textContent).toBe('Selar esta libera o Chat em tempo real.');
   });
 
   it('M-17: stars earned per mission and the board total', () => {
@@ -222,6 +222,28 @@ describe('problem library UI', () => {
         q<HTMLButtonElement>('[data-testid="archive-dialog-close"]')!.click();
       }
     }
+  });
+
+  it('M-18: the daily diagnosis is locked until F1 is sealed and says why', () => {
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, now: () => new Date('2026-12-05T12:00:00Z') }, storage);
+    expect(q('[data-testid="library-diagnosis"]')!.dataset.open).toBe('false');
+    expect(q('[data-testid="library-diagnosis-lock"]')!.textContent).toBe('Sele o Encurtador de links para liberar.');
+    expect(q('[data-testid="library-diagnosis-cta"]')).toBeNull();
+    expect(q('[data-testid="problem-unlocks-url-shortener"]')!.textContent).toBe('Selar esta libera a API que aguenta picos e o Diagnóstico do dia.');
+  });
+
+  it('M-18: with F1 sealed the diagnosis opens today\'s broken drawing of a sealed mission in the lab', () => {
+    recordCompletion('url-shortener', 'PASS', 88, storage);
+    const onSelect = vi.fn();
+    mountProblemLibrary(container, { onSelect, skipAuthUi: true, now: () => new Date('2026-12-05T12:00:00Z') }, storage);
+    const today = q('[data-testid="library-diagnosis-today"]')!;
+    expect(today.dataset.mission).toBe('url-shortener');
+    expect(today.textContent).toContain('5 de dezembro · do Encurtador de links');
+    q<HTMLButtonElement>('[data-testid="library-diagnosis-cta"]')!.click();
+    const sel = onSelect.mock.calls[0]![0];
+    expect(sel).toMatchObject({ problemId: '__sandbox__', mode: 'sandbox' });
+    expect(sel.graph.nodes.length).toBeGreaterThan(0);
+    expect(sel.notice).toContain('Encurtador de links');
   });
 
   it('F3: the crest shows level and XP from local progress and opens the profile', () => {
