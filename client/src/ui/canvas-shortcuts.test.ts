@@ -137,7 +137,7 @@ describe('menu de comandos (Ctrl+K)', () => {
     { id: 'sim', group: 'action', label: 'Simular', keys: 'Shift+Enter', run: () => ran.push('sim') },
     { id: 'mode-disaster', group: 'mode', label: 'Desastre', keys: '2', run: () => ran.push('disaster') },
     { id: 'add-rate_limiter', group: 'add', label: 'Adicionar Rate Limiter', keywords: 'contador 429', run: () => ran.push('rl') },
-    { id: 'add-cache_redis', group: 'add', label: 'Adicionar Redis Cache', keywords: 'memoria', run: () => ran.push('cache') },
+    { id: 'add-cache_redis', group: 'add', label: 'Adicionar Cache', keywords: 'memoria', run: () => ran.push('cache') },
     { id: 'off', group: 'action', label: 'Desabilitado', disabled: true, run: () => ran.push('off') },
   ];
 

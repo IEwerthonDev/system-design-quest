@@ -51,7 +51,7 @@ def painel(variant):
     html = page
     html = swap(html, 'href="../grimoire.css"', 'href="../grimoire.css" />\n<link rel="stylesheet" href="../canvas-v2/canvas-v2.css" />\n<link rel="stylesheet" href="missoes.css"')
     html = swap(html, '<link rel="stylesheet" href="canvas-v2.css" />\n', '')
-    html = swap(html, '<b title="Rate Limiter">Rate Limiter</b><small>Stripe · Fácil · Praticar</small>',
+    html = swap(html, '<b title="API que aguenta picos">API que aguenta picos</b><small>Portão da Cidadela · Fácil · Praticar</small>',
                 '<b class="mq-kind" title="{{F2.kind}} · {{F2.name}}">{{F2.kind}}</b><small>{{F2.name}} · Fácil · Praticar</small>')
     html = swap(html, '(1.000 RPS)" aria-valuenow', '(5.000 RPS)" aria-valuenow')
     html = swap(html, 'value="1.000"', 'value="5.000"')

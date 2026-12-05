@@ -26,7 +26,7 @@ const GOLDEN_GRAPHS: Record<GoldenGraphTier, ArchitectureGraph> = {
       {
         id: 'golden-good-cache',
         type: 'cache_redis',
-        label: 'Redis Cache',
+        label: 'Cache',
         position: { x: 6, y: 0, z: 0 },
       },
       {

@@ -67,7 +67,7 @@ export const TIER_1_COMPONENTS = [
   },
   {
     type: 'cache_redis',
-    label: 'Redis Cache',
+    label: 'Cache',
     category: 'data',
     description: 'Cache in-memory de alta velocidade para leituras frequentes.',
     whenToUse: 'Cache in-memory',
@@ -81,7 +81,7 @@ export const TIER_1_COMPONENTS = [
   },
   {
     type: 'object_storage',
-    label: 'Object Storage (S3)',
+    label: 'Object Storage',
     category: 'data',
     description: 'Armazenamento de objetos para arquivos, mídia e backups.',
     whenToUse: 'Arquivos, vídeos raw',
@@ -91,7 +91,7 @@ export const TIER_1_COMPONENTS = [
     label: 'Message Queue',
     category: 'messaging',
     description: 'Fila de mensagens para desacoplar produtores e consumidores.',
-    whenToUse: 'RabbitMQ, SQS',
+    whenToUse: 'Desacoplar trabalho assíncrono',
   },
   {
     type: 'monitoring',

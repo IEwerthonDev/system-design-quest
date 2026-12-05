@@ -27,7 +27,7 @@ Substitui: a landing v1 (`BRIEF-LANDING.md`, `DESIGN.md` §B.0), que só apareci
 | Juízes | "Aprovado 85/100" e a frase do consenso | veredito real do brief v1 |
 | XP | 100 / 200 / 350 XP por dificuldade; títulos e limiares 0 / 200 / 500 / 1.300 / 3.400 / 8.900 (Fibonacci ×100) | `BASE_XP`, `titleOf`, `levelThreshold` em `progress/xp.ts` |
 | XP | nomes e descrições das conquistas; 13 no total | `ACHIEVEMENT_XP`, catálogo `ach.*` |
-| Fatos | 27 missões, 26 componentes, 18 falhas, 13 conquistas, PT/EN, MIT | `problems/*`, `mockups/runes.json`, `failure-catalog.ts`, `progress.ts`, `package.json` |
+| Fatos | 5 missões, 26 componentes, 18 falhas, 18 conquistas, PT/EN, MIT | `problems/*`, `mockups/runes.json`, `failure-catalog.ts`, `progress.ts`, `package.json` |
 
 **Exemplo de partida, não métrica:** os valores do painel de incidente (96,2%, 612 ms, T+0:31, réplicas 3 → 5) e as frases dos dois juízes são uma partida ilustrativa, montada com as frases e regras reais do jogo. Na implementação, troque por um replay gravado de uma partida de verdade (seed fixa) ou mantenha como exemplo com `aria-label="Exemplo de painel de incidente"` (como está no mockup).
 
@@ -110,7 +110,7 @@ Regras: caixa de frase, verbo + objeto nos botões, jargão técnico em inglês 
 | texto | Os dois são IA. Um é rigoroso com escala, o outro com trade-offs. Eles discutem, fecham uma nota e dizem **o que faltou e por quê**. | Both are AI. One is strict about scale, the other about trade-offs. They argue, agree on a score, and tell you **what's missing and why**. |
 | h2 XP | Cada missão aprovada sobe o seu nível. | Every passed quest levels you up. |
 | texto | Missão fácil vale 100 XP, difícil vale 350, e você sobe de Aprendiz a Lenda. As conquistas vêm do que você fez no canvas, não de clicar à toa. | Easy quests are worth 100 XP, hard ones 350, and you climb from Apprentice to Legend. Achievements come from what you actually did on the canvas, not from clicking around. |
-| fatos | 27 missões, do fácil ao difícil · 26 componentes pra ligar · 18 falhas pra injetar · 13 conquistas · PT/EN, inclusive os juízes · MIT, código aberto | 27 quests, easy to hard · 26 components to wire · 18 failures to inject · 13 achievements · PT/EN, including the judges · MIT, open source code |
+| fatos | 5 missões, muito bem feitas · 26 componentes pra ligar · 18 falhas pra injetar · 18 conquistas · PT/EN, inclusive os juízes · MIT, código aberto | 5 quests, each one done right · 26 components to wire · 18 failures to inject · 18 achievements · PT/EN, including the judges · MIT, open source code |
 | fechamento | A horda já está no portão. · A primeira missão é um encurtador de URL, com guia passo a passo. Leva uns 20 minutos. | The horde is at the gate. · The first quest is a URL shortener, guided step by step. It takes about 20 minutes. |
 | `<title>` | System Design Quest · monte o sistema e aguente a horda | System Design Quest · build the system, survive the horde |
 | meta description | Jogo de system design no navegador. Você liga servidor, cache, fila e banco, o simulador joga de 500 a 80 mil requisições por segundo e mostra onde quebra. Grátis, sem login. | A system design game in your browser. Wire up servers, caches, queues and databases; the simulator throws 500 to 80,000 requests per second at it and shows where it breaks. Free, no sign-up. |

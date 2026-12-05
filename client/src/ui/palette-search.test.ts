@@ -18,7 +18,7 @@ describe('busca do Grimório (CANVAS-V2 §1.1)', () => {
     expect(searchComponents('xyzzy', ALL)).toEqual([]);
   });
 
-  it('nome conta mais que uso: "cache" traz o Redis Cache antes da CDN', () => {
+  it('nome conta mais que uso: "cache" traz o Cache antes da CDN', () => {
     const order = searchComponents('cache', ALL);
     expect(order.indexOf('cache_redis')).toBeLessThan(order.indexOf('cdn'));
   });
