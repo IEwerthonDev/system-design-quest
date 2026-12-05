@@ -302,6 +302,8 @@ function injectStyles(): void {
       font-family: var(--g-font-body);
     }
     .sdq-cv-dock > .sdq-sim-controls { flex: 0 0 auto; }
+    /* "80% leitura" already names the split; the slider keeps "Leitura/escrita" as its aria-label */
+    .sdq-cv-dock .sdq-sim-controls__field:last-of-type label span:first-child { display: none; }
     .sdq-cv-dock { container-type: inline-size; container-name: cvdock; }
     @container cvdock (max-width: 980px) {
       .sdq-cv-dock .sdq-sim-controls__field:first-of-type { display: none; }
@@ -566,6 +568,7 @@ function injectStyles(): void {
          cada slider ocupa a largura útil na própria linha, com alvo de toque de 44px */
       .sdq-cv-dock .sdq-sim-controls__field { min-width: 0; flex-basis: calc(100% - 100px); }
       .sdq-cv-dock .sdq-sim-controls__field:last-of-type { flex-basis: 100%; }
+      .sdq-cv-dock .sdq-sim-controls__field:last-of-type label span:first-child { display: inline; }
       .sdq-cv-dock .sdq-sim-controls input[type="range"] { min-height: var(--g-touch); }
       .sdq-cv-capacity { flex: 1 1 0; min-width: 0; font-size: 13px; padding-left: 0; border-left: 0; }
       .sdq-cv-dock .sdq-blueprint-zoom button { min-width: var(--g-touch); height: var(--g-touch); }

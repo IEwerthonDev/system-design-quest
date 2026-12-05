@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLocale } from '../i18n/locale';
 import { mountSessionHeader } from './session-header';
+import { mountSimControls } from './sim-controls';
+import { DEFAULT_SIMULATION } from '@sdq/shared';
 import { capacityText, mountCanvasLayout, CANVAS_LAYOUT_CLASS, CANVAS_PANEL_CLOSED_CLASS } from './canvas-layout';
 
 function setup(ids: readonly string[] = ['findings', 'metrics', 'mentor', 'workload', 'chaos']) {
@@ -120,6 +122,27 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     expect(phoneCss).toMatch(/\.sdq-cv-dock \.sdq-sim-controls input\[type="range"\] \{[^}]*min-height:\s*var\(--g-touch\)/);
     // no stray divider before "Aguenta até…" when the readout wraps to its own row
     expect(phoneCss).toMatch(/\.sdq-cv-capacity \{[^}]*border-left:\s*0/);
+  });
+
+  it('read/write value reads "80% leitura" (not "80/20") in the dock, PT and EN', () => {
+    const { shell } = setup();
+    const host = shell.querySelector<HTMLElement>('[data-testid="sim-dock"]')!;
+    let settings = { ...DEFAULT_SIMULATION, readRatio: 80 };
+    mountSimControls(host, { getSettings: () => settings, onChange: (p) => (settings = { ...settings, ...p }) });
+    const rw = host.querySelector<HTMLInputElement>('[data-testid="sim-read-ratio"]')!;
+    const value = () => rw.parentElement!.querySelector('label span:last-child')!.textContent;
+    expect(value()).toBe('80% leitura');
+    expect(rw.getAttribute('aria-valuetext')).toBe('80% leitura');
+    setLocale('en');
+    rw.value = '70';
+    rw.dispatchEvent(new Event('input'));
+    expect(value()).toBe('70% read');
+    // desktop dock drops the redundant "Leitura/escrita" name; the phone column (390px) keeps it
+    const css = document.getElementById('sdq-canvas-layout-styles')?.textContent ?? '';
+    const phone = css.indexOf('@media (max-width: 900px)');
+    const nameRule = /\.sdq-cv-dock \.sdq-sim-controls__field:last-of-type label span:first-child \{ display: (\w+); \}/;
+    expect(css.slice(0, phone).match(nameRule)?.[1]).toBe('none');
+    expect(css.slice(phone).match(nameRule)?.[1]).toBe('inline');
   });
 });
 

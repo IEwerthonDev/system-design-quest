@@ -202,6 +202,7 @@ export function mountSimControls(
     traffic.valueEl.textContent = formatRps(ingress);
     rw.input.value = String(s.readRatio);
     rw.valueEl.textContent = tReplace('sim.readPct', { n: s.readRatio, w: 100 - s.readRatio });
+    rw.input.setAttribute('aria-valuetext', rw.valueEl.textContent);
     if (s.readRatio >= 70) {
       hint.textContent = tReplace('sim.hint.readHeavy', { n: 100 - s.readRatio });
     } else if (s.readRatio <= 30) {
