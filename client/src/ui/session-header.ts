@@ -2,15 +2,22 @@ export interface SessionHeader {
   root: HTMLElement;
   setTitle(title: string): void;
   setVisible(visible: boolean): void;
-  /** Left of brand — e.g. phase back button during canvas. */
+  /** Far left — phase back button during canvas. */
   leadingSlot: HTMLElement;
-  /** Right of brand — e.g. settings during canvas. */
+  /** Next to the title — Problema, Desfazer/Refazer. */
+  toolsSlot: HTMLElement;
+  /** Right side status (cost/month, speedrun timer): read at a glance, never clicked. */
+  statusSlot: HTMLElement;
+  /** Right edge actions — ⋯ menu and Submeter (fixed corner). */
   trailingSlot: HTMLElement;
+  /** Kept for callers that still mount controls in the header (unused by the canvas). */
   controlsSlot: HTMLElement;
-  /** Far right — speedrun timer, never over the controls. */
+  /** Speedrun timer slot, inside the status area so it never covers a control. */
   timerSlot: HTMLElement;
   destroy(): void;
 }
+
+export const SESSION_HEADER_HEIGHT = 56;
 
 function injectStyles(): void {
   if (document.getElementById('sdq-session-header-styles')) {
@@ -22,96 +29,61 @@ function injectStyles(): void {
     .sdq-session-header {
       position: fixed;
       top: 0;
-      left: 220px;
+      left: 0;
       right: 0;
       height: 56px;
       z-index: 18;
-      display: flex;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
       align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 0 16px;
-      pointer-events: none;
-      background: rgba(6, 5, 9, 0.92);
-      border-bottom: 1px solid var(--sdq-border);
-      transition: left 0.18s ease;
-    }
-    html.sdq-palette-is-collapsed .sdq-session-header {
-      left: 52px;
-    }
-    .sdq-session-header > * { pointer-events: auto; }
-    .sdq-session-header__leading {
-      display: flex;
-      align-items: center;
-      flex-shrink: 0;
-    }
-    .sdq-session-header__leading:empty,
-    .sdq-session-header__trailing:empty {
-      display: none;
+      gap: 12px;
+      padding: 0 12px;
+      padding-top: env(safe-area-inset-top, 0px);
+      box-sizing: content-box;
+      background: var(--g-crypt);
+      border-bottom: 1px solid var(--g-line-iron);
+      font-family: var(--g-font-body);
     }
     .sdq-session-header__leading,
-    .sdq-session-header__trailing {
-      min-width: 0;
-    }
-    .sdq-session-header__brand {
-      font-family: var(--sdq-font);
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      color: var(--sdq-text-subtle);
-      white-space: nowrap;
-    }
-    .sdq-session-header__brand strong {
-      display: block;
-      font-size: 15px;
-      font-family: var(--sdq-font-display);
-      font-weight: 800;
-      color: var(--sdq-text);
-      letter-spacing: -0.01em;
-    }
-    .sdq-session-header__controls {
-      display: flex;
-      justify-content: center;
-      flex: 1;
-    }
-    .sdq-session-header__row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      width: 100%;
-      min-width: 0;
-    }
+    .sdq-session-header__main,
+    .sdq-session-header__tools,
+    .sdq-session-header__status,
     .sdq-session-header__trailing {
       display: flex;
       align-items: center;
-      justify-content: flex-end;
-      flex-shrink: 0;
       gap: 8px;
+      min-width: 0;
     }
-    .sdq-session-header__timer {
-      display: flex;
-      align-items: center;
-      flex-shrink: 0;
-    }
+    .sdq-session-header__leading:empty,
+    .sdq-session-header__tools:empty,
+    .sdq-session-header__controls:empty,
     .sdq-session-header__timer:empty { display: none; }
-    @media (min-width: 769px) {
-      .sdq-session-header { justify-content: flex-start; gap: 12px; }
-      .sdq-session-header__row {
-        flex: 1 1 auto;
-        width: auto;
-        justify-content: flex-start;
-        gap: 8px;
+    .sdq-session-header__title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font: 700 17px/1.2 var(--g-font-body);
+      color: var(--g-bone);
+    }
+    .sdq-session-header__tools { flex: none; }
+    .sdq-session-header__status {
+      gap: 12px;
+      color: var(--g-ash);
+      font: 500 13px/1.2 var(--g-font-body);
+    }
+    .sdq-session-header__trailing { justify-content: flex-end; }
+    .sdq-session-header__controls { display: none; }
+    @media (max-width: 900px) {
+      .sdq-session-header {
+        height: 52px;
+        gap: 6px;
+        padding-left: 6px;
+        padding-right: 6px;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
       }
-      .sdq-session-header__brand {
-        flex: 1 1 auto;
-        min-width: 48px;
-        overflow: hidden;
-      }
-      .sdq-session-header__brand strong {
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .sdq-session-header__controls { flex: 0 0 auto; }
+      .sdq-session-header__title { font-size: 15px; }
+      .sdq-session-header__tools { display: none; }
     }
     .sdq-session-header[hidden] { display: none !important; }
   `;
@@ -125,49 +97,51 @@ export function mountSessionHeader(container: HTMLElement, problemTitle: string)
   root.setAttribute('data-testid', 'session-header');
   root.hidden = true;
 
-  const row = document.createElement('div');
-  row.className = 'sdq-session-header__row';
-
   const leadingSlot = document.createElement('div');
   leadingSlot.className = 'sdq-session-header__leading';
   leadingSlot.setAttribute('data-testid', 'session-header-leading');
 
-  const brand = document.createElement('div');
-  brand.className = 'sdq-session-header__brand';
+  const main = document.createElement('div');
+  main.className = 'sdq-session-header__main';
   const titleEl = document.createElement('strong');
+  titleEl.className = 'sdq-session-header__title';
   titleEl.setAttribute('data-testid', 'session-title');
   titleEl.textContent = problemTitle;
   titleEl.title = problemTitle;
-  brand.append(titleEl);
+  const toolsSlot = document.createElement('div');
+  toolsSlot.className = 'sdq-session-header__tools';
+  toolsSlot.setAttribute('data-testid', 'session-header-tools');
+  main.append(titleEl, toolsSlot);
+
+  const statusSlot = document.createElement('div');
+  statusSlot.className = 'sdq-session-header__status';
+  statusSlot.setAttribute('data-testid', 'session-header-status');
+  const timerSlot = document.createElement('div');
+  timerSlot.className = 'sdq-session-header__timer';
+  timerSlot.setAttribute('data-testid', 'session-header-timer');
+  statusSlot.append(timerSlot);
 
   const trailingSlot = document.createElement('div');
   trailingSlot.className = 'sdq-session-header__trailing';
   trailingSlot.setAttribute('data-testid', 'session-header-trailing');
 
-  row.append(leadingSlot, brand, trailingSlot);
-
   const controlsSlot = document.createElement('div');
   controlsSlot.className = 'sdq-session-header__controls';
 
-  const timerSlot = document.createElement('div');
-  timerSlot.className = 'sdq-session-header__timer';
-  timerSlot.setAttribute('data-testid', 'session-header-timer');
-
-  root.append(row, controlsSlot, timerSlot);
+  root.append(leadingSlot, main, statusSlot, trailingSlot, controlsSlot);
   container.append(root);
 
   return {
     root,
     leadingSlot,
+    toolsSlot,
+    statusSlot,
     trailingSlot,
     controlsSlot,
     timerSlot,
     setTitle(title) {
-      const el = root.querySelector('[data-testid="session-title"]');
-      if (el instanceof HTMLElement) {
-        el.textContent = title;
-        el.title = title;
-      }
+      titleEl.textContent = title;
+      titleEl.title = title;
     },
     setVisible(visible) {
       root.hidden = !visible;

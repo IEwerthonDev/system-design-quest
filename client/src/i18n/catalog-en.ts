@@ -367,7 +367,23 @@ export type UiStringKey =
   | 'canvas.fit'
   | 'canvas.fitHint'
   | 'undo.shortcut'
-  | 'redo.shortcut';
+  | 'redo.shortcut'
+  | 'canvas.problem'
+  | 'canvas.capacity.ok'
+  | 'canvas.capacity.over'
+  | 'canvas.capacity.ceiling'
+  | 'canvas.capacity.empty'
+  | 'canvas.panels'
+  | 'canvas.panelClose'
+  | 'canvas.more'
+  | 'canvas.costMonth'
+  | 'canvas.introLink'
+  | 'panel.findings'
+  | 'panel.metrics'
+  | 'panel.mentor'
+  | 'panel.workload'
+  | 'panel.chaos'
+  | 'canvas.capacity.bottleneckOnly';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -702,7 +718,7 @@ export const CATALOG_EN: UiCatalog = {
   'sim.stop': 'Stop',
   'sim.speed': 'Speed',
   'sim.traffic': 'Traffic',
-  'sim.readRatio': 'Reads vs Writes',
+  'sim.readRatio': "Read/write",
   'sim.readPct': '{n}% read',
   'sim.hint.readHeavy': 'Read-heavy · {n}% write',
   'sim.hint.writeHeavy': 'Write-heavy · {n}% read',
@@ -748,6 +764,22 @@ export const CATALOG_EN: UiCatalog = {
   'canvas.fitHint': "Fit the whole drawing on screen (F)",
   'undo.shortcut': "Undo (Ctrl+Z)",
   'redo.shortcut': "Redo (Ctrl+Shift+Z)",
+  'canvas.problem': "Problem",
+  'canvas.capacity.ok': "Holds up to {rps} RPS; bottleneck: {node}.",
+  'canvas.capacity.over': "Over capacity.",
+  'canvas.capacity.ceiling': "Holds more than {rps} RPS.",
+  'canvas.capacity.empty': "Connect components to see how much traffic the design holds.",
+  'canvas.panels': "Panels",
+  'canvas.panelClose': "Collapse panels",
+  'canvas.more': "More actions",
+  'canvas.costMonth': "Cost/month",
+  'canvas.introLink': "See the intro",
+  'panel.findings': "Findings",
+  'panel.metrics': "Metrics",
+  'panel.mentor': "Mentor",
+  'panel.workload': "Load",
+  'panel.chaos': "Chaos",
+  'canvas.capacity.bottleneckOnly': "Bottleneck: {node}.",
 };
 
 export type { Locale };

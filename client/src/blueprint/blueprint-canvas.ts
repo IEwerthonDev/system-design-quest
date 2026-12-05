@@ -82,7 +82,7 @@ function injectBlueprintStyles(): void {
       z-index: 0;
     }
     .sdq-blueprint--chaos {
-      box-shadow: inset 0 0 0 2px rgba(255, 90, 110, 0.55), inset 0 0 60px rgba(255, 90, 110, 0.18);
+      box-shadow: inset 0 0 0 2px var(--g-hot);
     }
     .sdq-blueprint-world {
       position: absolute;
@@ -353,7 +353,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     if (boxes.length === 0 || rect.width === 0 || rect.height === 0) {
       return;
     }
-    const next = fitTransform(boxes, { width: rect.width, height: rect.height });
+    const narrow = rect.width < 600;
+    const next = fitTransform(boxes, { width: rect.width, height: rect.height }, narrow ? { margin: 12, minScale: 0.3 } : {});
     scale = next.scale;
     panX = next.panX;
     panY = next.panY;

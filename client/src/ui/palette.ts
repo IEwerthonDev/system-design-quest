@@ -323,6 +323,7 @@ export function mountPalette(
   palette.className = 'sdq-palette';
   palette.setAttribute('data-testid', 'component-palette');
 
+  let userCollapsed = false;
   const closeDrawer = (): void => {
     applyPaletteCollapsed(true, isPhoneLayout());
   };
@@ -360,6 +361,7 @@ export function mountPalette(
       return;
     }
     const collapsed = !palette.classList.contains('sdq-palette--collapsed');
+    userCollapsed = collapsed;
     applyPaletteCollapsed(collapsed, false);
     refreshChrome();
   });
@@ -571,6 +573,8 @@ export function mountPalette(
       backdrop.hidden = !visible;
       if (!visible) {
         closeDrawer();
+      } else if (!isPhoneLayout() && !userCollapsed) {
+        openDrawer();
       }
     },
     destroy() {

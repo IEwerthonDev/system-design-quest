@@ -51,7 +51,9 @@ test.describe('study session happy path', () => {
 
     await expect(page.getByTestId('component-palette')).toBeVisible();
     await expect(page.getByTestId('submit-button')).toBeVisible();
+    await page.getByTestId('canvas-more').click();
     await expect(page.getByTestId('settings-open')).toBeVisible();
+    await page.keyboard.press('Escape');
 
     // Place + connect via e2e hooks (avoid WebGL pixel interaction)
     await page.evaluate(() => {

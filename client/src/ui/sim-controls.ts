@@ -29,136 +29,81 @@ function injectStyles(): void {
     .sdq-sim-controls {
       display: flex;
       align-items: center;
-      gap: 12px;
-      background: var(--sdq-bg-elevated);
-      color: var(--sdq-text);
-      border: 1px solid var(--sdq-border);
-      border-radius: var(--sdq-radius-sm);
-      padding: 6px 14px 6px 8px;
-      font-family: var(--sdq-font);
-      font-size: 12px;
-      box-shadow: var(--sdq-shadow);
+      gap: 14px;
+      min-width: 0;
+      color: var(--g-bone);
+      font: 400 14px/1.3 var(--g-font-body);
     }
     .sdq-sim-controls__top,
     .sdq-sim-controls__meters {
       display: contents;
     }
     .sdq-sim-controls__start {
-      background: var(--sdq-accent-muted);
-      color: var(--sdq-accent);
-      border: 1px solid var(--sdq-accent-border);
-      border-radius: var(--sdq-radius-sm);
-      padding: 6px 14px;
-      font-weight: 700;
+      flex: none;
+      min-height: var(--g-touch);
+      min-width: 84px;
+      padding: 0 12px;
+      background: var(--g-stone);
+      color: var(--g-bone);
+      border: 1px solid var(--g-line-rune);
+      border-radius: var(--g-r-ctl);
+      font: 700 15px/1 var(--g-font-body);
       cursor: pointer;
-      font: inherit;
       touch-action: manipulation;
+      transition: background-color 0.15s var(--g-ease), border-color 0.15s var(--g-ease);
+    }
+    .sdq-sim-controls__start:hover {
+      border-color: var(--g-arcane-hi);
+      background: var(--g-stone-hi);
     }
     .sdq-sim-controls__start[data-running="true"] {
-      background: var(--sdq-danger);
+      background: var(--g-hot);
       color: var(--g-ink);
-      border-color: rgba(0, 0, 0, 0.25);
+      border-color: var(--g-hot);
     }
     .sdq-sim-controls__field {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      min-width: 112px;
+      gap: 2px;
+      min-width: 96px;
+      flex: 1 1 130px;
+      max-width: 180px;
     }
+    .sdq-sim-controls__field:first-of-type { flex: 0 1 90px; min-width: 76px; }
     .sdq-sim-controls__field label {
       display: flex;
       justify-content: space-between;
       gap: 8px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--sdq-text-muted);
+      font: 500 13px/1.2 var(--g-font-body);
+      color: var(--g-dust);
+      white-space: nowrap;
     }
     .sdq-sim-controls__field label span:last-child {
-      color: var(--sdq-text);
+      color: var(--g-bone);
+      font: 600 12px/1.2 var(--g-font-mono);
       font-variant-numeric: tabular-nums;
     }
     .sdq-sim-controls input[type="range"] {
       width: 100%;
-      accent-color: var(--sdq-accent);
+      min-height: 24px;
+      margin: 0;
+      accent-color: var(--g-arcane);
     }
     .sdq-sim-controls__hint {
-      font-size: 11px;
-      color: var(--sdq-text-subtle);
-      min-width: 118px;
-      max-width: 140px;
-      line-height: 1.3;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
     }
-
-    @media (min-width: 769px) and (max-width: 1568px) {
-      .sdq-sim-controls { gap: 10px; padding: 6px 10px 6px 8px; }
-      .sdq-sim-controls__field { min-width: 92px; }
-      .sdq-sim-controls__hint { display: none; }
-    }
-
-    @media (max-width: 768px) {
-      .sdq-sim-controls {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0;
-        width: 100%;
-        border-radius: 14px;
-        padding: 0;
-        background: var(--sdq-bg-elevated);
-        border: 1px solid var(--sdq-border-strong);
-        color: var(--sdq-text);
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-        overflow: hidden;
-      }
-      .sdq-sim-controls__top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 10px 12px;
-        background: var(--sdq-bg-surface);
-        border-bottom: 1px solid var(--sdq-border);
-      }
-      .sdq-sim-controls__meters {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        padding: 10px 12px 12px;
-      }
-      .sdq-sim-controls__start {
-        flex-shrink: 0;
-        min-height: 40px;
-        min-width: 84px;
-        border-radius: var(--sdq-radius);
-        font-size: 12px;
-        letter-spacing: 0.04em;
-      }
-      .sdq-sim-controls__field {
-        min-width: 0;
-        gap: 4px;
-      }
-      .sdq-sim-controls__field label {
-        font-size: 9px;
-        letter-spacing: 0;
-        color: var(--sdq-text-muted);
-      }
-      .sdq-sim-controls__field label span:last-child {
-        color: var(--sdq-accent);
-        font-weight: 700;
-      }
-      .sdq-sim-controls input[type="range"] {
-        min-height: 24px;
-        accent-color: var(--sdq-accent);
-      }
-      .sdq-sim-controls__hint {
-        display: block;
-        flex: 1;
-        min-width: 0;
-        max-width: none;
-        font-size: 10px;
-        line-height: 1.3;
-        color: var(--sdq-text-muted);
-        text-align: right;
-      }
+    @media (max-width: 900px) {
+      .sdq-sim-controls { gap: 4px 10px; width: 100%; flex-wrap: wrap; }
+      .sdq-sim-controls__field:first-of-type { display: none; }
+      .sdq-sim-controls__field { min-width: 0; max-width: none; flex: 1 1 calc(100% - 100px); flex-direction: row; align-items: center; gap: 8px; }
+      .sdq-sim-controls__field:last-of-type { flex-basis: 100%; }
+      .sdq-sim-controls__field label { flex-direction: column; gap: 0; min-width: 96px; }
+      .sdq-sim-controls input[type="range"] { min-height: 36px; }
     }
   `;
   document.head.append(style);

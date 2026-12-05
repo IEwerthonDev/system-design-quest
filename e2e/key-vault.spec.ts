@@ -6,7 +6,7 @@ const PASSPHRASE = 'frase longa do cofre';
 async function openVault(page: Page) {
   await page.goto('/');
   await page.getByText('Modo Estudo').click();
-  await page.getByTestId('mentor-fab').click();
+  await page.getByTestId('canvas-tab-mentor').click();
   await page.getByText('Usar a minha IA').click();
   return page.frameLocator('[data-testid="mentor-vault-frame"]');
 }

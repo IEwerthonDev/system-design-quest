@@ -1,0 +1,110 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setLocale } from '../i18n/locale';
+import { mountSessionHeader } from './session-header';
+import { capacityText, mountCanvasLayout, CANVAS_LAYOUT_CLASS, CANVAS_PANEL_CLOSED_CLASS } from './canvas-layout';
+
+function setup() {
+  const shell = document.createElement('div');
+  document.body.append(shell);
+  const header = mountSessionHeader(shell, 'Encurtador de URL');
+  const opened: string[] = [];
+  const mk = (id: string) => {
+    const root = document.createElement('div');
+    root.textContent = id;
+    return root;
+  };
+  const tabs = (['findings', 'metrics', 'mentor', 'workload', 'chaos'] as const).map((id) => ({
+    id,
+    labelKey: `panel.${id}`,
+    root: mk(id),
+    open: () => opened.push(id),
+    close: vi.fn(),
+  }));
+  const sim = document.createElement('div');
+  sim.className = 'sdq-sim-controls';
+  const layout = mountCanvasLayout(shell, {
+    header,
+    tabs,
+    simControls: sim,
+    menuItems: [{ element: document.createElement('button') }],
+    onOpenPalette: vi.fn(),
+    isPhone: () => false,
+  });
+  return { shell, header, layout, tabs, opened, sim };
+}
+
+describe('canvas layout v2 (DESIGN §B.4)', () => {
+  beforeEach(() => setLocale('pt-BR'));
+  afterEach(() => {
+    document.body.innerHTML = '';
+    document.documentElement.className = '';
+  });
+
+  it('right column has one labelled tab per panel: Achados, Métricas, Mentor, Carga, Caos', () => {
+    const { shell, layout } = setup();
+    layout.setActive(true);
+    const tabs = [...shell.querySelectorAll('[role="tab"]')].map((el) => el.textContent?.trim());
+    expect(tabs).toEqual(['Achados', 'Métricas', 'Mentor', 'Carga', 'Caos']);
+    expect(document.documentElement.classList.contains(CANVAS_LAYOUT_CLASS)).toBe(true);
+  });
+
+  it('selecting a tab shows only that panel and opens it', () => {
+    const { shell, layout, opened, tabs } = setup();
+    layout.setActive(true);
+    (shell.querySelector('[data-testid="canvas-tab-mentor"]') as HTMLButtonElement).click();
+    expect(opened.at(-1)).toBe('mentor');
+    expect(tabs.find((t) => t.id === 'mentor')!.root.hasAttribute('data-cv-active')).toBe(true);
+    expect(tabs.find((t) => t.id === 'findings')!.root.hasAttribute('data-cv-active')).toBe(false);
+    expect(shell.querySelector('[data-testid="canvas-tab-mentor"]')?.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('the panel collapses into a labelled rail and reopens from it', () => {
+    const { shell, layout } = setup();
+    layout.setActive(true);
+    (shell.querySelector('[data-testid="canvas-panel-close"]') as HTMLButtonElement).click();
+    expect(document.documentElement.classList.contains(CANVAS_PANEL_CLOSED_CLASS)).toBe(true);
+    (shell.querySelector('[data-testid="canvas-rail-chaos"]') as HTMLButtonElement).click();
+    expect(document.documentElement.classList.contains(CANVAS_PANEL_CLOSED_CLASS)).toBe(false);
+    expect(layout.getSelectedTab()).toBe('chaos');
+  });
+
+  it('the simulation dock sits under the canvas with a live capacity readout', () => {
+    const { shell, layout, sim } = setup();
+    const dock = shell.querySelector('[data-testid="sim-dock"]')!;
+    expect(dock.contains(sim)).toBe(true);
+    layout.setCapacity({ maxRps: 6000, currentRps: 8000, bottleneck: 'App Server' });
+    const readout = shell.querySelector('[data-testid="canvas-capacity"]')!;
+    expect(readout.getAttribute('aria-live')).toBe('polite');
+    expect(readout.textContent).toBe('Acima da capacidade. Aguenta até 6.000 RPS; gargalo: App Server.');
+  });
+
+  it('header shows the engine cost/month in the status slot and the findings count as a badge', () => {
+    const { shell, header, layout } = setup();
+    layout.setCost(1240);
+    expect(header.statusSlot.querySelector('[data-testid="canvas-cost"]')?.textContent).toContain('1.240');
+    layout.setBadge('findings', 3);
+    expect(shell.querySelector('[data-testid="canvas-tab-findings"] .sdq-cv-badge')?.textContent).toBe('3');
+  });
+});
+
+describe('capacityText', () => {
+  it('formats PT and EN with the bottleneck name', () => {
+    setLocale('pt-BR');
+    expect(capacityText({ maxRps: 6000, currentRps: 500, bottleneck: 'Fila' }, 'pt-BR')).toEqual({
+      text: 'Aguenta até 6.000 RPS; gargalo: Fila.',
+      over: false,
+    });
+    setLocale('en');
+    expect(capacityText({ maxRps: 6000, currentRps: 500, bottleneck: 'Queue' }, 'en').text).toBe(
+      'Holds up to 6,000 RPS; bottleneck: Queue.',
+    );
+    setLocale('pt-BR');
+  });
+
+  it('a design saturated at any load reads as over capacity, never "até 0 RPS"', () => {
+    setLocale('pt-BR');
+    const r = capacityText({ maxRps: 0, currentRps: 500, bottleneck: 'Fila' }, 'pt-BR');
+    expect(r.over).toBe(true);
+    expect(r.text).not.toContain('0 RPS');
+  });
+});

@@ -5,6 +5,7 @@ import {
   DEFAULT_SIMULATION,
   deriveLiveMetrics,
   evaluateSimulation,
+  findHeadroom,
   getChaosEvent,
   getProblem,
   localizeProblem,
@@ -69,6 +70,8 @@ import { mountMentorPanel } from '../ui/mentor-panel';
 import { mountLiveMetricsPanel } from '../ui/live-metrics-panel';
 import { mountQuickChaosToolbar } from '../ui/quick-chaos-toolbar';
 import { mountChaosLabPanel } from '../ui/chaos-lab-panel';
+import { mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasPanelTab } from '../ui/canvas-layout';
+import { componentDisplayName } from '@sdq/shared';
 import { t } from '../i18n/t';
 import { shareDesign } from '../share/share-design';
 import { bindAbandonTracking, track } from '../analytics/track';
@@ -226,6 +229,7 @@ export function mountPhaseNavigation(
   }
 
   let latestFindings: ArchitectureFinding[] = [];
+  const canvasLayoutRef: { current: CanvasLayout | null } = { current: null };
 
   // Blueprint host survives library ↔ session transitions; always sync so a new
   // challenge never shows the previous problem's drawing.
@@ -445,10 +449,9 @@ export function mountPhaseNavigation(
       },
     });
   });
-  sessionHeader.trailingSlot.append(shareBtn);
-
+  const settingsHost = document.createElement('div');
   const settingsPanel = mountSettingsPanel(shell, {
-    anchor: sessionHeader.trailingSlot,
+    anchor: settingsHost,
     storage: options.storage,
   });
   settingsPanel.setVisible(false);
@@ -552,6 +555,22 @@ export function mountPhaseNavigation(
     // Always evaluate topology (structural + pressure) so Study Mode mentor works without Start.
     latestFindings = analyzeTopology(g);
     findingsPanel.sync(latestFindings);
+    const layout = canvasLayoutRef.current;
+    if (layout) {
+      layout.setBadge('findings', latestFindings.length);
+      const headroom = g.nodes.length > 0 && g.edges.length > 0 ? findHeadroom(g) : null;
+      layout.setCapacity(
+        headroom
+          ? {
+              maxRps: headroom.maxRps,
+              currentRps: headroom.currentRps,
+              bottleneck: headroom.bottleneckLabel ?? (headroom.bottleneckId ? componentDisplayName(headroom.bottleneckId) : null),
+              ceiling: headroom.bottleneckId === null,
+            }
+          : { maxRps: null, currentRps: 0, bottleneck: null },
+      );
+      layout.setCost(g.nodes.length > 0 ? evaluateSimulation(g, null).monthlyCostUsd : null);
+    }
     refreshLiveMetrics();
     refreshChaosChrome();
   };
@@ -602,7 +621,8 @@ export function mountPhaseNavigation(
     refreshFindings();
   };
 
-  const simControls = mountSimControls(sessionHeader.controlsSlot, {
+  const simControlsHost = document.createElement('div');
+  const simControls = mountSimControls(simControlsHost, {
     getSettings: () => getGraph().simulation ?? { ...DEFAULT_SIMULATION },
     onChange: applySimPartial,
   });
@@ -656,6 +676,74 @@ export function mountPhaseNavigation(
     refreshChaosChrome();
   }
 
+  const problemBtn = document.createElement('button');
+  problemBtn.type = 'button';
+  problemBtn.className = 'sdq-header-btn sdq-problem-btn';
+  problemBtn.setAttribute('data-testid', 'canvas-problem');
+  const problemMenuBtn = document.createElement('button');
+  problemMenuBtn.type = 'button';
+  problemMenuBtn.setAttribute('data-testid', 'canvas-menu-problem');
+  const introLink = document.createElement('a');
+  introLink.href = '/?intro=1';
+  introLink.setAttribute('data-testid', 'canvas-intro-link');
+  const labelCanvasChrome = (): void => {
+    problemBtn.textContent = t('canvas.problem');
+    problemMenuBtn.textContent = t('canvas.problem');
+    introLink.textContent = t('canvas.introLink');
+  };
+  labelCanvasChrome();
+  window.addEventListener(LOCALE_CHANGE_EVENT, labelCanvasChrome);
+  problemBtn.addEventListener('click', () => problemDrawer?.toggle());
+  problemMenuBtn.addEventListener('click', () => {
+    canvasLayout.closeMenu();
+    problemDrawer?.toggle();
+  });
+
+  const blueprintRoot = blueprint?.root ?? options.canvas ?? null;
+  const historyBar = blueprintRoot?.querySelector<HTMLElement>('[data-testid="canvas-history"]') ?? null;
+  const zoomBar = blueprintRoot?.querySelector<HTMLElement>('[data-testid="canvas-zoom"]') ?? null;
+  const panelTabs: CanvasPanelTab[] = [];
+  if (designChrome) {
+    panelTabs.push({ id: 'findings', labelKey: 'panel.findings', root: findingsPanel.root });
+  }
+  if (liveMetricsPanel) {
+    const p = liveMetricsPanel;
+    panelTabs.push({ id: 'metrics', labelKey: 'panel.metrics', root: p.root, open: () => p.open(), close: () => p.close() });
+  }
+  if (mentorPanel) {
+    const p = mentorPanel;
+    panelTabs.push({ id: 'mentor', labelKey: 'panel.mentor', root: p.root, open: () => p.open(), close: () => p.close() });
+  }
+  if (workloadPanel) {
+    const p = workloadPanel;
+    panelTabs.push({ id: 'workload', labelKey: 'panel.workload', root: p.root, open: () => p.open(), close: () => p.close() });
+  }
+  if (chaosLabPanel) {
+    const p = chaosLabPanel;
+    panelTabs.push({ id: 'chaos', labelKey: 'panel.chaos', root: p.root, open: () => p.open(), close: () => p.close() });
+  }
+  const canvasLayout: CanvasLayout = mountCanvasLayout(shell, {
+    header: sessionHeader,
+    tabs: panelTabs,
+    simControls: simControls.root,
+    zoomBar,
+    historyBar,
+    submit: null,
+    problemButton: isSandbox ? null : problemBtn,
+    menuItems: [
+      ...(isSandbox ? [] : [{ element: problemMenuBtn, phoneOnly: true }]),
+      { element: shareBtn },
+      { element: settingsPanel.root },
+      { element: introLink },
+    ],
+    onOpenPalette: () => palette.open(),
+    onClosePalette: () => palette.close(),
+  });
+  canvasLayoutRef.current = canvasLayout;
+  const unbindZoom = blueprint?.onViewChange?.((zoom) => setZoomReadout(canvasLayout, zoom));
+  setZoomReadout(canvasLayout, blueprint?.getZoom?.() ?? 1);
+  refreshFindings();
+
   const glossaryPanel = openGlossaryPanel(isSandbox ? URL_SHORTENER_ID : problemId, shell);
   const unbindGlossaryShortcut = bindGlossaryShortcut(glossaryPanel);
 
@@ -664,6 +752,11 @@ export function mountPhaseNavigation(
     close: () => void;
     trigger: () => HTMLElement | null;
   }> => [
+    {
+      isOpen: () => canvasLayoutRef.current?.isSheetOpen() ?? false,
+      close: () => canvasLayoutRef.current?.closeSheet(),
+      trigger: () => shell.querySelector<HTMLElement>('[data-testid="tabbar-panels"]'),
+    },
     {
       isOpen: () => settingsPanel.isOpen(),
       close: () => settingsPanel.close(),
@@ -695,11 +788,33 @@ export function mountPhaseNavigation(
   const isPhoneDrawerPalette = (): boolean => !palette.fab.hidden && getComputedStyle(palette.fab).display !== 'none';
 
   const onEscapeKey = (event: KeyboardEvent): void => {
+    if (!shell.isConnected) {
+      document.removeEventListener('keydown', onEscapeKey);
+      return;
+    }
+    if (
+      (event.key === 'f' || event.key === 'F') &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      getSession()?.phase === 'canvas'
+    ) {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        Boolean(target?.isContentEditable);
+      if (!typing) {
+        blueprint?.fitToView?.();
+      }
+      return;
+    }
     if (event.key !== 'Escape') {
       return;
     }
-    if (!shell.isConnected) {
-      document.removeEventListener('keydown', onEscapeKey);
+    if (canvasLayoutRef.current?.closeMenu()) {
+      event.preventDefault();
       return;
     }
     for (const target of escapeTargets()) {
@@ -744,6 +859,11 @@ export function mountPhaseNavigation(
         submitForJudging: options.submitForJudging,
         retryLastJudging: options.retryLastJudging,
       });
+
+  if (submitPanel) {
+    sessionHeader.trailingSlot.append(submitPanel.root);
+    canvasLayout.attachSubmit(submitPanel.root);
+  }
 
   let guidedOverlay: ReturnType<typeof mountGuidedOverlay> | null = null;
   let unsubscribeGraphChanges: (() => void) | null = null;
@@ -865,6 +985,7 @@ export function mountPhaseNavigation(
     placeBackButton(phase);
     placeTimer(phase);
     sessionHeader.setVisible(phase === 'canvas');
+    canvasLayoutRef.current?.setActive(phase === 'canvas');
     settingsPanel.setVisible(phase === 'canvas');
     if (phase !== 'canvas') {
       problemDrawer?.close();
@@ -956,6 +1077,13 @@ export function mountPhaseNavigation(
       glossaryPanel.destroy();
       unsubscribeGraphChanges?.();
       guidedOverlay?.destroy();
+      unbindZoom?.();
+      window.removeEventListener(LOCALE_CHANGE_EVENT, labelCanvasChrome);
+      if (blueprintRoot) {
+        if (historyBar) blueprintRoot.append(historyBar);
+        if (zoomBar) blueprintRoot.append(zoomBar);
+      }
+      canvasLayout.destroy();
       simControls.destroy();
       palette.destroy();
       settingsPanel.root.remove();

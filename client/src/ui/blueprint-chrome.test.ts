@@ -73,13 +73,13 @@ describe('i18n of design chrome', () => {
     });
     expect(host.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Iniciar');
     expect(host.textContent).toContain('Tráfego');
-    expect(host.textContent).toContain('Leituras vs Escritas');
+    expect(host.textContent).toContain('Leitura/escrita');
     expect(host.querySelector('[data-testid="sim-traffic"]')?.getAttribute('aria-label')).toBe('Tráfego');
 
     setLocale('en');
     expect(host.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Start');
     expect(host.querySelector('[data-testid="sim-read-ratio"]')?.getAttribute('aria-label')).toBe(
-      'Reads vs Writes',
+      'Read/write',
     );
     controls.destroy();
   });
