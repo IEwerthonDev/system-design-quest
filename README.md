@@ -1,4 +1,6 @@
-# System Design Quest
+# Systems Grimoire
+
+**Jogar:** https://systems-grimoire.vercel.app
 
 Jogo educativo no browser para aprender **System Design** desenhando arquiteturas 3D — **newbie-friendly** com tutorial guiado, tooltips e feedback em linguagem simples.
 
@@ -14,7 +16,7 @@ Resolva problemas reais organizados em **3 níveis** — 🟢 Fácil, 🟡 Médi
 
 Detalhes em [docs/NEWBIE-FRIENDLY.md](docs/NEWBIE-FRIENDLY.md).
 
-## O que diferencia o SDQ
+## O que diferencia o Systems Grimoire
 
 - O desenho é avaliado por um motor de simulação, que calcula latência, fila, erro, disponibilidade e custo a partir do grafo.
 - O tráfego vai de 500 a 80 mil RPS e cada conexão mostra o volume que passa por ela.
