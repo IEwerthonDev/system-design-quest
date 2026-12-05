@@ -1,6 +1,8 @@
 import type { ArchitectureFinding, MentorAction, MentorResult } from '@sdq/shared';
 import { MENTOR_ACTIONS } from '@sdq/shared';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
+import { describeMentorError, renderMentorError } from '../mentor/mentor-error';
+import { PROVIDERS } from '../mentor/byok/providers';
 import { t } from '../i18n/t';
 import { askMentor } from '../mentor/mentor-api';
 import { askOwnModel } from '../mentor/byok/own-model-mentor';
@@ -135,32 +137,35 @@ function injectStyles(): void {
       margin-bottom: 8px;
     }
     .sdq-mentor__btn {
-      background: var(--sdq-accent-muted);
-      color: var(--sdq-accent);
-      border: 1px solid var(--sdq-accent-border);
-      border-radius: var(--sdq-radius-sm);
-      padding: 6px 10px;
-      font: inherit;
-      font-size: 11px;
-      font-weight: 600;
+      min-height: var(--g-touch);
+      background: var(--g-stone);
+      color: var(--g-bone);
+      border: 1px solid var(--g-line-rune);
+      border-radius: var(--g-r-ctl);
+      padding: 0 12px;
+      font: 700 14px var(--g-font-body);
       cursor: pointer;
     }
+    .sdq-mentor__btn:hover:not(:disabled) { border-color: var(--g-arcane-hi); background: var(--g-stone-hi); }
     .sdq-mentor__btn:disabled {
       opacity: 0.5;
       cursor: wait;
     }
     .sdq-mentor__result {
       white-space: pre-wrap;
-      line-height: 1.4;
-      max-height: 220px;
-      overflow: auto;
-      overscroll-behavior: contain;
+      line-height: 1.5;
       margin: 0;
-      padding: 8px;
-      border-radius: 8px;
-      background: var(--sdq-bg);
-      border: 1px solid var(--sdq-border);
+      padding: 10px 12px;
+      border-radius: var(--g-r-panel);
+      background: var(--g-stone);
+      border: 1px solid var(--g-line-iron);
+      font: 400 15px/1.5 var(--g-font-body);
+      color: var(--g-bone);
     }
+    .sdq-mentor__err { margin: 0; white-space: normal; }
+    .sdq-mentor__err-detail { margin-top: 8px; white-space: normal; color: var(--g-dust); font-size: 13px; }
+    .sdq-mentor__err-detail summary { cursor: pointer; min-height: var(--g-touch); display: flex; align-items: center; color: var(--g-ash); }
+    .sdq-mentor__err-detail code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.4 var(--g-font-mono); }
     .sdq-mentor__ask {
       display: grid;
       gap: 6px;
@@ -246,7 +251,7 @@ export function mountMentorPanel(
   resultTitle.setAttribute('data-testid', 'mentor-result-title');
   resultTitle.hidden = true;
 
-  const resultBody = document.createElement('pre');
+  const resultBody = document.createElement('div');
   resultBody.className = 'sdq-mentor__result';
   resultBody.setAttribute('data-testid', 'mentor-result-body');
   resultBody.hidden = true;
@@ -284,12 +289,7 @@ export function mountMentorPanel(
         problemBrief: options.getProblemBrief?.(),
       })
         .then(showResult)
-        .catch((err: unknown) => {
-          resultTitle.hidden = false;
-          resultBody.hidden = false;
-          resultTitle.textContent = t('mentor.error');
-          resultBody.textContent = err instanceof Error ? err.message : String(err);
-        })
+        .catch(showError)
         .finally(() => setBusy(false));
     });
     buttons.push(btn);
@@ -332,6 +332,17 @@ export function mountMentorPanel(
   };
   vault.onState(() => renderStatus());
 
+  function showError(err: unknown): void {
+    const raw = err instanceof Error ? err.message : String(err);
+    const state = vault.state();
+    const label = ownActive() && state.provider ? (PROVIDERS.find((p) => p.id === state.provider)?.label ?? null) : null;
+    const view = describeMentorError(raw, label);
+    resultTitle.hidden = false;
+    resultBody.hidden = false;
+    resultTitle.textContent = view.title;
+    renderMentorError(resultBody, view);
+  }
+
   function run(input: Parameters<typeof serverAsk>[0]): Promise<MentorResult> {
     if (ownActive()) {
       return askOwnModel(input, (prompt) => vault.ask(prompt), t('mentor.title'));
@@ -356,12 +367,7 @@ export function mountMentorPanel(
       problemBrief: options.getProblemBrief?.(),
     })
       .then(showResult)
-      .catch((err: unknown) => {
-        resultTitle.hidden = false;
-        resultBody.hidden = false;
-        resultTitle.textContent = t('mentor.error');
-        resultBody.textContent = err instanceof Error ? err.message : String(err);
-      })
+      .catch(showError)
       .finally(() => setBusy(false));
   });
 

@@ -1,5 +1,5 @@
 import './vault.css';
-import { complete, PROVIDERS, validateConfig, type ByokConfig, type ProviderId } from './providers';
+import { complete, PROVIDERS, ProviderError, validateConfig, type ByokConfig, type ProviderId } from './providers';
 import { parseSealed, seal, unseal, WrongPassphrase } from './vault-crypto';
 import { isVaultMessage, MAX_PROMPT_CHARS, VAULT_CHANNEL, type Body, type FromVault, type ToVault } from './vault-protocol';
 
@@ -14,6 +14,7 @@ const ASK_TIMEOUT_MS = 60_000;
 type Locale = 'en' | 'pt-BR';
 const TEXT = {
   'pt-BR': {
+    modelHint: 'Já vem um modelo padrão; troque se quiser. Lista em',
     provider: 'Provedor', model: 'Modelo', port: 'Porta do servidor local', key: 'Chave da API', remember: 'Lembrar neste navegador, protegida por senha',
     pass: 'Senha do cofre (mínimo de 10 caracteres)', save: 'Usar esta chave', remove: 'Remover chave', unlock: 'Destravar', unlockPass: 'Senha do cofre',
     active: 'Usando a sua IA', inactive: 'Nenhuma chave em uso', locked: 'Existe uma chave guardada. Digite a senha do cofre pra usar.',
@@ -30,6 +31,7 @@ const TEXT = {
     ],
   },
   en: {
+    modelHint: 'A default model is filled in; change it if you like. List at',
     provider: 'Provider', model: 'Model', port: 'Local server port', key: 'API key', remember: 'Remember in this browser, protected by a passphrase',
     pass: 'Vault passphrase (at least 10 characters)', save: 'Use this key', remove: 'Remove key', unlock: 'Unlock', unlockPass: 'Vault passphrase',
     active: 'Using your AI', inactive: 'No key in use', locked: 'A key is stored. Type the vault passphrase to use it.',
@@ -84,6 +86,8 @@ const field = (control: HTMLElement): HTMLLabelElement => {
 };
 const providerField = field(providerSelect);
 const modelField = field(modelInput);
+const modelHint = el('p', { className: 'hint' });
+modelField.append(modelHint);
 const portField = field(portInput);
 const keyField = field(keyInput);
 const rememberField = el('label', { className: 'check' });
@@ -134,11 +138,19 @@ function render(): void {
   passField.hidden = !rememberInput.checked;
   removeBtn.hidden = !config;
   keyInput.placeholder = meta().keyHint;
+  modelInput.placeholder = meta().defaultModel;
+  modelHint.textContent = meta().modelHint ? `${t.modelHint} ${meta().modelHint}` : '';
+  modelHint.hidden = !meta().modelHint;
   if (!status.dataset.tone) {
     setStatus(config ? `${t.active}: ${meta().label} · ${config.model}` : locked ? t.locked : t.inactive, config ? 'ok' : '');
   }
   send({ type: 'state', active: !!config, locked, provider: config?.provider ?? null, model: config?.model ?? null });
-  send({ type: 'resize', height: Math.ceil(document.documentElement.scrollHeight) });
+  sendHeight();
+}
+
+/** Content height (not the viewport's): lets the parent size the iframe so nothing scrolls inside it. */
+function sendHeight(): void {
+  send({ type: 'resize', height: Math.ceil(root.getBoundingClientRect().height) + 4 });
 }
 
 function refresh(): void {
@@ -151,7 +163,8 @@ providerSelect.addEventListener('change', () => {
   refresh();
 });
 rememberInput.addEventListener('change', refresh);
-how.addEventListener('toggle', () => send({ type: 'resize', height: Math.ceil(document.documentElement.scrollHeight) }));
+how.addEventListener('toggle', sendHeight);
+if (typeof ResizeObserver === 'function') new ResizeObserver(sendHeight).observe(root);
 
 saveBtn.addEventListener('click', () => {
   void (async () => {
@@ -236,7 +249,9 @@ async function answer(id: string, prompt: string): Promise<void> {
     const text = await complete(config, prompt, fetch, controller.signal);
     send({ type: 'answer', id, ok: true, text });
   } catch (err) {
-    send({ type: 'answer', id, ok: false, error: err instanceof Error ? err.message : 'request_failed' });
+    const message = err instanceof Error ? err.message : 'request_failed';
+    const status = err instanceof ProviderError && err.status ? `HTTP ${err.status}: ` : '';
+    send({ type: 'answer', id, ok: false, error: `${status}${message}` });
   } finally {
     clearTimeout(timer);
   }

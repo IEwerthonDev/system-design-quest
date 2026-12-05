@@ -383,7 +383,17 @@ export type UiStringKey =
   | 'panel.mentor'
   | 'panel.workload'
   | 'panel.chaos'
-  | 'canvas.capacity.bottleneckOnly';
+  | 'canvas.capacity.bottleneckOnly'
+  | 'mentor.err.title'
+  | 'mentor.err.key'
+  | 'mentor.err.limit'
+  | 'mentor.err.model'
+  | 'mentor.err.timeout'
+  | 'mentor.err.network'
+  | 'mentor.err.no_key'
+  | 'mentor.err.unknown'
+  | 'mentor.err.detail'
+  | 'mentor.err.providerFallback';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -780,6 +790,16 @@ export const CATALOG_EN: UiCatalog = {
   'panel.workload': "Load",
   'panel.chaos': "Chaos",
   'canvas.capacity.bottleneckOnly': "Bottleneck: {node}.",
+  'mentor.err.title': "The mentor did not answer",
+  'mentor.err.key': "Invalid key or no permission at {provider}. Check the key (and the model's access) in the provider dashboard and paste it again.",
+  'mentor.err.limit': "{provider} refused for usage limit or credits. Wait a bit or check your plan.",
+  'mentor.err.model': "{provider} did not find this model. Check the model name in the vault.",
+  'mentor.err.timeout': "{provider} took too long to answer. Try again.",
+  'mentor.err.network': "Could not reach {provider}. Check your connection and try again.",
+  'mentor.err.no_key': "No key in use. Open \"Use my AI\" and add one.",
+  'mentor.err.unknown': "The mentor could not answer now. Try again in a moment.",
+  'mentor.err.detail': "Technical detail",
+  'mentor.err.providerFallback': "of the mentor",
 };
 
 export type { Locale };

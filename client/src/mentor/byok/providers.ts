@@ -14,17 +14,19 @@ export interface ProviderMeta {
   defaultModel: string;
   keyHint: string;
   needsKey: boolean;
+  /** Short help shown under the Model field (where to find model names). */
+  modelHint?: string;
 }
 
 export const PROVIDERS: readonly ProviderMeta[] = [
   { id: 'anthropic', label: 'Anthropic (Claude)', defaultModel: 'claude-sonnet-5-5', keyHint: 'sk-ant-…', needsKey: true },
-  { id: 'openai', label: 'OpenAI', defaultModel: '', keyHint: 'sk-…', needsKey: true },
-  { id: 'gemini', label: 'Google Gemini', defaultModel: '', keyHint: 'AIza…', needsKey: true },
-  { id: 'openrouter', label: 'OpenRouter', defaultModel: '', keyHint: 'sk-or-…', needsKey: true },
-  { id: 'groq', label: 'Groq', defaultModel: '', keyHint: 'gsk_…', needsKey: true },
-  { id: 'mistral', label: 'Mistral', defaultModel: '', keyHint: '', needsKey: true },
-  { id: 'deepseek', label: 'DeepSeek', defaultModel: '', keyHint: 'sk-…', needsKey: true },
-  { id: 'local', label: 'Local (Ollama, LM Studio)', defaultModel: '', keyHint: '', needsKey: false },
+  { id: 'openai', label: 'OpenAI', defaultModel: 'gpt-4.1-mini', keyHint: 'sk-…', needsKey: true, modelHint: 'platform.openai.com/docs/models' },
+  { id: 'gemini', label: 'Google Gemini', defaultModel: 'gemini-2.5-flash', keyHint: 'AIza…', needsKey: true, modelHint: 'ai.google.dev/gemini-api/docs/models' },
+  { id: 'openrouter', label: 'OpenRouter', defaultModel: 'openrouter/free', keyHint: 'sk-or-…', needsKey: true, modelHint: 'openrouter.ai/models' },
+  { id: 'groq', label: 'Groq', defaultModel: 'llama-3.3-70b-versatile', keyHint: 'gsk_…', needsKey: true, modelHint: 'console.groq.com/docs/models' },
+  { id: 'mistral', label: 'Mistral', defaultModel: 'mistral-small-latest', keyHint: '', needsKey: true, modelHint: 'docs.mistral.ai/getting-started/models' },
+  { id: 'deepseek', label: 'DeepSeek', defaultModel: 'deepseek-chat', keyHint: 'sk-…', needsKey: true, modelHint: 'api-docs.deepseek.com' },
+  { id: 'local', label: 'Local (Ollama, LM Studio)', defaultModel: 'llama3.2', keyHint: '', needsKey: false, modelHint: 'ollama list' },
 ] as const;
 
 /**

@@ -45,7 +45,7 @@ export function mountVault(container: HTMLElement, options: VaultClientOptions):
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('referrerpolicy', 'no-referrer');
   frame.setAttribute('data-testid', 'mentor-vault-frame');
-  frame.style.cssText = 'width:100%;border:0;display:block;height:320px;background:transparent;color-scheme:dark';
+  frame.style.cssText = 'width:100%;border:0;display:block;height:420px;background:transparent;overflow:hidden;color-scheme:dark';
   frame.src = options.src ?? '/vault.html';
 
   let current: VaultState = { active: false, locked: false, provider: null, model: null };
@@ -76,7 +76,7 @@ export function mountVault(container: HTMLElement, options: VaultClientOptions):
         else storage?.removeItem(SEALED_STORAGE_KEY);
         break;
       case 'resize':
-        if (Number.isFinite(message.height)) frame.style.height = `${Math.min(900, Math.max(120, message.height))}px`;
+        if (Number.isFinite(message.height)) frame.style.height = `${Math.min(1600, Math.max(120, message.height))}px`;
         break;
       case 'answer': {
         const waiting = pending.get(message.id);
