@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Exporta os PNGs/ICO da marca a partir dos SVGs gerados por marca.py.
+set -euo pipefail
+M="$(cd "$(dirname "$0")/../marca" && pwd)"
+r() { rsvg-convert -w "$2" -h "$2" "$M/$1" -o "$M/$3"; }
+r favicon.svg 16 favicon-16.png
+r favicon.svg 32 favicon-32.png
+r favicon.svg 48 favicon-48.png
+convert "$M/favicon-16.png" "$M/favicon-32.png" "$M/favicon-48.png" "$M/favicon.ico"
+rm "$M/favicon-48.png"
+r apple-touch-icon.svg 180 apple-touch-icon.png
+r icon.svg 192 icon-192.png
+r icon.svg 512 icon-512.png
+r icon-maskable.svg 512 icon-maskable-512.png
+r sigilo.svg 512 sigilo-512.png
+for n in logo-horizontal logo-horizontal-claro logo-empilhado logo-empilhado-claro; do
+  rsvg-convert -h 256 "$M/$n.svg" -o "$M/$n.png"
+done
+for n in logo-horizontal-mono logo-empilhado-mono sigilo-mono; do
+  sed 's/color="#0a0810"/color="#ffffff"/' "$M/$n.svg" | rsvg-convert -h 256 -o "$M/$n-branco.png"
+  rsvg-convert -h 256 "$M/$n.svg" -o "$M/$n-preto.png"
+done
