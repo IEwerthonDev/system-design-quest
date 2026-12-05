@@ -33,6 +33,7 @@
   --g-magic: #8f9dff;
   --g-rare: #f0d264;
   --g-unique: #c8a15a;
+  --g-kind: #e3c27a;      /* tipo real da missão ("Encurtador de links"): osso dourado, sempre em negrito */
   /* state */
   --g-ok: #4fd69c;
   --g-warn: #ff9f43;
