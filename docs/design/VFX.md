@@ -428,3 +428,17 @@ Ordem sugerida: 01 → 02 → 03 → 04 → 07 (pacotes são o efeito que mais a
 | Efeitos no modo Speedrun? | Médio no máximo e sem celebração entre ações (só invocação curta e pacotes) |
 | A landing usa os mesmos efeitos? | Só pacotes e calor (a landing já é o "canvas vivo") |
 | Rachadura persiste depois da simulação parar? | Não: some em 400 ms quando a simulação para |
+
+---
+
+## 7. Protótipo (`mockups/vfx/vfx.html`)
+
+Página única, abre direto do disco. Three.js r170 vem de `cdn.jsdelivr.net`; se o import falhar (ou com `?no-webgl`), cai sozinha no Canvas 2D com a mesma interface, e o rótulo do contador diz qual está ativo. Gerada por `tools/vfx/build.py` a partir de `tools/vfx/vfx.src.html` + `tools/vfx/vfx.js`, que embute o sprite de `marca/runas/`, as molduras das escolas e o sigilo. Prints e vídeos: `node tools/vfx/shoot.cjs <saída> [prints|videos|tudo] <playwright-core>`.
+
+- **Palco:** HUD do Ultimato (Integridade, Espólio, maldições, relíquia, 2 slots de Bênção, faixa da onda), Grimório com 4 runas que dá pra **arrastar** pro canvas (ou `Enter`), canvas DOM/SVG com a camada Three.js por cima, faixa de missão (meta atual e XP) embaixo. No celular o mundo troca para o layout em coluna.
+- **Controles:** um botão por evento do catálogo, "Tocar tudo", "Restaurar canvas", **Reduzir movimento** (começa com a preferência do sistema), **Qualidade** Alto/Médio/Baixo (teto 1.200/600/250 e DPR 1,5/1,25/1), contador de **fps** e de partículas vivas / teto. O laço para quando não há nada vivo ("parado") e pausa fora da tela ou com a aba oculta.
+- **Ficha:** cada disparo mostra as fases numa linha do tempo com cursor, a camada de cada fase, custo, versão reduzida, ideia de som e o que acontece sem WebGL.
+- **Linha de status** (`role="status"`) repete em texto tudo o que o efeito mostra: o teste da regra 1 é ligar "Reduzir movimento" e ver que nada se perde.
+- `window.SGFX.play('<efeito>')` dispara pelo console ou Playwright; `SGFX.S` expõe o estado.
+
+Auditoria ui-humanizer: o detector só aponta B6 (gradiente/brilho), 8 vezes, todas no próprio efeito (grade do canvas, calor do cartão, varredura da onda limpa, raios da vitória, orbes, brilho do nível). Ficam: cada uma marca uma mudança de estado e some quando o estado acaba.
