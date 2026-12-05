@@ -1,4 +1,5 @@
 import { t } from '../i18n/t';
+import { uiIcon } from '../theme/runes';
 
 export const TABLET_MAX_WIDTH = 1024;
 export const PHONE_MAX_WIDTH = 768;
@@ -301,7 +302,9 @@ export function syncPaletteCollapseButton(collapsed: boolean, phoneMode: boolean
   if (!btn) {
     return;
   }
-  btn.textContent = collapsed ? (phoneMode ? '✕' : '»') : phoneMode ? '✕' : '«';
+  const glyph = phoneMode ? 'close' : collapsed ? 'chevron-right' : 'chevron-left';
+  btn.replaceChildren(uiIcon(glyph));
+  btn.dataset.glyph = glyph;
   btn.title = t('palette.collapse');
   btn.setAttribute('aria-label', t('palette.collapse'));
   btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');

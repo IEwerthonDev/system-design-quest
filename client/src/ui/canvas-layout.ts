@@ -617,7 +617,7 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
   closeBtn.type = 'button';
   closeBtn.className = 'sdq-cv-iconbtn';
   closeBtn.setAttribute('data-testid', 'canvas-panel-close');
-  closeBtn.textContent = '✕';
+  closeBtn.append(uiIcon('close'));
   head.append(tablist, closeBtn);
 
   const body = document.createElement('div');

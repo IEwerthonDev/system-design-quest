@@ -2,6 +2,11 @@
 import type { ComponentCategory, ComponentType } from '@sdq/shared';
 
 const GLYPHS: Readonly<Record<string, string>> = {
+  'ui-check': "<path d=\"M5 12.5l4.5 4.5L19 7.5\"/>",
+  'ui-close': "<path d=\"M6 6l12 12M18 6L6 18\"/>",
+  'ui-chevron-left': "<path d=\"M15 5l-7 7 7 7\"/>",
+  'ui-chevron-right': "<path d=\"M9 5l7 7-7 7\"/>",
+  'ui-circle': "<circle cx=\"12\" cy=\"12\" r=\"6\"/>",
   'rune-client_web': "<g opacity=\".55\"><circle cx=\"12\" cy=\"12\" r=\"10\"/></g><rect x=\"7.5\" y=\"8.5\" width=\"9\" height=\"7\" rx=\"1\"/><path d=\"M7.5 10.8h9\"/>",
   'rune-client_mobile': "<g opacity=\".55\"><circle cx=\"12\" cy=\"12\" r=\"10\"/></g><rect x=\"9.3\" y=\"6.8\" width=\"5.4\" height=\"10.4\" rx=\"1.2\"/><path d=\"M11.3 15.2h1.4\"/>",
   'rune-dns': "<g opacity=\".55\"><path d=\"M12 1.8 20.8 6.9v10.2L12 22.2 3.2 17.1V6.9Z\"/></g><path d=\"M12 7v10M12 8.2h3.6l1.4 1.4-1.4 1.4H12M12 12.4H8.4L7 13.8l1.4 1.4H12\"/>",
@@ -66,6 +71,11 @@ const GLYPHS: Readonly<Record<string, string>> = {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export type UiGlyph =
+  | 'check'
+  | 'close'
+  | 'chevron-left'
+  | 'chevron-right'
+  | 'circle'
   | 'back'
   | 'play'
   | 'stop'

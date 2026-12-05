@@ -75,10 +75,9 @@ function injectBlueprintStyles(): void {
       touch-action: none;
       background-color: var(--sdq-canvas-bg);
       background-image:
-        radial-gradient(rgba(226, 201, 247, 0.06) 1px, transparent 1.4px),
         linear-gradient(var(--sdq-canvas-grid) 1px, transparent 1px),
         linear-gradient(90deg, var(--sdq-canvas-grid) 1px, transparent 1px);
-      background-size: 7px 7px, 24px 24px, 24px 24px;
+      background-size: 32px 32px;
       z-index: 0;
     }
     .sdq-blueprint--chaos {

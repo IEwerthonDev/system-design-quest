@@ -1,3 +1,4 @@
+import { uiIcon } from '../theme/runes';
 import {
   getProblem,
   type ArchitectureGraph,
@@ -172,7 +173,8 @@ export function mountHintsPanel(
 
       const check = document.createElement('span');
       check.className = 'sdq-hints__check';
-      check.textContent = resolved ? '✓' : '○';
+      check.replaceChildren(uiIcon(resolved ? 'check' : 'circle'));
+      check.dataset.resolved = String(resolved);
 
       const text = document.createElement('span');
       text.textContent = hint.text;

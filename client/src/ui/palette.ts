@@ -7,7 +7,7 @@ import {
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
 import { CATEGORY_RARITY, categoryColor } from '../theme/tokens';
-import { runeIcon, schoolIcon } from '../theme/runes';
+import { runeIcon, schoolIcon, uiIcon } from '../theme/runes';
 import { bindComponentTooltip } from './glossary';
 import {
   applyPaletteCollapsed,
@@ -164,7 +164,11 @@ function injectPaletteStyles(root: HTMLElement): void {
       background: var(--sdq-bg-surface);
       color: var(--sdq-text);
       border-radius: var(--sdq-radius-sm);
-      padding: 4px 8px;
+      min-width: 36px;
+      min-height: 36px;
+      display: inline-grid;
+      place-items: center;
+      padding: 0;
       cursor: pointer;
       font: 700 14px var(--g-font-body);
     }
@@ -354,7 +358,8 @@ export function mountPalette(
   collapseBtn.className = 'sdq-palette__collapse';
   collapseBtn.setAttribute('data-testid', 'palette-collapse');
   collapseBtn.setAttribute('aria-expanded', 'true');
-  collapseBtn.textContent = '«';
+  collapseBtn.append(uiIcon('chevron-left'));
+  collapseBtn.dataset.glyph = 'chevron-left';
   collapseBtn.addEventListener('click', () => {
     if (isPhoneLayout()) {
       closeDrawer();
@@ -384,7 +389,8 @@ export function mountPalette(
     collapseBtn.title = t('palette.collapse');
     // Preserve collapse glyph after applyPaletteCollapsed may have set it.
     if (!collapsed && !isPhoneLayout()) {
-      collapseBtn.textContent = '«';
+      collapseBtn.append(uiIcon('chevron-left'));
+  collapseBtn.dataset.glyph = 'chevron-left';
     }
   };
   refreshChrome();

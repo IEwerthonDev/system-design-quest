@@ -80,7 +80,7 @@ function injectStyles(): void {
     .sdq-landing__stat dd { margin: 0; font: 600 18px var(--g-font-mono); color: var(--g-bone); }
     .sdq-landing__reqs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .sdq-landing__reqs li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; color: var(--g-bone); }
-    .sdq-landing__reqs li::before { content: "✓"; color: var(--g-ok); font-weight: 700; }
+    .sdq-landing__reqs svg { width: 18px; height: 18px; color: var(--g-ok); margin-top: 2px; }
     .sdq-landing__chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .sdq-landing__chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl); color: var(--g-bone); font-size: 14px; }
     .sdq-landing__chip svg { width: 16px; height: 16px; }
@@ -278,7 +278,11 @@ export function mountLanding(container: HTMLElement, options: LandingOptions): L
       stats.append(d);
     }
     const reqs = el('ul', 'sdq-landing__reqs');
-    for (const r of quest.suggestedRequirements?.nonFunctional ?? []) reqs.append(el('li', undefined, r));
+    for (const r of quest.suggestedRequirements?.nonFunctional ?? []) {
+      const li = el('li');
+      li.append(uiIcon('check'), el('span', undefined, r));
+      reqs.append(li);
+    }
     const chips = el('div', 'sdq-landing__chips');
     for (const [type, label] of [
       ['load_balancer', 'Load Balancer'],

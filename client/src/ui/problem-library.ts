@@ -796,7 +796,7 @@ export function mountProblemLibrary(
       const label = document.createElement('span');
       label.className = 'sr-only';
       label.textContent = `${t('library.badge.completed', currentLocale, storage)}: `;
-      score.append(label, document.createTextNode(`✓ ${completion.score}`));
+      score.append(label, uiIcon('check'), document.createTextNode(String(completion.score)));
     }
     const spacer = document.createElement('span');
     metaGroup.append(meta, score, spacer);

@@ -76,7 +76,7 @@ describe('component palette', () => {
 
     btn!.click();
     expect(palette.root.classList.contains('sdq-palette--collapsed')).toBe(true);
-    expect(btn?.textContent).toBe('»');
+    expect(btn?.dataset.glyph).toBe('chevron-right');
     expect(btn?.getAttribute('aria-expanded')).toBe('false');
     expect(document.documentElement.classList.contains('sdq-palette-is-collapsed')).toBe(true);
 
@@ -85,7 +85,7 @@ describe('component palette', () => {
 
     btn!.click();
     expect(palette.root.classList.contains('sdq-palette--collapsed')).toBe(false);
-    expect(btn?.textContent).toBe('«');
+    expect(btn?.dataset.glyph).toBe('chevron-left');
     expect(document.documentElement.classList.contains('sdq-palette-is-collapsed')).toBe(false);
   });
 

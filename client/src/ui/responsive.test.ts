@@ -59,12 +59,12 @@ describe('responsive layout', () => {
     controller.setPaletteCollapsed(true);
     expect(palette.classList.contains(PALETTE_COLLAPSED_CLASS)).toBe(true);
     expect(controller.isPaletteCollapsed()).toBe(true);
-    expect(btn.textContent).toBe('»');
+    expect(btn.dataset.glyph).toBe('chevron-right');
     expect(document.documentElement.classList.contains('sdq-palette-is-collapsed')).toBe(true);
 
     controller.setPaletteCollapsed(false);
     expect(palette.classList.contains(PALETTE_COLLAPSED_CLASS)).toBe(false);
-    expect(btn.textContent).toBe('«');
+    expect(btn.dataset.glyph).toBe('chevron-left');
     controller.dispose();
   });
 });
