@@ -1,9 +1,9 @@
-# Provação (modo roguelike) — Design
+# Ultimato (modo roguelike) — Design
 
 **Spec:** `.specs/features/roguelike/spec.md` · **Tasks:** `.specs/features/roguelike/tasks.md`
-**Mockups:** `docs/design/mockups/roguelike/{escolha,hud}.html`
+**Mockups:** `docs/design/mockups/roguelike/{escolha,hud,bencao,bencao-hud}.html`
 
-Este documento descreve como a Provação encaixa no motor que já existe. Regra geral, igual ao resto do projeto: **toda regra do jogo é função pura em `libs/shared/src/rogue/`**, determinística, sem relógio e sem `Math.random`. O cliente só orquestra e desenha; o servidor reexecuta as mesmas funções para validar o ranking.
+Este documento descreve como o Ultimato encaixa no motor que já existe. Regra geral, igual ao resto do projeto: **toda regra do jogo é função pura em `libs/shared/src/rogue/`**, determinística, sem relógio e sem `Math.random`. O cliente só orquestra e desenha; o servidor reexecuta as mesmas funções para validar o ranking.
 
 ---
 
@@ -23,6 +23,8 @@ libs/shared/src/rogue/
   run.ts          agregado RunState + applyRunCommand() (reducer)
   replay.ts       replayRun(log) → RunState final ou RunRejection
   daily.ts        dailySeed(dateUtc)
+  boons.ts        catálogo de Bênçãos (dados)  ── §13.3
+  boon-offer.ts   rollBoon() + generateBoonOffer(): sorteio, mão coerente, governador  ── §13.4–13.6
   index.ts        exports públicos
 
 libs/shared/src/resilience/chaos-modifiers.ts   + composeChaosEffects(), scaleChaosEffects()
@@ -34,7 +36,7 @@ client/src/rogue/
   rogue-api.ts          POST/GET /api/rogue
 client/src/ui/
   rogue-hud.ts          faixa do HUD na barra da sessão
-  rogue-panel.ts        aba "Provação" (maldições ativas, relíquias, previsão da onda)
+  rogue-panel.ts        aba "Ultimato" (maldições ativas, relíquias, previsão da onda)
   rogue-codex.ts        aba "Catálogo" (Códex)
   rogue-crossroads.ts   tela 1-de-3 + Selo
   rogue-wave.ts         faixa da onda (reaproveita a linha do tempo do incidente)
@@ -65,11 +67,11 @@ O log de comandos é a fonte da verdade. O estado é sempre `log.reduce(applyRun
 
 ### 2.1 Contexto e linguagem
 
-Bounded context **Provação**, separado de **Missões** (Problem/Judge) e de **Laboratório** (Caos/Incidente). Ele consome o contexto **Simulação** (ArchitectureGraph, evaluateSimulation, analyzeTopology, findHeadroom) por uma camada anticorrupção fina (`effects.ts`), e publica eventos para **Progressão** (AD-053) e **Ranking**.
+Bounded context **Ultimato**, separado de **Missões** (Problem/Judge) e de **Laboratório** (Desastre/Incidente). Ele consome o contexto **Simulação** (ArchitectureGraph, evaluateSimulation, analyzeTopology, findHeadroom) por uma camada anticorrupção fina (`effects.ts`), e publica eventos para **Progressão** (AD-053) e **Ranking**.
 
 | Termo | Significado | Rótulo na UI |
 | ----- | ----------- | ------------ |
-| Provação / corrida | uma partida de 10 rodadas | título "Provação"; botões "Modo rodadas" |
+| Ultimato / corrida | uma partida de 10 rodadas | título "Ultimato" (EN "Ultimatum"); botões "Modo rodadas" |
 | Rodada | construir + onda | "Rodada 4/10" |
 | Onda | 60 s simulados contra a carga da rodada | "Iniciar onda" |
 | Ciclo | X rodadas entre duas Encruzilhadas | — |
@@ -195,7 +197,7 @@ Rejeições (sem mudar estado): `RUN_ENDED`, `NOT_AT_CROSSROADS`, `NOT_BUILDING`
 
 ---
 
-## 3. Integração com o motor (AD-056)
+## 3. Integração com o motor (AD-057)
 
 ### 3.1 O que muda no motor (aditivo, sem mudar resultado dos modos atuais)
 
@@ -224,9 +226,9 @@ interface ResolvedModifier { transform: GraphTransform | null; chaos: ChaosEffec
 
 O desenho do jogador **nunca** é alterado: transforms rodam numa cópia normalizada dentro da onda (o mesmo princípio do AD-041 e do AD-054: estado da maldição fora do grafo).
 
-### 3.3 AD-056 (proposta)
+### 3.3 AD-057 (proposta)
 
-> **AD-056 · Caos empilhado só na Provação.** A Provação aplica várias maldições ao mesmo tempo através de `composeChaosEffects` e de transforms em cópia do grafo. Nos modos de design continua valendo uma falha por vez (AD-037/039) e o Speedrun continua sem caos. Maldições mudam o sistema, nunca a nota (AD-041): a pontuação sai só do resultado das ondas. O estado da corrida vive em `__GAME_STATE__.rogue` e no log local `sdq-rogue-run`, nunca no `ArchitectureGraph`.
+> **AD-057 · Caos empilhado só no Ultimato.** O Ultimato aplica várias maldições ao mesmo tempo através de `composeChaosEffects` e de transforms em cópia do grafo. Nos modos de design continua valendo uma falha por vez (AD-037/039) e o Speedrun continua sem caos. Maldições mudam o sistema, nunca a nota (AD-041): a pontuação sai só do resultado das ondas. O estado da corrida vive em `__GAME_STATE__.rogue` e no log local `sdq-rogue-run`, nunca no `ArchitectureGraph`.
 
 ---
 
@@ -368,7 +370,7 @@ Cartas de uma mesma mão nunca repetem a mesma recompensa exata (dois "Runa: Cac
 
 ### 5.6 Impacto previsto
 
-O gerador roda `runWave` no desenho selado, com a carga da **próxima** rodada, uma vez só com as maldições ativas (a previsão base, que vai para a aba Provação) e uma vez para cada carta com as ativas + a candidata. Guarda `{outcome, damage}`, o dano a mais que a carta causa (`marginalDamage = damage − danoBase`) e o nó mais carregado no pior segmento. A carta mostra "No seu desenho atual: Limpa (SQL chega a 76 % no golpe)" ou "Ferida, −80 (App Server a 132 %)". É o que torna a escolha do "mal menor" uma decisão de arquitetura e não sorte: o jogador vê o custo e sabe que pode mudar o desenho antes da onda. A relíquia "Astrolábio" troca o texto qualitativo pelos números (disponibilidade mínima, p99 máximo).
+O gerador roda `runWave` no desenho selado, com a carga da **próxima** rodada, uma vez só com as maldições ativas (a previsão base, que vai para a aba Ultimato) e uma vez para cada carta com as ativas + a candidata. Guarda `{outcome, damage}`, o dano a mais que a carta causa (`marginalDamage = damage − danoBase`) e o nó mais carregado no pior segmento. A carta mostra "No seu desenho atual: Limpa (SQL chega a 76 % no golpe)" ou "Ferida, −80 (App Server a 132 %)". É o que torna a escolha do "mal menor" uma decisão de arquitetura e não sorte: o jogador vê o custo e sabe que pode mudar o desenho antes da onda. A relíquia "Astrolábio" troca o texto qualitativo pelos números (disponibilidade mínima, p99 máximo).
 
 Custo: 4 ondas extras por Encruzilhada (4 Encruzilhadas por corrida: fim das rodadas 2, 4, 6 e 8).
 
@@ -465,7 +467,7 @@ São 32 maldições: 6 de Computação, 7 de Dados, 4 de Cache e borda, 8 de Red
 | `warm_pool` | Pool aquecido | comum | imune a `cold_start`; serverless serviço × 0,8 | imunidade + serviço |
 | `circuit_breaker` | Disjuntor | rara | retries do gateway limitados a 1; `flaky_link` erra metade | transform `retryMax ≤ 1` + erro × 0,5 |
 | `replica_scroll` | Pergaminho da réplica | mágica | primeira réplica extra de cada SQL não custa | `costByNode` do SQL ÷ (rf/(rf−1)) até fator 2 |
-| `edge_blessing` | Bênção da borda | mágica | CDN +5 pp de hit rate; RTT extra pela metade com CDN | transform + `extraRttMs × 0,5` |
+| `edge_amulet` | Amuleto da borda | mágica | CDN +5 pp de hit rate; RTT extra pela metade com CDN | transform + `extraRttMs × 0,5` |
 | `dlq_talisman` | Talismã da DLQ | comum | workers se comportam como `dlq: true` | transform |
 | `budget_flask` | Frasco de error budget | rara | error budget da onda × 1,5 | multiplicador no `wave.ts` |
 | `stone_heart` | Coração de pedra | comum | Integridade máxima +25 (e cura 25) | agregado |
@@ -545,7 +547,7 @@ Perguntas que a telemetria responde: quais maldições ninguém escolhe (peso ou
 
 ---
 
-## 9. Anti-cheat do ranking (AD-057)
+## 9. Anti-cheat do ranking (AD-058)
 
 ### 9.1 O que o cliente envia
 
@@ -574,7 +576,7 @@ replayRun(log):
 
 Validações que caem de graça no reducer: tipos bloqueados (`LOCKED_COMPONENT`), Juramento (`BOUND_ANCHOR_BROKEN`), mão recalculada ≠ `offered` (`OFFER_MISMATCH`), índice inválido, reroll sem relíquia, comando fora de fase. Validações extras do serviço: data diária = hoje UTC (com 1 h de tolerância depois da meia-noite), semente diária = `dailySeed(data)`, usuário autenticado (AD-026), rate limit de 10 envios/hora por usuário.
 
-O que o replay **não** impede: um jogador pode usar ferramentas externas para planejar (testar desenhos offline com a mesma semente). Isso é aceito para semente livre. Na Provação do dia, a regra "vale a primeira corrida terminada" reduz a vantagem de reconhecer a semente.
+O que o replay **não** impede: um jogador pode usar ferramentas externas para planejar (testar desenhos offline com a mesma semente). Isso é aceito para semente livre. No Ultimato do dia, a regra "vale a primeira corrida terminada" reduz a vantagem de reconhecer a semente.
 
 ### 9.3 API e armazenamento
 
@@ -583,7 +585,7 @@ O que o replay **não** impede: um jogador pode usar ferramentas externas para p
 - KV: `rogue:daily:<data>` (lista ordenada, mesmo padrão do `lb:` atual: array lido-modificado-gravado, com a melhor por usuário); `rogue:first:<data>:<userId>` marca a tentativa oficial; `rogue:seed:<seed>:<rules>` melhor por usuário. Se o volume crescer, migrar para sorted set (`zadd`/`zrange` existem no cliente `@vercel/kv`; o `KvClient` mínimo do projeto ainda não os expõe).
 - TTL: diário 30 dias; semente livre 90 dias (o cron já limpa por prefixo).
 
-> **AD-057 · Ranking da Provação por replay.** O cliente envia só o log de comandos; o servidor reexecuta o reducer de `libs/shared/src/rogue` com o ruleset informado e grava a pontuação que ele calculou. A pontuação do cliente é ignorada. Na Provação do dia vale a primeira corrida terminada de cada usuário. Rulesets antigos ficam congelados no código para reexecução.
+> **AD-058 · Ranking do Ultimato por replay.** O cliente envia só o log de comandos; o servidor reexecuta o reducer de `libs/shared/src/rogue` com o ruleset informado e grava a pontuação que ele calculou. A pontuação do cliente é ignorada. No Ultimato do dia vale a primeira corrida terminada de cada usuário. Rulesets antigos ficam congelados no código para reexecução.
 
 ---
 
@@ -600,11 +602,11 @@ O que o replay **não** impede: um jogador pode usar ferramentas externas para p
 ## 11. UI
 
 ### 11.1 Telas
-1. **Entrada** (Quadro de missões): cartão "Provação" ao lado do Laboratório livre, com "Jogar a do dia" (principal só se ainda não jogou hoje) e "Semente livre".
+1. **Entrada** (Quadro de missões): cartão "Ultimato" ao lado do Laboratório livre, com "Jogar o do dia" (principal só se ainda não jogou hoje) e "Semente livre".
 2. **Canvas em modo rodadas** (`GameMode += 'rogue'`): mesma grade do AD-048. A barra da sessão troca título + "Submeter" por **HUD** + "Iniciar onda". Mockup `hud.html`.
    - HUD: Rodada 4/10 · Integridade (medidor + número) · Custo/mês $x / $teto (o `budget-purse` existente) · Espólio · próxima carga (RPS) · fileira de maldições ativas (chips com grau e ícone de família; Tab abre o detalhe).
    - Paleta: tipos bloqueados com cadeado e texto; os desbloqueados nesta corrida com marca "nova".
-   - Painel direito: abas **Provação** (maldições ativas, relíquias, previsão da próxima onda: "Sem mudanças, esta onda: Ferida, −15"), **Catálogo**, **Achados**, **Métricas**. Mentor fica fora (AD-033 segue só em Prática e Sandbox).
+   - Painel direito: abas **Ultimato** (maldições ativas, relíquias, previsão da próxima onda: "Sem mudanças, esta onda: Ferida, −15"), **Catálogo**, **Achados**, **Métricas**. Mentor fica fora (AD-033 segue só em Prática e Sandbox).
 3. **Onda**: faixa no lugar do banner de incidente com a linha do tempo de 60 s acelerada (6 s reais; movimento reduzido → resultado direto), segmentos coloridos por estado e o veredito da onda.
 4. **Encruzilhada**: tela própria (não modal sobre o canvas). Três cartas lado a lado no desktop, lista no mobile; "Sacar e encerrar" como ação secundária sempre visível com o valor garantido. Mockup `escolha.html`.
 5. **Fim**: selo com resultado, pontuação, semente, rodadas (barra por rodada Limpa/Ferida), maldições e relíquias, posição no ranking, XP (`xp-box`), "Compartilhar semente", "Nova corrida", "Quadro de missões".
@@ -627,3 +629,290 @@ O que o replay **não** impede: um jogador pode usar ferramentas externas para p
 | Jogador se esquiva apagando a âncora | Juramento (§5.4 da spec) |
 | Explosão combinatória do catálogo | maldições são dados; cada uma tem teste próprio de efeito isolado |
 | Hobby: 8ª função | limite é 12; `api/rogue.js` entra no `vercel-build.sh` como as outras |
+
+---
+
+## 13. Bênçãos (AD-059)
+
+**Mockups:** `docs/design/mockups/roguelike/bencao.html` (escolha 1 de 3) e `bencao-hud.html` (HUD com Bênçãos ativas). **Medições:** `docs/design/tools/bencaos/medir-bencaos.mjs`.
+
+De vez em quando, no fim de uma rodada **sem** Encruzilhada, a semente oferece uma **Bênção**: o jogador escolhe 1 de até 3 ajudas temporárias com tema de dia a dia de dev (café, pato de borracha, rollback). Elas existem para dar respiro e variedade entre as Encruzilhadas, mas seguem a mesma regra das maldições: **saem do desenho selado**, nunca aparecem se não fariam diferença nele, e cada uma ensina um conceito.
+
+### 13.1 Nome: "Bênção" (EN "Boon")
+
+| Opção | Por que sim | Por que não |
+| ----- | ----------- | ----------- |
+| **Bênção / Boon** (escolhida) | É o oposto direto de "maldição" em português, e o Grimório já fala em maldição, relíquia, runa e juramento. Quem lê "Bênção" ao lado de "Maldição" entende sem tutorial que uma ajuda e a outra atrapalha. "Boon" é o termo de roguelike mais conhecido em inglês para ajuda escolhida entre opções. | A relíquia `edge_blessing` se chamava "Bênção da borda", o que misturaria os dois conceitos no Códex. Resolvido: a relíquia passa a se chamar **Amuleto da borda** (`edge_amulet`, §6.2). |
+| Dádiva / Gift | Sem colisão de nome. | Soa como recompensa; confunde com Tesouro e Restauração da Encruzilhada. |
+| Favor / Favor | Curto. | Não tem par com maldição; em EN "favor" é ambíguo. |
+| Buff | É o que a comunidade fala. | Quebra o tom do Grimório e não tem tradução boa. |
+
+Os três tipos de modificador ficam assim, e o Códex os separa em três seções:
+
+| | Maldição | Relíquia | Bênção |
+| - | -------- | -------- | ------ |
+| Sinal | negativo | positivo | positivo |
+| Como chega | escolhida na Encruzilhada (obrigatória) | recompensa de uma maldição | sorteada pela semente em rodada sem Encruzilhada, escolha opcional |
+| Duração | até o fim da corrida | até o fim da corrida | instantânea, N ondas, ou a corrida inteira (só Economia) |
+| Custo | é o custo | veio com uma maldição | nenhum; recusar dá um prêmio pequeno |
+
+### 13.2 Regras da Bênção (normativas no ruleset v1)
+
+1. **Quando pode aparecer:** fim das rodadas **3, 5, 7 e 9**, depois da onda. A rodada 1 é aquecimento (a carga é baixa e a primeira escolha 1 de 3 que o jogador vê deve ser a Encruzilhada, que é a regra principal). Com outro `crossroadsEvery`, a regra geral é "fim de rodada sem Encruzilhada, a partir da rodada 3".
+2. **Nunca na mesma rodada da Encruzilhada.** Decisão: as duas não convivem. Duas telas de 1 de 3 seguidas cansam, e misturar presente com risco na mesma tela esconde a decisão de risco, que é o coração do modo. Com X = 2 elas se alternam naturalmente: Encruzilhada nas rodadas pares, Bênção (às vezes) nas ímpares.
+3. **Chance:** `chance(r) = 35 % + 20 pp se a onda que acabou foi Ferida`. Sorteio: `floor(stream(seed, 'boon', r)() × 100) < chance`. Ajuda um pouco quem está apanhando, sem virar prêmio por perder (o dano da onda ferida é sempre maior que qualquer Bênção).
+4. **Garantia:** se nenhuma Bênção foi oferecida até o fim da rodada 5, a rodada 5 oferece uma. Se a mão útil sair vazia (13.5), a garantia passa para a próxima rodada elegível.
+5. **Máximo de 3 ofertas por corrida.** Esperado: entre 1 e 2.
+6. **Mão:** até 3 cartas, de **famílias diferentes**, no máximo **1 lendária**, nenhuma inútil. Se só 1 ou 2 Bênçãos forem úteis, a mão tem 1 ou 2 cartas. A mão nunca é completada com carta inútil; com zero cartas úteis não há oferta (e ela não conta no máximo).
+7. **Pular:** "Seguir sem bênção" soma `10 × r` pontos ao Espólio na hora (rodada 5: +50, uns 5 % dos pontos de uma rodada). Pequeno de propósito: dá motivo para recusar uma mão ruim sem virar estratégia dominante.
+8. **Duração:** uma Bênção escolhida no fim da rodada r com "N ondas" vale nas ondas r+1 … r+N. "Instantânea" age no comando `bless`. "Corrida inteira" vale até o fim, e só existe na família Economia, com efeito pequeno.
+9. **Empilhamento:** a mesma Bênção nunca fica ativa duas vezes (ativa = fora do baralho). No máximo **2 Bênçãos com duração** ativas ao mesmo tempo (ondas ou corrida; as de Visão, que só mostram informação, não contam); com 2 ativas, só instantâneas e de Visão entram na mão. Multiplicadores de capacidade de Bênçãos se multiplicam por nó com teto **×1,45**; o multiplicador de carga das Bênçãos tem piso **×0,80**.
+10. **Juramento intocado:** nenhuma Bênção libera âncora, apaga maldição ou mexe no desenho do jogador. Tudo roda na cópia do grafo dentro da onda (§3.2).
+11. **Teto de força:** segue as diretrizes de buffs de `docs/design/BALANCEAMENTO.md` §8 (branch `design/balanceamento`, unidade = uma rodada de crescimento = +45 % de carga): ≤ **+45 %** de capacidade efetiva no componente que a Bênção toca; ≤ **+20 %** quando ela vale para vários nós ao mesmo tempo (Café, Pré-escala, Autoscaling, Contrapressão, Feature flag); desconto de custo nunca abaixo de × 0,6; erro de maldição reduzido no máximo ao equivalente a × 1,5 no budget; Integridade curada ou dano evitado ≤ **25** por Bênção; nada que dê imunidade a maldição de perigo ≥ 3 (Zona fora do ar e Região inteira caiu ficam de fora de Canary, Runbook e Post-mortem). O governador (13.6) garante a primeira regra por medição. Chance, garantia e máximo de ofertas continuam provisórios até o T27 rodar os bots com e sem Bênçãos (regra 8 do §8: a rodada da quebra do greedy não pode avançar mais que 1).
+
+### 13.3 Catálogo (21 Bênçãos, 7 famílias)
+
+Notação de duração: **inst.** = instantânea; **2o** = duas ondas; **corrida** = até o fim. Raridade: **comum**, **rara**, **lendária** (lendária só da rodada 5 em diante). "Útil quando" é o filtro da regra 6: se o predicado não vale ou a medição não mostra ganho, a carta não entra. Pré-requisitos usam a DSL do §5.1 mais os predicados de estado do 13.4.
+
+Ícones: um glifo por Bênção na grade 24 × 24 das runas (traço 1,6, `currentColor`), dentro de um círculo fino, para não confundir com a pedra de runa dos componentes nem com o escudo de família das maldições. A fonte da verdade é `BOON_ICONS` em `docs/design/tools/build_roguelike.py` (símbolos `boon-<id>`).
+
+#### Capacidade
+| id | Nome PT / EN | Raridade · duração | Ícone | Pré-requisito · útil quando | Efeito no motor | Texto ao jogador | Lição |
+| -- | ------------ | ------------------ | ----- | --------------------------- | --------------- | ---------------- | ----- |
+| `coffee` | Café / Coffee | comum · 2o | xícara com dois fios de vapor | `has {role: compute}` · ganho medido na onda | `capacityMultiplierByNode × 1,15` em todo nó de computação | "Computação rende 15 % mais por 2 ondas." | Capacidade extra ajuda até o gargalo mudar de lugar: depois dele, o resto do sistema decide. |
+| `pre_scale` | Pré-escala / Pre-scale | rara · 1 onda | três barras em escada com seta para cima | `has {role: compute, replicasMin: 2}` + `has load_balancer` · ganho medido | todo nó que não é store (computação, LB, gateway, cache) × 1,20 **e** custo desses nós × 1,15 na onda | "Sobe a frota inteira antes do pico: +20 % em tudo que não é banco por 1 onda, custando 15 % mais." | Escalar antes de um pico conhecido custa dinheiro; escalar depois custa disponibilidade. |
+| `autoscaling` | Autoscaling / Autoscaling | rara · 3o | quadrado com setas saindo pelos cantos | `has {role: compute}` + `has load_balancer` · ganho medido | nó de computação com utilização prevista ≥ 70 % no pior trecho: capacidade × 1,20 e custo × 1,20 nesse nó, recalculado a cada onda | "A frota cresce sozinha onde esquenta: +20 % nos nós de computação acima de 70 % por 3 ondas, pagando por isso." | Autoscaling reage à carga e cobra por ela; só funciona com balanceador na frente. Coexiste com a relíquia Anel de autoscaling sob o teto ×1,45. |
+| `backpressure` | Contrapressão / Backpressure | comum · 2o | seta batendo em duas barras | `downstreamOf {type: [message_queue, kafka, pub_sub]} target worker` · ganho medido | worker × 1,20 de capacidade (concorrência) | "Workers consomem 20 % mais rápido por 2 ondas." | Fila absorve o pico; quem decide se ela esvazia é a vazão do consumidor. |
+
+#### Dados
+| id | Nome PT / EN | Raridade · duração | Ícone | Pré-requisito · útil quando | Efeito no motor | Texto ao jogador | Lição |
+| -- | ------------ | ------------------ | ----- | --------------------------- | --------------- | ---------------- | ----- |
+| `right_index` | Índice certeiro / The right index | rara · 3o | mira (círculo, ponto e quatro traços) | `has sql_db` · ganho medido | `serviceMultiplierByNode × 0,75` nos SQL (capacidade efetiva ≈ +33 %); com Índice esquecido ativo, multiplica por cima (×3 → ×2,25) | "Consultas do SQL ficam 25 % mais rápidas por 3 ondas." | Um índice certo vale mais que mais hardware, e é o primeiro lugar a olhar quando o banco esquenta. |
+| `warm_cache` | Cache quente / Warm cache | comum · 2o | chama dentro de losango | `onPath {type: cache_redis} read` com `hitRate ≤ 95` · ganho medido | taxa de miss × 0,75 no cache (hit 90 % → 92,5 %); não vale durante a Avalanche (hit forçado a 0) | "O cache erra 25 % menos por 2 ondas." | Cache quente reduz leitura no banco, mas não salva quem está preso nas escritas, nem um cache que esfriou de vez. |
+
+#### Tráfego
+| id | Nome PT / EN | Raridade · duração | Ícone | Pré-requisito · útil quando | Efeito no motor | Texto ao jogador | Lição |
+| -- | ------------ | ------------------ | ----- | --------------------------- | --------------- | ---------------- | ----- |
+| `feature_flag` | Feature flag / Feature flag | comum · 2o | bandeira num mastro | `round {min: 3}` · ganho medido | `ingressMultiplier × 0,87` (a feature mais cara fica desligada) | "Desliga a feature mais pesada: 13 % menos carga por 2 ondas." | Degradar com elegância: perder um recurso secundário é melhor que derrubar o principal. |
+| `canary` | Canary / Canary | rara · 1 onda | pássaro de perfil | maldição ativa de golpe, exceto Zona fora do ar e Região inteira caiu, + `has load_balancer` · ganho medido | o primeiro golpe elegível da onda (menor início; empate pela ordem do catálogo) vale com `scaleChaosEffects(fx, 0,25)`; transforms aplicam 25 % do efeito (hit 90 % sob Avalanche vira 67,5 %) | "O próximo golpe acerta só um quarto do tráfego." | Liberar para poucos primeiro limita o raio de explosão de qualquer problema. |
+| `circuit_breaker_boon` | Circuit breaker / Circuit breaker | comum · 2o | chave elétrica aberta | `has {type: api_gateway, config: {retryMaxMin: 2}}` ou Tempestade de retries / Conexão instável ativa; `relicNot circuit_breaker` · ganho medido | igual à relíquia Disjuntor por 2 ondas: `retryMax ≤ 1` no gateway e erro da Conexão instável × 0,5 | "Corta retries em cascata por 2 ondas." | Retry sem limite transforma uma lentidão em queda; o disjuntor abre antes. |
+
+#### Incidente
+| id | Nome PT / EN | Raridade · duração | Ícone | Pré-requisito · útil quando | Efeito no motor | Texto ao jogador | Lição |
+| -- | ------------ | ------------------ | ----- | --------------------------- | --------------- | ---------------- | ----- |
+| `rollback` | Rollback / Rollback | rara · até 2o, 1 uso | relógio com seta voltando | sempre · previsão base Ferida ou Integridade ≤ 50 | a primeira onda Ferida dentro de 2 ondas perde até 25 do dano (mínimo 0); o fator `Q` continua 0,5. Consome a carga (evento `BoonConsumed`) | "A próxima onda Ferida tira até 25 a menos de Integridade. Os pontos dela continuam pela metade." | Poder voltar rápido limita o estrago, mas não apaga o incidente nem o que ele custou. |
+| `runbook` | Runbook / Runbook | comum · 1 onda | livro com duas marcas de check | maldição de golpe ativa, exceto Zona fora do ar e Região inteira caiu · ganho medido | todo golpe da onda (menos esses dois) dura 12 s em vez de 20 s | "Golpes da próxima onda duram 12 s em vez de 20 s." | Procedimento escrito antes do incidente corta o tempo de mitigação. |
+| `postmortem` | Post-mortem sem culpa / Blameless post-mortem | lendária · 2o | folha com canto dobrado e linhas | ≥ 1 maldição ativa que não seja Zona fora do ar nem Região inteira caiu · ganho medido | a maldição elegível de maior `perigo × grau` (empate pela ordem do catálogo) vale um grau abaixo por 2 ondas; em grau I, fica suspensa se tiver perigo ≤ 2 e vale com intensidade 50 % se tiver perigo 3. O grau guardado não muda (a Encruzilhada continua oferecendo o seguinte) e o Juramento continua | "A maldição mais forte perde um grau por 2 ondas. O Juramento continua." | Quem aprende com o incidente sem caçar culpado reduz a chance de ele voltar igual. |
+
+#### Equipe
+| id | Nome PT / EN | Raridade · duração | Ícone | Pré-requisito · útil quando | Efeito no motor | Texto ao jogador | Lição |
+| -- | ------------ | ------------------ | ----- | --------------------------- | --------------- | ---------------- | ----- |
+| `pair_programming` | Pair programming / Pair programming | comum · 2o | duas cabeças lado a lado | maldição ativa com efeito de erro (`poison_message`, `flaky_link`, `replica_lag`, `primary_failover`, `disk_corruption`) · ganho medido | `errorRateByNode` vindo de maldições × 0,67 (equivale a × 1,5 no budget para esses erros; a disponibilidade base das instâncias não muda) | "Erros causados por maldições caem um terço por 2 ondas." | Dois olhos pegam o defeito antes da produção; qualidade também é confiabilidade. |
+| `staff_oncall` | Staff de plantão / Staff engineer on call | lendária · 2o | estrela de cinco pontas | sempre · ganho medido | o nó mais carregado do pior trecho da previsão base (utilização quantizada, empate por id) ganha capacidade × 1,40; alvo fixo na escolha, migra como o alvo de maldição | "Alguém experiente ataca o seu gargalo: +40 % no nó mais carregado por 2 ondas." | Melhorar fora do gargalo não muda nada; o ganho está em achar o nó que limita o sistema. |
+| `calm_oncall` | Plantão tranquilo / Quiet on-call | comum · inst. | pager com lua | `integrityBelow 10` (Integridade ≤ máx − 10) | +15 de Integridade (até o máximo) | "+15 de Integridade agora." | Plantão sustentável é parte da confiabilidade: time esgotado erra mais. |
+| `friday_freeze` | Sexta sem deploy / No-deploy Friday | comum · próxima Encruzilhada | calendário com X | `nextOfferHasDangerMin 4` (hoje há maldição elegível com perigo × grau ≥ 4) | na próxima Encruzilhada, cartas com `perigo × grau ≥ 4` saem da elegibilidade; faltando cartas, valem as universais (§5.4) | "A próxima Encruzilhada não traz catástrofe (perigo 4 ou mais)." | Congelar mudanças antes de um período crítico troca velocidade por previsibilidade. |
+
+#### Visão
+| id | Nome PT / EN | Raridade · duração | Ícone | Pré-requisito · útil quando | Efeito no motor | Texto ao jogador | Lição |
+| -- | ------------ | ------------------ | ----- | --------------------------- | --------------- | ---------------- | ----- |
+| `rubber_duck` | Pato de borracha / Rubber duck | comum · inst. + 1 onda | patinho de perfil | sempre · previsão base Ferida ou nó ≥ 80 % no pior trecho | revela o gargalo previsto da próxima onda: nó, segundo e utilização no pior trecho, marcados no canvas (`data-duck`); a previsão da aba Ultimato mostra números por 1 onda, como o Astrolábio. Não muda a simulação | "Mostra qual nó vai ceder na próxima onda, e em que segundo." | Explicar o problema em voz alta faz o gargalo aparecer antes de qualquer correção. |
+| `load_test` | Teste de carga / Load test | comum · inst. + 2o | mostrador com ponteiro | sempre · previsão base com nó ≥ 70 % | a leitura de capacidade da faixa passa a considerar as maldições ativas (`findHeadroom` com os efeitos compostos) por 2 ondas, e mostra a carga de quebra | "A leitura de capacidade passa a contar as maldições ativas por 2 ondas." | Teste de carga com as falhas reais vale mais que o número de folga calculado no papel. |
+| `accepted_answer` | Resposta aceita / Accepted answer | rara · inst. | balão de fala com check | `lockedTypeForFinding` (tipo bloqueado que resolve um achado atual, tabela §5.5) + `curseNot vendor_freeze` | desbloqueia a Runa desse tipo para sempre (com mais de um, o de maior relevância, empate pela ordem do catálogo) | "Alguém já resolveu isso: ganha a Runa <tipo>." | Problemas clássicos têm solução conhecida; reconhecer o padrão poupa reinventar. |
+
+O nome "Stack Overflow", sugerido para esta carta, é marca de terceiro; seguindo a regra do projeto de não usar marca alheia no produto, a carta se chama **Resposta aceita**, que é a expressão que todo dev conhece de lá.
+
+#### Economia
+| id | Nome PT / EN | Raridade · duração | Ícone | Pré-requisito · útil quando | Efeito no motor | Texto ao jogador | Lição |
+| -- | ------------ | ------------------ | ----- | --------------------------- | --------------- | ---------------- | ----- |
+| `dark_mode` | Dark mode / Dark mode | comum · corrida | lua crescente | `purseUseMin 0,6` | custo/mês × 0,96 até o fim da corrida | "Tudo custa 4 % menos até o fim da corrida." | Economia pequena e constante soma; custo é requisito, não detalhe. |
+| `cloud_credits` | Créditos de nuvem / Cloud credits | comum · 2o | nuvem com sinal de mais | `purseUseMin 0,8` e custo previsto da próxima onda ≥ 90 % do teto | teto × 1,12 por 2 ondas (multiplica com a Auditoria de custos) | "O teto de custo sobe 12 % por 2 ondas." | Crédito promocional compra tempo para otimizar, não substitui otimizar. |
+
+Contagem: Capacidade 4, Dados 2, Tráfego 3, Incidente 3, Equipe 4, Visão 3, Economia 2 = 21 (14 comuns, 5 raras, 2 lendárias). As duas lendárias valem para um nó só (Staff) ou para uma maldição só (Post-mortem); as de vários nós ficam em ≤ +20 % e por isso são comuns ou raras. Todas as ideias pedidas estão no catálogo (Café, Pato de borracha, Pair programming, Stack Overflow como Resposta aceita, Feature flag, Rollback, Sexta sem deploy, Dark mode, Post-mortem sem culpa, Cache quente, Plantão tranquilo, Canary, Autoscaling, Índice certeiro, Circuit breaker, Runbook).
+
+### 13.4 Pré-requisitos de estado (extensão da DSL)
+
+As Bênçãos olham também para a corrida, não só para o grafo. Os predicados novos entram em `Pred` e são avaliados com `ctx.run` (o `RunState` no instante do sorteio):
+
+```ts
+type RunPred =
+  | { curseActive: { ids?: CurseId[]; timing?: 'strike' | 'persistent' | 'progressive'; effect?: 'error' } }
+  | { curseNot: CurseId }
+  | { relicNot: RelicId }
+  | { integrityBelow: number }          // integrity.value ≤ max − n
+  | { lockedTypeForFinding: true }      // tabela de Runas do §5.5
+  | { nextOfferHasDangerMin: number };  // elegíveis hoje com perigo × grau ≥ n
+
+interface BoonDef {
+  id: BoonId; family: BoonFamily; rarity: 'common' | 'rare' | 'legendary'; minRound: number;
+  duration: { kind: 'instant' } | { kind: 'waves'; n: number } | { kind: 'run' } | { kind: 'nextOffer' };
+  charges?: number;                     // Rollback: 1
+  prereq: Pred;                         // grafo + corrida
+  useful: 'wave' | 'risk' | 'forecast' | 'integrity' | 'offer' | 'rune' | 'purse';
+  counters?: CurseId[];                 // relevância ×1,5
+  scope: 'global' | 'targeted';
+  textPt: string; textEn: string; lessonPt: string; lessonEn: string;
+}
+```
+
+`describePrereq` ganha frases para os predicados novos ("Maldição de golpe ativa", "Integridade abaixo do máximo", "sem a relíquia Disjuntor"), e o Códex mostra o estado de cada Bênção com o mesmo predicado (RG-07.3 vale para Bênçãos).
+
+### 13.5 Gerador da mão (`generateBoonOffer`)
+
+```
+se r ∉ {3,5,7,9} ∨ ofertasFeitas = 3 → sem oferta
+chance = 35 + (ultimaOnda = 'wounded' ? 20 : 0)
+garantida = (r ≥ 5 ∧ ofertasFeitas = 0)
+se ¬garantida ∧ floor(stream(seed,'boon',r)() × 100) ≥ chance → sem oferta
+
+livresComDuração = 2 − |boons com duração ativos|
+candidatas = BOONS.filter(b =>
+  b.minRound ≤ r+1 ∧ ¬ativa(b) ∧ matches(b.prereq, ctx)
+  ∧ (b.duration.kind = 'instant' ∨ livresComDuração > 0))
+para cada candidata (até 6, pela ordem de peso): preview + governador (13.6)
+úteis = candidatas com preview útil pela regra `useful`
+w(b) = round(RARITY_W_BOON[raridade][r] × relevância × repetição)
+
+RARITY_W_BOON   r=3   r=5   r=7   r=9
+  comum         100    90    80    70
+  rara           30    50    60    60
+  lendária        0    10    20    30
+
+relevância = 1 × 1,5 se toca o nó mais carregado da previsão base ou contraria maldição ativa (`counters`)
+               × 1,25 se a família casa com um achado do analyzeTopology
+repetição  = 0,25 se esteve na última mão de Bênção e não foi escolhida
+
+rng = stream(seed,'boon-offer',r)
+até 20 tentativas: mão = weightedSampleWithoutReplacement(úteis, w, min(3,|úteis|), rng)
+  aceitar se famílias distintas ∧ lendárias ≤ 1
+relaxar: (1) famílias distintas; nunca relaxa "≤ 1 lendária"
+```
+
+| Achado | Famílias com ×1,25 |
+| ------ | ------------------ |
+| `BOTTLENECK` em computação, `SPOF` | Capacidade, Equipe |
+| `BOTTLENECK` em store, `MISSING_CACHE`, `HOT_PARTITION` | Dados |
+| `NO_LB`, `QUEUE_BACKLOG` | Tráfego |
+| `OVERPROVISION` | Economia |
+| qualquer achado `critical` | Visão |
+
+Regras de utilidade (todas sobre valores quantizados, §5.7):
+
+| `useful` | Útil quando |
+| -------- | ----------- |
+| `wave` | na próxima onda, com a Bênção, o dano cai **ou** o pico de utilização cai ≥ 3 pp **ou** o error budget cai ≥ 5 pp **ou** os segundos acima do p99 caem |
+| `risk` | previsão base Ferida ou Integridade ≤ 50 |
+| `forecast` | previsão base Ferida ou pico ≥ 80 % (Pato) / ≥ 70 % (Teste de carga) |
+| `integrity` | Integridade ≤ máx − 10 |
+| `offer` | `nextOfferHasDangerMin` vale |
+| `rune` | `lockedTypeForFinding` vale |
+| `purse` | uso do teto na última onda ≥ limiar da Bênção |
+
+O "nunca inútil" sai daqui: Cache quente no desenho do exemplo (13.8) não entra porque o Postgres está preso nas escritas e o pico não muda.
+
+### 13.6 Impacto previsto e governador
+
+Igual às cartas da Encruzilhada (§5.6): para cada candidata o gerador roda `runWave` com o desenho selado, a carga da **próxima** rodada, as maldições, relíquias e Bênçãos ativas, mais a candidata. Guarda `{outcome, damage, hottest}` e a diferença para a previsão base. A carta mostra a troca em uma linha ("Ferida −65 → Limpa") e o motivo em outra ("Postgres 111 % → 97 % no pior trecho"). Bênçãos sem efeito na onda mostram o efeito delas ("Integridade 55 → 70", "Runa: Message Queue, resolve QUEUE_BACKLOG", "Revela: Postgres aos 25 s").
+
+**Governador (teto de força):** `ganho = picoBase / picoComBênção`, em centésimos. Se `ganho > 1,45` (ou `> 1,20` para Bênçãos que valem em vários nós), a intensidade da Bênção cai para 75 % e depois 50 % (`scaleChaosEffects` e transforms na mesma proporção) até caber; a intensidade escolhida vai na carta ("intensidade 75 %") e no `ActiveBoon`. Bênçãos que só mudam dano (Rollback), economia, informação ou Integridade ficam fora do governador, com seus números fixos no catálogo, já dentro dos limites do 13.2 item 11.
+
+Custo: até 6 previews de onda por oferta (≤ 13 avaliações cada), no máximo 3 ofertas por corrida. Roda no mesmo `requestIdleCallback`/Web Worker da Encruzilhada.
+
+### 13.7 Modelo, comandos e eventos
+
+```ts
+interface RunState { /* … §2.2 … */
+  status: 'building' | 'crossroads' | 'blessing' | 'ended';
+  boonOffer: BoonOffer | null;
+  boons: ActiveBoon[];
+  boonHistory: BoonId[][];             // mãos anteriores (repetição)
+  boonOffersMade: number;              // ≤ 3
+  frozenNextOffer: boolean;            // Sexta sem deploy
+}
+interface ActiveBoon { boonId: BoonId; from: number; until: number | null; charges: number | null; intensity: 100 | 75 | 50; targetNodeId: string | null }
+interface BoonOffer { round: number; guaranteed: boolean; cards: BoonCard[] /* 1..3 */ }
+interface BoonCard { boonId: BoonId; intensity: 100 | 75 | 50; targetNodeId: string | null; targetLabel: string | null;
+  preview: { before: { outcome; damage; hottest }; after: { outcome; damage; hottest } } | { text: string } }
+
+type RunCommand = /* … */ | { kind: 'bless'; index: 0 | 1 | 2 | null; offered: BoonId[] };   // null = seguir sem bênção
+```
+
+- Invariantes novas: **I8** `status = 'blessing' ⇔ boonOffer ≠ null`; **I9** no máximo 2 `ActiveBoon` de efeito com duração (`waves` ou `run`; as de Visão, que só mostram informação, não contam) e nenhum `boonId` repetido; **I10** `boonOffersMade ≤ 3`; **I11** `crossroads` e `blessing` nunca na mesma rodada.
+- Fluxo: `seal` → onda → se rodada de Encruzilhada, `crossroads`; senão, se `generateBoonOffer` devolve mão, `blessing`; senão `building`. Ao fim de cada onda, Bênçãos com `until = round` expiram (`BoonExpired`).
+- Eventos: `BoonOffered` (round, ids, guaranteed), `BoonGranted` (id, intensity, target), `BoonSkipped` (round, pontos), `BoonConsumed` (Rollback), `BoonExpired`.
+- Rejeições: `NOT_AT_BLESSING`, `BOON_MISMATCH` (mão recalculada ≠ `offered`), `INVALID_INDEX`.
+- `__GAME_STATE__.rogue += { boons: [{id, until, charges}], boonOffer: [ids] | null }`.
+
+### 13.8 Exemplo medido (os números do mockup)
+
+Desenho do §7.1b (Cliente → LB → App ×5 → Redis hit 90 % e Postgres 2 shards, fator 3), fim da rodada 5, próxima onda 6 a **6.400 RPS**, com Viralizou I (golpe 12–32 s, 9.600 RPS) e Avalanche no cache I (golpe 25–45 s, hit 0). Instantes de golpe de exemplo. Medido com `medir-bencaos.mjs` no motor atual, capacidades emuladas no perfil do componente (T2 ainda não existe), dano pela fórmula da spec §5.6:
+
+| Situação | Error budget | p99 > 300 ms | Pico | Dano |
+| -------- | ------------ | ------------ | ---- | ---- |
+| Sem Bênção | 323 % | 20 s | Postgres 111 % | **Ferida −65** |
+| Feature flag (carga × 0,87) | 22 % | 0 s | Postgres 97 % | **Limpa** |
+| Staff de plantão no Postgres (× 1,40) | 22 % | 20 s | App 96 % | Ferida −20 |
+| Índice certeiro | 22 % | 20 s | App 96 % | Ferida −20 |
+| Café (App × 1,15) | 323 % | 0 s | Postgres 111 % | Ferida −45 |
+| Staff no App (se mirasse o nó errado) | 323 % | 7 s | Postgres 111 % | Ferida −55 |
+| Cache quente (hit 92,5 %) | 323 % | 20 s | Postgres 111 % | Ferida −65 → **inútil, fora da mão** |
+| Rollback | 323 % | 20 s | Postgres 111 % | Ferida −40 (25 a menos), pontos × 0,5 |
+
+Com o dano proposto em `BALANCEAMENTO.md` §6 e §10 (budget logarítmico, 6 s de tolerância no p99, ruleset v2), a onda sem Bênção daria −40 em vez de −65 (queima 3,2× → 25; 20 s acima do p99 → 15) e Staff/Índice dariam −15; a ordem das cartas não muda.
+
+Leituras que viraram regra: a comum certa (Feature flag) vence a lendária neste desenho, por isso a carta mostra o impacto em vez de deixar a raridade decidir; Staff mira o nó mais carregado do **pior trecho** (no App ele quase não ajuda); Cache quente não muda nada aqui porque o SQL está preso nas escritas, e o filtro de utilidade tira a carta. Governador: Feature flag 111/97 = 1,14 e Staff 111/96 = 1,16, ambos abaixo de 1,45.
+
+Custo da onda 6 no exemplo: $4.903 sem Bênção; com Dark mode ativo desde a rodada 3, $4.707 (× 0,96) contra teto $6.360 (74 %, `E = 1,1`). Pontos previstos da onda 6 com Feature flag: `floor(100 × 6 × 1,75 × 1 × 1,1) = 1.155`.
+
+### 13.9 Pontuação e eficiência
+
+- Bênçãos não entram em `M`: o multiplicador continua sendo o risco das maldições. Exceção coerente: o Post-mortem sem culpa baixa o grau efetivo, e `M` usa o grau efetivo enquanto ele vale (menos risco, menos prêmio).
+- `E` usa o custo com os modificadores de Bênção (Pré-escala e Autoscaling encarecem, Dark mode barateia, Créditos de nuvem sobem o teto). Feature flag não baixa o custo: o custo sai da carga cheia da rodada, sem modificadores de carga (§4, passo 7).
+- Rollback tira até 25 do dano mas mantém `Q = 0,5`: a onda continua Ferida no histórico e no ranking (desempate por rodadas Feridas, RG-09.5).
+- Pular soma `10 × r` ao Espólio. A tela final lista as Bênçãos usadas.
+- Conquista nova `rogue_ascetic` ("Asceta"): vencer recusando todas as Bênçãos oferecidas, com pelo menos 2 oferecidas. XP fixo 50.
+
+### 13.10 Determinismo e replay
+
+- Fluxos novos: `boon` (chance), `boon-offer` (mão), `boon-target` (não usado na v1; o alvo do Staff é determinístico pelo pico). Nada de `Math.random` nem relógio.
+- Tudo o que decide a mão é quantizado como no §5.7: pico em centésimos, dano em múltiplos de 5, pesos inteiros.
+- O comando `bless` leva `offered`; o servidor recalcula a mão e exige igualdade (`BOON_MISMATCH`). O limite de 40 comandos do §9.1 continua folgado (10 `seal` + 4 `choose` + 3 `bless` + rerolls + saque).
+- O ruleset v1 ainda não foi publicado, então as Bênçãos entram nele (`ROGUE_RULES_V1.boons`). Depois de publicado, mudar chance, teto ou catálogo cria v2.
+
+### 13.11 Interações com relíquias e maldições
+
+| Combinação | Regra |
+| ---------- | ----- |
+| Rollback × onda Ferida | −25 de dano (mínimo 0) na primeira onda Ferida dentro de 2 ondas, contando o dano por custo acima do teto; `Q` continua 0,5 |
+| Runbook, Canary × golpes | Runbook encurta todos os golpes da onda para 12 s; Canary reduz só o primeiro a 25 %. Se os dois estiverem ativos, o primeiro golpe dura 12 s a 25 % |
+| Post-mortem × Juramento | a maldição suspensa continua presa à âncora; o grau guardado não muda |
+| Índice certeiro × Índice esquecido | multiplica por cima (×3 → ×2,25); relevância ×1,5 |
+| Cache quente × Avalanche no cache | sem efeito durante o golpe (hit 0 vence); Cache quente não é oferecido como contramedida da Avalanche |
+| Feature flag × Viralizou, Enxame de bots | multiplica a carga em todos os trechos; relevância ×1,5 |
+| Circuit breaker × relíquia Disjuntor | não é oferecido a quem tem a relíquia (seria inútil) |
+| Autoscaling × relíquia Anel de autoscaling | multiplicam; a Bênção fica em ×1,20 e a relíquia, permanente e paga com maldição, fica fora do teto das Bênçãos |
+| Resposta aceita × Fornecedor exclusivo | não é oferecida enquanto a maldição estiver ativa |
+| Sexta sem deploy × Encruzilhada | só a próxima; cartas de perigo × grau ≥ 4 saem, universais completam |
+| Créditos de nuvem × Auditoria de custos | teto × 1,12 × 0,85 |
+| Pato de borracha × Astrolábio | independentes: o Astrolábio dá números nas cartas da Encruzilhada, o Pato dá números na previsão da onda |
+
+### 13.12 UI
+
+- **Tela "Bênção"** (mockup `bencao.html`): mesma estrutura da Encruzilhada, mais leve. Título "Bênção", uma frase com o porquê ("A semente trouxe uma ajuda para a onda 6. Escolha uma ou siga sem."), as cartas num `radiogroup` com ícone, nome, raridade (palavra + cor), família, duração (texto + marcação das ondas cobertas), efeito, impacto previsto e a lição em uma linha. Rodapé: "Seguir sem bênção · +50 no Espólio" (secundária) e "Aceitar <nome>" (principal, pergaminho). Esc não fecha; seguir sem bênção é a saída explícita. Uma linha discreta explica a carta que ficou fora quando o filtro de utilidade tirou uma das comuns mais prováveis.
+- **HUD** (mockup `bencao-hud.html`): a faixa das maldições ganha um segundo grupo "Bênçãos:" com chips (ícone, nome, "até a onda 7" / "corrida" / "1 uso"); na aba Ultimato, lista "Bênçãos ativas" e a previsão já com elas. Mobile: a faixa rola na horizontal; os chips de Bênção vêm depois dos de maldição.
+- **Códex:** seção "Bênçãos" com pré-requisito em texto (gerado), efeito, lição e estado ("Pode aparecer", "Falta: <pré-requisito>", "Ativa · até a onda 7").
+- Movimento reduzido: sem animação na entrada das cartas.
+
+### 13.13 Telemetria
+
+| Evento | Propriedades |
+| ------ | ------------ |
+| `rogue_boon_offer` | `round`, `ids` (até 3, por vírgula), `guaranteed` (0/1), `wounded` (0/1 da última onda) |
+| `rogue_boon_pick` | `round`, `id`, `index`, `rarity`, `saved` (dano evitado previsto, múltiplo de 5) |
+| `rogue_boon_skip` | `round` |
+| `rogue_boon_consumed` | `id`, `round` |
+
+Servidor, na verificação: `stats:rogue:<data>:boon:<id>`, `stats:rogue:<data>:boon_offered:<id>`, `stats:rogue:<data>:boon:skip`. Perguntas: alguma Bênção é escolhida em mais de 60 % das vezes que aparece (forte demais)? Alguma quase nunca (fraca ou texto ruim)? Quanto se pula? Vitória com e sem lendária?
+
+### 13.14 AD-059 (proposta)
+
+> **AD-059 · Bênçãos do Ultimato.** No fim de rodadas sem Encruzilhada (3, 5, 7 e 9), a semente pode oferecer 1 de até 3 Bênçãos: ajudas temporárias, opcionais, sorteadas por `stream(seed, 'boon', r)` com chance de 35 % (+20 pp depois de onda Ferida), garantida na rodada 5 se nenhuma veio, no máximo 3 por corrida. Encruzilhada e Bênção nunca na mesma rodada. A mão sai do desenho selado com pré-requisito declarativo e só traz Bênção com ganho medido no `runWave` da próxima onda; famílias distintas, no máximo 1 lendária. Nenhuma Bênção passa de +45 % de ganho no nó mais carregado (governador) nem mexe no desenho ou no Juramento. Tudo em `libs/shared/src/rogue`, verificado no replay pelo comando `bless` com os ids oferecidos.

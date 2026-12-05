@@ -1,4 +1,4 @@
-# Provação (modo roguelike) — Tasks
+# Ultimato (modo roguelike) — Tasks
 
 ## Protocolo de execução (obrigatório)
 
@@ -36,9 +36,11 @@ Fase 3 · Balanceamento T12
 Fase 4 · Servidor      T13 → T14
 Fase 5 · Cliente       T15 → T16 → T17 → T18 → T19 → T20 → T21
 Fase 6 · Fechamento    T22 → T23
+Fase 7 · Bênçãos       T24 → T25 → T26 → T27 → T28 → T29 → T30
 ```
 
 T12 bloqueia a Fase 5 só no que é número (o ruleset pode mudar de valor sem mudar código).
+A Fase 7 depende de T7–T10 (efeitos, onda, gerador, reducer) e de T18–T19 (HUD e tela 1 de 3). Pode entrar antes da publicação do ruleset v1; T27 roda junto com T12 se T12 ainda não fechou.
 
 ---
 
@@ -150,7 +152,7 @@ T12 bloqueia a Fase 5 só no que é número (o ruleset pode mudar de valor sem m
 
 ## Fase 4 · Servidor
 
-### T13 · Serviço e store da Provação
+### T13 · Serviço e store do Ultimato
 **Arquivos:** `server/src/rogue/{service,store,kv-store}.ts` (+tests)
 **Aceite (RG-09):**
 - [ ] Log válido → grava a pontuação do replay, ignora `clientScore`.
@@ -175,10 +177,10 @@ T12 bloqueia a Fase 5 só no que é número (o ruleset pode mudar de valor sem m
 - [ ] Speedrun não tem entrada nem caminho de código para `rogue` (guarda).
 
 ### T16 · Entrada no Quadro e link de semente
-**Arquivos:** `client/src/ui/problem-library.ts`, roteamento de `?provacao=` (+tests)
+**Arquivos:** `client/src/ui/problem-library.ts`, roteamento de `?ultimato=` (+tests)
 **Aceite (RG-01):**
-- [ ] Cartão "Provação" com "Jogar a do dia" e "Semente livre".
-- [ ] `?provacao=123` inicia corrida livre; inválido mostra erro.
+- [ ] Cartão "Ultimato" com "Jogar o do dia" e "Semente livre".
+- [ ] `?ultimato=123` inicia corrida livre; inválido mostra erro.
 
 ### T17 · Grimório restrito e Juramento no canvas
 **Arquivos:** `client/src/ui/palette.ts`, `client/src/blueprint/*` (delete guard) (+tests)
@@ -186,12 +188,12 @@ T12 bloqueia a Fase 5 só no que é número (o ruleset pode mudar de valor sem m
 - [ ] Tipos bloqueados com cadeado e texto; arrastar, tocar e teclado recusam.
 - [ ] Apagar a última âncora é recusado com a mensagem da maldição; `rogue_blocked_delete` emitido.
 
-### T18 · HUD e aba Provação
+### T18 · HUD e aba Ultimato
 **Arquivos:** `client/src/ui/rogue-hud.ts`, `rogue-panel.ts`, `session-header.ts`, `canvas-layout.ts` (+tests)
 **Aceite:**
 - [ ] HUD com rodada, Integridade (`role="meter"`), custo/teto (budget-purse), Espólio, próxima carga, chips das maldições.
 - [ ] "Iniciar onda" é a ação principal; Submeter e Mentor não aparecem.
-- [ ] Aba Provação mostra a previsão "sem mudanças, esta onda: …" atualizada com debounce.
+- [ ] Aba Ultimato mostra a previsão "sem mudanças, esta onda: …" atualizada com debounce.
 - [ ] Layout ≤ 900 px usa a barra inferior do AD-048 (Iniciar onda no lugar de Submeter).
 
 ### T19 · Onda e Encruzilhada
@@ -225,6 +227,65 @@ T12 bloqueia a Fase 5 só no que é número (o ruleset pode mudar de valor sem m
 
 ### T23 · STATE.md e documentação
 **Aceite:**
-- [ ] AD-056 e AD-057 adicionadas ao `.specs/STATE.md`.
-- [ ] README ("O que diferencia o SDQ") cita a Provação.
+- [ ] AD-057 e AD-058 adicionadas ao `.specs/STATE.md`.
+- [ ] README ("O que diferencia o SDQ") cita o Ultimato.
 - [ ] Gate completo verde e Verify por sub-agente independente.
+
+## Fase 7 · Bênçãos (design.md §13, spec §5.8, RG-13 a RG-15)
+
+### T24 · Catálogo de Bênçãos e predicados de estado
+**Arquivos:** `rogue/boons.ts`, `rogue/prereq.ts` (+tests)
+**Aceite:**
+- [ ] 21 Bênçãos com ids únicos, família (7), raridade, duração, `useful`, textos e lições PT/EN não vazios.
+- [ ] Predicados `curseActive`, `curseNot`, `relicNot`, `integrityBelow`, `lockedTypeForFinding`, `nextOfferHasDangerMin` com fixtures pequenas.
+- [ ] `describePrereq` cobre o catálogo de Bênçãos nos dois idiomas (snapshot).
+- [ ] Relíquia `edge_blessing` renomeada para `edge_amulet` ("Amuleto da borda"), sem outra mudança.
+
+### T25 · Efeitos das Bênçãos
+**Arquivos:** `rogue/effects.ts` (+test)
+**Aceite (RG-15.1):**
+- [ ] Um teste por Bênção com efeito na onda (Café, Pré-escala, Autoscaling, Contrapressão, Índice certeiro, Cache quente, Feature flag, Canary, Circuit breaker, Runbook, Post-mortem, Pair programming, Staff de plantão), medido no motor.
+- [ ] `capacityMultiplierByNode > 1` funciona no `evaluateSimulation` (a relíquia Anel de autoscaling já depende disso); teste explícito.
+- [ ] Teto ×1,45 por nó só das Bênçãos e piso ×0,80 na carga.
+- [ ] Rollback, Dark mode, Créditos de nuvem e Sexta sem deploy aplicados no `wave.ts`/gerador, com teste.
+- [ ] Transforms nunca mudam o grafo de entrada (deep-equal).
+
+### T26 · `rollBoon` e `generateBoonOffer`
+**Arquivos:** `rogue/boon-offer.ts` (+test)
+**Aceite (RG-13, RG-14):**
+- [ ] Rodadas elegíveis, chance 35/55 %, garantia na rodada 5, máximo 3 (propriedade com 200 sementes).
+- [ ] Propriedade com 500 grafos: pré-requisito verdadeiro, nenhuma carta inútil, famílias distintas, ≤ 1 lendária, nenhuma lendária antes da rodada 5.
+- [ ] Fixture do design.md §13.8: Feature flag vira Limpa, Staff mira o Postgres, Cache quente fica fora.
+- [ ] Governador: `picoBase / picoCom ≤ 1,45` e intensidade 100/75/50 correta.
+- [ ] Mesma semente + mesmo grafo + mesmo estado → mesma mão.
+
+### T27 · Reducer, replay e balanceamento das Bênçãos
+**Arquivos:** `rogue/run.ts`, `rogue/replay.ts`, `rogue/rules.ts`, `scripts/rogue-sim.ts` (+tests)
+**Aceite (RG-15.2–15.5, I8–I11):**
+- [ ] Status `blessing`, comando `bless` (escolha e `null`), expiração por onda, carga do Rollback.
+- [ ] `BOON_MISMATCH`, `NOT_AT_BLESSING`, `INVALID_INDEX`.
+- [ ] Replay de um log com Bênçãos dá a mesma pontuação do cliente.
+- [ ] Bots do T12 escolhem a Bênção de maior dano evitado (ou pulam se nenhuma evita dano); relatório com pick rate por Bênção e diferença de rodada de quebra com e sem Bênçãos. Números provisórios ajustados conforme `docs/design/BALANCEAMENTO.md`.
+
+### T28 · Servidor: contadores das Bênçãos
+**Arquivos:** `server/src/rogue/service.ts` (+test)
+**Aceite:**
+- [ ] `stats:rogue:<data>:boon:<id>`, `boon_offered:<id>` e `boon:skip` incrementados na verificação.
+- [ ] Log com `bless` inválido → 422 com o código.
+
+### T29 · Tela da Bênção, HUD e Códex
+**Arquivos:** `client/src/ui/rogue-boon.ts`, `rogue-hud.ts`, `rogue-panel.ts`, `rogue-codex.ts`, `client/src/test-hook.ts` (+tests)
+**Aceite (RG-15.6–15.7):**
+- [ ] Tela conforme `docs/design/mockups/roguelike/bencao.html`: `radiogroup`, impacto previsto, duração, "Seguir sem bênção" com o valor.
+- [ ] HUD conforme `bencao-hud.html`: chips de Bênção depois das maldições, com o que falta.
+- [ ] Pato de borracha marca o nó no canvas (`data-duck`) e some quando expira.
+- [ ] Códex com a seção Bênçãos e estados calculados no desenho atual.
+- [ ] `__GAME_STATE__.rogue.boons` e `boonOffer`.
+
+### T30 · i18n, telemetria, conquista e AD-059
+**Aceite (RG-15.8):**
+- [ ] Paridade de chaves PT/EN das Bênçãos.
+- [ ] Eventos `rogue_boon_*` com as propriedades do design.md §13.13.
+- [ ] Conquista `rogue_ascetic` (XP 50) no `ACHIEVEMENT_XP`.
+- [ ] AD-059 adicionada ao `.specs/STATE.md`.
+

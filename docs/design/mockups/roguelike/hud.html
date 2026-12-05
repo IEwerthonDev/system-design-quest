@@ -3,22 +3,22 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>SDQ · Provação · HUD da rodada (mockup)</title>
+<title>SDQ · Ultimato · HUD da rodada (mockup)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../grimoire.css" />
 <style>
-  /* HUD da Provação = o canvas do AD-048 com três trocas:
+  /* HUD do Ultimato = o canvas do AD-048 com três trocas:
      barra: título da missão + Submeter viram rodada + Integridade/Espólio/Custo + "Iniciar onda";
      slot do incidente: faixa das maldições ativas (empurra o canvas, não cobre nó);
-     dock: a carga é fixa pela rodada (sem slider de tráfego); painel: abas Provação e Catálogo.
+     dock: a carga é fixa pela rodada (sem slider de tráfego); painel: abas Ultimato e Catálogo.
      Estilos abaixo copiados de tools/pages/canvas.html (mesma grade), depois os acréscimos. */
   /* Layout por frequência de uso:
      topo = o que é da sessão (voltar, problema, desfazer, custo, versões, Submeter)
      esquerda = componentes (usa toda hora ao montar)
      faixa sob o canvas = simulação + leitura de capacidade (usa junto com o olho no desenho)
-     direita = painéis com abas (Incidente/Caos, Achados, Métricas, Mentor), recolhível
+     direita = painéis com abas (Incidente/Desastre, Achados, Métricas, Mentor), recolhível
      Nada flutua sobre o desenho. */
   html, body { height: 100%; overflow: hidden; }
   .app { position: fixed; inset: 0; display: grid;
@@ -169,7 +169,7 @@
     .scrim { position: fixed; inset: 0; background: rgba(10, 8, 16, .6); z-index: 7; display: none; }
   }
 
-  /* ── Provação: HUD na barra, faixa de maldições no slot do incidente ── */
+  /* ── Ultimato: HUD na barra, faixa de maldições no slot do incidente ── */
   .hud { display: flex; align-items: center; gap: 16px; }
   .hud__item { display: grid; gap: 3px; min-width: 112px; }
   .hud__k { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 500 13px var(--g-font-body); color: var(--g-dust); }
@@ -223,7 +223,7 @@
 <div class="app">
   <header class="bar">
     <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Sair da corrida (ela fica salva)"><svg class="i"><use href="#ui-back"/></svg></button>
-    <div class="bar__title"><b>Provação do dia</b><small>Rodada 5 de 10<span class="d-only"> · construir</span></small></div>
+    <div class="bar__title"><b>Ultimato do dia</b><small>Rodada 5 de 10<span class="d-only"> · construir</span></small></div>
     <span class="sep d-only"></span>
     <button class="g-btn g-btn--sm g-btn--icon g-btn--ghost d-only" aria-label="Desfazer (Ctrl+Z)" title="Desfazer (Ctrl+Z)"><svg class="i"><use href="#ui-undo"/></svg></button>
     <button class="g-btn g-btn--sm g-btn--icon g-btn--ghost d-only" aria-label="Refazer (Ctrl+Shift+Z)" title="Refazer (Ctrl+Shift+Z)"><svg class="i"><use href="#ui-redo"/></svg></button>
@@ -328,7 +328,7 @@
   <div class="side">
     <section class="panel" aria-label="Painéis">
       <div class="g-tabs" role="tablist">
-        <button class="g-tab" role="tab" aria-selected="true">Provação</button>
+        <button class="g-tab" role="tab" aria-selected="true">Ultimato</button>
         <button class="g-tab" role="tab" aria-selected="false">Catálogo</button>
         <button class="g-tab" role="tab" aria-selected="false">Achados <span class="g-badge">4</span></button>
         <button class="g-tab" role="tab" aria-selected="false">Métricas</button>
@@ -362,7 +362,7 @@
       </div>
     </section>
     <nav class="rail" aria-label="Painéis">
-      <button aria-expanded="true"><svg><use href="#ui-shield"/></svg>Provação</button>
+      <button aria-expanded="true"><svg><use href="#ui-shield"/></svg>Ultimato</button>
       <button aria-expanded="false"><svg><use href="#ui-grimoire"/></svg>Catálogo</button>
       <button aria-expanded="false"><svg><use href="#ui-eye"/></svg>Achados<span class="g-badge">4</span></button>
       <button aria-expanded="false"><svg><use href="#ui-bolt"/></svg>Métricas</button>

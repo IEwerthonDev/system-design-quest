@@ -17,11 +17,11 @@ A lista abaixo só tem ideias que esse conjunto **não** cobre hoje. Nenhuma mé
 
 | # | Feature | Impacto | Esforço | Encaixe | Base no código |
 | - | ------- | ------- | ------- | ------- | -------------- |
-| 1 ★ | **Provação** (roguelike de rodadas, maldições coerentes 1-de-3, semente diária) | alto | G | alto | caos, incidente, teto de custo, XP; spec em `.specs/features/roguelike/` |
-| 2 ★ | **Diagnóstico do dia** (desenho quebrado + sintomas; achar a causa com o menor número de mudanças) | alto | M | alto | `evaluateSimulation`, `analyzeTopology`, `diffGraphs`, semente diária da Provação |
+| 1 ★ | **Ultimato** (roguelike de rodadas, maldições coerentes 1-de-3, semente diária) | alto | G | alto | caos, incidente, teto de custo, XP; spec em `.specs/features/roguelike/` |
+| 2 ★ | **Diagnóstico do dia** (desenho quebrado + sintomas; achar a causa com o menor número de mudanças) | alto | M | alto | `evaluateSimulation`, `analyzeTopology`, `diffGraphs`, semente diária do Ultimato |
 | 3 ★ | **Cadeia de causas** ("por que caiu?": narrativa determinística do efeito cascata) | alto | M | alto | `reasons`, `runtime`, `edgeRps`, amplificação de retry, `findHeadroom` |
 | 4 ★ | **Cálculo de guardanapo** (estimativas antes de desenhar, corrigidas por regra) | alto | M | médio | `ProblemMetrics` de cada missão, briefing |
-| 5 ★ | **Duelo por semente** (dois jogadores, mesma missão e mesma semente de caos, comparação lado a lado) | médio-alto | M | alto | `compareDesigns` (AD-052), links de compartilhar, replay da Provação |
+| 5 ★ | **Duelo por semente** (dois jogadores, mesma missão e mesma semente de caos, comparação lado a lado) | médio-alto | M | alto | `compareDesigns` (AD-052), links de compartilhar, replay do Ultimato |
 | 6 | **Curva de saturação** (gráfico de latência e erro contra RPS do próprio desenho, com o ponto onde cada nó satura) | médio | P | alto | `findHeadroom` já faz a busca binária |
 | 7 | **Fronteira custo × desempenho** das versões do jogador (quais versões são dominadas) | médio | P | médio | versões e `compareDesigns` |
 | 8 | **Semana em produção** (168 horas comprimidas com curva diária, deploys e um evento; error budget da semana) | alto | M | alto | `stepIncident`, error budget do AD-054 |
@@ -35,11 +35,11 @@ A lista abaixo só tem ideias que esse conjunto **não** cobre hoje. Nenhuma mé
 
 ## Por que estas cinco primeiro
 
-1. **Provação.** É a única ideia que cria hábito diário (semente do dia + ranking) e ao mesmo tempo ensina a coisa mais difícil de ensinar com missões soltas: cada decisão de arquitetura traz a próxima classe de falha. Reaproveita quase todo o motor; o custo novo é o domínio da corrida e a UI. Já está especificada.
-2. **Diagnóstico do dia.** Inverte o jogo: em vez de desenhar do zero, o jogador recebe um sistema que falha e os sintomas (p99 alto, erro num nó, fila crescendo) e precisa achar a causa. É como a entrevista e o plantão funcionam de verdade, e o motor já produz sintomas coerentes. A pontuação é objetiva (SLO voltou? quantas mudanças?), sem juiz de IA. Divide a semente diária com a Provação.
-3. **Cadeia de causas.** Hoje os jogos mostram números por nó; nenhum explica a ordem dos acontecimentos ("o cache esfriou → o SQL passou de 100 % → o gateway repetiu 3× → o App saturou"). O motor já tem tudo para montar essa cadeia sem LLM. Melhora o Caos, o Incidente e a Provação de uma vez.
+1. **Ultimato.** É a única ideia que cria hábito diário (semente do dia + ranking) e ao mesmo tempo ensina a coisa mais difícil de ensinar com missões soltas: cada decisão de arquitetura traz a próxima classe de falha. Reaproveita quase todo o motor; o custo novo é o domínio da corrida e a UI. Já está especificada.
+2. **Diagnóstico do dia.** Inverte o jogo: em vez de desenhar do zero, o jogador recebe um sistema que falha e os sintomas (p99 alto, erro num nó, fila crescendo) e precisa achar a causa. É como a entrevista e o plantão funcionam de verdade, e o motor já produz sintomas coerentes. A pontuação é objetiva (SLO voltou? quantas mudanças?), sem juiz de IA. Divide a semente diária com o Ultimato.
+3. **Cadeia de causas.** Hoje os jogos mostram números por nó; nenhum explica a ordem dos acontecimentos ("o cache esfriou → o SQL passou de 100 % → o gateway repetiu 3× → o App saturou"). O motor já tem tudo para montar essa cadeia sem LLM. Melhora o painel Desastre, o Incidente e o Ultimato de uma vez.
 4. **Cálculo de guardanapo.** Toda entrevista de system design começa com estimativa de QPS, armazenamento e banda. As missões já têm as métricas; falta pedir a conta e corrigir por regra (ordem de grandeza certa = acerto). É barato e fecha um buraco do material "aprenda antes" dos concorrentes, que explica mas não exercita.
-5. **Duelo por semente.** Usa o que a Provação constrói (semente determinística, replay) e a comparação que já existe. Um link "faça melhor que eu nesta semente" é o formato mais compartilhável para a divulgação planejada.
+5. **Duelo por semente.** Usa o que o Ultimato constrói (semente determinística, replay) e a comparação que já existe. Um link "faça melhor que eu nesta semente" é o formato mais compartilhável para a divulgação planejada.
 
 ## O que ficou de fora e por quê
 

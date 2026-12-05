@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>SDQ · Ultimato · Bênção (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../grimoire.css" />
+<style>
+  /* Bênção: mesma estrutura da Encruzilhada (tela própria, cartas num radiogroup, ação que diz
+     qual carta vai), mas sem perigo nem Selo. No lugar do perigo, a duração com as ondas cobertas;
+     no lugar da recompensa, a lição. A saída secundária é "Seguir sem bênção", com o valor.
+     Números: tools/bencaos/medir-bencaos.mjs no motor atual, ruleset v1 (teto 600 + 0,9 × RPS,
+     dano linear); limites dos efeitos conforme BALANCEAMENTO.md §8 (design.md §13.2 item 11, §13.8). */
+  html, body { height: 100%; }
+  body { display: grid; grid-template-rows: auto 1fr auto; min-height: 100dvh; }
+
+  .bar { display: flex; align-items: center; gap: 12px; padding: 0 16px 0 8px; min-height: 56px; background: var(--g-crypt); border-bottom: 1px solid var(--g-line-iron); }
+  .bar__title { min-width: 0; }
+  .bar__title b { display: block; font: 700 17px/1.15 var(--g-font-body); white-space: nowrap; }
+  .bar__title small { font: 500 13px var(--g-font-body); color: var(--g-dust); }
+  .spacer { flex: 1; }
+  .hud { display: flex; align-items: center; gap: 20px; }
+  .hud__item { display: grid; gap: 3px; min-width: 120px; }
+  .hud__k { display: flex; justify-content: space-between; gap: 8px; font: 500 13px var(--g-font-body); color: var(--g-dust); }
+  .hud__k .mono { font-size: 13px; color: var(--g-bone); }
+  .hud__item--purse { min-width: 170px; }
+
+  main { width: min(1320px, 100% - 48px); margin: 0 auto; padding: 24px 0 20px; display: grid; gap: 16px; align-content: start; }
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 32px; align-items: end; }
+  .intro h1 { font: 700 44px/1 var(--g-font-display); }
+  .intro p { font-size: 17px; color: var(--g-ash); max-width: 62ch; }
+  .intro p b { color: var(--g-bone); font-weight: 500; }
+  .active { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; font-size: 14px; color: var(--g-dust); }
+  .active .g-chip { color: var(--g-bone); }
+  .active .g-chip svg { width: 16px; height: 16px; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card { --rc: var(--g-normal); position: relative; display: grid; grid-template-rows: auto auto 1fr auto; gap: 12px; text-align: left; padding: 18px 18px 16px; background: var(--g-crypt);
+    border: 1px solid color-mix(in srgb, var(--rc) 45%, var(--g-line-iron)); border-radius: var(--g-r-panel); color: var(--g-bone); cursor: pointer; font: inherit;
+    transition: border-color .15s var(--g-ease), background-color .15s var(--g-ease); }
+  .card:hover { border-color: var(--g-arcane-hi); background: var(--g-stone); }
+  .card[data-rarity='rare'] { --rc: var(--g-rare); }
+  .card[data-rarity='legendary'] { --rc: var(--g-unique); }
+  .card[aria-checked='true'] { border: 2px solid var(--g-arcane); padding: 17px 17px 15px; background: color-mix(in srgb, var(--g-arcane-night) 55%, var(--g-crypt)); }
+  .card__picked { display: none; position: absolute; top: -12px; right: 14px; align-items: center; gap: 4px; padding: 3px 8px; font: 700 13px var(--g-font-body); color: var(--g-ink); background: var(--g-arcane); border-radius: var(--g-r-ctl); }
+  .card__picked svg { width: 16px; height: 16px; }
+  .card[aria-checked='true'] .card__picked { display: inline-flex; }
+
+  .card__head { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; }
+  .card__sigil { grid-row: span 2; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--g-abyss); border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); color: var(--rc); }
+  .card__sigil svg { width: 26px; height: 26px; }
+  .card__name { font: 700 22px/1.15 var(--g-font-body); color: var(--rc); text-wrap: balance; }
+  .card__meta { font: 500 14px/1.3 var(--g-font-body); color: var(--g-ash); }
+  .card__meta .rar { color: var(--rc); }
+
+  .danger { display: flex; align-items: center; gap: 8px; font: 500 14px var(--g-font-body); color: var(--g-ash); }
+  .pips { display: inline-flex; gap: 4px; }
+  .pips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--g-line-rune); }
+  .pips i.on { background: var(--g-hot); border-color: var(--g-hot); }
+  .card__target { margin-left: auto; font: 500 13px var(--g-font-mono); color: var(--g-ash); white-space: nowrap; }
+
+  .card__body { display: grid; gap: 10px; align-content: start; }
+  .card__effect { font-size: 16px; line-height: 1.45; color: var(--g-bone); }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; line-height: 1.35; }
+  .facts dt { color: var(--g-dust); }
+  .facts dd { color: var(--g-ash); }
+
+  .impact { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: start; padding: 10px 12px; border-radius: var(--g-r-panel); background: var(--g-stone); }
+  .impact svg { width: 20px; height: 20px; margin-top: 1px; }
+  .impact b { font-weight: 700; font-size: 15px; }
+  .impact > span:last-child { grid-column: 2; font-size: 14px; color: var(--g-ash); }
+  .impact[data-state='hot'] { background: var(--g-hot-night); }
+
+  .reward { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--g-line-iron); font-size: 15px; }
+  .reward__k { color: var(--g-dust); }
+  .reward b { font-weight: 700; }
+  .reward svg { width: 22px; height: 22px; flex: none; }
+  .reward .mono { color: var(--g-unique); font-weight: 600; }
+
+
+  .track { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 24px; align-items: center; padding: 16px 18px; background: var(--g-crypt); border: 1px solid var(--g-line-iron); border-radius: var(--g-r-panel); }
+  .track h2 { font: 700 17px/1.2 var(--g-font-body); }
+  .track__note { grid-column: 1 / -1; font-size: 14px; color: var(--g-ash); }
+  .rounds { list-style: none; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+  .rounds li { position: relative; display: grid; gap: 4px; justify-items: center; padding: 8px 0 6px; border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl); font: 500 13px var(--g-font-body); color: var(--g-dust); }
+  .rounds li .mono { font-size: 13px; color: var(--g-bone); }
+  .rounds li[data-state='clean'] { border-color: color-mix(in srgb, var(--g-ok) 55%, transparent); }
+  .rounds li[data-state='clean'] span:last-child { color: var(--g-ok); }
+  .rounds li[data-state='wounded'] { border-color: color-mix(in srgb, var(--g-hot) 60%, transparent); background: var(--g-hot-night); }
+  .rounds li[data-state='wounded'] span:last-child { color: var(--g-hot); }
+  .rounds li[data-state='next'] { border: 2px solid var(--g-arcane); color: var(--g-bone); }
+  .rounds li[data-cross]::after { content: ''; position: absolute; right: -7px; top: 50%; width: 8px; height: 8px; transform: translate(0, -50%) rotate(45deg); background: var(--g-crypt); border: 1px solid var(--g-arcane); z-index: 1; }
+
+  .foot { position: sticky; bottom: 0; display: flex; align-items: center; gap: 16px; padding: 12px 24px calc(12px + env(safe-area-inset-bottom)); background: var(--g-crypt); border-top: 1px solid var(--g-line-iron); }
+  .foot__cash { display: flex; align-items: center; gap: 12px; }
+  .foot__cash p { font-size: 14px; color: var(--g-ash); max-width: 30ch; }
+  .foot__cash p b { color: var(--g-bone); font-family: var(--g-font-mono); font-weight: 600; }
+  .foot__risk { margin-left: auto; font-size: 14px; color: var(--g-ash); text-align: right; max-width: 44ch; }
+  .foot__risk b { color: var(--g-bone); font-family: var(--g-font-mono); font-weight: 600; }
+
+  .dur { display: flex; align-items: center; gap: 10px; font: 500 14px var(--g-font-body); color: var(--g-ash); }
+  .waves { display: inline-flex; gap: 3px; }
+  .waves i { display: grid; place-items: center; width: 22px; height: 20px; font: 600 11px/1 var(--g-font-mono); font-style: normal; color: var(--g-dust); border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl); }
+  .waves i.on { color: var(--g-ink); background: var(--g-ok); border-color: var(--g-ok); }
+  .waves i.maybe { color: var(--g-bone); border-color: var(--g-ok); border-style: dashed; }
+  .impact__swap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-weight: 700; font-size: 15px; }
+  .impact__swap .was { color: var(--g-hot); }
+  .impact__swap .arrow { color: var(--g-dust); font-weight: 500; }
+  .impact[data-state='partial'] { background: color-mix(in srgb, var(--g-warn) 10%, var(--g-stone)); }
+  .lesson { padding-top: 12px; border-top: 1px solid var(--g-line-iron); font-size: 14px; line-height: 1.4; color: var(--g-ash); }
+  .lesson b { color: var(--g-bone); font-weight: 500; }
+  .left-out { font-size: 14px; color: var(--g-ash); max-width: 90ch; }
+  .left-out b { color: var(--g-bone); font-weight: 500; }
+  .chip-boon svg { color: var(--g-ok); }
+  .rounds li[data-boon] span:last-child { color: var(--g-ok); }
+  .rounds li[data-boon]::before { content: ''; position: absolute; top: -5px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--g-crypt); border: 1px solid var(--g-ok); }
+  .foot__risk .s-hot { font-weight: 700; }
+
+  @media (max-width: 1180px) {
+    .cards { grid-template-columns: 1fr; }
+    .intro { grid-template-columns: 1fr; }
+    .active { justify-content: flex-start; }
+  }
+  @media (max-width: 900px) {
+    .bar { padding: 0 8px 0 4px; gap: 8px; }
+    .hud { gap: 12px; }
+    .hud__item { min-width: 0; }
+    .hud .d-only, .bar .d-only { display: none; }
+    main { width: calc(100% - 24px); padding: 16px 0 12px; gap: 12px; }
+    .intro h1 { font-size: 34px; }
+    .intro p { font-size: 15px; }
+    .card { padding: 14px; gap: 10px; }
+    .card[aria-checked='true'] { padding: 13px; }
+    .card__name { font-size: 20px; }
+    .card__effect { font-size: 15px; }
+    .facts { font-size: 13px; }
+    .foot { flex-wrap: wrap; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+    .foot__risk { display: none; }
+    .track { grid-template-columns: 1fr; padding: 12px; }
+    .rounds { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .rounds li[data-cross]:nth-child(5)::after { display: none; }
+    .foot__cash { order: 2; width: 100%; justify-content: space-between; }
+    .foot__cash p { font-size: 13px; }
+    .left-out { font-size: 13px; }
+    .foot .g-btn--primary { order: 1; width: 100%; }
+  }
+</style>
+</head>
+<body>
+{{sprite}}
+<header class="bar">
+  <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Ver o desenho da rodada 5 (só leitura)" title="Ver desenho"><svg class="i"><use href="#ui-eye"/></svg></button>
+  <div class="bar__title"><b>Ultimato do dia</b><small>Rodada 5 de 10 concluída <span class="d-only">· semente 2026-12-05</span></small></div>
+  <span class="spacer"></span>
+  <div class="hud">
+    <div class="hud__item" role="meter" aria-label="Integridade" aria-valuenow="85" aria-valuemin="0" aria-valuemax="100">
+      <div class="hud__k"><span>Integridade</span><span class="mono">85/100</span></div>
+      <div class="g-meter" style="--v:85%;--c:var(--g-ok)"><span></span></div>
+    </div>
+    <div class="hud__item d-only"><div class="hud__k"><span>Espólio</span><span class="mono">2.007</span></div></div>
+    <div class="hud__item hud__item--purse d-only" role="meter" aria-label="Custo por mês na onda 6" aria-valuenow="4707" aria-valuemax="6360">
+      <div class="hud__k"><span>Custo/mês</span><span class="mono">$4.707 / $6.360</span></div>
+      <div class="g-meter g-meter--cap" style="--v:74%;--c:var(--g-ok);--cap:100%"><span></span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <div>
+      <h1>Bênção</h1>
+      <p>A semente trouxe uma ajuda para a onda 6. Escolha uma ou siga sem. As cartas saíram do seu desenho da rodada 5 e da previsão da próxima onda: <b class="mono">6.400 RPS</b>, com Viralizou e Avalanche no cache. Se nada mudar, a onda 6 sai <b>Ferida, −65</b>.</p>
+    </div>
+    <div class="active" aria-label="Maldições e Bênçãos ativas">
+      <span>Ativas:</span>
+      <span class="g-chip"><svg class="r-normal"><use href="#school-traffic"/></svg>Viralizou · I</span>
+      <span class="g-chip"><svg class="r-rare"><use href="#rune-cache_redis"/></svg>Avalanche · I</span>
+      <span class="g-chip chip-boon"><svg><use href="#boon-dark_mode"/></svg>Dark mode · corrida</span>
+    </div>
+  </div>
+
+  <div class="cards" role="radiogroup" aria-label="Escolha uma Bênção ou siga sem">
+    <div class="card" data-rarity="normal" role="radio" tabindex="0" aria-checked="true" aria-labelledby="b1-name" aria-describedby="b1-dur b1-impact">
+      <span class="card__picked"><svg><use href="#ui-check"/></svg>Escolhida</span>
+      <div class="card__head">
+        <span class="card__sigil"><svg><use href="#boon-feature_flag"/></svg></span>
+        <span class="card__name" id="b1-name">Feature flag</span>
+        <span class="card__meta"><span class="rar">Comum</span> · Tráfego</span>
+      </div>
+      <div class="dur" id="b1-dur"><span>2 ondas</span><span class="waves" aria-label="vale nas ondas 6 e 7"><i class="on">6</i><i class="on">7</i><i>8</i><i>9</i><i>10</i></span></div>
+      <div class="card__body">
+        <p class="card__effect">Desliga a feature mais pesada do produto. A carga cai 13 % nas duas ondas, inclusive no golpe do Viralizou.</p>
+        <dl class="facts">
+          <dt>Apareceu porque</dt><dd>Postgres chega a 111 % quando os dois golpes se cruzam</dd>
+          <dt>Custo</dt><dd>nenhum; o custo/mês continua medido na carga cheia</dd>
+        </dl>
+        <div class="impact" id="b1-impact"><svg class="s-ok"><use href="#ui-check"/></svg><span class="impact__swap"><span class="was">Ferida −65</span><span class="arrow">→</span><span class="s-ok">Limpa</span></span><span>Postgres fica em 97 % no pior trecho; p99 máximo 232 ms</span></div>
+      </div>
+      <p class="lesson"><b>Por trás:</b> perder um recurso secundário por um tempo é melhor que derrubar o principal.</p>
+    </div>
+
+    <div class="card" data-rarity="rare" role="radio" tabindex="-1" aria-checked="false" aria-labelledby="b2-name" aria-describedby="b2-dur b2-impact">
+      <div class="card__head">
+        <span class="card__sigil"><svg><use href="#boon-rollback"/></svg></span>
+        <span class="card__name" id="b2-name">Rollback</span>
+        <span class="card__meta"><span class="rar">Rara</span> · Incidente</span>
+      </div>
+      <div class="dur" id="b2-dur"><span>1 uso, até 2 ondas</span><span class="waves" aria-label="vale na primeira onda Ferida entre a 6 e a 7"><i class="maybe">6</i><i class="maybe">7</i><i>8</i><i>9</i><i>10</i></span></div>
+      <div class="card__body">
+        <p class="card__effect">A primeira onda Ferida das próximas duas tira até 25 a menos de Integridade. Ela continua contando como Ferida.</p>
+        <dl class="facts">
+          <dt>Apareceu porque</dt><dd>a previsão da onda 6 é Ferida</dd>
+          <dt>Não muda</dt><dd>os pontos da onda Ferida (metade) e o histórico</dd>
+        </dl>
+        <div class="impact" id="b2-impact" data-state="partial"><svg class="s-warn"><use href="#ui-shield"/></svg><span class="impact__swap"><span class="was">Ferida −65</span><span class="arrow">→</span><span class="s-warn">Ferida −40</span></span><span>25 a menos de dano; pontos da onda 6 ficam em 577, metade de 1.155</span></div>
+      </div>
+      <p class="lesson"><b>Por trás:</b> voltar rápido limita o estrago, mas não apaga o incidente nem o que ele custou.</p>
+    </div>
+
+    <div class="card" data-rarity="legendary" role="radio" tabindex="-1" aria-checked="false" aria-labelledby="b3-name" aria-describedby="b3-dur b3-impact">
+      <div class="card__head">
+        <span class="card__sigil"><svg><use href="#boon-staff_oncall"/></svg></span>
+        <span class="card__name" id="b3-name">Staff de plantão</span>
+        <span class="card__meta"><span class="rar">Lendária</span> · Equipe</span>
+      </div>
+      <div class="dur" id="b3-dur"><span>2 ondas</span><span class="waves" aria-label="vale nas ondas 6 e 7"><i class="on">6</i><i class="on">7</i><i>8</i><i>9</i><i>10</i></span><span class="card__target">alvo: Postgres</span></div>
+      <div class="card__body">
+        <p class="card__effect">Alguém experiente ataca o nó mais carregado da onda: o Postgres rende 40 % mais nas duas ondas.</p>
+        <dl class="facts">
+          <dt>Apareceu porque</dt><dd>Postgres é o gargalo no pior trecho da onda 6</dd>
+          <dt>Não resolve</dt><dd>o App Server, que vai a 96 % no golpe do Viralizou</dd>
+        </dl>
+        <div class="impact" id="b3-impact" data-state="hot"><svg class="s-hot"><use href="#ui-flame"/></svg><span class="impact__swap"><span class="was">Ferida −65</span><span class="arrow">→</span><span class="s-hot">Ferida −20</span></span><span>Postgres aguenta o cruzamento (79 %), mas o p99 passa de 300 ms por 20 s</span></div>
+      </div>
+      <p class="lesson"><b>Por trás:</b> melhorar fora do gargalo não muda nada; o ganho está em achar o nó que limita o sistema.</p>
+    </div>
+  </div>
+
+  <p class="left-out">Ficou fora da mão: <b>Cache quente</b>. O Postgres está preso nas escritas, então errar menos no cache não mudaria a onda 6. Bênção que não muda nada no seu desenho não aparece.</p>
+
+  <section class="track" aria-labelledby="track-h">
+    <h2 id="track-h">Corrida até aqui</h2>
+    <ol class="rounds">
+      <li data-state="clean"><span class="mono">1</span><span>Limpa</span></li>
+      <li data-state="clean" data-cross><span class="mono">2</span><span>Limpa</span></li>
+      <li data-state="clean" data-boon><span class="mono">3</span><span>Dark mode</span></li>
+      <li data-state="wounded" data-cross><span class="mono">4</span><span>−20</span></li>
+      <li data-state="clean" data-boon><span class="mono">5</span><span>Limpa</span></li>
+      <li data-state="next" data-cross><span class="mono">6</span><span>6.400</span></li>
+      <li><span class="mono">7</span><span>9.300</span></li>
+      <li data-cross><span class="mono">8</span><span>13.500</span></li>
+      <li><span class="mono">9</span><span>19.550</span></li>
+      <li><span class="mono">10</span><span>28.350</span></li>
+    </ol>
+    <p class="track__note">Losango = Encruzilhada (fim das rodadas pares). Bolinha = Bênção oferecida; ela só pode vir no fim das rodadas 3, 5, 7 e 9, e nunca junto com a Encruzilhada.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot__cash">
+    <button class="g-btn">Seguir sem bênção</button>
+    <p>Soma <b>+50</b> ao espólio e volta ao desenho.</p>
+  </div>
+  <p class="foot__risk">Sem Bênção e sem mexer no desenho, a onda 6 sai <span class="s-hot">Ferida, −65</span>. Dá para mudar o desenho antes de iniciar.</p>
+  <button class="g-btn g-btn--primary g-btn--lg">Aceitar Feature flag</button>
+</footer>
+</body>
+</html>
