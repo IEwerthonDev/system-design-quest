@@ -58,4 +58,39 @@ test.describe('landing is the home (/) and the game lives in /play', () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByTestId('landing')).toBeVisible();
   });
+
+  test('signed in (mocked session): Google photo replaces "Entrar com Google" and the CTA reads "Continuar jogando"', async ({ page }) => {
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    await page.route('**/api/auth/me', (route) =>
+      route.fulfill({
+        json: { authenticated: true, displayName: 'Ewerthon Silva', pictureUrl: 'https://lh3.googleusercontent.com/a/test-photo' },
+      }),
+    );
+    await page.route('https://lh3.googleusercontent.com/**', (route) => route.fulfill({ body: png, contentType: 'image/png' }));
+    await page.goto('/');
+    await page.evaluate(() => window.localStorage.clear());
+    await page.reload();
+    const avatar = page.getByTestId('landing-avatar');
+    await expect(avatar).toBeVisible();
+    await expect(avatar).toHaveAttribute('aria-label', 'Continuar jogando como Ewerthon Silva');
+    await expect(avatar.locator('img')).toHaveJSProperty('complete', true);
+    await expect(page.getByTestId('landing-signin')).toBeHidden();
+    await expect(page.getByTestId('landing-signin-top')).toBeHidden();
+    await expect(page.getByTestId('landing-play-guest')).toHaveText('Continuar jogando');
+    await avatar.click();
+    await expect(page).toHaveURL(/\/play$/);
+  });
+
+  test('signed out with an earlier visit: sign-in stays, CTA reads "Continuar jogando"', async ({ page }) => {
+    await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401, json: { authenticated: false } }));
+    await page.goto('/');
+    await page.evaluate(() => window.localStorage.setItem('sdq-intro-seen', '1'));
+    await page.reload();
+    await expect(page.getByTestId('landing-play-guest')).toHaveText('Continuar jogando');
+    await expect(page.getByTestId('landing-signin')).toBeVisible();
+    await expect(page.getByTestId('landing-avatar')).toBeHidden();
+  });
 });
