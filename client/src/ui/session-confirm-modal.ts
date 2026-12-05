@@ -25,6 +25,8 @@ export interface SessionConfirmModalOptions {
   onBack(): void | Promise<void>;
   /** Optional error message shown after a failed persist. */
   errorMessage?: string | null;
+  /** Render as an inline block (inside the verdict) instead of a modal over the screen. */
+  inline?: boolean;
 }
 
 export interface SessionConfirmModal {
@@ -106,10 +108,41 @@ function injectStyles(): void {
       color: var(--sdq-text);
     }
     .sdq-session-confirm__btn--primary {
-      background: var(--sdq-accent);
-      border-color: var(--sdq-accent);
+      background: var(--g-parchment);
+      border-color: var(--g-parchment);
+      color: var(--g-ink);
+    }
+    .sdq-session-confirm--inline {
+      position: static;
+      inset: auto;
+      z-index: auto;
+      display: block;
+      padding: 0;
+      background: none;
+    }
+    .sdq-session-confirm--inline .sdq-session-confirm__dialog {
+      width: auto;
+      max-height: none;
+      background: var(--g-stone);
+      border: 1px solid var(--g-line-iron);
+      border-radius: var(--g-r-panel);
+    }
+    .sdq-session-confirm--inline .sdq-session-confirm__body { padding: 12px 14px 4px; }
+    .sdq-session-confirm--inline .sdq-session-confirm__title { font-size: 15px; margin-bottom: 2px; }
+    .sdq-session-confirm--inline .sdq-session-confirm__text { font-size: 14px; }
+    .sdq-session-confirm--inline .sdq-session-confirm__actions {
+      justify-content: flex-start;
+      padding: 8px 14px 12px;
+      border-top: 0;
+      background: none;
+    }
+    .sdq-session-confirm--inline .sdq-session-confirm__btn { min-height: var(--g-touch); font: 700 14px var(--g-font-body); }
+    .sdq-session-confirm--inline .sdq-session-confirm__btn--primary {
+      background: var(--g-stone);
+      border-color: var(--g-line-rune);
       color: var(--g-bone);
     }
+    .sdq-session-confirm--inline .sdq-session-confirm__btn--primary:hover { border-color: var(--g-arcane-hi); background: var(--g-stone-hi); }
   `;
   document.head.append(style);
 }
@@ -125,10 +158,15 @@ export function mountSessionConfirmModal(
     body: t(`confirm.${options.status}.body`),
   };
   const root = document.createElement('div');
-  root.className = 'sdq-session-confirm';
+  root.className = options.inline ? 'sdq-session-confirm sdq-session-confirm--inline' : 'sdq-session-confirm';
   root.setAttribute('data-testid', 'session-confirm-modal');
-  root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-modal', 'true');
+  if (options.inline) {
+    root.setAttribute('role', 'region');
+    root.setAttribute('aria-labelledby', 'sdq-session-confirm-title');
+  } else {
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+  }
 
   const dialog = document.createElement('div');
   dialog.className = 'sdq-session-confirm__dialog';
@@ -140,6 +178,7 @@ export function mountSessionConfirmModal(
   const title = document.createElement('h2');
   title.className = 'sdq-session-confirm__title';
   title.setAttribute('data-testid', 'session-confirm-title');
+  title.id = 'sdq-session-confirm-title';
   title.textContent = copy.title;
 
   const text = document.createElement('p');
@@ -177,7 +216,12 @@ export function mountSessionConfirmModal(
     void options.onConfirm();
   });
 
-  actions.append(backBtn, confirmBtn);
+  if (options.inline) {
+    confirmBtn.textContent = t('confirm.save');
+    actions.append(confirmBtn);
+  } else {
+    actions.append(backBtn, confirmBtn);
+  }
   dialog.append(body, actions);
   root.append(dialog);
   container.append(root);

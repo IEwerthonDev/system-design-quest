@@ -324,7 +324,7 @@ describe('phase navigation', () => {
         'Parcial',
       );
 
-      container.querySelector<HTMLButtonElement>('[data-testid="session-confirm-back"]')!.click();
+      container.querySelector<HTMLButtonElement>('[data-testid="result-nav-canvas"]')!.click();
 
       await vi.waitFor(() => expect(getSession()?.phase).toBe('canvas'));
       expect(upsertSessionFn).toHaveBeenCalledWith(
@@ -469,7 +469,7 @@ describe('phase navigation', () => {
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
-      container.querySelector<HTMLButtonElement>('[data-testid="session-confirm-back"]')!.click();
+      container.querySelector<HTMLButtonElement>('[data-testid="result-nav-canvas"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('canvas'));
       expect(container.querySelector('[data-testid="session-confirm-modal"]')).toBeNull();
     });
@@ -577,7 +577,7 @@ describe('phase navigation', () => {
         );
         expect(container.querySelector('[data-testid="result-score"]')?.textContent).toContain('32');
 
-        container.querySelector<HTMLButtonElement>('[data-testid="result-details-toggle"]')!.click();
+        container.querySelector<HTMLButtonElement>('[data-testid="result-tab-critical"]')!.click();
         expect(
           container.querySelector('[data-testid="result-critical-issues"]')?.textContent,
         ).toContain('Client talks directly to database');
@@ -605,7 +605,6 @@ describe('phase navigation', () => {
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
       expect(container.querySelector('[data-testid="session-confirm-modal"]')).not.toBeNull();
 
-      container.querySelector<HTMLButtonElement>('[data-testid="result-details-toggle"]')!.click();
       container.querySelector<HTMLButtonElement>('[data-testid="result-open-sessions"]')!.click();
 
       await vi.waitFor(() => expect(onOpenSessions).toHaveBeenCalledWith('partial'));
@@ -638,7 +637,6 @@ describe('phase navigation', () => {
       );
       const upsertCountAfterConfirm = upsertSessionFn.mock.calls.length;
 
-      container.querySelector<HTMLButtonElement>('[data-testid="result-details-toggle"]')!.click();
       container.querySelector<HTMLButtonElement>('[data-testid="result-open-sessions"]')!.click();
 
       await vi.waitFor(() => expect(onOpenSessions).toHaveBeenCalledWith('partial'));
@@ -665,7 +663,6 @@ describe('phase navigation', () => {
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
-      container.querySelector<HTMLButtonElement>('[data-testid="result-details-toggle"]')!.click();
       container.querySelector<HTMLButtonElement>('[data-testid="result-open-sessions"]')!.click();
 
       await vi.waitFor(() =>

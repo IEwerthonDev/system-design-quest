@@ -393,7 +393,21 @@ export type UiStringKey =
   | 'mentor.err.no_key'
   | 'mentor.err.unknown'
   | 'mentor.err.detail'
-  | 'mentor.err.providerFallback';
+  | 'mentor.err.providerFallback'
+  | 'result.title'
+  | 'result.quoteBy'
+  | 'result.nav.next'
+  | 'result.nav.canvas'
+  | 'result.nav.retry'
+  | 'result.nav.library'
+  | 'result.nav.sessions'
+  | 'result.saved'
+  | 'result.tab.summary'
+  | 'result.tab.critical'
+  | 'result.tab.improvements'
+  | 'result.tab.requirements'
+  | 'result.tab.debate'
+  | 'confirm.save';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -458,7 +472,7 @@ export const CATALOG_EN: UiCatalog = {
   'result.judgeRigorous': 'Rigorous judge',
   'result.judgePragmatic': 'Pragmatic judge',
   'result.consensus': 'Consensus',
-  'result.nextStep': 'Suggested next step',
+  'result.nextStep': "Next step",
   'result.beginner': 'Beginner mode',
   'leaderboard.close': 'Close',
   'leaderboard.title': 'Ranking — {title}',
@@ -800,6 +814,20 @@ export const CATALOG_EN: UiCatalog = {
   'mentor.err.unknown': "The mentor could not answer now. Try again in a moment.",
   'mentor.err.detail': "Technical detail",
   'mentor.err.providerFallback': "of the mentor",
+  'result.title': "The judges' verdict",
+  'result.quoteBy': "Summary from both judges",
+  'result.nav.next': "Next quest: {title}",
+  'result.nav.canvas': "Back to canvas",
+  'result.nav.retry': "Try again",
+  'result.nav.library': "Quest board",
+  'result.nav.sessions': "My sessions",
+  'result.saved': "Saved to your sessions.",
+  'result.tab.summary': "Summary",
+  'result.tab.critical': "Critical",
+  'result.tab.improvements': "Improvements",
+  'result.tab.requirements': "Requirements",
+  'result.tab.debate': "Debate",
+  'confirm.save': "Save to my sessions",
 };
 
 export type { Locale };

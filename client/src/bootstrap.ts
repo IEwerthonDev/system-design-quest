@@ -53,6 +53,7 @@ function startGame(
     experienceLevel: preferences.experienceLevel,
     storage: optionsStorage,
     onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
+    onStartProblem: (id, nextMode) => restartWith(container, blueprintHost, preferences, id, nextMode),
     onOpenSessions: (status) => {
       clearAppUi(container, blueprintHost);
       showSessionsDashboard(container, blueprintHost, preferences, status);
@@ -76,11 +77,23 @@ function startSharedDesign(
     experienceLevel: preferences.experienceLevel,
     storage: optionsStorage,
     onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
+    onStartProblem: (id, nextMode) => restartWith(container, blueprintHost, preferences, id, nextMode),
     onOpenSessions: (status) => {
       clearAppUi(container, blueprintHost);
       showSessionsDashboard(container, blueprintHost, preferences, status);
     },
   });
+}
+
+function restartWith(
+  container: HTMLElement,
+  blueprintHost: HTMLElement | null,
+  preferences: UserPreferences,
+  problemId: string,
+  mode: LibrarySelection['mode'],
+): void {
+  clearAppUi(container, blueprintHost);
+  startGame(container, blueprintHost, preferences, { problemId, mode });
 }
 
 function returnHome(
@@ -118,6 +131,7 @@ function showSessionsDashboard(
         experienceLevel: preferences.experienceLevel,
         storage: optionsStorage,
         onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
+        onStartProblem: (id, nextMode) => restartWith(container, blueprintHost, preferences, id, nextMode),
         onOpenSessions: (status) => {
           clearAppUi(container, blueprintHost);
           showSessionsDashboard(container, blueprintHost, preferences, status);
@@ -159,6 +173,7 @@ function showLibrary(
           experienceLevel: preferences.experienceLevel,
           storage: optionsStorage,
           onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
+          onStartProblem: (id, nextMode) => restartWith(container, blueprintHost, preferences, id, nextMode),
           onOpenSessions: (status) => {
             clearAppUi(container, blueprintHost);
             showSessionsDashboard(container, blueprintHost, preferences, status);
@@ -176,6 +191,7 @@ function showLibrary(
           experienceLevel: preferences.experienceLevel,
           storage: optionsStorage,
           onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
+          onStartProblem: (id, nextMode) => restartWith(container, blueprintHost, preferences, id, nextMode),
           onOpenSessions: (status) => {
             clearAppUi(container, blueprintHost);
             showSessionsDashboard(container, blueprintHost, preferences, status);

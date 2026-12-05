@@ -96,10 +96,9 @@ describe('result panel', () => {
       sampleResult.nextStep,
     );
     expect(
-      container.querySelector('[data-testid="result-details"]')?.classList.contains(
-        'sdq-result__details--expanded',
-      ),
+      container.querySelector<HTMLElement>('[data-testid="result-strengths"]')?.closest<HTMLElement>('[role="tabpanel"] > *')?.hidden,
     ).toBe(false);
+    expect(container.querySelector('[data-testid="result-tab-summary"]')?.getAttribute('aria-selected')).toBe('true');
   });
 
   it('expands technical details with strengths, issues, improvements, coverage, and debate', () => {
@@ -108,7 +107,11 @@ describe('result panel', () => {
       onToggleBeginner: () => undefined,
     });
 
-    container.querySelector<HTMLButtonElement>('[data-testid="result-details-toggle"]')?.click();
+    expect(container.querySelector('[data-testid="result-tab-critical"]')?.textContent).toContain(
+      String(sampleResult.criticalIssues.length),
+    );
+    container.querySelector<HTMLButtonElement>('[data-testid="result-tab-critical"]')?.click();
+    expect(container.querySelector('[data-testid="result-tab-critical"]')?.getAttribute('aria-selected')).toBe('true');
 
     expect(
       container.querySelector('[data-testid="result-strengths"]')?.textContent,
@@ -192,7 +195,7 @@ describe('result panel', () => {
     expect(container.querySelector('[data-testid="result-score"]')?.textContent).toContain('42');
   });
 
-  it('mounts as a right sidebar with judge-sidebar testid', () => {
+  it('mounts as a full verdict screen with judge-sidebar testid (no right sidebar)', () => {
     mountResultPanel(container, sampleResult, {
       beginnerMode: true,
       onToggleBeginner: () => undefined,
@@ -202,12 +205,53 @@ describe('result panel', () => {
     expect(sidebar).toBeTruthy();
     expect(sidebar.classList.contains('sdq-result')).toBe(true);
     const styles = document.getElementById('sdq-result-styles')?.textContent ?? '';
-    expect(styles).toMatch(/\.sdq-result\s*\{[^}]*right:\s*0/s);
-    expect(styles).toMatch(/\.sdq-result\s*\{[^}]*left:\s*auto/s);
+    expect(styles).toMatch(/\.sdq-result\s*\{[^}]*inset:\s*0/s);
     expect(container.querySelector('[data-testid="result-panel"]')).toBeTruthy();
   });
 
-  it('shows Minhas sessões button when technical details are expanded', () => {
+  it('verdict offers Próxima missão as the primary action plus canvas, retry, board and sessions', () => {
+    const onNext = vi.fn();
+    const onBack = vi.fn();
+    const onRetry = vi.fn();
+    const onLibrary = vi.fn();
+    mountResultPanel(container, sampleResult, {
+      beginnerMode: true,
+      onToggleBeginner: () => undefined,
+      onOpenSessions: vi.fn(),
+      nextQuest: { title: 'Rate Limiter', onSelect: onNext },
+      onBackToCanvas: onBack,
+      onRetry,
+      onOpenLibrary: onLibrary,
+    });
+    const next = container.querySelector<HTMLButtonElement>('[data-testid="result-nav-next"]')!;
+    expect(next.textContent).toContain('Rate Limiter');
+    expect(next.classList.contains('sdq-btn--primary')).toBe(true);
+    expect(container.querySelectorAll('.sdq-btn--primary')).toHaveLength(1);
+    next.click();
+    container.querySelector<HTMLButtonElement>('[data-testid="result-nav-canvas"]')!.click();
+    container.querySelector<HTMLButtonElement>('[data-testid="result-nav-retry"]')!.click();
+    container.querySelector<HTMLButtonElement>('[data-testid="result-nav-library"]')!.click();
+    expect(onNext).toHaveBeenCalled();
+    expect(onBack).toHaveBeenCalled();
+    expect(onRetry).toHaveBeenCalled();
+    expect(onLibrary).toHaveBeenCalled();
+  });
+
+  it('hides Próxima missão when there is none (free lab)', () => {
+    mountResultPanel(container, sampleResult, { beginnerMode: true, onToggleBeginner: () => undefined });
+    expect(container.querySelector<HTMLElement>('[data-testid="result-nav-next"]')!.hidden).toBe(true);
+  });
+
+  it('shows the inline saved status instead of a modal', () => {
+    const panel = mountResultPanel(container, sampleResult, { beginnerMode: true, onToggleBeginner: () => undefined });
+    const saved = container.querySelector<HTMLElement>('[data-testid="result-saved"]')!;
+    expect(saved.hidden).toBe(true);
+    panel.setSaved(true);
+    expect(saved.hidden).toBe(false);
+    expect(panel.saveSlot.closest('[data-testid="result-panel"]')).toBeTruthy();
+  });
+
+  it('shows Minhas sessões link on the verdict', () => {
     const onOpenSessions = vi.fn();
     mountResultPanel(container, sampleResult, {
       beginnerMode: true,
@@ -218,9 +262,6 @@ describe('result panel', () => {
     const sessionsBtn = container.querySelector(
       '[data-testid="result-open-sessions"]',
     ) as HTMLButtonElement;
-    expect(sessionsBtn.hidden).toBe(true);
-
-    container.querySelector<HTMLButtonElement>('[data-testid="result-details-toggle"]')!.click();
     expect(sessionsBtn.hidden).toBe(false);
 
     sessionsBtn.click();

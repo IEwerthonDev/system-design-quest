@@ -64,7 +64,7 @@ describe('English UI has no Portuguese leftovers', () => {
 
     const all = container.textContent ?? '';
     expect(all).toContain('Partial');
-    expect(all).toContain('Suggested next step');
+    expect(all).toContain('Next step');
     expect(all).toContain('Requirement coverage');
     expect(all).toContain('Confirm');
     expect(all).toContain('No times recorded yet');

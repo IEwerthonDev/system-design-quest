@@ -8,6 +8,7 @@ import {
   findHeadroom,
   getChaosEvent,
   getProblem,
+  listProblems,
   localizeProblem,
   normalizeGraph,
   DEFAULT_TARGET_AVAILABILITY,
@@ -94,6 +95,8 @@ import {
   subscribeSessionChanges,
 } from './session-store';
 import { bindDraftAutosave, type SessionDraft } from './draft';
+import { loadProgress } from '../storage/progress';
+import { nextQuest } from '../storage/next-quest';
 
 export interface PhaseLayerVisibility {
   briefing: boolean;
@@ -105,6 +108,8 @@ export interface PhaseLayerVisibility {
 }
 
 export interface MountPhaseNavigationOptions {
+  /** Start another quest (or the same one again) from the verdict screen. */
+  onStartProblem?: (problemId: string, mode: GameMode) => void;
   problemId?: string;
   mode?: GameMode;
   canvas?: HTMLElement | null;
@@ -340,6 +345,7 @@ export function mountPhaseNavigation(
       return;
     }
     destroyConfirmModal();
+    resultPanel?.setSaved(true);
   };
 
   const handleOpenSessions = async (): Promise<void> => {
@@ -990,6 +996,12 @@ export function mountPhaseNavigation(
     if (phase !== 'canvas') {
       problemDrawer?.close();
     }
+    if (problemDrawer) {
+      const showProblem = phase === 'requirements' || phase === 'canvas';
+      problemDrawer.root.hidden = !showProblem;
+      const tab = shell.querySelector<HTMLElement>('[data-testid="problem-tab"]');
+      if (tab) tab.hidden = !showProblem;
+    }
 
     if (phase === 'requirements') {
       requirementsPanel.setRequirements(getRequirements());
@@ -1009,12 +1021,34 @@ export function mountPhaseNavigation(
         void trySubmitLeaderboard();
       }
       if (!resultPanel) {
+        const completed = new Set(Object.keys(loadProgress(options.storage).completions));
+        const next = isSandbox ? null : nextQuest(listProblems(), completed, problemId);
+        const saveThen = async (then: () => void): Promise<void> => {
+          if (confirmModal) {
+            await handleResultConfirm();
+          }
+          draftAutosave.flush();
+          then();
+        };
         resultPanel = mountResultPanel(resultHost, judgeResult, {
           beginnerMode,
+          problemTitle: localizeProblem(problem, getLocale()).title,
           onToggleBeginner: (enabled) => {
             beginnerMode = enabled;
           },
           onOpenSessions: options.onOpenSessions ? () => handleOpenSessions() : undefined,
+          onBackToCanvas: () => handleResultBack(),
+          onRetry: options.onStartProblem
+            ? () => saveThen(() => options.onStartProblem?.(problemId, mode))
+            : undefined,
+          onOpenLibrary: options.onExitToLibrary ? () => saveThen(() => options.onExitToLibrary?.()) : undefined,
+          nextQuest:
+            next && options.onStartProblem
+              ? {
+                  title: localizeProblem(next, getLocale()).title,
+                  onSelect: () => void saveThen(() => options.onStartProblem?.(next.id, 'study')),
+                }
+              : null,
         });
       } else {
         resultPanel.render(judgeResult);
@@ -1028,7 +1062,8 @@ export function mountPhaseNavigation(
 
       if (!confirmModal) {
         const status = verdictToSessionStatus(judgeResult.verdict);
-        confirmModal = mountSessionConfirmModal(shell, {
+        confirmModal = mountSessionConfirmModal(resultPanel?.saveSlot ?? shell, {
+          inline: Boolean(resultPanel),
           status,
           onConfirm: () => {
             void handleResultConfirm();

@@ -126,10 +126,10 @@ function injectStyles(): void {
     }
     html.${CANVAS_LAYOUT_CLASS} .sdq-palette.sdq-palette--collapsed { width: 52px; padding: 12px 6px; }
     html.${CANVAS_LAYOUT_CLASS} .sdq-problem-tab { display: none !important; }
-    html.${CANVAS_LAYOUT_CLASS} .sdq-mentor-fab,
-    html.${CANVAS_LAYOUT_CLASS} .sdq-workload-fab,
-    html.${CANVAS_LAYOUT_CLASS} .sdq-live-metrics-fab,
-    html.${CANVAS_LAYOUT_CLASS} .sdq-chaos-lab-fab,
+    .sdq-mentor-fab,
+    .sdq-workload-fab,
+    .sdq-live-metrics-fab,
+    .sdq-chaos-lab-fab,
     html.${CANVAS_LAYOUT_CLASS} .sdq-mentor-backdrop,
     html.${CANVAS_LAYOUT_CLASS} .sdq-workload-backdrop,
     html.${CANVAS_LAYOUT_CLASS} .sdq-live-metrics-backdrop,
@@ -885,7 +885,6 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
       setSheet(false);
       setMenu(false);
       html.classList.remove(CANVAS_PANEL_CLOSED_CLASS);
-      for (const tab of options.tabs) tab.close?.();
     } else {
       placeResponsive();
       if (!isPhone() && panelOpen && selected) selectTab(selected);

@@ -22,7 +22,16 @@ export interface ResultPanelOptions {
   beginnerMode: boolean;
   onToggleBeginner: (enabled: boolean) => void;
   onOpenSessions?: () => void | Promise<void>;
+  /** Primary action: next not-completed quest (hidden in the free lab or when unknown). */
+  nextQuest?: { title: string; onSelect: () => void } | null;
+  onBackToCanvas?: () => void | Promise<void>;
+  onRetry?: () => void | Promise<void>;
+  onOpenLibrary?: () => void | Promise<void>;
+  /** Problem title shown above the verdict ("Encurtador de URL"). */
+  problemTitle?: string;
 }
+
+export type ResultTab = 'summary' | 'critical' | 'improvements' | 'requirements' | 'debate';
 
 export interface ResultPanel {
   root: HTMLElement;
@@ -30,6 +39,11 @@ export interface ResultPanel {
   setBeginnerMode(enabled: boolean): void;
   isDetailsExpanded(): boolean;
   attachSection(section: HTMLElement): void;
+  /** Inline save status/actions live here (no modal over the verdict). */
+  saveSlot: HTMLElement;
+  /** Shows "Salvo nas suas Crônicas." after a successful save. */
+  setSaved(saved: boolean): void;
+  selectTab(tab: ResultTab): void;
 }
 
 export function getCollapsedSummary(result: JudgeResult, beginnerMode: boolean): string {
@@ -50,242 +64,129 @@ function injectResultStyles(root: HTMLElement): void {
   style.textContent = `
     .sdq-result {
       position: fixed;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      left: auto;
-      width: min(420px, 100vw);
-      max-width: 100%;
-      display: flex;
-      align-items: stretch;
-      justify-content: flex-start;
-      padding: 0;
-      background: var(--sdq-bg-overlay);
-      border-left: 1px solid var(--sdq-border);
-      z-index: 15;
-      overflow: hidden;
-      box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
-    }
-    .sdq-result__card {
-      width: 100%;
-      height: 100%;
+      inset: 0;
+      z-index: 20;
       overflow-y: auto;
-      background: var(--sdq-bg-elevated);
-      border: none;
-      border-radius: 0;
-      padding: 20px 18px 28px;
-      color: var(--sdq-text);
-      font-family: var(--sdq-font);
+      overscroll-behavior: contain;
+      background: var(--g-abyss);
+      color: var(--g-bone);
+      font: 400 16px/1.5 var(--g-font-body);
+      padding: calc(72px + env(safe-area-inset-top, 0px)) 24px 48px;
     }
-    .sdq-result__header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
+    .sdq-result__wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 24px; }
+    .sdq-result__heading { display: grid; gap: 2px; }
+    .sdq-result__heading h1 { margin: 0; font: 700 40px/1.05 var(--g-font-display); }
+    .sdq-result__heading p { margin: 0; color: var(--g-dust); font-size: 15px; }
+    .sdq-result__grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 32px; align-items: start; }
+    .sdq-result__card {
+      position: sticky;
+      top: 0;
+      display: grid;
+      gap: 16px;
+      padding: 24px;
+      background: var(--g-crypt);
+      border: 1px solid var(--g-line-gold);
+      border-radius: var(--g-r-panel);
     }
-    .sdq-result__badge {
-      display: inline-flex;
-      align-items: center;
-      border-radius: var(--sdq-radius-sm);
-      padding: 4px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0;
+    .sdq-result__corners { position: absolute; inset: 0; pointer-events: none; }
+    .sdq-result__corners i {
+      position: absolute; width: 16px; height: 16px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23c8a15a' stroke-width='1.2'%3E%3Cpath d='M1 11V1h10'/%3E%3Cpath d='M4 4h2.5v2.5H4z' fill='%23c8a15a' transform='rotate(45 5.25 5.25)'/%3E%3C/svg%3E") center / 16px no-repeat;
     }
-    .sdq-result__badge--pass {
-      background: rgba(34, 197, 94, 0.18);
-      color: var(--sdq-success);
-      border: 1px solid rgba(34, 197, 94, 0.45);
+    .sdq-result__corners i:nth-child(1) { top: 0; left: 0; }
+    .sdq-result__corners i:nth-child(2) { top: 0; right: 0; transform: scaleX(-1); }
+    .sdq-result__corners i:nth-child(3) { bottom: 0; left: 0; transform: scaleY(-1); }
+    .sdq-result__corners i:nth-child(4) { bottom: 0; right: 0; transform: scale(-1, -1); }
+    .sdq-result__header { display: flex; align-items: center; gap: 16px; }
+    .sdq-result__seal {
+      width: 72px; height: 72px; flex: none; display: grid; place-items: center;
+      border-radius: 50%; border: 2px solid currentColor; background: var(--g-abyss);
     }
-    .sdq-result__badge--partial {
-      background: rgba(234, 179, 8, 0.18);
-      color: var(--sdq-warning);
-      border: 1px solid rgba(234, 179, 8, 0.45);
-    }
-    .sdq-result__badge--fail {
-      background: rgba(239, 68, 68, 0.18);
-      color: var(--sdq-danger);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-    }
-    .sdq-result__score {
-      font-size: 28px;
-      font-weight: 700;
-      color: var(--sdq-text);
-    }
-    .sdq-result__score-label {
-      font-size: 13px;
-      color: var(--sdq-text-muted);
-      margin-left: 4px;
-    }
-    .sdq-result__controls {
-      margin-left: auto;
-      display: flex;
-      align-items: center;
+    .sdq-result__seal svg { width: 36px; height: 36px; }
+    .sdq-result__verdict { display: grid; gap: 2px; }
+    .sdq-result__badge { font: 700 24px/1.1 var(--g-font-body); }
+    .sdq-result__badge--pass, .sdq-result__header[data-verdict="PASS"] { color: var(--g-ok); }
+    .sdq-result__badge--partial, .sdq-result__header[data-verdict="PARTIAL"] { color: var(--g-warn); }
+    .sdq-result__badge--fail, .sdq-result__header[data-verdict="FAIL"] { color: var(--g-hot); }
+    [data-testid="result-score"] { font: 600 40px/1 var(--g-font-mono); color: var(--g-bone); }
+    .sdq-result__score-label { font-size: 18px; color: var(--g-dust); margin-left: 2px; }
+    .sdq-result__summary { margin: 0; font-size: 17px; line-height: 1.5; }
+    .sdq-result__quote-by { margin: -10px 0 0; color: var(--g-dust); font-size: 13px; }
+    .sdq-result__nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 8px;
-      font-size: 13px;
-      color: var(--sdq-text-muted);
+      grid-template-areas: "next next" "canvas retry" "links links";
     }
-    .sdq-result__toggle {
-      accent-color: var(--sdq-accent);
+    .sdq-result__nav-primary, .sdq-result__nav-row { display: contents; }
+    .sdq-result__nav .sdq-btn { width: 100%; white-space: normal; line-height: 1.2; text-align: center; }
+    .sdq-result__nav [data-testid="result-nav-next"] { grid-area: next; min-height: 52px; font-size: 16px; }
+    .sdq-result__nav [data-testid="result-nav-canvas"] { grid-area: canvas; }
+    .sdq-result__nav [data-testid="result-nav-retry"] { grid-area: retry; }
+    .sdq-result__links { grid-area: links; display: flex; flex-wrap: wrap; gap: 16px; }
+    .sdq-result__links button {
+      min-height: var(--g-touch); padding: 0; background: none; border: 0;
+      color: var(--g-arcane); font: 500 15px var(--g-font-body); text-decoration: underline;
+      text-underline-offset: 3px; cursor: pointer;
     }
-    .sdq-result__summary {
-      margin: 0 0 12px;
-      font-size: 15px;
-      line-height: 1.55;
-      color: var(--sdq-text);
+    .sdq-result__links button:hover { color: var(--g-arcane-hi); }
+    .sdq-result__controls { color: var(--g-ash); font-size: 14px; }
+    .sdq-result__controls label { display: inline-flex; align-items: center; gap: 8px; min-height: var(--g-touch); cursor: pointer; }
+    .sdq-result__saved { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--g-ok); font-size: 14px; }
+    .sdq-result__saved[hidden] { display: none; }
+    .sdq-result__feature-slot:empty { display: none; }
+    .sdq-result__main {
+      background: var(--g-crypt);
+      border: 1px solid var(--g-line-iron);
+      border-radius: var(--g-r-panel);
+      min-width: 0;
     }
-    .sdq-result__next-step {
-      margin: 0 0 18px;
-      padding: 12px 14px;
-      border-radius: var(--sdq-radius-sm);
-      background: var(--sdq-bg-surface);
-      border: 1px solid var(--sdq-accent-muted);
-      font-size: 14px;
-      line-height: 1.5;
+    .sdq-result__tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--g-line-iron); overflow-x: auto; scrollbar-width: none; }
+    .sdq-result__tab {
+      flex: none; min-height: var(--g-touch); padding: 0 12px; background: none; border: 0;
+      border-bottom: 2px solid transparent; color: var(--g-ash); font: 700 15px var(--g-font-body);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
     }
-    .sdq-result__next-step-label {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0;
-      color: var(--sdq-accent);
-      margin-bottom: 6px;
-    }
-    .sdq-result__details-toggle {
-      border: 1px solid var(--sdq-border-strong);
-      background: var(--sdq-bg-surface);
-      color: var(--sdq-text);
-      border-radius: var(--sdq-radius-sm);
-      padding: 8px 14px;
-      font: 600 13px var(--sdq-font);
-      cursor: pointer;
-      margin-bottom: 14px;
-    }
-    .sdq-result__details-toggle:hover {
-      background: var(--sdq-bg-elevated);
-    }
-    .sdq-result__details {
-      display: none;
-      border-top: 1px solid var(--sdq-border);
-      padding-top: 16px;
-    }
-    .sdq-result__details--expanded {
-      display: block;
-    }
-    .sdq-result__sessions-btn {
-      width: 100%;
-      margin-top: 18px;
-      border: 1px solid var(--sdq-accent-border);
-      background: var(--sdq-accent-muted);
-      color: var(--sdq-accent);
-      border-radius: var(--sdq-radius-sm);
-      padding: 12px 14px;
-      font: 600 14px var(--sdq-font);
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    .sdq-result__sessions-btn:hover {
-      background: rgba(196, 147, 234, 0.22);
-    }
-    .sdq-result__sessions-btn[hidden] {
-      display: none !important;
-    }
-    .sdq-result__section {
-      margin-bottom: 18px;
-    }
-    .sdq-result__section-title {
-      margin: 0 0 10px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0;
-      color: var(--sdq-text-muted);
-    }
-    .sdq-result__item {
-      margin-bottom: 10px;
-      padding: 10px 12px;
-      border-radius: var(--sdq-radius-sm);
-      background: var(--sdq-bg-surface);
-      border: 1px solid var(--sdq-border);
-    }
-    .sdq-result__item-title {
-      margin: 0 0 6px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--sdq-text);
-    }
-    .sdq-result__item-body {
-      margin: 0;
-      font-size: 13px;
-      line-height: 1.45;
-      color: var(--sdq-text-muted);
-    }
-    .sdq-result__item-meta {
-      margin: 6px 0 0;
-      font-size: 12px;
-      line-height: 1.45;
-      color: var(--sdq-text-muted);
-    }
-    .sdq-result__coverage {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    .sdq-result__coverage th,
-    .sdq-result__coverage td {
-      border: 1px solid var(--sdq-border);
-      padding: 8px 10px;
-      text-align: left;
-      vertical-align: top;
-    }
-    .sdq-result__coverage th {
-      background: var(--sdq-bg-surface);
-      color: var(--sdq-text-muted);
-      font-size: 11px;
-      letter-spacing: 0;
-    }
-    .sdq-result__debate-block {
-      margin-bottom: 10px;
-      padding: 10px 12px;
-      border-radius: var(--sdq-radius-sm);
-      background: var(--sdq-bg-surface);
-      border: 1px solid var(--sdq-border);
-    }
-    .sdq-result__debate-label {
-      display: block;
-      margin-bottom: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0;
-      color: var(--sdq-accent);
-    }
-    .sdq-result__scale {
-      margin: 0 0 16px;
-      padding: 12px 14px;
-      border-radius: var(--sdq-radius-sm);
-      background: var(--sdq-bg-surface);
-      border: 1px solid var(--sdq-border);
-    }
-    .sdq-result__scale-label {
-      display: block;
-      margin-bottom: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0;
-      color: var(--sdq-text-muted);
-    }
-    .sdq-result__scale-body {
-      margin: 0;
-      font-size: 13px;
-      line-height: 1.5;
-      color: var(--sdq-text);
-      white-space: pre-wrap;
-    }
-    .sdq-result__empty {
-      margin: 0;
-      font-size: 13px;
-      color: var(--sdq-text-subtle);
-      font-style: italic;
+    .sdq-result__tab:hover { color: var(--g-bone); }
+    .sdq-result__tab[aria-selected="true"] { color: var(--g-bone); border-bottom-color: var(--g-arcane); }
+    .sdq-result__count { font: 600 12px var(--g-font-mono); color: var(--g-dust); }
+    .sdq-result__tab[data-tab="critical"] .sdq-result__count[data-n]:not([data-n="0"]) { color: var(--g-hot); }
+    .sdq-result__details { padding: 20px 24px 24px; display: block; }
+    .sdq-result__panel[hidden] { display: none; }
+    .sdq-result__section { display: grid; gap: 0; margin: 0 0 20px; }
+    .sdq-result__section-title { margin: 0 0 8px; padding-bottom: 8px; font: 700 17px/1.25 var(--g-font-body); border-bottom: 1px solid var(--g-line-iron); }
+    .sdq-result__item { padding: 14px 0; border-bottom: 1px solid var(--g-line-iron); display: grid; gap: 4px; }
+    .sdq-result__item:last-child { border-bottom: 0; }
+    .sdq-result__item-title { margin: 0; font: 700 16px/1.3 var(--g-font-body); }
+    .sdq-result__item-body { margin: 0; color: var(--g-ash); font-size: 15px; }
+    .sdq-result__item-meta { margin: 0; color: var(--g-ash); font-size: 14px; }
+    .sdq-result__empty { margin: 8px 0; color: var(--g-dust); }
+    .sdq-result__next-step { display: grid; gap: 4px; margin: 0 0 20px; padding: 14px 16px; background: var(--g-stone); border-radius: var(--g-r-panel); }
+    .sdq-result__next-step-label { font: 700 17px var(--g-font-body); color: var(--g-bone); }
+    .sdq-result__scale { margin: 0 0 20px; display: grid; gap: 4px; }
+    .sdq-result__scale-label { font: 700 17px var(--g-font-body); }
+    .sdq-result__scale-body { margin: 0; color: var(--g-ash); }
+    .sdq-result__coverage { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .sdq-result__coverage th, .sdq-result__coverage td { text-align: left; padding: 8px; border-bottom: 1px solid var(--g-line-iron); vertical-align: top; }
+    .sdq-result__coverage th { color: var(--g-dust); font-weight: 500; }
+    .sdq-result__debate-block { padding: 12px 0; border-bottom: 1px solid var(--g-line-iron); }
+    .sdq-result__debate-label { font-weight: 700; }
+    .sdq-result__details-toggle { display: none; }
+    .sdq-result .sdq-findings--inline { margin: 0; }
+    @media (max-width: 900px) {
+      .sdq-result { padding: calc(64px + env(safe-area-inset-top, 0px)) 12px calc(96px + env(safe-area-inset-bottom, 0px)); }
+      .sdq-result__heading h1 { font-size: 32px; }
+      .sdq-result__grid { grid-template-columns: 1fr; gap: 16px; }
+      .sdq-result__card { position: relative; padding: 18px; }
+      .sdq-result__details { padding: 16px; overflow-x: auto; }
+      .sdq-result__nav { grid-template-areas: "retry retry" "links links"; }
+      .sdq-result__nav-primary {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 22;
+        display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px;
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+        background: var(--g-crypt); border-top: 1px solid var(--g-line-iron);
+      }
+      .sdq-result__nav-primary > .sdq-btn { grid-area: auto !important; min-height: var(--g-touch); font-size: 15px; }
     }
   `;
   root.append(style);
@@ -434,6 +335,32 @@ function createDebateSection(result: JudgeResult): HTMLElement {
   return section;
 }
 
+const SEAL_PATH: Record<Verdict, string> = {
+  PASS: '<path d="M6 12.5l4 4 8-9"/>',
+  PARTIAL: '<path d="M6 12h12"/>',
+  FAIL: '<path d="M7 7l10 10M17 7L7 17"/>',
+};
+
+function sealIcon(verdict: Verdict): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = SEAL_PATH[verdict];
+  return svg;
+}
+
+function navButton(testId: string, primary = false): HTMLButtonElement {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = primary ? 'sdq-btn sdq-btn--primary' : 'sdq-btn';
+  btn.setAttribute('data-testid', testId);
+  return btn;
+}
+
 export function mountResultPanel(
   container: HTMLElement,
   result: JudgeResult,
@@ -442,91 +369,226 @@ export function mountResultPanel(
   injectResultStyles(document.head);
 
   let beginnerMode = options.beginnerMode;
-  let detailsExpanded = false;
   let currentResult = result;
+  let selectedTab: ResultTab = 'summary';
 
   const panel = document.createElement('div');
   panel.className = 'sdq-result';
   panel.setAttribute('data-testid', 'judge-sidebar');
+  const wrap = document.createElement('div');
+  wrap.className = 'sdq-result__wrap';
 
-  const card = document.createElement('div');
+  const heading = document.createElement('header');
+  heading.className = 'sdq-result__heading';
+  const h1 = document.createElement('h1');
+  h1.setAttribute('data-testid', 'result-title');
+  const sub = document.createElement('p');
+  heading.append(h1, sub);
+
+  const grid = document.createElement('div');
+  grid.className = 'sdq-result__grid';
+
+  const card = document.createElement('section');
   card.className = 'sdq-result__card';
   card.setAttribute('data-testid', 'result-panel');
+  const corners = document.createElement('span');
+  corners.className = 'sdq-result__corners';
+  corners.setAttribute('aria-hidden', 'true');
+  corners.append(...[0, 1, 2, 3].map(() => document.createElement('i')));
 
   const header = document.createElement('div');
   header.className = 'sdq-result__header';
-
+  const seal = document.createElement('div');
+  seal.className = 'sdq-result__seal';
+  const verdictBox = document.createElement('div');
+  verdictBox.className = 'sdq-result__verdict';
   const badge = document.createElement('span');
   badge.setAttribute('data-testid', 'result-verdict-badge');
-
   const score = document.createElement('div');
   score.setAttribute('data-testid', 'result-score');
+  verdictBox.append(badge, score);
+  header.append(seal, verdictBox);
+
+  const summary = document.createElement('p');
+  summary.className = 'sdq-result__summary';
+  summary.setAttribute('data-testid', 'result-summary');
+  const quoteBy = document.createElement('p');
+  quoteBy.className = 'sdq-result__quote-by';
+
+  const saveSlot = document.createElement('div');
+  saveSlot.className = 'sdq-result__save';
+  saveSlot.setAttribute('data-testid', 'result-save-slot');
+  const saved = document.createElement('p');
+  saved.className = 'sdq-result__saved';
+  saved.setAttribute('data-testid', 'result-saved');
+  saved.setAttribute('role', 'status');
+  saved.hidden = true;
+
+  const nav = document.createElement('nav');
+  nav.className = 'sdq-result__nav';
+  const navPrimary = document.createElement('div');
+  navPrimary.className = 'sdq-result__nav-primary';
+  const nextBtn = navButton('result-nav-next', true);
+  const canvasBtn = navButton('result-nav-canvas');
+  const retryBtn = navButton('result-nav-retry');
+  const navRow = document.createElement('div');
+  navRow.className = 'sdq-result__nav-row';
+  const links = document.createElement('div');
+  links.className = 'sdq-result__links';
+  const libraryLink = document.createElement('button');
+  libraryLink.type = 'button';
+  libraryLink.setAttribute('data-testid', 'result-nav-library');
+  const sessionsBtn = document.createElement('button');
+  sessionsBtn.type = 'button';
+  sessionsBtn.className = 'sdq-result__sessions-btn';
+  sessionsBtn.setAttribute('data-testid', 'result-open-sessions');
+  sessionsBtn.hidden = !options.onOpenSessions;
+  sessionsBtn.addEventListener('click', () => {
+    void options.onOpenSessions?.();
+  });
+  links.append(libraryLink, sessionsBtn);
+
+  if (options.nextQuest) {
+    const next = options.nextQuest;
+    nextBtn.addEventListener('click', () => next.onSelect());
+    navPrimary.append(canvasBtn, nextBtn);
+    navRow.append(retryBtn);
+  } else {
+    nextBtn.hidden = true;
+    navPrimary.append(nextBtn);
+    navRow.append(canvasBtn, retryBtn);
+  }
+  canvasBtn.hidden = !options.onBackToCanvas;
+  retryBtn.hidden = !options.onRetry;
+  libraryLink.hidden = !options.onOpenLibrary;
+  canvasBtn.addEventListener('click', () => void options.onBackToCanvas?.());
+  retryBtn.addEventListener('click', () => void options.onRetry?.());
+  libraryLink.addEventListener('click', () => void options.onOpenLibrary?.());
+  nav.append(navPrimary, navRow, links);
 
   const controls = document.createElement('div');
   controls.className = 'sdq-result__controls';
-
   const toggleLabel = document.createElement('label');
   const beginnerToggle = document.createElement('input');
   beginnerToggle.type = 'checkbox';
   beginnerToggle.className = 'sdq-result__toggle';
   beginnerToggle.setAttribute('data-testid', 'result-beginner-toggle');
   beginnerToggle.checked = beginnerMode;
-  toggleLabel.append(beginnerToggle, document.createTextNode(` ${t('result.beginner')}`));
+  const toggleText = document.createElement('span');
+  toggleLabel.append(beginnerToggle, toggleText);
   controls.append(toggleLabel);
 
-  header.append(badge, score, controls);
+  /* Slots for the next features (XP, cost cap); empty until they ship. */
+  const xpSlot = document.createElement('div');
+  xpSlot.className = 'sdq-result__feature-slot';
+  xpSlot.setAttribute('data-testid', 'result-xp');
+  const budgetSlot = document.createElement('div');
+  budgetSlot.className = 'sdq-result__feature-slot';
+  budgetSlot.setAttribute('data-testid', 'result-budget');
 
-  const summary = document.createElement('p');
-  summary.className = 'sdq-result__summary';
-  summary.setAttribute('data-testid', 'result-summary');
+  card.append(corners, header, summary, quoteBy, saved, saveSlot, nav, controls, xpSlot, budgetSlot);
+
+  const main = document.createElement('section');
+  main.className = 'sdq-result__main';
+  const tablist = document.createElement('div');
+  tablist.className = 'sdq-result__tabs';
+  tablist.setAttribute('role', 'tablist');
+  const details = document.createElement('div');
+  details.className = 'sdq-result__details sdq-result__details--expanded';
+  details.setAttribute('data-testid', 'result-details');
+  details.setAttribute('role', 'tabpanel');
+  const detailsToggle = document.createElement('button');
+  detailsToggle.type = 'button';
+  detailsToggle.className = 'sdq-result__details-toggle';
+  detailsToggle.setAttribute('data-testid', 'result-details-toggle');
+  detailsToggle.hidden = true;
+  main.append(tablist, details);
 
   const nextStep = document.createElement('div');
   nextStep.className = 'sdq-result__next-step';
   nextStep.setAttribute('data-testid', 'result-next-step');
-
   const scaleBlock = document.createElement('section');
   scaleBlock.className = 'sdq-result__scale';
   scaleBlock.setAttribute('data-testid', 'result-scale');
   scaleBlock.hidden = true;
 
-  const detailsToggle = document.createElement('button');
-  detailsToggle.type = 'button';
-  detailsToggle.className = 'sdq-result__details-toggle';
-  detailsToggle.setAttribute('data-testid', 'result-details-toggle');
-  detailsToggle.textContent = t('result.details');
+  const TABS: ResultTab[] = ['summary', 'critical', 'improvements', 'requirements', 'debate'];
+  const tabButtons = new Map<ResultTab, HTMLButtonElement>();
+  const panels = new Map<ResultTab, HTMLElement>();
+  for (const tab of TABS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sdq-result__tab';
+    btn.dataset.tab = tab;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('data-testid', `result-tab-${tab}`);
+    btn.addEventListener('click', () => selectTab(tab));
+    btn.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+      ev.preventDefault();
+      const i = TABS.indexOf(tab);
+      const nextTab = TABS[(i + (ev.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length]!;
+      selectTab(nextTab);
+      tabButtons.get(nextTab)?.focus();
+    });
+    tabButtons.set(tab, btn);
+    tablist.append(btn);
+    const pane = document.createElement('div');
+    pane.className = 'sdq-result__panel';
+    pane.dataset.tab = tab;
+    panels.set(tab, pane);
+    details.append(pane);
+  }
 
-  const details = document.createElement('div');
-  details.className = 'sdq-result__details';
-  details.setAttribute('data-testid', 'result-details');
-
-  const sessionsBtn = document.createElement('button');
-  sessionsBtn.type = 'button';
-  sessionsBtn.className = 'sdq-result__sessions-btn';
-  sessionsBtn.setAttribute('data-testid', 'result-open-sessions');
-  sessionsBtn.textContent = t('result.openSessions');
-  sessionsBtn.hidden = true;
-  sessionsBtn.addEventListener('click', () => {
-    void options.onOpenSessions?.();
-  });
-
-  card.append(header, summary, nextStep, scaleBlock, detailsToggle, details, sessionsBtn);
-  panel.append(card);
+  grid.append(card, main);
+  wrap.append(heading, grid);
+  panel.append(wrap);
   container.append(panel);
 
+  const selectTab = (tab: ResultTab): void => {
+    selectedTab = tab;
+    for (const [id, btn] of tabButtons) {
+      btn.setAttribute('aria-selected', String(id === tab));
+      btn.tabIndex = id === tab ? 0 : -1;
+      panels.get(id)!.hidden = id !== tab;
+    }
+  };
+
+  const applyLabels = (): void => {
+    h1.textContent = t('result.title');
+    sub.textContent = options.problemTitle ?? '';
+    sub.hidden = !options.problemTitle;
+    quoteBy.textContent = t('result.quoteBy');
+    nextBtn.textContent = options.nextQuest
+      ? tReplace('result.nav.next', { title: options.nextQuest.title })
+      : '';
+    canvasBtn.textContent = t('result.nav.canvas');
+    retryBtn.textContent = t('result.nav.retry');
+    libraryLink.textContent = t('result.nav.library');
+    sessionsBtn.textContent = t('result.nav.sessions');
+    toggleText.textContent = t('result.beginner');
+    saved.textContent = t('result.saved');
+    tablist.setAttribute('aria-label', t('result.title'));
+  };
+
   const renderHeader = (): void => {
+    header.dataset.verdict = currentResult.verdict;
+    seal.replaceChildren(sealIcon(currentResult.verdict));
     badge.className = verdictBadgeClass(currentResult.verdict);
     badge.textContent = t(`verdict.${currentResult.verdict}`);
     const scoreValue = document.createElement('span');
     scoreValue.textContent = String(currentResult.score);
     const scoreLabel = document.createElement('span');
     scoreLabel.className = 'sdq-result__score-label';
-    scoreLabel.textContent = '/ 100';
+    scoreLabel.textContent = '/100';
     score.replaceChildren(scoreValue, scoreLabel);
     summary.textContent = getCollapsedSummary(currentResult, beginnerMode);
     const nextStepLabel = document.createElement('span');
     nextStepLabel.className = 'sdq-result__next-step-label';
     nextStepLabel.textContent = t('result.nextStep');
-    nextStep.replaceChildren(nextStepLabel, document.createTextNode(currentResult.nextStep));
+    const nextStepText = document.createElement('span');
+    nextStepText.textContent = currentResult.nextStep;
+    nextStep.replaceChildren(nextStepLabel, nextStepText);
     beginnerToggle.checked = beginnerMode;
 
     const narrative = currentResult.scaleNarrative?.trim() ?? '';
@@ -547,48 +609,60 @@ export function mountResultPanel(
     }
   };
 
-  const renderDetails = (): void => {
-    details.replaceChildren();
-
-    const strengthsTitle = document.createElement('h3');
-    strengthsTitle.className = 'sdq-result__section-title';
-    strengthsTitle.textContent = t('result.strengths');
-
-    const strengths = createFeedbackItems(currentResult.strengths, 'result-strengths');
-    strengths.prepend(strengthsTitle);
-
-    const criticalTitle = document.createElement('h3');
-    criticalTitle.className = 'sdq-result__section-title';
-    criticalTitle.textContent = t('result.critical');
-
-    const criticalIssues = createFeedbackItems(
-      currentResult.criticalIssues,
-      'result-critical-issues',
-    );
-    criticalIssues.prepend(criticalTitle);
-
-    const improvementsTitle = document.createElement('h3');
-    improvementsTitle.className = 'sdq-result__section-title';
-    improvementsTitle.textContent = t('result.improvements');
-
-    const improvements = createFeedbackItems(currentResult.improvements, 'result-improvements');
-    improvements.prepend(improvementsTitle);
-
-    details.append(
-      strengths,
-      criticalIssues,
-      improvements,
-      createRequirementCoverage(currentResult.requirementCoverage),
-      createDebateSection(currentResult),
-    );
+  const titled = (section: HTMLElement, key: string): HTMLElement => {
+    const title = document.createElement('h3');
+    title.className = 'sdq-result__section-title';
+    title.textContent = t(key);
+    section.prepend(title);
+    return section;
   };
 
-  const syncDetailsVisibility = (): void => {
-    details.classList.toggle('sdq-result__details--expanded', detailsExpanded);
-    detailsToggle.textContent = detailsExpanded
-      ? t('result.detailsHide')
-      : t('result.details');
-    sessionsBtn.hidden = !detailsExpanded || !options.onOpenSessions;
+  const renderDetails = (): void => {
+    const counts: Partial<Record<ResultTab, number>> = {
+      critical: currentResult.criticalIssues.length,
+      improvements: currentResult.improvements.length,
+    };
+    const labels: Record<ResultTab, string> = {
+      summary: t('result.tab.summary'),
+      critical: t('result.tab.critical'),
+      improvements: t('result.tab.improvements'),
+      requirements: t('result.tab.requirements'),
+      debate: t('result.tab.debate'),
+    };
+    for (const [id, btn] of tabButtons) {
+      const label = document.createElement('span');
+      label.textContent = labels[id];
+      btn.replaceChildren(label);
+      const n = counts[id];
+      if (n != null) {
+        const count = document.createElement('span');
+        count.className = 'sdq-result__count';
+        count.dataset.n = String(n);
+        count.textContent = String(n);
+        btn.append(count);
+      }
+    }
+    panels.get('summary')!.replaceChildren(
+      nextStep,
+      scaleBlock,
+      titled(createFeedbackItems(currentResult.strengths, 'result-strengths'), 'result.strengths'),
+    );
+    panels.get('critical')!.replaceChildren(
+      titled(createFeedbackItems(currentResult.criticalIssues, 'result-critical-issues'), 'result.critical'),
+    );
+    panels.get('improvements')!.replaceChildren(
+      titled(createFeedbackItems(currentResult.improvements, 'result-improvements'), 'result.improvements'),
+    );
+    const coverage = createRequirementCoverage(currentResult.requirementCoverage);
+    if (!coverage.firstChild) {
+      const empty = document.createElement('p');
+      empty.className = 'sdq-result__empty';
+      empty.textContent = t('result.emptySection');
+      coverage.append(empty);
+    }
+    panels.get('requirements')!.replaceChildren(coverage);
+    panels.get('debate')!.replaceChildren(createDebateSection(currentResult));
+    selectTab(selectedTab);
   };
 
   beginnerToggle.addEventListener('change', () => {
@@ -597,17 +671,13 @@ export function mountResultPanel(
     options.onToggleBeginner(beginnerMode);
   });
 
-  detailsToggle.addEventListener('click', () => {
-    detailsExpanded = !detailsExpanded;
-    syncDetailsVisibility();
-  });
-
+  applyLabels();
   renderHeader();
   renderDetails();
-  syncDetailsVisibility();
 
   return {
     root: panel,
+    saveSlot,
     render(nextResult: JudgeResult) {
       currentResult = nextResult;
       renderHeader();
@@ -619,12 +689,17 @@ export function mountResultPanel(
       renderHeader();
     },
     isDetailsExpanded() {
-      return detailsExpanded;
+      return true;
     },
     attachSection(section: HTMLElement) {
-      if (section.parentElement !== card) {
-        card.insertBefore(section, detailsToggle);
+      const pane = panels.get('summary')!;
+      if (section.parentElement !== pane) {
+        pane.prepend(section);
       }
     },
+    setSaved(value: boolean) {
+      saved.hidden = !value;
+    },
+    selectTab,
   };
 }
