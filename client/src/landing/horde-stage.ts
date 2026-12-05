@@ -113,6 +113,10 @@ export function mountHordeStage(root: HTMLElement, options: HordeStageOptions): 
       s = Math.min((W - 32) / P.w[0], (H - 72) / P.w[1]);
       tx = (W - P.w[0] * s) / 2;
       ty = 56 + (H - 56 - P.w[1] * s) / 2;
+    } else if (getComputedStyle(field).position !== 'absolute') {
+      s = Math.min((W - 48) / P.w[0], (H - 48) / P.w[1]);
+      tx = (W - P.w[0] * s) / 2;
+      ty = (H - P.w[1] * s) / 2 + 12;
     } else if (H < 500) {
       const ctl = root.querySelector<HTMLElement>('.lp-ctl')?.offsetHeight ?? 0;
       s = Math.min((W * 0.46) / P.w[0], (H - ctl - 24) / P.w[1]);

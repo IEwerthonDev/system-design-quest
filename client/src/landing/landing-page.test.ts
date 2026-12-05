@@ -77,6 +77,13 @@ describe('landing v2 (LANDING-V2 §3–§10)', () => {
     expect(section.querySelectorAll('a, button')).toHaveLength(0);
   });
 
+  it('with the flag on the tag reads "Modo novo", still without a link', async () => {
+    const { renderLandingMarkup } = await import('./markup');
+    const html = renderLandingMarkup({ locale: 'pt-BR', ultimatumEnabled: true });
+    expect(html).toContain('>Modo novo<');
+    expect(html).not.toContain('>Em breve<');
+  });
+
   it('incident panel and judges are labelled as examples', async () => {
     await mount();
     expect(host.querySelector('.lp-incp')?.getAttribute('aria-label')).toMatch(/^Exemplo/);
