@@ -466,6 +466,7 @@ export function mountPalette(
       item.setAttribute('data-component-type', meta.type);
       item.setAttribute('role', 'button');
       item.setAttribute('aria-label', tReplace('palette.addAria', { name: meta.label }));
+      item.title = meta.label;
       item.tabIndex = items.length === 0 ? 0 : -1;
       item.dataset.rarity = rarity;
       const glyph = document.createElement('span');

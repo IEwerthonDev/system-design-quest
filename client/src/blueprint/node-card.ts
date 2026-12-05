@@ -134,6 +134,18 @@ function injectNodeCardStyles(): void {
       font: 500 11px var(--g-font-mono); color: var(--g-ash); border: 1px solid var(--g-line-iron);
       padding: 2px 6px; border-radius: var(--g-r-ctl);
     }
+    /* Semantic zoom (B3b): below 60% the card keeps rune, name and load, in type big enough to read. */
+    .sdq-blueprint--far .sdq-node__type,
+    .sdq-blueprint--far .sdq-node__badge,
+    .sdq-blueprint--far .sdq-node__footer,
+    .sdq-blueprint--far .sdq-node__details,
+    .sdq-blueprint--far .sdq-node__tip,
+    .sdq-blueprint--far .sdq-node__load-reason { display: none !important; }
+    .sdq-blueprint--far .sdq-node__label { font-size: 24px; line-height: 1.1; }
+    .sdq-blueprint--far .sdq-node__socket { width: 48px; height: 48px; }
+    .sdq-blueprint--far .sdq-node__socket svg { width: 32px; height: 32px; }
+    .sdq-blueprint--far .sdq-node__ms-bar { height: 28px; font-size: 18px; line-height: 28px; margin: 6px 10px 10px; }
+    .sdq-blueprint--far .sdq-node__load-label { font-size: 18px; }
     .sdq-node__footer {
       display: flex; align-items: center; justify-content: center; gap: 6px;
       padding: 6px 8px 8px; border-top: 1px solid var(--sdq-border);

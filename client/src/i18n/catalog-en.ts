@@ -2,6 +2,20 @@ import type { Locale } from './locale';
 
 /** Extensible UI chrome string keys (library, sessions, result, continue, share, undo). */
 export type UiStringKey =
+  | 'panel.component'
+  | 'component.replicas'
+  | 'component.fewer'
+  | 'component.more'
+  | 'component.load'
+  | 'component.configure'
+  | 'component.delete'
+  | 'canvas.load'
+  | 'canvas.loadTitle'
+  | 'canvas.loadReads'
+  | 'canvas.loadUsers'
+  | 'canvas.loadSlo'
+  | 'canvas.loadMore'
+  | 'canvas.loadClose'
   | 'panel.incident'
   | 'incident.title'
   | 'incident.banner'
@@ -1362,6 +1376,20 @@ export const CATALOG_EN: UiCatalog = {
   'postmortem.rubric.realFix': "An action that changes the design for this failure",
   'postmortem.rubric.blameless': "Blameless",
   'result.incident': "Test this design in an incident",
+  'panel.component': "Component",
+  'component.replicas': "Replicas",
+  'component.fewer': "One replica less",
+  'component.more': "One replica more",
+  'component.load': "Load at the current traffic",
+  'component.configure': "Configure",
+  'component.delete': "Delete component",
+  'canvas.load': "Load",
+  'canvas.loadTitle': "Load",
+  'canvas.loadReads': "Reads (%)",
+  'canvas.loadUsers': "Concurrent users",
+  'canvas.loadSlo': "Availability target (%)",
+  'canvas.loadMore': "All load settings",
+  'canvas.loadClose': "Close load",
 };
 
 export type { Locale };

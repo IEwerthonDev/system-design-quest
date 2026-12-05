@@ -463,6 +463,17 @@ function injectStyles(): void {
     .sdq-cv-scrim { display: none; }
     .sdq-cv-tabbar { display: none; }
 
+    /* 1101–1279: the Grimório becomes an icon column; names stay in the tooltip and aria-label. */
+    @media (min-width: 1101px) and (max-width: 1279px) {
+      :root { --cv-left: 64px; }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) { width: 64px; padding: 8px 6px; overflow-x: hidden; }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) :is(.sdq-palette__name, .sdq-palette__title, .sdq-palette__hint, .sdq-palette__rarity) { display: none !important; }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) .sdq-palette__category { font-size: 0; justify-content: center; padding: 6px 0 2px; border-top: 1px solid var(--g-line-iron); }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) .sdq-palette__category svg { width: 16px; height: 16px; }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) .sdq-palette__item { justify-content: center; padding: 0; min-height: var(--g-touch); gap: 0; }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) .sdq-palette__header { justify-content: center; }
+    }
+
     @media (max-width: 1100px) and (min-width: 901px) {
       :root { --cv-right: 76px; }
       html:not(.${CANVAS_PANEL_CLOSED_CLASS}) .sdq-cv-panel { box-shadow: var(--g-float); z-index: 16; }

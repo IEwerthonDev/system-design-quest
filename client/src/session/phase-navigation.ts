@@ -89,6 +89,8 @@ import { renderXpBox, showLevelUpToast } from '../ui/xp-box';
 import { createIncidentController, intervalClock, type IncidentClock } from '../incident/incident-controller';
 import { mountIncidentBanner, mountIncidentPanel } from '../ui/incident-panel';
 import { mountPostmortemForm } from '../ui/postmortem-form';
+import { mountComponentPanel } from '../ui/component-panel';
+import { mountLoadPopover } from '../ui/load-popover';
 import { mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasPanelTab } from '../ui/canvas-layout';
 import { componentDisplayName } from '@sdq/shared';
 import { t } from '../i18n/t';
@@ -963,6 +965,22 @@ export function mountPhaseNavigation(
   if (incidentLive) {
     panelTabs.push({ id: 'incident', labelKey: 'panel.incident', root: incidentLive.root });
   }
+  const componentPanel =
+    designChrome && blueprint?.onSelectionChange
+      ? mountComponentPanel({
+          getGraph,
+          getUtilization: (id) => {
+            const g = getGraph();
+            return g.nodes.length > 0 ? (evaluateSimulation(g, null).runtime[id]?.utilization ?? null) : null;
+          },
+          onReplicas: (id, replicas) => blueprint.setNodeReplicas?.(id, replicas),
+          onConfigure: (id) => blueprint.openNodeConfig?.(id),
+          onDelete: (id) => blueprint.deleteNode?.(id),
+        })
+      : null;
+  if (componentPanel) {
+    panelTabs.push({ id: 'component', labelKey: 'panel.component', root: componentPanel.root });
+  }
   if (designChrome) {
     panelTabs.push({ id: 'findings', labelKey: 'panel.findings', root: findingsPanel.root });
   }
@@ -1006,6 +1024,33 @@ export function mountPhaseNavigation(
     canvasLayout.setTabHidden('incident', true);
     renderIncident(null);
   }
+  const loadPopover = designChrome
+    ? mountLoadPopover(document.createElement('div'), {
+        getSettings: () => getGraph().simulation ?? { ...DEFAULT_SIMULATION },
+        onChange: applySimPartial,
+        onMore: workloadPanel
+          ? () => {
+              canvasLayout.setPanelOpen(true);
+              canvasLayout.selectTab('workload');
+            }
+          : undefined,
+      })
+    : null;
+  if (loadPopover) simControls.root.after(loadPopover.root);
+  let selectedComponent: string | null = null;
+  const unbindSelection =
+    componentPanel && blueprint?.onSelectionChange
+      ? blueprint.onSelectionChange((nodeId) => {
+          const wasNone = selectedComponent == null;
+          selectedComponent = nodeId;
+          componentPanel.render(nodeId);
+          canvasLayout.setTabHidden('component', nodeId == null);
+          if (nodeId && wasNone && !isPhoneLayout() && canvasLayout.isPanelOpen() && !(incident?.isActive() ?? false)) {
+            canvasLayout.selectTab('component');
+          }
+        })
+      : null;
+  if (componentPanel) canvasLayout.setTabHidden('component', true);
   if (problem.costBudget && !isSandbox) budgetPurse = mountBudgetPurse(sessionHeader.statusSlot);
   const unbindZoom = blueprint?.onViewChange?.((zoom) => setZoomReadout(canvasLayout, zoom));
   setZoomReadout(canvasLayout, blueprint?.getZoom?.() ?? 1);
@@ -1145,6 +1190,7 @@ export function mountPhaseNavigation(
   let unsubscribeGraphChanges: (() => void) | null = null;
 
   unsubscribeGraphChanges = subscribeGraphChanges((graph) => {
+    if (componentPanel && selectedComponent) componentPanel.render(graph.nodes.some((n) => n.id === selectedComponent) ? selectedComponent : null);
     if (incident) {
       if (incident.isActive()) incident.graphChanged(lastIncidentGraph, graph);
       lastIncidentGraph = graph;
@@ -1152,6 +1198,7 @@ export function mountPhaseNavigation(
     }
     const simulation = graph.simulation ?? DEFAULT_SIMULATION;
     simControls.sync(simulation);
+    loadPopover?.sync();
     workloadPanel?.sync(simulation);
     refreshFindings();
     if (guidedMode) {
@@ -1437,6 +1484,9 @@ export function mountPhaseNavigation(
       budgetPurse?.destroy();
       versionsDrawer.destroy();
       versionsBtn.remove();
+      unbindSelection?.();
+      loadPopover?.destroy();
+      componentPanel?.destroy();
       incident?.dispose();
       incidentBanner?.destroy();
       incidentLive?.destroy();

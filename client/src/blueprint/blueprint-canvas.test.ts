@@ -4,6 +4,7 @@ import { initGameState } from '../test-hook';
 import {
   connectForTest,
   mountBlueprintCanvas,
+  SEMANTIC_ZOOM_THRESHOLD,
   placeComponentForTest,
   setNodeConfigForTest,
   setReplicasForTest,
@@ -797,6 +798,34 @@ describe('config popover mount', () => {
     expect(edgeG).toBeTruthy();
     const path = edgeG?.querySelector('path');
     expect(path?.getAttribute('stroke')).toBe(SDQ_COLORS.warning);
+    canvas.destroy();
+  });
+});
+
+describe('semantic zoom (B3b)', () => {
+  it('switches to the simplified card view below 60% and flips back above it', () => {
+    resetSessionStore();
+    initGameState();
+    createSession('url-shortener', 'study');
+    document.body.innerHTML = '';
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = mountBlueprintCanvas(host);
+    const a = placeComponentForTest(canvas, 'app_server', { x: 10, y: 10 });
+    const b = placeComponentForTest(canvas, 'sql_db', { x: 400, y: 10 });
+    canvas.setGraph({ ...canvas.getGraph(), edges: [{ id: 'e1', from: a, to: b, direction: 'forward' }] });
+    const root = canvas.root;
+    const zoom = canvas.getZoom();
+    canvas.zoomBy(0.6 - zoom);
+    expect(root.classList.contains('sdq-blueprint--far')).toBe(false);
+    canvas.zoomBy(-0.1);
+    expect(canvas.getZoom()).toBeLessThan(SEMANTIC_ZOOM_THRESHOLD);
+    expect(root.classList.contains('sdq-blueprint--far')).toBe(true);
+    expect(root.dataset.zoomLevel).toBe('far');
+    const nodeCss = document.getElementById('sdq-node-card-styles')?.textContent ?? [...document.querySelectorAll('style')].map((s) => s.textContent).join('');
+    expect(nodeCss).toMatch(/sdq-blueprint--far \.sdq-node__footer/);
+    canvas.zoomBy(0.1);
+    expect(root.classList.contains('sdq-blueprint--far')).toBe(false);
     canvas.destroy();
   });
 });

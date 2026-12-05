@@ -52,8 +52,17 @@ export interface BlueprintCanvas {
   fitToView(): void;
   /** Called whenever pan/zoom changes (dock shows the % readout). */
   onViewChange(listener: (zoom: number) => void): () => void;
+  /** Called when the selected node changes (Componente tab). */
+  onSelectionChange?(listener: (nodeId: string | null) => void): () => void;
+  getSelectedNodeId?(): string | null;
+  setNodeReplicas?(id: string, replicas: number): void;
+  deleteNode?(id: string): void;
+  openNodeConfig?(id: string): void;
   destroy(): void;
 }
+
+/** Below this zoom the cards switch to the simplified, large-type view (DESIGN 2026-12-04). */
+export const SEMANTIC_ZOOM_THRESHOLD = 0.6;
 
 let idCounter = 0;
 function nextId(prefix: string): string {
@@ -332,9 +341,16 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   };
 
   const viewListeners = new Set<(zoom: number) => void>();
+  /** Card size changes with semantic zoom, so edge anchors are measured again when it flips. */
+  const farChange: { current: (() => void) | null } = { current: null };
   const applyTransform = (): void => {
     world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
-    root.classList.toggle('sdq-blueprint--far', scale < 0.6);
+    const far = scale < SEMANTIC_ZOOM_THRESHOLD;
+    if (root.classList.contains('sdq-blueprint--far') !== far) {
+      root.classList.toggle('sdq-blueprint--far', far);
+      root.dataset.zoomLevel = far ? 'far' : 'near';
+      farChange.current?.();
+    }
     for (const listener of viewListeners) listener(scale);
   };
   applyTransform();
@@ -375,7 +391,13 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   labelZoomBar();
   window.addEventListener(LOCALE_CHANGE_EVENT, labelZoomBar);
 
+  const selectionListeners = new Set<(nodeId: string | null) => void>();
+  let lastSelected: string | null = null;
   const publishInteraction = (): void => {
+    if (selectedNodeId !== lastSelected) {
+      lastSelected = selectedNodeId;
+      for (const listener of selectionListeners) listener(selectedNodeId);
+    }
     const state = getGameState();
     state.canvasInteraction = {
       mode: linkingFrom ? 'linking' : dragNodeId ? 'dragging' : selectedEdgeId ? 'edgeSelected' : 'idle',
@@ -580,6 +602,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     edgeLayer.sync(graph.edges, endpoints, sim.running, sim.speed, pairStatus, lastEdgeRps, obstacles);
   };
 
+  farChange.current = () => renderEdges();
+
   const remountCards = (): void => {
     for (const card of cards.values()) {
       card.destroy();
@@ -606,6 +630,24 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     }
     renderEdges();
     publishInteraction();
+  };
+
+  const deleteNodeById = (id: string): void => {
+    graph = {
+      ...graph,
+      nodes: graph.nodes.filter((n) => n.id !== id),
+      edges: graph.edges.filter((e) => e.from !== id && e.to !== id),
+    };
+    cards.get(id)?.destroy();
+    cards.delete(id);
+    if (selectedNodeId === id) {
+      selectedNodeId = null;
+      popover.close();
+    }
+    if (linkingFrom === id) {
+      setLinking(null);
+    }
+    persist({ recordHistory: true });
   };
 
   const addCard = (node: ComponentNode): void => {
@@ -661,23 +703,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
         };
         updateLinkPreview(ev.clientX, ev.clientY);
       },
-      onDelete: (id) => {
-        graph = {
-          ...graph,
-          nodes: graph.nodes.filter((n) => n.id !== id),
-          edges: graph.edges.filter((e) => e.from !== id && e.to !== id),
-        };
-        cards.get(id)?.destroy();
-        cards.delete(id);
-        if (selectedNodeId === id) {
-          selectedNodeId = null;
-          popover.close();
-        }
-        if (linkingFrom === id) {
-          setLinking(null);
-        }
-        persist({ recordHistory: true });
-      },
+      onDelete: (id) => deleteNodeById(id),
     });
     world.append(card.root);
     cards.set(node.id, card);
@@ -1008,6 +1034,16 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     },
     undo: () => performUndo(),
     redo: () => performRedo(),
+    onSelectionChange(listener) {
+      selectionListeners.add(listener);
+      return () => selectionListeners.delete(listener);
+    },
+    getSelectedNodeId: () => selectedNodeId,
+    setNodeReplicas(id, replicas) {
+      updateNode(id, (n) => ({ ...n, replicas: Math.max(1, Math.min(64, Math.round(replicas))) }));
+    },
+    deleteNode: (id) => deleteNodeById(id),
+    openNodeConfig: (id) => openNodeDetails(id),
     zoomBy,
     getZoom: () => scale,
     fitToView,
@@ -1017,6 +1053,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     },
     destroy() {
       viewListeners.clear();
+      selectionListeners.clear();
       window.removeEventListener(LOCALE_CHANGE_EVENT, labelZoomBar);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
