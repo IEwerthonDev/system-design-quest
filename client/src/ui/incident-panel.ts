@@ -102,15 +102,16 @@ function injectStyles(): void {
     .sdq-incident__setup label { display: grid; gap: 4px; font-size: 14px; color: var(--g-ash); }
     .sdq-incident__setup select { min-height: var(--g-touch); padding: 0 10px; background: var(--g-stone); color: var(--g-bone); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); font: 500 15px var(--g-font-body); }
     .sdq-incident__setup p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--g-ash); }
-    .sdq-incident-banner { position: fixed; top: var(--cv-top); left: var(--cv-left); right: var(--cv-right); height: var(--cv-incident, 40px); z-index: 13; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: var(--g-hot-night); border-bottom: 1px solid var(--g-hot); color: var(--g-bone); font: 500 15px var(--g-font-body); cursor: pointer; border-left: 0; border-right: 0; border-top: 0; text-align: left; width: auto; }
+    .sdq-incident-banner { position: fixed; top: calc(var(--cv-top) + var(--cv-hud, 0px)); left: var(--cv-left); right: var(--cv-right); height: var(--cv-incident, 40px); z-index: 13; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: var(--g-hot-night); border-bottom: 1px solid var(--g-hot); color: var(--g-bone); font: 500 15px var(--g-font-body); cursor: pointer; border-left: 0; border-right: 0; border-top: 0; text-align: left; width: auto; }
     .sdq-incident-banner[hidden] { display: none; }
     .sdq-incident-banner svg { width: 18px; height: 18px; color: var(--g-hot); flex: none; }
     .sdq-incident-banner b { font-weight: 700; }
-    .sdq-incident-banner__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sdq-incident-banner__text { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; }
+    @media (max-width: 520px) { html.sdq-incident-on { --cv-incident: 56px; } .sdq-incident-banner { font-size: 14px; padding: 0 12px; } }
     .sdq-incident-banner time { font: 600 15px var(--g-font-mono); }
     .sdq-incident-banner[data-status="mitigated"] { background: var(--g-crypt); border-bottom-color: var(--g-ok); }
     .sdq-incident-banner[data-status="mitigated"] svg { color: var(--g-ok); }
-    html.sdq-incident-on #blueprint-root { top: calc(var(--cv-top) + var(--cv-incident, 40px)) !important; }
+    html.sdq-incident-on #blueprint-root { top: calc(var(--cv-top) + var(--cv-hud, 0px) + var(--cv-incident, 40px)) !important; }
     .sdq-node[data-cursed="true"] { box-shadow: 0 0 0 2px var(--g-hot) !important; }
   `;
   document.head.append(style);
