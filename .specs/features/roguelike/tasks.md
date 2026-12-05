@@ -1,4 +1,4 @@
-# Provação (modo roguelike) — Tasks
+# Ultimato (modo roguelike) — Tasks
 
 ## Protocolo de execução (obrigatório)
 
@@ -150,7 +150,7 @@ T12 bloqueia a Fase 5 só no que é número (o ruleset pode mudar de valor sem m
 
 ## Fase 4 · Servidor
 
-### T13 · Serviço e store da Provação
+### T13 · Serviço e store do Ultimato
 **Arquivos:** `server/src/rogue/{service,store,kv-store}.ts` (+tests)
 **Aceite (RG-09):**
 - [ ] Log válido → grava a pontuação do replay, ignora `clientScore`.
@@ -175,10 +175,10 @@ T12 bloqueia a Fase 5 só no que é número (o ruleset pode mudar de valor sem m
 - [ ] Speedrun não tem entrada nem caminho de código para `rogue` (guarda).
 
 ### T16 · Entrada no Quadro e link de semente
-**Arquivos:** `client/src/ui/problem-library.ts`, roteamento de `?provacao=` (+tests)
+**Arquivos:** `client/src/ui/problem-library.ts`, roteamento de `?ultimato=` (+tests)
 **Aceite (RG-01):**
-- [ ] Cartão "Provação" com "Jogar a do dia" e "Semente livre".
-- [ ] `?provacao=123` inicia corrida livre; inválido mostra erro.
+- [ ] Cartão "Ultimato" com "Jogar o do dia" e "Semente livre".
+- [ ] `?ultimato=123` inicia corrida livre; inválido mostra erro.
 
 ### T17 · Grimório restrito e Juramento no canvas
 **Arquivos:** `client/src/ui/palette.ts`, `client/src/blueprint/*` (delete guard) (+tests)
@@ -186,12 +186,12 @@ T12 bloqueia a Fase 5 só no que é número (o ruleset pode mudar de valor sem m
 - [ ] Tipos bloqueados com cadeado e texto; arrastar, tocar e teclado recusam.
 - [ ] Apagar a última âncora é recusado com a mensagem da maldição; `rogue_blocked_delete` emitido.
 
-### T18 · HUD e aba Provação
+### T18 · HUD e aba Ultimato
 **Arquivos:** `client/src/ui/rogue-hud.ts`, `rogue-panel.ts`, `session-header.ts`, `canvas-layout.ts` (+tests)
 **Aceite:**
 - [ ] HUD com rodada, Integridade (`role="meter"`), custo/teto (budget-purse), Espólio, próxima carga, chips das maldições.
 - [ ] "Iniciar onda" é a ação principal; Submeter e Mentor não aparecem.
-- [ ] Aba Provação mostra a previsão "sem mudanças, esta onda: …" atualizada com debounce.
+- [ ] Aba Ultimato mostra a previsão "sem mudanças, esta onda: …" atualizada com debounce.
 - [ ] Layout ≤ 900 px usa a barra inferior do AD-048 (Iniciar onda no lugar de Submeter).
 
 ### T19 · Onda e Encruzilhada
@@ -225,6 +225,6 @@ T12 bloqueia a Fase 5 só no que é número (o ruleset pode mudar de valor sem m
 
 ### T23 · STATE.md e documentação
 **Aceite:**
-- [ ] AD-056 e AD-057 adicionadas ao `.specs/STATE.md`.
-- [ ] README ("O que diferencia o SDQ") cita a Provação.
+- [ ] AD-057 e AD-058 adicionadas ao `.specs/STATE.md`.
+- [ ] README ("O que diferencia o SDQ") cita o Ultimato.
 - [ ] Gate completo verde e Verify por sub-agente independente.

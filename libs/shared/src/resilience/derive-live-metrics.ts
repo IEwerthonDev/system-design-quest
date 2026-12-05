@@ -91,11 +91,11 @@ export function deriveLiveMetrics(
   const constrained = failingCount > 0 || levels.some((l) => l === 'warn');
 
   const tipEn = constrained
-    ? `Hottest: ${hottest.label ?? 'component'} (${hottest.pct}%). Add capacity, caching, or redundancy — then re-check Quick Chaos.`
-    : 'Design is healthy at this load. Raise the traffic slider to find the next bottleneck, or open Quick Chaos and see whether the design survives failures.';
+    ? `Hottest: ${hottest.label ?? 'component'} (${hottest.pct}%). Add capacity, caching, or redundancy — then re-check it in the Disaster panel.`
+    : 'Design is healthy at this load. Raise the traffic slider to find the next bottleneck, or open the Disaster panel and see whether the design survives failures.';
   const tipPt = constrained
-    ? `Mais quente: ${hottest.label ?? 'componente'} (${hottest.pct}%). Adicione capacidade, cache ou redundância — depois reteste no Caos rápido.`
-    : 'Design saudável nesta carga. Aumente o tráfego para achar o próximo gargalo, ou abra Quick Chaos e veja se o design sobrevive a falhas.';
+    ? `Mais quente: ${hottest.label ?? 'componente'} (${hottest.pct}%). Adicione capacidade, cache ou redundância — depois reteste no painel Desastre.`
+    : 'Design saudável nesta carga. Aumente o tráfego para achar o próximo gargalo, ou abra o painel Desastre e veja se o design sobrevive a falhas.';
 
   return {
     totalRps: evaluation.ingressRps,

@@ -14,7 +14,7 @@ STATES = {
     'construindo': ('construindo, nó selecionado', dict(state='build', left='grimorio', panel='inspetor', sel='app')),
     'busca': ('busca no Grimório', dict(state='build search', left='grimorio', panel='inspetor', sel='app')),
     'simulando': ('simulando, métricas por nó', dict(state='sim', left='off', panel='achados', map='on')),
-    'caos': ('modo Caos', dict(state='sim chaos', left='off', panel='caos')),
+    'caos': ('modo Desastre', dict(state='sim chaos', left='off', panel='caos')),
     'incidente': ('incidente em curso', dict(state='sim chaos incident', left='off', panel='incidente')),
     'missao': ('painel Missão', dict(state='build', left='missao', panel='inspetor', sel='app')),
     'versoes': ('comparar versões', dict(state='build', left='versoes', panel='inspetor', dialog='versoes')),
@@ -26,7 +26,7 @@ STATES = {
     'm-componentes': ('mobile, Componentes', dict(state='build search', left='grimorio', panel='inspetor', sheet='componentes')),
     'm-inspetor': ('mobile, componente selecionado', dict(state='build', left='grimorio', panel='inspetor', sel='app', sheet='inspetor')),
     'm-missao': ('mobile, Missão', dict(state='build', left='missao', panel='inspetor', sheet='missao')),
-    'm-caos': ('mobile, Caos', dict(state='sim chaos', left='off', panel='caos', sheet='caos')),
+    'm-caos': ('mobile, Desastre', dict(state='sim chaos', left='off', panel='caos', sheet='caos')),
     'm-versoes': ('mobile, Versões', dict(state='build', left='versoes', panel='inspetor', sheet='versoes')),
 }
 

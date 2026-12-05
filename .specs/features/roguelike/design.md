@@ -1,9 +1,9 @@
-# Provação (modo roguelike) — Design
+# Ultimato (modo roguelike) — Design
 
 **Spec:** `.specs/features/roguelike/spec.md` · **Tasks:** `.specs/features/roguelike/tasks.md`
 **Mockups:** `docs/design/mockups/roguelike/{escolha,hud}.html`
 
-Este documento descreve como a Provação encaixa no motor que já existe. Regra geral, igual ao resto do projeto: **toda regra do jogo é função pura em `libs/shared/src/rogue/`**, determinística, sem relógio e sem `Math.random`. O cliente só orquestra e desenha; o servidor reexecuta as mesmas funções para validar o ranking.
+Este documento descreve como o Ultimato encaixa no motor que já existe. Regra geral, igual ao resto do projeto: **toda regra do jogo é função pura em `libs/shared/src/rogue/`**, determinística, sem relógio e sem `Math.random`. O cliente só orquestra e desenha; o servidor reexecuta as mesmas funções para validar o ranking.
 
 ---
 
@@ -34,7 +34,7 @@ client/src/rogue/
   rogue-api.ts          POST/GET /api/rogue
 client/src/ui/
   rogue-hud.ts          faixa do HUD na barra da sessão
-  rogue-panel.ts        aba "Provação" (maldições ativas, relíquias, previsão da onda)
+  rogue-panel.ts        aba "Ultimato" (maldições ativas, relíquias, previsão da onda)
   rogue-codex.ts        aba "Catálogo" (Códex)
   rogue-crossroads.ts   tela 1-de-3 + Selo
   rogue-wave.ts         faixa da onda (reaproveita a linha do tempo do incidente)
@@ -65,11 +65,11 @@ O log de comandos é a fonte da verdade. O estado é sempre `log.reduce(applyRun
 
 ### 2.1 Contexto e linguagem
 
-Bounded context **Provação**, separado de **Missões** (Problem/Judge) e de **Laboratório** (Caos/Incidente). Ele consome o contexto **Simulação** (ArchitectureGraph, evaluateSimulation, analyzeTopology, findHeadroom) por uma camada anticorrupção fina (`effects.ts`), e publica eventos para **Progressão** (AD-053) e **Ranking**.
+Bounded context **Ultimato**, separado de **Missões** (Problem/Judge) e de **Laboratório** (Desastre/Incidente). Ele consome o contexto **Simulação** (ArchitectureGraph, evaluateSimulation, analyzeTopology, findHeadroom) por uma camada anticorrupção fina (`effects.ts`), e publica eventos para **Progressão** (AD-053) e **Ranking**.
 
 | Termo | Significado | Rótulo na UI |
 | ----- | ----------- | ------------ |
-| Provação / corrida | uma partida de 10 rodadas | título "Provação"; botões "Modo rodadas" |
+| Ultimato / corrida | uma partida de 10 rodadas | título "Ultimato" (EN "Ultimatum"); botões "Modo rodadas" |
 | Rodada | construir + onda | "Rodada 4/10" |
 | Onda | 60 s simulados contra a carga da rodada | "Iniciar onda" |
 | Ciclo | X rodadas entre duas Encruzilhadas | — |
@@ -195,7 +195,7 @@ Rejeições (sem mudar estado): `RUN_ENDED`, `NOT_AT_CROSSROADS`, `NOT_BUILDING`
 
 ---
 
-## 3. Integração com o motor (AD-056)
+## 3. Integração com o motor (AD-057)
 
 ### 3.1 O que muda no motor (aditivo, sem mudar resultado dos modos atuais)
 
@@ -224,9 +224,9 @@ interface ResolvedModifier { transform: GraphTransform | null; chaos: ChaosEffec
 
 O desenho do jogador **nunca** é alterado: transforms rodam numa cópia normalizada dentro da onda (o mesmo princípio do AD-041 e do AD-054: estado da maldição fora do grafo).
 
-### 3.3 AD-056 (proposta)
+### 3.3 AD-057 (proposta)
 
-> **AD-056 · Caos empilhado só na Provação.** A Provação aplica várias maldições ao mesmo tempo através de `composeChaosEffects` e de transforms em cópia do grafo. Nos modos de design continua valendo uma falha por vez (AD-037/039) e o Speedrun continua sem caos. Maldições mudam o sistema, nunca a nota (AD-041): a pontuação sai só do resultado das ondas. O estado da corrida vive em `__GAME_STATE__.rogue` e no log local `sdq-rogue-run`, nunca no `ArchitectureGraph`.
+> **AD-057 · Caos empilhado só no Ultimato.** O Ultimato aplica várias maldições ao mesmo tempo através de `composeChaosEffects` e de transforms em cópia do grafo. Nos modos de design continua valendo uma falha por vez (AD-037/039) e o Speedrun continua sem caos. Maldições mudam o sistema, nunca a nota (AD-041): a pontuação sai só do resultado das ondas. O estado da corrida vive em `__GAME_STATE__.rogue` e no log local `sdq-rogue-run`, nunca no `ArchitectureGraph`.
 
 ---
 
@@ -368,7 +368,7 @@ Cartas de uma mesma mão nunca repetem a mesma recompensa exata (dois "Runa: Cac
 
 ### 5.6 Impacto previsto
 
-O gerador roda `runWave` no desenho selado, com a carga da **próxima** rodada, uma vez só com as maldições ativas (a previsão base, que vai para a aba Provação) e uma vez para cada carta com as ativas + a candidata. Guarda `{outcome, damage}`, o dano a mais que a carta causa (`marginalDamage = damage − danoBase`) e o nó mais carregado no pior segmento. A carta mostra "No seu desenho atual: Limpa (SQL chega a 76 % no golpe)" ou "Ferida, −80 (App Server a 132 %)". É o que torna a escolha do "mal menor" uma decisão de arquitetura e não sorte: o jogador vê o custo e sabe que pode mudar o desenho antes da onda. A relíquia "Astrolábio" troca o texto qualitativo pelos números (disponibilidade mínima, p99 máximo).
+O gerador roda `runWave` no desenho selado, com a carga da **próxima** rodada, uma vez só com as maldições ativas (a previsão base, que vai para a aba Ultimato) e uma vez para cada carta com as ativas + a candidata. Guarda `{outcome, damage}`, o dano a mais que a carta causa (`marginalDamage = damage − danoBase`) e o nó mais carregado no pior segmento. A carta mostra "No seu desenho atual: Limpa (SQL chega a 76 % no golpe)" ou "Ferida, −80 (App Server a 132 %)". É o que torna a escolha do "mal menor" uma decisão de arquitetura e não sorte: o jogador vê o custo e sabe que pode mudar o desenho antes da onda. A relíquia "Astrolábio" troca o texto qualitativo pelos números (disponibilidade mínima, p99 máximo).
 
 Custo: 4 ondas extras por Encruzilhada (4 Encruzilhadas por corrida: fim das rodadas 2, 4, 6 e 8).
 
@@ -545,7 +545,7 @@ Perguntas que a telemetria responde: quais maldições ninguém escolhe (peso ou
 
 ---
 
-## 9. Anti-cheat do ranking (AD-057)
+## 9. Anti-cheat do ranking (AD-058)
 
 ### 9.1 O que o cliente envia
 
@@ -574,7 +574,7 @@ replayRun(log):
 
 Validações que caem de graça no reducer: tipos bloqueados (`LOCKED_COMPONENT`), Juramento (`BOUND_ANCHOR_BROKEN`), mão recalculada ≠ `offered` (`OFFER_MISMATCH`), índice inválido, reroll sem relíquia, comando fora de fase. Validações extras do serviço: data diária = hoje UTC (com 1 h de tolerância depois da meia-noite), semente diária = `dailySeed(data)`, usuário autenticado (AD-026), rate limit de 10 envios/hora por usuário.
 
-O que o replay **não** impede: um jogador pode usar ferramentas externas para planejar (testar desenhos offline com a mesma semente). Isso é aceito para semente livre. Na Provação do dia, a regra "vale a primeira corrida terminada" reduz a vantagem de reconhecer a semente.
+O que o replay **não** impede: um jogador pode usar ferramentas externas para planejar (testar desenhos offline com a mesma semente). Isso é aceito para semente livre. No Ultimato do dia, a regra "vale a primeira corrida terminada" reduz a vantagem de reconhecer a semente.
 
 ### 9.3 API e armazenamento
 
@@ -583,7 +583,7 @@ O que o replay **não** impede: um jogador pode usar ferramentas externas para p
 - KV: `rogue:daily:<data>` (lista ordenada, mesmo padrão do `lb:` atual: array lido-modificado-gravado, com a melhor por usuário); `rogue:first:<data>:<userId>` marca a tentativa oficial; `rogue:seed:<seed>:<rules>` melhor por usuário. Se o volume crescer, migrar para sorted set (`zadd`/`zrange` existem no cliente `@vercel/kv`; o `KvClient` mínimo do projeto ainda não os expõe).
 - TTL: diário 30 dias; semente livre 90 dias (o cron já limpa por prefixo).
 
-> **AD-057 · Ranking da Provação por replay.** O cliente envia só o log de comandos; o servidor reexecuta o reducer de `libs/shared/src/rogue` com o ruleset informado e grava a pontuação que ele calculou. A pontuação do cliente é ignorada. Na Provação do dia vale a primeira corrida terminada de cada usuário. Rulesets antigos ficam congelados no código para reexecução.
+> **AD-058 · Ranking do Ultimato por replay.** O cliente envia só o log de comandos; o servidor reexecuta o reducer de `libs/shared/src/rogue` com o ruleset informado e grava a pontuação que ele calculou. A pontuação do cliente é ignorada. No Ultimato do dia vale a primeira corrida terminada de cada usuário. Rulesets antigos ficam congelados no código para reexecução.
 
 ---
 
@@ -600,11 +600,11 @@ O que o replay **não** impede: um jogador pode usar ferramentas externas para p
 ## 11. UI
 
 ### 11.1 Telas
-1. **Entrada** (Quadro de missões): cartão "Provação" ao lado do Laboratório livre, com "Jogar a do dia" (principal só se ainda não jogou hoje) e "Semente livre".
+1. **Entrada** (Quadro de missões): cartão "Ultimato" ao lado do Laboratório livre, com "Jogar o do dia" (principal só se ainda não jogou hoje) e "Semente livre".
 2. **Canvas em modo rodadas** (`GameMode += 'rogue'`): mesma grade do AD-048. A barra da sessão troca título + "Submeter" por **HUD** + "Iniciar onda". Mockup `hud.html`.
    - HUD: Rodada 4/10 · Integridade (medidor + número) · Custo/mês $x / $teto (o `budget-purse` existente) · Espólio · próxima carga (RPS) · fileira de maldições ativas (chips com grau e ícone de família; Tab abre o detalhe).
    - Paleta: tipos bloqueados com cadeado e texto; os desbloqueados nesta corrida com marca "nova".
-   - Painel direito: abas **Provação** (maldições ativas, relíquias, previsão da próxima onda: "Sem mudanças, esta onda: Ferida, −15"), **Catálogo**, **Achados**, **Métricas**. Mentor fica fora (AD-033 segue só em Prática e Sandbox).
+   - Painel direito: abas **Ultimato** (maldições ativas, relíquias, previsão da próxima onda: "Sem mudanças, esta onda: Ferida, −15"), **Catálogo**, **Achados**, **Métricas**. Mentor fica fora (AD-033 segue só em Prática e Sandbox).
 3. **Onda**: faixa no lugar do banner de incidente com a linha do tempo de 60 s acelerada (6 s reais; movimento reduzido → resultado direto), segmentos coloridos por estado e o veredito da onda.
 4. **Encruzilhada**: tela própria (não modal sobre o canvas). Três cartas lado a lado no desktop, lista no mobile; "Sacar e encerrar" como ação secundária sempre visível com o valor garantido. Mockup `escolha.html`.
 5. **Fim**: selo com resultado, pontuação, semente, rodadas (barra por rodada Limpa/Ferida), maldições e relíquias, posição no ranking, XP (`xp-box`), "Compartilhar semente", "Nova corrida", "Quadro de missões".

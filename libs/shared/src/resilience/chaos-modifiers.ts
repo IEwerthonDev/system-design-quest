@@ -118,7 +118,7 @@ export function resolveChaosEffects(
 ): ChaosEffects {
   const def = getChaosEvent(ctx.eventId);
   if (!def) {
-    return emptyEffects('Unknown chaos event', 'Evento de caos desconhecido');
+    return emptyEffects('Unknown failure', 'Falha desconhecida');
   }
 
   const normalized = normalizeGraph(graph);

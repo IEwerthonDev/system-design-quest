@@ -16,9 +16,9 @@ O canvas atual mistura, numa faixa só embaixo, coisas que mudam o **mundo simul
 
 - **Topo do canvas = HUD do mundo:** o que você está simulando e o que aconteceu (Simular/Parar, RPS editável, Carga, tempo simulado, velocidade, e uma linha de status com a capacidade). É também onde entra o HUD de rodada do futuro modo roguelike. Jogo põe o placar em cima; o olho volta a ele depois de mexer no desenho.
 - **Base do canvas = faixa da mão:** ferramentas de edição e navegação (desfazer/refazer, dica contextual, Mapa, zoom, enquadrar, travar). Convenção de editor de diagrama, perto de onde a mão já está.
-- **Barra da sessão = identidade e modo:** voltar, título, **abas de modo** (Desenho · Caos · Diagrama), custo e Submeter. Só o que é da sessão inteira.
+- **Barra da sessão = identidade e modo:** voltar, título, **abas de modo** (Desenho · Desastre · Diagrama), custo e Submeter. Só o que é da sessão inteira.
 - **Esquerda = trilho de painéis** (Missão · Grimório · Versões), um aberto por vez, recolhível.
-- **Direita = Inspetor contextual** (Inspetor · Achados · Métricas · Mentor). No modo Caos vira o catálogo de falhas.
+- **Direita = Inspetor contextual** (Inspetor · Achados · Métricas · Mentor). No modo Desastre vira o catálogo de falhas.
 
 Nada persistente flutua sobre o desenho (AD-048 continua valendo). O minimapa é a única camada sobre o canvas e só aparece quando pedido (botão Mapa ou `M`).
 
@@ -68,7 +68,7 @@ Proposta (mockups `construindo`, `simulando`, `caos`):
 - **Simulando:** 4 medidas por nó em grade 2×2: **Entrada**, **Saída**, **Sucesso**, **p99**, e a barra de carga com % (e nota curta quando há, ex.: "4% 429", "1 em 5 falha"). É o IN/OUT/SUCCESS/LATENCY da referência B, com rótulo em português e número em mono.
 - **Selecionado (desktop):** aparece no pé do cartão o stepper `− ×2 +` e o botão de configurar (engrenagem, com tooltip "Configurar (Enter)"). Não selecionado, o pé some: o cartão fica mais baixo e as arestas respiram.
 - **Apagar sai do cartão.** Fica no Inspetor (botão de texto, fim do rodapé), na tecla `Del` e no menu de contexto, sempre com "Desfazer" no aviso.
-- Estados: aviso = borda laranja + bandeira "Gargalo · 96%"; quente = borda + contorno vermelho; alvo do caos = contorno tracejado + bandeira "Alvo do caos". Cor nunca sozinha (DESIGN §A.1.4).
+- Estados: aviso = borda laranja + bandeira "Gargalo · 96%"; quente = borda + contorno vermelho; alvo do desastre = contorno tracejado + bandeira "Alvo do desastre". Cor nunca sozinha (DESIGN §A.1.4).
 - Toque: o cartão mostra uma linha só ("3.840/s · p99 42 ms") e a barra; as 4 medidas e o stepper ficam na folha do componente (alvos de 44px).
 
 Por quê: o cartão é lido muitas vezes por minuto e editado poucas. Mostrar o que o nó é e como está vem primeiro; editar aparece quando você escolhe o nó. Tirar o × do cartão é a correção de maior valor: erro destrutivo fácil é o pior tipo de atrito pra quem está aprendendo.
@@ -78,9 +78,9 @@ Por quê: o cartão é lido muitas vezes por minuto e editado poucas. Mostrar o 
 **Pergunta:** "os componentes estão pensados na melhor UI/UX?"
 
 Problemas hoje:
-1. Seis abas em duas linhas: "Componente" sozinha em cima e Achados/Métricas/Mentor/Carga/Caos embaixo. Parece dois controles diferentes.
+1. Seis abas em duas linhas: "Componente" sozinha em cima e Achados/Métricas/Mentor/Carga/Desastre embaixo. Parece dois controles diferentes.
 2. **Carga** aparece duas vezes (aba aqui e popover "Carga 80/20" na faixa de baixo), e o slider "80% leitura" é uma terceira cópia.
-3. **Caos** é uma aba, mas caos é um modo: muda o que o canvas significa (você mira um nó) e o que o painel mostra.
+3. **Desastre** é uma aba, mas injetar falhas é um modo: muda o que o canvas significa (você mira um nó) e o que o painel mostra.
 4. Na aba Componente: título e subtítulo repetem "Web Browser / Web Browser"; "Carga no tráfego atual 0%" com o valor colado na borda; **Configurar** e **Apagar componente** do mesmo tamanho, lado a lado, com o vermelho chamando mais atenção que a ação útil.
 5. Com nada selecionado, a aba Componente some e o painel pula pra outra aba (AD-055): o conteúdo muda de lugar sem a pessoa pedir.
 
@@ -89,7 +89,7 @@ Proposta (mockups `construindo`, `simulando`, `caos`, `incidente`, `vazio`):
 - **Inspetor sempre existe.** Com nó selecionado: soquete grande, nome editável (lápis), tipo, uma frase do papel do nó **no desenho** ("Recebe o que o Rate Limiter deixou passar"), réplicas com stepper de 44px e a conta embaixo ("Cada uma atende 2.000 RPS e custa $140/mês"), as configurações principais em linhas rótulo/valor, e simulando um bloco "Agora" com Entrada/Saída/Sucesso/p99. Rodapé: **Configurar tudo** (botão) · Duplicar · e **Apagar** como texto vermelho no canto oposto. Sem nada selecionado: resumo do desenho e o próximo passo da missão.
 - Seleção puxa o Inspetor; desmarcar devolve a aba de antes.
 - **Carga sai do painel**: mora só no popover do HUD (mockup `carga`), que tem link "Abrir a carga completa no painel" pra quem precisa dos campos avançados.
-- **Caos sai do painel e vira modo** (seção 1.5).
+- **Desastre sai do painel e vira modo** (seção 1.5).
 - **Achados** em lista com ícone + título + palavra da severidade + frase com número + "Mostrar no canvas" (centra e seleciona o nó).
 
 Por quê: menos abas e uma linha só tiram a dúvida "isto é uma aba ou outro menu". Remover as cópias de Carga resolve o conflito de três controles pra um valor (AD-045 já diz que existe uma fonte de verdade da carga; a UI deve ter um lugar só pra ela). Inspetor fixo evita conteúdo trocando de lugar sozinho.
@@ -111,7 +111,7 @@ Proposta (mockups `simulando`, `carga`, `1180-*`):
   1. **Controles:** [▶ Simular] (vira [■ Parar] vermelho) · **Tráfego de entrada: campo editável em RPS** + slider em escala log (500 → 80.000) · [Carga 90/10 ▾] · à direita **Tempo simulado** (T+04:12, mono) e a velocidade como segmentado **1× 2× 5×**, colado no relógio porque é a velocidade dele.
   2. **Linha de status** (`aria-live="polite"`), sempre inteira: "Perto do limite. Aguenta até **4.160 RPS**; gargalo: **App Server** (96%) · p99 42 ms · 4% recebe 429". Parado: "na carga da missão (1.000 RPS) sobra 4×".
 - Popover **Carga**: leitura/escrita, usuários simultâneos (com placeholder "ex.: 50.000" e ajuda "Vazio: o tráfego vem só do RPS acima"), SLO.
-- Zoom, enquadrar, travar e Mapa vão pra **faixa da mão** (base). A dica vira texto curto e contextual ali ("Rolar aproxima no cursor · Espaço + arrastar move · F enquadra"; no modo Caos: "Clique num cartão pra mirar a falha nele").
+- Zoom, enquadrar, travar e Mapa vão pra **faixa da mão** (base). A dica vira texto curto e contextual ali ("Rolar aproxima no cursor · Espaço + arrastar move · F enquadra"; no modo Desastre: "Clique num cartão pra mirar a falha nele").
 - 1101–1279px: o slider some (o campo segue; `↑`/`↓` pulam de faixa) e o rótulo "Tempo simulado" vira tooltip.
 - Toque: a faixa fica **embaixo** (zona do polegar), com [▶] · campo RPS + slider · desfazer · refazer, e a linha de status embaixo.
 
@@ -129,8 +129,8 @@ Problemas hoje:
 
 Proposta:
 - **Esquerda:** voltar + título (missão, empresa, dificuldade, modo).
-- **Centro: abas de modo** em segmentado, com atalho: **Desenho `1`** · **Caos `2`** · **Diagrama `3`**.
-  - **Caos** mantém o **canvas visível** e vivo; o painel direito vira o catálogo de falhas em cartões com nome + descrição real do catálogo (`failure-catalog.ts`) e o alvo atual ("Alvo: Redis · Trocar"); clicar num nó troca o alvo. Disponibilidade com **2 casas** perto do SLO ("99,88%" com "SLO 99,90% · 0,02 pp abaixo"). Botão "Simular incidente" no rodapé (AD-054).
+- **Centro: abas de modo** em segmentado, com atalho: **Desenho `1`** · **Desastre `2`** · **Diagrama `3`**.
+  - **Desastre** mantém o **canvas visível** e vivo; o painel direito vira o catálogo de falhas em cartões com nome + descrição real do catálogo (`failure-catalog.ts`) e o alvo atual ("Alvo: Redis · Trocar"); clicar num nó troca o alvo. Disponibilidade com **2 casas** perto do SLO ("99,88%" com "SLO 99,90% · 0,02 pp abaixo"). Botão "Simular incidente" no rodapé (AD-054).
   - **Diagrama** troca o canvas por: código Mermaid gerado do desenho (só leitura, Copiar, baixar `.mmd`) e prévia com exportação SVG/PNG.
 - **Direita:** medidor **Custo/mês** (só custo; capacidade foi pra linha de status) · `⋯` (Compartilhar, Exportar, Configurações, Atalhos, Ver apresentação) · **Submeter** (pergaminho, ação principal, canto fixo). No Speedrun, o cronômetro entra antes do custo.
 - **Desfazer/Refazer** viram ícones na faixa da mão (tooltip com atalho); desabilitado a 45% com `aria-disabled`.
@@ -145,7 +145,7 @@ Por quê: o centro da barra é o lugar mais visto e estava vazio; o modo é a de
 Desktop ≥1280 (1440×900):
 ```
 ┌ barra 52 ────────────────────────────────────────────────────────────────────────────────────┐
-│ [←] Rate Limiter       │  [Desenho 1][Caos 2][Diagrama 3]  │  Custo/mês $1.180/$3.550 ▓▏ [⋯] [Submeter] │
+│ [←] Rate Limiter    │  [Desenho 1][Desastre 2][Diagrama 3]  │  Custo/mês $1.180/$3.550 ▓▏ [⋯] [Submeter] │
 ├────┬───────────────┬────────────────────────────────────────────────────┬────────────────────┤
 │trilho│ painel 256   │ HUD: [▶ Simular] Tráfego [1.000 RPS]━━○ [Carga 90/10▾]  T+04:12 [1×|2×|5×] │ Inspetor·Achados③·│
 │Missão│ Grimório:    │ status: Aguenta até 4.160 RPS; gargalo: App Server · sobra 4×           │ Métricas·Mentor ⟩ │
@@ -166,7 +166,7 @@ barra 52: [←] Rate Limiter (Stripe · Fácil) · $1,2k/3,6k [⋯]     ← Diag
 (faixa do incidente)
 canvas vertical (fluxo de cima pra baixo), enquadrado
 faixa da simulação: [▶] [1.000 RPS]━━○ [↶][↷] / "Aguenta até 4.160 RPS; gargalo: App Server"
-barra de abas: [Componentes] [Missão] [Painéis ③] [Caos] [Submeter]   + safe-area
+barra de abas: [Componentes] [Missão] [Painéis ③] [Desastre] [Submeter]   + safe-area
 ```
 
 Slots novos para a implementação (`ui/canvas-layout.ts`): `railSlot`, `leftSlot` (troca Missão/Grimório/Versões), `hudSlot` (com `roundSlot` à esquerda), `incidentSlot` (já existe), `handSlot`, `panelSlot` (já existe), `modeSlot` na barra.
@@ -184,7 +184,7 @@ Slots novos para a implementação (`ui/canvas-layout.ts`): `railSlot`, `leftSlo
 | Minimapa | `M` ou botão Mapa; clicar/arrastar no mapa move a vista | não existe (tela pequena; enquadrar resolve) |
 | Busca no Grimório | `/` | aba Componentes já abre com a busca |
 | Comandos | `Ctrl+K` / `⌘K` | — |
-| Modos | `1` Desenho · `2` Caos · `3` Diagrama | aba Caos; Diagrama no `⋯` |
+| Modos | `1` Desenho · `2` Desastre · `3` Diagrama | aba Desastre; Diagrama no `⋯` |
 | Simular / Parar | `Shift+Enter` (letra solta conflita com digitar nome de nó) | botão ▶ |
 | Desfazer / Refazer | `Ctrl+Z` / `Ctrl+Shift+Z` (já existem) | botões na faixa |
 | Apagar | `Del` / `Backspace` com nó selecionado, com "Desfazer" no aviso | Apagar na folha |
@@ -202,8 +202,8 @@ Regras: nenhum atalho de letra solta dispara com foco em campo de texto (o app j
 | **Vazio** | Canvas com "Comece pelo cliente" + área tracejada "solte aqui" e o caminho por teclado (`/`, "web", `Enter`). Inspetor mostra "Nada selecionado" + resumo 0/0 + próximo passo. Custo $0, sem contador de achados. Status: "Ligue um cliente a algo que responda pra medir a capacidade." | `vazio` |
 | **Construindo** | Arestas tracejadas com a intenção (REQ, ALLOW, INCR). Nó selecionado com contorno arcane-hi, stepper e engrenagem no pé; Inspetor aberto. Status mostra a capacidade medida mesmo parado. | `construindo`, `busca`, `missao`, `carga`, `versoes` |
 | **Simulando** | [■ Parar] vermelho, tempo simulado correndo, arestas sólidas com pacotes e só o RPS na pílula ("3,8 mil/s"); 4 medidas por nó; gargalo com bandeira. Achados atualiza. | `simulando` |
-| **Caos** | Modo Caos na barra; painel = alvo + efeito (disponibilidade 2 casas, p99 antes/depois) + cartões de falha por grupo (Rápidas no alvo · Globais). Nó alvo com contorno tracejado e bandeira; aresta até ele em vermelho. Dica da mão: "Clique num cartão pra mirar a falha nele". | `caos` |
-| **Incidente** | Faixa vermelha que **empurra** o canvas (nunca cobre nó) com nome, T+, "Ver linha do tempo". Aba Incidente aparece com SEV, disponibilidade, orçamento de erro e linha do tempo; rodapé "Pedir dica" · "Encerrar e escrever postmortem". Caos rápido travado (AD-054). | `incidente` |
+| **Desastre** | Modo Desastre na barra; painel = alvo + efeito (disponibilidade 2 casas, p99 antes/depois) + cartões de falha por grupo (Rápidas no alvo · Globais). Nó alvo com contorno tracejado e bandeira; aresta até ele em vermelho. Dica da mão: "Clique num cartão pra mirar a falha nele". | `caos` |
+| **Incidente** | Faixa vermelha que **empurra** o canvas (nunca cobre nó) com nome, T+, "Ver linha do tempo". Aba Incidente aparece com SEV, disponibilidade, orçamento de erro e linha do tempo; rodapé "Pedir dica" · "Encerrar e escrever postmortem". Falhas rápidas travadas (AD-054). | `incidente` |
 | **Roguelike** (reserva) | `roundSlot` no começo do HUD ("Rodada 3 de 8" + relíquias). Entre rodadas: diálogo central "escolha 1 de 3" sobre scrim, com "Ver o canvas" (o jogo está pausado, então bloquear é correto). Conteúdo dos modificadores é placeholder: outro desenho define. | `roguelike` |
 | **Diagrama** | Canvas troca por código Mermaid + prévia; painéis recolhidos. | `diagrama` |
 
@@ -215,7 +215,7 @@ Comparar versões (`versoes`): diálogo com altura máxima `100dvh − 48px`, co
 
 Princípio de AD-023 mantido: canvas primeiro, folhas só quando pedidas, alvos de 44px.
 
-- Barra de abas: **Componentes · Missão · Painéis · Caos · Submeter**. Desfazer/Refazer foram pra faixa da simulação (estão sempre a um toque, ao lado do polegar).
+- Barra de abas: **Componentes · Missão · Painéis · Desastre · Submeter**. Desfazer/Refazer foram pra faixa da simulação (estão sempre a um toque, ao lado do polegar).
 - Folhas abrem com alça, scrim, cabeçalho com botão Fechar e corpo rolável (layout em coluna flexível; nenhum bloco se espreme).
 - Selecionar um nó abre a folha do componente e **o canvas desliza** pra o nó ficar visível acima dela (`mobile-construindo`).
 - Canvas no toque desenha o fluxo **de cima pra baixo** (portas em cima/embaixo).
@@ -258,7 +258,7 @@ Só posição; o modo é desenhado em outro documento.
 | Da referência | Decisão | Como entra aqui |
 |---|---|---|
 | A: busca na paleta | **Adotado** | Busca com `/` e `Ctrl+K`, casando nome, tipo e uso |
-| A: abas de modo Canvas / Chaos / Mermaid | **Adaptado** | No centro da barra, com atalho; Caos **mantém o canvas visível** (na referência a lista de falhas substitui o canvas e você não vê onde quebra) |
+| A: abas de modo Canvas / Chaos / Mermaid | **Adaptado** | No centro da barra, com atalho; Desastre **mantém o canvas visível** (na referência a lista de falhas substitui o canvas e você não vê onde quebra) |
 | A: minimapa, zoom/fit/lock | **Adotado** | Na faixa da mão; minimapa só quando pedido |
 | A: pílula de simulação no centro do cabeçalho | **Rejeitado** | Cabeçalho é da sessão; simulação vai num HUD colado no canvas, com a resposta (capacidade) inteira embaixo |
 | A: cabeçalho e paleta flutuantes sobre o canvas | **Rejeitado** | Cobrem nó; AD-048 |
@@ -279,12 +279,23 @@ Só posição; o modo é desenhado em outro documento.
 ## 9. Impacto nas decisões (precisa de AD novo na implementação)
 
 - **AD-048:** mantém "nada persistente sobre o desenho". Muda: simulação vai pro topo do canvas no desktop (base no toque); zoom vai pra faixa da mão; Problema e Versões saem da barra pro trilho; abas de modo no centro da barra; minimapa é camada **pedida**. Proposta: AD-056 "Canvas v2: mundo em cima, mão embaixo".
-- **AD-055:** a aba Componente vira **Inspetor** fixo (não some sem seleção); Carga sai do painel e fica só no popover; Caos deixa de ser aba e vira modo.
-- **AD-039:** Quick Chaos continua primeiro no catálogo; o ponto de entrada passa a ser a aba de modo Caos (e a aba Caos no toque).
-- **AD-023:** barra de abas troca Desfazer/Refazer por Missão/Caos; desfazer/refazer vão pra faixa da simulação.
+- **AD-055:** a aba Componente vira **Inspetor** fixo (não some sem seleção); Carga sai do painel e fica só no popover; Desastre deixa de ser aba e vira modo.
+- **AD-039:** as falhas rápidas (Quick Chaos) continuam primeiro no catálogo; o ponto de entrada passa a ser a aba de modo Desastre (e a aba Desastre no toque).
+- **AD-023:** barra de abas troca Desfazer/Refazer por Missão/Desastre; desfazer/refazer vão pra faixa da simulação.
 - **AD-052:** auto-selo grava "Submetida" sem a hora no título.
 
-Testids: manter os atuais (`canvas-zoom-in`, `canvas-zoom-out`, `canvas-zoom`, drawers) e re-hospedar, como AD-048 fez. Novos sugeridos: `canvas-mode-<desenho|caos|diagrama>`, `palette-search`, `canvas-minimap`, `canvas-lock`, `hud-rps-input`, `hud-sim-clock`, `inspector`.
+Testids: manter os atuais (`canvas-zoom-in`, `canvas-zoom-out`, `canvas-zoom`, drawers) e re-hospedar, como AD-048 fez. Novos sugeridos: `canvas-mode-<desenho|caos|diagrama>`, `palette-search`, `canvas-minimap`, `canvas-lock`, `hud-rps-input`, `hud-sim-clock`, `inspector`. O `caos` do testid é identificador interno, como as chaves `chaos.*` do i18n e os arquivos `chaos-lab-*`: só o texto exibido muda.
+
+### Nome do modo de injeção de falhas: Desastre (EN "Disaster")
+
+A aba/painel que antes se chamava "Caos" passa a se chamar **Desastre** (EN **Disaster**), no modo Desenho com atalho `2` e na barra de abas do toque. Foi escolha do usuário: nome direto e didático, que casa com "recuperação de desastres" (disaster recovery), conceito real de system design, e não colide com "maldição", que é vocabulário do Ultimato. As falhas rápidas e as de infraestrutura e rede continuam com rótulo comum ("Falhas rápidas", "Falhas de rede").
+
+Descartados:
+- **Flagelo (Scourge):** chegou a ser aplicado por ter tom de grimório, mas é temático demais; Desastre ensina o conceito pelo próprio nome.
+- **Cataclismo:** longo demais pra barra de abas do mobile e soa como fim de jogo, não como teste.
+- **Ruína:** soa como derrota (o resultado), não como a falha que você aplica.
+- **Pragas:** plural e biológico; confunde com "maldição" do Ultimato e não diz que é você quem aplica.
+- **Calamidade:** longo e genérico, sem a ideia de algo aplicado a um alvo.
 
 ---
 
