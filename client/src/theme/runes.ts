@@ -65,6 +65,11 @@ export type UiGlyph =
   | 'seal'
   | 'spiral';
 
+/** Same drawing as `uiIcon`/`runeIcon`, as an SVG string (prerendered pages, no DOM). */
+export function glyphMarkup(id: string, className: string, stroke = id.startsWith('rune-') ? RUNE_STROKE : '1.6'): string {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" class="${className}" aria-hidden="true">${GLYPHS[id] ?? ''}</svg>`;
+}
+
 export function hasGlyph(id: string): boolean {
   return Object.prototype.hasOwnProperty.call(GLYPHS, id);
 }

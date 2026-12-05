@@ -1,11 +1,7 @@
-import {
-  evaluateSimulation,
-  getComponentMeta,
-  normalizeGraph,
-  type ArchitectureGraph,
-  type ComponentType,
-  type PressureLevel,
-} from '@sdq/shared';
+import type { ArchitectureGraph, ComponentType, PressureLevel } from '@sdq/shared';
+/* caminhos diretos: o barrel de @sdq/shared puxaria os catálogos inteiros pra dentro da landing */
+import { evaluateSimulation } from '@sdq/shared/simulation/evaluate-simulation';
+import { normalizeGraph } from '@sdq/shared/schema/normalize-graph';
 
 /** The tutorial graph (URL shortener): Web → LB → App ×3 → Redis / Postgres / Fila. */
 export const STAGE_NODES: ReadonlyArray<{ id: string; type: ComponentType; label: string; replicas?: number }> = [
@@ -105,6 +101,3 @@ export function evaluateStage(rps: number): StageState {
   };
 }
 
-export function categoryOf(type: ComponentType): string {
-  return getComponentMeta(type).category;
-}

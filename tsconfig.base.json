@@ -17,7 +17,8 @@
     "isolatedModules": true,
     "baseUrl": ".",
     "paths": {
-      "@sdq/shared": ["./libs/shared/src/index.ts"]
+      "@sdq/shared": ["./libs/shared/src/index.ts"],
+      "@sdq/shared/*": ["./libs/shared/src/*"]
     }
   },
   "exclude": ["node_modules", "tmp", "dist"]
