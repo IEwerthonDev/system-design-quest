@@ -1,0 +1,890 @@
+{
+  "versao": 2,
+  "grade": {
+    "simples": "24 px, traço 1,75, ponta e junta redondas, currentColor; nó ametista por --rune-node",
+    "detalhada": "96 px, moldura da escola com filigrana, ouro #c9a45c, nós ametista #9b6bff"
+  },
+  "licenca": "Desenhos originais. As referências foram consultadas só pela metáfora visual; nenhum path de terceiro foi copiado.",
+  "runas": [
+    {
+      "id": "client_web",
+      "tipo": "componente",
+      "escola": "client",
+      "nome": {
+        "pt": "Cliente web",
+        "en": "Web Client"
+      },
+      "metafora": "Janela de navegador: barra de abas no topo e linhas de página.",
+      "referencias": [
+        {
+          "nome": "Lucide app-window",
+          "url": "https://lucide.dev/icons/app-window"
+        },
+        {
+          "nome": "Tabler browser",
+          "url": "https://tabler.io/icons/icon/browser"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/client_web.svg",
+        "detalhada": "detalhada/client_web.svg"
+      }
+    },
+    {
+      "id": "client_mobile",
+      "tipo": "componente",
+      "escola": "client",
+      "nome": {
+        "pt": "Cliente mobile",
+        "en": "Mobile Client"
+      },
+      "metafora": "Celular em pé com entalhe e botão.",
+      "referencias": [
+        {
+          "nome": "Lucide smartphone",
+          "url": "https://lucide.dev/icons/smartphone"
+        },
+        {
+          "nome": "game-icons smartphone",
+          "url": "https://game-icons.net/1x1/delapouite/smartphone.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/client_mobile.svg",
+        "detalhada": "detalhada/client_mobile.svg"
+      }
+    },
+    {
+      "id": "dns",
+      "tipo": "componente",
+      "escola": "edge",
+      "nome": {
+        "pt": "DNS",
+        "en": "DNS"
+      },
+      "metafora": "Placa de direção: um nome aponta pro endereço certo.",
+      "referencias": [
+        {
+          "nome": "Lucide signpost",
+          "url": "https://lucide.dev/icons/signpost"
+        },
+        {
+          "nome": "game-icons direction-signs",
+          "url": "https://game-icons.net/1x1/delapouite/direction-signs.html"
+        },
+        {
+          "nome": "AWS Route 53 (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/dns.svg",
+        "detalhada": "detalhada/dns.svg"
+      }
+    },
+    {
+      "id": "cdn",
+      "tipo": "componente",
+      "escola": "edge",
+      "nome": {
+        "pt": "CDN",
+        "en": "CDN"
+      },
+      "metafora": "Globo com pontos de presença ligados na borda.",
+      "referencias": [
+        {
+          "nome": "Tabler world-share",
+          "url": "https://tabler.io/icons/icon/world-share"
+        },
+        {
+          "nome": "AWS CloudFront (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        },
+        {
+          "nome": "Lucide globe",
+          "url": "https://lucide.dev/icons/globe"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/cdn.svg",
+        "detalhada": "detalhada/cdn.svg"
+      }
+    },
+    {
+      "id": "load_balancer",
+      "tipo": "componente",
+      "escola": "traffic",
+      "nome": {
+        "pt": "Balanceador de carga",
+        "en": "Load Balancer"
+      },
+      "metafora": "Um ponto que se divide em três setas iguais.",
+      "referencias": [
+        {
+          "nome": "AWS Elastic Load Balancing (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        },
+        {
+          "nome": "Tabler arrows-split",
+          "url": "https://tabler.io/icons/icon/arrows-split"
+        },
+        {
+          "nome": "Lucide split",
+          "url": "https://lucide.dev/icons/split"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/load_balancer.svg",
+        "detalhada": "detalhada/load_balancer.svg"
+      }
+    },
+    {
+      "id": "api_gateway",
+      "tipo": "componente",
+      "escola": "traffic",
+      "nome": {
+        "pt": "API Gateway",
+        "en": "API Gateway"
+      },
+      "metafora": "Portão em arco com </> passando por dentro.",
+      "referencias": [
+        {
+          "nome": "AWS API Gateway (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        },
+        {
+          "nome": "Azure API Management (Azure icons)",
+          "url": "https://learn.microsoft.com/en-us/azure/architecture/icons/"
+        },
+        {
+          "nome": "game-icons gate",
+          "url": "https://game-icons.net/1x1/delapouite/gate.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/api_gateway.svg",
+        "detalhada": "detalhada/api_gateway.svg"
+      }
+    },
+    {
+      "id": "rate_limiter",
+      "tipo": "componente",
+      "escola": "traffic",
+      "nome": {
+        "pt": "Limitador de taxa",
+        "en": "Rate Limiter"
+      },
+      "metafora": "Funil: muitos pedidos em cima, uma gota por vez embaixo.",
+      "referencias": [
+        {
+          "nome": "Lucide funnel",
+          "url": "https://lucide.dev/icons/funnel"
+        },
+        {
+          "nome": "game-icons funnel",
+          "url": "https://game-icons.net/1x1/delapouite/funnel.html"
+        },
+        {
+          "nome": "game-icons sands-of-time",
+          "url": "https://game-icons.net/1x1/lorc/sands-of-time.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/rate_limiter.svg",
+        "detalhada": "detalhada/rate_limiter.svg"
+      }
+    },
+    {
+      "id": "reverse_proxy",
+      "tipo": "componente",
+      "escola": "traffic",
+      "nome": {
+        "pt": "Proxy reverso",
+        "en": "Reverse Proxy"
+      },
+      "metafora": "Pilar no meio do caminho: ida e volta passam por ele.",
+      "referencias": [
+        {
+          "nome": "Lucide arrow-left-right",
+          "url": "https://lucide.dev/icons/arrow-left-right"
+        },
+        {
+          "nome": "Azure Application Gateway (Azure icons)",
+          "url": "https://learn.microsoft.com/en-us/azure/architecture/icons/"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/reverse_proxy.svg",
+        "detalhada": "detalhada/reverse_proxy.svg"
+      }
+    },
+    {
+      "id": "websocket_gateway",
+      "tipo": "componente",
+      "escola": "traffic",
+      "nome": {
+        "pt": "Gateway WebSocket",
+        "en": "WebSocket Gateway"
+      },
+      "metafora": "Plugue ligado, com o cabo que fica conectado.",
+      "referencias": [
+        {
+          "nome": "Lucide plug-zap",
+          "url": "https://lucide.dev/icons/plug-zap"
+        },
+        {
+          "nome": "Tabler plug-connected",
+          "url": "https://tabler.io/icons/icon/plug-connected"
+        },
+        {
+          "nome": "game-icons plug",
+          "url": "https://game-icons.net/1x1/delapouite/plug.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/websocket_gateway.svg",
+        "detalhada": "detalhada/websocket_gateway.svg"
+      }
+    },
+    {
+      "id": "app_server",
+      "tipo": "componente",
+      "escola": "compute",
+      "nome": {
+        "pt": "Servidor de aplicação",
+        "en": "App Server"
+      },
+      "metafora": "Rack de servidor: duas gavetas com luz acesa.",
+      "referencias": [
+        {
+          "nome": "Lucide server",
+          "url": "https://lucide.dev/icons/server"
+        },
+        {
+          "nome": "game-icons server-rack",
+          "url": "https://game-icons.net/1x1/delapouite/server-rack.html"
+        },
+        {
+          "nome": "AWS EC2 (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/app_server.svg",
+        "detalhada": "detalhada/app_server.svg"
+      }
+    },
+    {
+      "id": "microservice",
+      "tipo": "componente",
+      "escola": "compute",
+      "nome": {
+        "pt": "Microsserviço",
+        "en": "Microservice"
+      },
+      "metafora": "Três cubos pequenos e independentes.",
+      "referencias": [
+        {
+          "nome": "Lucide boxes",
+          "url": "https://lucide.dev/icons/boxes"
+        },
+        {
+          "nome": "game-icons cubes",
+          "url": "https://game-icons.net/1x1/lorc/cubes.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/microservice.svg",
+        "detalhada": "detalhada/microservice.svg"
+      }
+    },
+    {
+      "id": "serverless",
+      "tipo": "componente",
+      "escola": "compute",
+      "nome": {
+        "pt": "Serverless",
+        "en": "Serverless"
+      },
+      "metafora": "Lambda (λ) com uma centelha: código que só acorda quando chamam.",
+      "referencias": [
+        {
+          "nome": "AWS Lambda (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        },
+        {
+          "nome": "Lucide lambda",
+          "url": "https://lucide.dev/icons/lambda"
+        },
+        {
+          "nome": "game-icons lambda",
+          "url": "https://game-icons.net/1x1/delapouite/lambda.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/serverless.svg",
+        "detalhada": "detalhada/serverless.svg"
+      }
+    },
+    {
+      "id": "worker",
+      "tipo": "componente",
+      "escola": "compute",
+      "nome": {
+        "pt": "Worker",
+        "en": "Worker"
+      },
+      "metafora": "Engrenagem de oito dentes trabalhando sozinha.",
+      "referencias": [
+        {
+          "nome": "Lucide cog",
+          "url": "https://lucide.dev/icons/cog"
+        },
+        {
+          "nome": "game-icons cog",
+          "url": "https://game-icons.net/1x1/lorc/cog.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/worker.svg",
+        "detalhada": "detalhada/worker.svg"
+      }
+    },
+    {
+      "id": "auth_service",
+      "tipo": "componente",
+      "escola": "security",
+      "nome": {
+        "pt": "Autenticação",
+        "en": "Auth Service"
+      },
+      "metafora": "Chave: argola, haste e dentes.",
+      "referencias": [
+        {
+          "nome": "Lucide key-round",
+          "url": "https://lucide.dev/icons/key-round"
+        },
+        {
+          "nome": "game-icons key",
+          "url": "https://game-icons.net/1x1/lorc/key.html"
+        },
+        {
+          "nome": "AWS IAM / Cognito (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/auth_service.svg",
+        "detalhada": "detalhada/auth_service.svg"
+      }
+    },
+    {
+      "id": "waf",
+      "tipo": "componente",
+      "escola": "security",
+      "nome": {
+        "pt": "WAF",
+        "en": "WAF"
+      },
+      "metafora": "Muro de tijolos com uma chama em cima: firewall.",
+      "referencias": [
+        {
+          "nome": "Lucide brick-wall-fire",
+          "url": "https://lucide.dev/icons/brick-wall-fire"
+        },
+        {
+          "nome": "AWS WAF (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        },
+        {
+          "nome": "game-icons brick-wall",
+          "url": "https://game-icons.net/1x1/delapouite/brick-wall.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/waf.svg",
+        "detalhada": "detalhada/waf.svg"
+      }
+    },
+    {
+      "id": "cache_redis",
+      "tipo": "componente",
+      "escola": "data",
+      "nome": {
+        "pt": "Cache",
+        "en": "Cache"
+      },
+      "metafora": "Chip de memória com um raio: dado à mão, rápido.",
+      "referencias": [
+        {
+          "nome": "Lucide memory-stick",
+          "url": "https://lucide.dev/icons/memory-stick"
+        },
+        {
+          "nome": "AWS ElastiCache (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        },
+        {
+          "nome": "game-icons processor",
+          "url": "https://game-icons.net/1x1/lorc/processor.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/cache_redis.svg",
+        "detalhada": "detalhada/cache_redis.svg"
+      }
+    },
+    {
+      "id": "sql_db",
+      "tipo": "componente",
+      "escola": "data",
+      "nome": {
+        "pt": "Banco SQL",
+        "en": "SQL Database"
+      },
+      "metafora": "Cilindro com anéis: tabelas em camadas.",
+      "referencias": [
+        {
+          "nome": "Lucide database",
+          "url": "https://lucide.dev/icons/database"
+        },
+        {
+          "nome": "AWS RDS (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        },
+        {
+          "nome": "game-icons database",
+          "url": "https://game-icons.net/1x1/delapouite/database.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/sql_db.svg",
+        "detalhada": "detalhada/sql_db.svg"
+      }
+    },
+    {
+      "id": "nosql_db",
+      "tipo": "componente",
+      "escola": "data",
+      "nome": {
+        "pt": "Banco NoSQL",
+        "en": "NoSQL Database"
+      },
+      "metafora": "Cilindro com { } no corpo: documento em vez de tabela.",
+      "referencias": [
+        {
+          "nome": "Lucide file-json",
+          "url": "https://lucide.dev/icons/file-json"
+        },
+        {
+          "nome": "Azure Cosmos DB (Azure icons)",
+          "url": "https://learn.microsoft.com/en-us/azure/architecture/icons/"
+        },
+        {
+          "nome": "Tabler database",
+          "url": "https://tabler.io/icons/icon/database"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/nosql_db.svg",
+        "detalhada": "detalhada/nosql_db.svg"
+      }
+    },
+    {
+      "id": "object_storage",
+      "tipo": "componente",
+      "escola": "data",
+      "nome": {
+        "pt": "Armazenamento de objetos",
+        "en": "Object Storage"
+      },
+      "metafora": "Balde com um objeto dentro.",
+      "referencias": [
+        {
+          "nome": "AWS S3 bucket (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        },
+        {
+          "nome": "Tabler bucket",
+          "url": "https://tabler.io/icons/icon/bucket"
+        },
+        {
+          "nome": "game-icons empty-wood-bucket",
+          "url": "https://game-icons.net/1x1/delapouite/empty-wood-bucket.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/object_storage.svg",
+        "detalhada": "detalhada/object_storage.svg"
+      }
+    },
+    {
+      "id": "search_engine",
+      "tipo": "componente",
+      "escola": "data",
+      "nome": {
+        "pt": "Motor de busca",
+        "en": "Search Engine"
+      },
+      "metafora": "Lupa com brilho na lente.",
+      "referencias": [
+        {
+          "nome": "Lucide search",
+          "url": "https://lucide.dev/icons/search"
+        },
+        {
+          "nome": "game-icons magnifying-glass",
+          "url": "https://game-icons.net/1x1/lorc/magnifying-glass.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/search_engine.svg",
+        "detalhada": "detalhada/search_engine.svg"
+      }
+    },
+    {
+      "id": "message_queue",
+      "tipo": "componente",
+      "escola": "messaging",
+      "nome": {
+        "pt": "Fila de mensagens",
+        "en": "Message Queue"
+      },
+      "metafora": "Caixas em fila com a seta de saída por cima.",
+      "referencias": [
+        {
+          "nome": "AWS SQS queue (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        },
+        {
+          "nome": "Lucide list-ordered",
+          "url": "https://lucide.dev/icons/list-ordered"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/message_queue.svg",
+        "detalhada": "detalhada/message_queue.svg"
+      }
+    },
+    {
+      "id": "kafka",
+      "tipo": "componente",
+      "escola": "messaging",
+      "nome": {
+        "pt": "Log de eventos",
+        "en": "Event Log"
+      },
+      "metafora": "Três trilhas que só crescem pra frente: registros marcados e a ponta de escrita acesa.",
+      "referencias": [
+        {
+          "nome": "Tabler timeline-event",
+          "url": "https://tabler.io/icons/icon/timeline-event"
+        },
+        {
+          "nome": "AWS Kinesis / MSK (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/kafka.svg",
+        "detalhada": "detalhada/kafka.svg"
+      }
+    },
+    {
+      "id": "pub_sub",
+      "tipo": "componente",
+      "escola": "messaging",
+      "nome": {
+        "pt": "Pub/Sub",
+        "en": "Pub/Sub"
+      },
+      "metafora": "Torre que emite ondas pros dois lados.",
+      "referencias": [
+        {
+          "nome": "Lucide radio-tower",
+          "url": "https://lucide.dev/icons/radio-tower"
+        },
+        {
+          "nome": "Tabler broadcast",
+          "url": "https://tabler.io/icons/icon/broadcast"
+        },
+        {
+          "nome": "game-icons megaphone",
+          "url": "https://game-icons.net/1x1/delapouite/megaphone.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/pub_sub.svg",
+        "detalhada": "detalhada/pub_sub.svg"
+      }
+    },
+    {
+      "id": "notification",
+      "tipo": "componente",
+      "escola": "messaging",
+      "nome": {
+        "pt": "Notificação",
+        "en": "Notification"
+      },
+      "metafora": "Sino com o ponto de aviso aceso.",
+      "referencias": [
+        {
+          "nome": "Lucide bell-dot",
+          "url": "https://lucide.dev/icons/bell-dot"
+        },
+        {
+          "nome": "AWS SNS (Architecture Icons)",
+          "url": "https://aws.amazon.com/architecture/icons/"
+        },
+        {
+          "nome": "game-icons ringing-bell",
+          "url": "https://game-icons.net/1x1/lorc/ringing-bell.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/notification.svg",
+        "detalhada": "detalhada/notification.svg"
+      }
+    },
+    {
+      "id": "monitoring",
+      "tipo": "componente",
+      "escola": "observability",
+      "nome": {
+        "pt": "Monitoramento",
+        "en": "Monitoring"
+      },
+      "metafora": "Tela com linha de pulso.",
+      "referencias": [
+        {
+          "nome": "Lucide monitor-dot",
+          "url": "https://lucide.dev/icons/monitor-dot"
+        },
+        {
+          "nome": "Lucide activity",
+          "url": "https://lucide.dev/icons/activity"
+        },
+        {
+          "nome": "game-icons heart-beats",
+          "url": "https://game-icons.net/1x1/delapouite/heart-beats.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/monitoring.svg",
+        "detalhada": "detalhada/monitoring.svg"
+      }
+    },
+    {
+      "id": "logging",
+      "tipo": "componente",
+      "escola": "observability",
+      "nome": {
+        "pt": "Logs",
+        "en": "Logging"
+      },
+      "metafora": "Pergaminho enrolado nas pontas, com linhas escritas.",
+      "referencias": [
+        {
+          "nome": "Lucide scroll-text",
+          "url": "https://lucide.dev/icons/scroll-text"
+        },
+        {
+          "nome": "game-icons scroll-unfurled",
+          "url": "https://game-icons.net/1x1/lorc/scroll-unfurled.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/logging.svg",
+        "detalhada": "detalhada/logging.svg"
+      }
+    },
+    {
+      "id": "escola-client",
+      "tipo": "escola",
+      "escola": "client",
+      "nome": {
+        "pt": "Cliente",
+        "en": "Client"
+      },
+      "metafora": "Pessoa: quem usa o sistema. Moldura: círculo.",
+      "referencias": [
+        {
+          "nome": "Lucide user",
+          "url": "https://lucide.dev/icons/user"
+        },
+        {
+          "nome": "game-icons person",
+          "url": "https://game-icons.net/1x1/delapouite/person.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/escola-client.svg",
+        "detalhada": "detalhada/escola-client.svg"
+      }
+    },
+    {
+      "id": "escola-edge",
+      "tipo": "escola",
+      "escola": "edge",
+      "nome": {
+        "pt": "Borda",
+        "en": "Edge"
+      },
+      "metafora": "Globo: a entrada do mundo. Moldura: hexágono.",
+      "referencias": [
+        {
+          "nome": "Lucide globe",
+          "url": "https://lucide.dev/icons/globe"
+        },
+        {
+          "nome": "game-icons world",
+          "url": "https://game-icons.net/1x1/lorc/world.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/escola-edge.svg",
+        "detalhada": "detalhada/escola-edge.svg"
+      }
+    },
+    {
+      "id": "escola-traffic",
+      "tipo": "escola",
+      "escola": "traffic",
+      "nome": {
+        "pt": "Tráfego",
+        "en": "Traffic"
+      },
+      "metafora": "Encruzilhada: caminho que se divide. Moldura: losango.",
+      "referencias": [
+        {
+          "nome": "game-icons crossroad",
+          "url": "https://game-icons.net/1x1/delapouite/crossroad.html"
+        },
+        {
+          "nome": "Lucide split",
+          "url": "https://lucide.dev/icons/split"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/escola-traffic.svg",
+        "detalhada": "detalhada/escola-traffic.svg"
+      }
+    },
+    {
+      "id": "escola-compute",
+      "tipo": "escola",
+      "escola": "compute",
+      "nome": {
+        "pt": "Computação",
+        "en": "Compute"
+      },
+      "metafora": "Bigorna: onde o trabalho é forjado. Moldura: quadrado de cantos recortados.",
+      "referencias": [
+        {
+          "nome": "game-icons anvil",
+          "url": "https://game-icons.net/1x1/lorc/anvil.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/escola-compute.svg",
+        "detalhada": "detalhada/escola-compute.svg"
+      }
+    },
+    {
+      "id": "escola-data",
+      "tipo": "escola",
+      "escola": "data",
+      "nome": {
+        "pt": "Dados",
+        "en": "Data"
+      },
+      "metafora": "Gema lapidada: o que tem valor e fica guardado. Moldura: gema.",
+      "referencias": [
+        {
+          "nome": "game-icons gems",
+          "url": "https://game-icons.net/1x1/lorc/gems.html"
+        },
+        {
+          "nome": "Lucide gem",
+          "url": "https://lucide.dev/icons/gem"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/escola-data.svg",
+        "detalhada": "detalhada/escola-data.svg"
+      }
+    },
+    {
+      "id": "escola-messaging",
+      "tipo": "escola",
+      "escola": "messaging",
+      "nome": {
+        "pt": "Mensageria",
+        "en": "Messaging"
+      },
+      "metafora": "Envelope: recado que viaja. Moldura: arco.",
+      "referencias": [
+        {
+          "nome": "game-icons envelope",
+          "url": "https://game-icons.net/1x1/lorc/envelope.html"
+        },
+        {
+          "nome": "Lucide mail",
+          "url": "https://lucide.dev/icons/mail"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/escola-messaging.svg",
+        "detalhada": "detalhada/escola-messaging.svg"
+      }
+    },
+    {
+      "id": "escola-observability",
+      "tipo": "escola",
+      "escola": "observability",
+      "nome": {
+        "pt": "Observabilidade",
+        "en": "Observability"
+      },
+      "metafora": "Olho: quem vê o sistema por dentro. Moldura: olho.",
+      "referencias": [
+        {
+          "nome": "Lucide eye",
+          "url": "https://lucide.dev/icons/eye"
+        },
+        {
+          "nome": "game-icons burning-eye",
+          "url": "https://game-icons.net/1x1/lorc/burning-eye.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/escola-observability.svg",
+        "detalhada": "detalhada/escola-observability.svg"
+      }
+    },
+    {
+      "id": "escola-security",
+      "tipo": "escola",
+      "escola": "security",
+      "nome": {
+        "pt": "Segurança",
+        "en": "Security"
+      },
+      "metafora": "Escudo com fechadura. Moldura: escudo.",
+      "referencias": [
+        {
+          "nome": "Lucide shield",
+          "url": "https://lucide.dev/icons/shield"
+        },
+        {
+          "nome": "game-icons checked-shield",
+          "url": "https://game-icons.net/1x1/lorc/checked-shield.html"
+        }
+      ],
+      "arquivos": {
+        "simples": "simples/escola-security.svg",
+        "detalhada": "detalhada/escola-security.svg"
+      }
+    }
+  ]
+}

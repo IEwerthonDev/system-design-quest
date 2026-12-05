@@ -56,6 +56,22 @@ Ouro só em traço e detalhe, nunca em área grande. Mesmos tokens do Grimório 
 
 Grade 24 com 2 px de respiro, traço 1,5, ponta e junta redondas. Moldura = escola (círculo cliente, hexágono borda, losango tráfego, escudo segurança, octógono computação, arco mensageria, gema dados, olho observabilidade), a 50% de opacidade. Marca interna em traço cheio com pelo menos um nó (círculo cheio, raio 1,1 a 1,5) pra falar a língua do sigilo. Cor por `currentColor`: raridade da escola no jogo, ametista quando selecionada.
 
+## Runas v2
+
+Substituem as runas acima (a v1 fica em `runas/` só pra comparação). Peças em `marca/runas-v2/`, página em `mockups/marca/runas-v2.html`. Geradas por `tools/runas_v2.py` (SVG, sprite, JSON) e `tools/runas_v2_page.py` (página); prints com `tools/runas_v2_shoot.cjs`.
+
+**Método.** Para cada componente foi procurado o ícone que a área já reconhece (AWS/Azure Architecture Icons, Lucide, Tabler, game-icons.net no lado fantasia) e anotada só a metáfora: balanceador = um ponto que vira três setas, banco = cilindro, armazenamento de objetos = balde, fila = caixas em fila com seta, cache = chip com raio, CDN = globo com pontos de presença, DNS = placa de direção, worker = engrenagem, limitador = funil com uma gota saindo, busca = lupa, pub/sub = torre com ondas, gateway = portão em arco com `</>`, serverless = λ, WAF = muro com chama, notificação = sino com o ponto aceso. Os desenhos são originais; nenhum path de terceiro foi copiado. Metáfora e links consultados de cada uma estão em `runas-v2/runas.json`.
+
+| Versão | Onde | Regra |
+|---|---|---|
+| `simples/*.svg` (24) | nó do canvas, listas, menus | só o glifo, grade 24, traço 1,75, ponta e junta redondas, legível de 16 a 24 px. Traço em `currentColor`; o nó aceso usa `style="fill:var(--rune-node,currentColor)"`, então no jogo `--rune-node: #9b6bff` acende e fora dele vira a cor do traço |
+| `detalhada/*.svg` (96) | Grimório, cartas, tooltips grandes | moldura da escola em ouro velho `#c9a45c` com contorno escuro, filigrana de lança e volutas nos cantos (mesma família do livro do logo), gema ametista no topo, brilho roxo atrás do glifo e no máximo dois nós acesos `#9b6bff` com miolo `#f4ecff` |
+| `_sprite.svg` | inline no client | `#rv2-<id>` (simples) e `#rv2-<id>-d` (detalhada); os gradientes `rv2-*` ficam uma vez só no topo |
+
+Moldura = escola, igual à v1 pra não reaprender: círculo cliente, hexágono borda, losango tráfego, escudo segurança, quadrado de cantos recortados computação, arco mensageria, gema dados, olho observabilidade. As 8 escolas têm glifo próprio (pessoa, globo, encruzilhada, bigorna, gema, envelope, olho, escudo com fechadura) com o prefixo `escola-`.
+
+Abaixo de 40 px use sempre a simples; a detalhada foi desenhada pra 96 e aguenta até uns 64.
+
 ## Implementação (leva futura)
 
 Nada no client foi trocado ainda. Hoje não há favicon nem manifest. Caminhos a mexer:
@@ -64,7 +80,7 @@ Nada no client foi trocado ainda. Hoje não há favicon nem manifest. Caminhos a
 - `client/index.html`: `<link rel="icon" href="/favicon.ico" sizes="32x32">`, `<link rel="icon" href="/favicon.svg" type="image/svg+xml">`, `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`, `<link rel="manifest" href="/site.webmanifest">`, `<meta name="theme-color" content="#0a0810">`.
 - `client/vault.html`, `client/component-lab.html`: mesmo `<link rel="icon">`.
 - Marca no cabeçalho: `client/src/ui/landing.ts:152` e `client/src/ui/problem-library.ts:342` usam `uiIcon('spiral')`; trocar pelo sigilo (glifo novo `ui-sigil` em `client/src/theme/runes.ts`, ou o wordmark em contorno).
-- Runas: `client/src/theme/runes.ts` (`rune-*`, `school-*`) + `client/src/theme/runes.test.ts`, gerados de `docs/design/tools/runes.py`; trocar a fonte das marcas por `tools/marca.py` (`FRAMES`/`MARKS`) e mudar o traço de 1,6 pra 1,5.
+- Runas: `client/src/theme/runes.ts` (`rune-*`, `school-*`) + `client/src/theme/runes.test.ts`, gerados de `docs/design/tools/runes.py`; trocar a fonte das marcas pelos glifos de `tools/runas_v2.py` (`GLYPHS`/`SCHOOLS`, versão simples, traço 1,75) e definir `--rune-node` no tema. A detalhada entra onde hoje a carta mostra a runa grande.
 - Nome do jogo no client (ainda "System Design Quest"): `client/index.html` (`<title>`), `client/src/ui/landing.ts:152`, `client/src/ui/problem-library.ts:341` e `:728`, `client/src/mentor/byok/vault-frame.ts:27,44`, `client/src/i18n/catalog-pt-BR.ts` e `catalog-en.ts` (`notFound.body` e outros), README. O nome no manifest passa a ser `Systems Grimoire`.
 - Card social: `docs/design/mockups/landing-v2/og-image.html` (`.brand` usa o spiral).
 
