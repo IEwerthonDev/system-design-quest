@@ -4,7 +4,7 @@ Status: proposta (2026-12-05). Vale para o canvas v2 (AD-056), o Ultimato (Encru
 Mockups: os mesmos arquivos de `mockups/` respondem aos 6 tamanhos pelas media queries; não existe mockup "-paisagem" separado. Estados novos de gesto: `canvas-v2/m-arrastar.html` e `canvas-v2/m-contexto.html`.
 Auditoria repetível: `node docs/design/tools/mobile/audit.cjs <pasta> [filtro] [playwright-core]` (toque emulado, 6 tamanhos, print de cada tela e `auditoria.json`).
 
-Proposta de AD: **AD-059 "Mobile: mão embaixo em pé, mão nas laterais deitado"**. Mantém AD-023 (canvas primeiro, painéis só quando pedidos, 44px) e AD-056 (mundo em cima, mão embaixo) e acrescenta a regra da paisagem.
+Proposta de AD: **AD-060 "Mobile: mão embaixo em pé, mão nas laterais deitado"**. Mantém AD-023 (canvas primeiro, painéis só quando pedidos, 44px) e AD-056 (mundo em cima, mão embaixo) e acrescenta a regra da paisagem.
 
 ---
 
