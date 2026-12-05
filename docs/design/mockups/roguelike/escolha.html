@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>SDQ · Provação · Encruzilhada (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../grimoire.css" />
+<style>
+  /* Encruzilhada: tela própria, não modal sobre o canvas.
+     Uma coisa grande (as três cartas); a ação principal é uma só e diz qual carta vai;
+     sacar fica sempre visível, à esquerda, como saída secundária.
+     Números das cartas: motor de simulação no commit ec93706 (ver design.md §7.3). */
+  html, body { height: 100%; }
+  body { display: grid; grid-template-rows: auto 1fr auto; min-height: 100dvh; }
+
+  .bar { display: flex; align-items: center; gap: 12px; padding: 0 16px 0 8px; min-height: 56px; background: var(--g-crypt); border-bottom: 1px solid var(--g-line-iron); }
+  .bar__title { min-width: 0; }
+  .bar__title b { display: block; font: 700 17px/1.15 var(--g-font-body); white-space: nowrap; }
+  .bar__title small { font: 500 13px var(--g-font-body); color: var(--g-dust); }
+  .spacer { flex: 1; }
+  .hud { display: flex; align-items: center; gap: 20px; }
+  .hud__item { display: grid; gap: 3px; min-width: 120px; }
+  .hud__k { display: flex; justify-content: space-between; gap: 8px; font: 500 13px var(--g-font-body); color: var(--g-dust); }
+  .hud__k .mono { font-size: 13px; color: var(--g-bone); }
+  .hud__item--purse { min-width: 170px; }
+
+  main { width: min(1320px, 100% - 48px); margin: 0 auto; padding: 24px 0 20px; display: grid; gap: 16px; align-content: start; }
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 32px; align-items: end; }
+  .intro h1 { font: 700 44px/1 var(--g-font-display); }
+  .intro p { font-size: 17px; color: var(--g-ash); max-width: 62ch; }
+  .intro p b { color: var(--g-bone); font-weight: 500; }
+  .active { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; font-size: 14px; color: var(--g-dust); }
+  .active .g-chip { color: var(--g-bone); }
+  .active .g-chip svg { width: 16px; height: 16px; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card { --rc: var(--g-normal); position: relative; display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 12px; text-align: left; padding: 18px 18px 16px; background: var(--g-crypt);
+    border: 1px solid color-mix(in srgb, var(--rc) 45%, var(--g-line-iron)); border-radius: var(--g-r-panel); color: var(--g-bone); cursor: pointer; font: inherit;
+    transition: border-color .15s var(--g-ease), background-color .15s var(--g-ease); }
+  .card:hover { border-color: var(--g-arcane-hi); background: var(--g-stone); }
+  .card[data-rarity='magic'] { --rc: var(--g-magic); }
+  .card[data-rarity='rare'] { --rc: var(--g-rare); }
+  .card[aria-checked='true'] { border: 2px solid var(--g-arcane); padding: 17px 17px 15px; background: color-mix(in srgb, var(--g-arcane-night) 55%, var(--g-crypt)); }
+  .card__picked { display: none; position: absolute; top: -12px; right: 14px; align-items: center; gap: 4px; padding: 3px 8px; font: 700 13px var(--g-font-body); color: var(--g-ink); background: var(--g-arcane); border-radius: var(--g-r-ctl); }
+  .card__picked svg { width: 16px; height: 16px; }
+  .card[aria-checked='true'] .card__picked { display: inline-flex; }
+
+  .card__head { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; }
+  .card__sigil { grid-row: span 2; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--g-abyss); border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); color: var(--rc); }
+  .card__sigil svg { width: 26px; height: 26px; }
+  .card__name { font: 700 22px/1.15 var(--g-font-body); color: var(--rc); text-wrap: balance; }
+  .card__meta { font: 500 14px/1.3 var(--g-font-body); color: var(--g-ash); }
+  .card__meta .rar { color: var(--rc); }
+
+  .danger { display: flex; align-items: center; gap: 8px; font: 500 14px var(--g-font-body); color: var(--g-ash); }
+  .pips { display: inline-flex; gap: 4px; }
+  .pips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--g-line-rune); }
+  .pips i.on { background: var(--g-hot); border-color: var(--g-hot); }
+  .card__target { margin-left: auto; font: 500 13px var(--g-font-mono); color: var(--g-ash); white-space: nowrap; }
+
+  .card__body { display: grid; gap: 10px; align-content: start; }
+  .card__effect { font-size: 16px; line-height: 1.45; color: var(--g-bone); }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; line-height: 1.35; }
+  .facts dt { color: var(--g-dust); }
+  .facts dd { color: var(--g-ash); }
+
+  .impact { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: start; padding: 10px 12px; border-radius: var(--g-r-panel); background: var(--g-stone); }
+  .impact svg { width: 20px; height: 20px; margin-top: 1px; }
+  .impact b { font-weight: 700; font-size: 15px; }
+  .impact span { grid-column: 2; font-size: 14px; color: var(--g-ash); }
+  .impact[data-state='hot'] { background: var(--g-hot-night); }
+
+  .reward { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--g-line-iron); font-size: 15px; }
+  .reward__k { color: var(--g-dust); }
+  .reward b { font-weight: 700; }
+  .reward svg { width: 22px; height: 22px; flex: none; }
+  .reward .mono { color: var(--g-unique); font-weight: 600; }
+
+
+  .track { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 24px; align-items: center; padding: 16px 18px; background: var(--g-crypt); border: 1px solid var(--g-line-iron); border-radius: var(--g-r-panel); }
+  .track h2 { font: 700 17px/1.2 var(--g-font-body); }
+  .track__note { grid-column: 1 / -1; font-size: 14px; color: var(--g-ash); }
+  .rounds { list-style: none; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+  .rounds li { position: relative; display: grid; gap: 4px; justify-items: center; padding: 8px 0 6px; border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl); font: 500 13px var(--g-font-body); color: var(--g-dust); }
+  .rounds li .mono { font-size: 13px; color: var(--g-bone); }
+  .rounds li[data-state='clean'] { border-color: color-mix(in srgb, var(--g-ok) 55%, transparent); }
+  .rounds li[data-state='clean'] span:last-child { color: var(--g-ok); }
+  .rounds li[data-state='wounded'] { border-color: color-mix(in srgb, var(--g-hot) 60%, transparent); background: var(--g-hot-night); }
+  .rounds li[data-state='wounded'] span:last-child { color: var(--g-hot); }
+  .rounds li[data-state='next'] { border: 2px solid var(--g-arcane); color: var(--g-bone); }
+  .rounds li[data-cross]::after { content: ''; position: absolute; right: -7px; top: 50%; width: 8px; height: 8px; transform: translate(0, -50%) rotate(45deg); background: var(--g-crypt); border: 1px solid var(--g-arcane); z-index: 1; }
+
+  .foot { position: sticky; bottom: 0; display: flex; align-items: center; gap: 16px; padding: 12px 24px calc(12px + env(safe-area-inset-bottom)); background: var(--g-crypt); border-top: 1px solid var(--g-line-iron); }
+  .foot__cash { display: flex; align-items: center; gap: 12px; }
+  .foot__cash p { font-size: 14px; color: var(--g-ash); max-width: 30ch; }
+  .foot__cash p b { color: var(--g-bone); font-family: var(--g-font-mono); font-weight: 600; }
+  .foot__risk { margin-left: auto; font-size: 14px; color: var(--g-ash); text-align: right; max-width: 44ch; }
+  .foot__risk b { color: var(--g-bone); font-family: var(--g-font-mono); font-weight: 600; }
+
+  @media (max-width: 1180px) {
+    .cards { grid-template-columns: 1fr; }
+    .intro { grid-template-columns: 1fr; }
+    .active { justify-content: flex-start; }
+  }
+  @media (max-width: 900px) {
+    .bar { padding: 0 8px 0 4px; gap: 8px; }
+    .hud { gap: 12px; }
+    .hud__item { min-width: 0; }
+    .hud .d-only, .bar .d-only { display: none; }
+    main { width: calc(100% - 24px); padding: 16px 0 12px; gap: 12px; }
+    .intro h1 { font-size: 34px; }
+    .intro p { font-size: 15px; }
+    .card { padding: 14px; gap: 10px; }
+    .card[aria-checked='true'] { padding: 13px; }
+    .card__name { font-size: 20px; }
+    .card__effect { font-size: 15px; }
+    .facts { font-size: 13px; }
+    .foot { flex-wrap: wrap; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+    .foot__risk { display: none; }
+    .track { grid-template-columns: 1fr; padding: 12px; }
+    .rounds { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .rounds li[data-cross]:nth-child(5)::after { display: none; }
+    .foot__cash { order: 2; width: 100%; justify-content: space-between; }
+    .foot__cash p { font-size: 13px; }
+    .foot .g-btn--primary { order: 1; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="rune-client_web" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><circle cx="12" cy="12" r="10"/></g><rect x="7.5" y="8.5" width="9" height="7" rx="1"/><path d="M7.5 10.8h9"/></symbol><symbol id="rune-client_mobile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><circle cx="12" cy="12" r="10"/></g><rect x="9.3" y="6.8" width="5.4" height="10.4" rx="1.2"/><path d="M11.3 15.2h1.4"/></symbol><symbol id="rune-dns" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.8 20.8 6.9v10.2L12 22.2 3.2 17.1V6.9Z"/></g><path d="M12 7v10M12 8.2h3.6l1.4 1.4-1.4 1.4H12M12 12.4H8.4L7 13.8l1.4 1.4H12"/></symbol><symbol id="rune-cdn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.8 20.8 6.9v10.2L12 22.2 3.2 17.1V6.9Z"/></g><circle cx="12" cy="12" r="4.2"/><path d="M7.8 12h8.4M12 7.8c-2.4 2.6-2.4 5.8 0 8.4 2.4-2.6 2.4-5.8 0-8.4"/></symbol><symbol id="rune-load_balancer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/></g><path d="M12 6.8v4.4M12 11.2 8.2 16M12 11.2V16.6M12 11.2 15.8 16"/></symbol><symbol id="rune-api_gateway" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/></g><path d="M8.8 16V11.6a3.2 3.2 0 0 1 6.4 0V16M7.6 16h8.8"/></symbol><symbol id="rune-rate_limiter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/></g><path d="M9 7.6h6M9 16.4h6M9.8 7.6l4.4 8.8M14.2 7.6l-4.4 8.8"/></symbol><symbol id="rune-reverse_proxy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/></g><path d="M7.6 10.4h8l-1.8-1.8M16.4 13.6h-8l1.8 1.8"/></symbol><symbol id="rune-websocket_gateway" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/></g><path d="M6.8 13.2 9.4 10.4l2.6 3.2 2.6-3.2 2.6 2.8"/></symbol><symbol id="rune-app_server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M6 2.5h12L21.5 6v12L18 21.5H6L2.5 18V6Z"/></g><circle cx="12" cy="12" r="2.8"/><path d="M12 6.4v2.2M12 15.4v2.2M6.4 12h2.2M15.4 12h2.2"/></symbol><symbol id="rune-microservice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M6 2.5h12L21.5 6v12L18 21.5H6L2.5 18V6Z"/></g><rect x="7.2" y="7.2" width="4.2" height="4.2"/><rect x="12.6" y="7.2" width="4.2" height="4.2"/><rect x="9.9" y="12.6" width="4.2" height="4.2"/></symbol><symbol id="rune-serverless" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M6 2.5h12L21.5 6v12L18 21.5H6L2.5 18V6Z"/></g><path d="M13 6.4 9 12.4h3l-1 5.2 4-6h-3Z"/></symbol><symbol id="rune-worker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M6 2.5h12L21.5 6v12L18 21.5H6L2.5 18V6Z"/></g><path d="M7.6 8.2h7.4v3H7.6ZM11.3 11.2v6.4"/></symbol><symbol id="rune-auth_service" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 2 20.5 5v6c0 5.5-3.7 9-8.5 11-4.8-2-8.5-5.5-8.5-11V5Z"/></g><circle cx="9.4" cy="11.6" r="2.3"/><path d="M11.7 11.6H17M15.2 11.6v2M16.9 11.6v1.5"/></symbol><symbol id="rune-waf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M12 2 20.5 5v6c0 5.5-3.7 9-8.5 11-4.8-2-8.5-5.5-8.5-11V5Z"/></g><path d="M7.2 15.6V9.4h1.9v1.8H11V9.4h2v1.8h1.9V9.4h1.9v6.2Z"/></symbol><symbol id="rune-cache_redis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M7 2.8h10l5 6.2-10 13-10-13Z"/><path d="M2 9h20" opacity=".45"/></g><path d="M12 5.4 13.2 9 16.6 10.2 13.2 11.4 12 15 10.8 11.4 7.4 10.2 10.8 9Z"/></symbol><symbol id="rune-sql_db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M7 2.8h10l5 6.2-10 13-10-13Z"/><path d="M2 9h20" opacity=".45"/></g><ellipse cx="12" cy="7.6" rx="3.6" ry="1.3"/><path d="M8.4 7.6v5c0 .8 1.6 1.4 3.6 1.4s3.6-.6 3.6-1.4v-5M8.4 10.1c0 .8 1.6 1.4 3.6 1.4s3.6-.6 3.6-1.4"/></symbol><symbol id="rune-nosql_db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M7 2.8h10l5 6.2-10 13-10-13Z"/><path d="M2 9h20" opacity=".45"/></g><circle cx="9.8" cy="8" r="1.1"/><circle cx="14.2" cy="8" r="1.1"/><circle cx="9.8" cy="12" r="1.1"/><circle cx="14.2" cy="12" r="1.1"/></symbol><symbol id="rune-object_storage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M7 2.8h10l5 6.2-10 13-10-13Z"/><path d="M2 9h20" opacity=".45"/></g><path d="M8 9.6h8v4.6H8ZM8 9.6q4-3.4 8 0M12 11.2v1.4"/></symbol><symbol id="rune-search_engine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M7 2.8h10l5 6.2-10 13-10-13Z"/><path d="M2 9h20" opacity=".45"/></g><circle cx="11.2" cy="9.4" r="2.6"/><path d="m13.1 11.3 2.5 2.5"/></symbol><symbol id="rune-message_queue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M4 21.5V10Q4 3 12 2q8 1 8 8v11.5Z"/></g><path d="m7.4 10.4 2.2 2.8-2.2 2.8M11 10.4l2.2 2.8-2.2 2.8M14.6 10.4l2.2 2.8-2.2 2.8"/></symbol><symbol id="rune-kafka" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M4 21.5V10Q4 3 12 2q8 1 8 8v11.5Z"/></g><path d="M8.2 9v9M10.7 9v9M13.2 9v9M15.7 9v9" /><path d="M7.4 9h9" opacity=".6"/></symbol><symbol id="rune-pub_sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M4 21.5V10Q4 3 12 2q8 1 8 8v11.5Z"/></g><circle cx="12" cy="15.4" r="1.2"/><path d="M9.4 12.8a3.6 3.6 0 0 1 5.2 0M7.6 10.8a6.2 6.2 0 0 1 8.8 0"/></symbol><symbol id="rune-notification" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M4 21.5V10Q4 3 12 2q8 1 8 8v11.5Z"/></g><path d="M9.2 16v-3.4a2.8 2.8 0 0 1 5.6 0V16ZM8.2 16h7.6M11.3 18h1.4"/></symbol><symbol id="rune-monitoring" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M1.5 12Q12 1 22.5 12 12 23 1.5 12Z"/></g><path d="M5.4 12h2.8l1.4-2.8 2 5.6 2-5.6 1.4 2.8h3.6"/></symbol><symbol id="rune-logging" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M1.5 12Q12 1 22.5 12 12 23 1.5 12Z"/></g><path d="M8.4 10.2h7.2M8.4 12h7.2M8.4 13.8h4.6"/></symbol><symbol id="school-client" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-edge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.8 20.8 6.9v10.2L12 22.2 3.2 17.1V6.9Z"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-traffic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-compute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12L21.5 6v12L18 21.5H6L2.5 18V6Z"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-data" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2.8h10l5 6.2-10 13-10-13Z"/><path d="M2 9h20" opacity=".45"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-messaging" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21.5V10Q4 3 12 2q8 1 8 8v11.5Z"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-observability" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12Q12 1 22.5 12 12 23 1.5 12Z"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="school-security" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 20.5 5v6c0 5.5-3.7 9-8.5 11-4.8-2-8.5-5.5-8.5-11V5Z"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol><symbol id="ui-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></symbol><symbol id="ui-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10-6.5Z"/></symbol><symbol id="ui-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1"/></symbol><symbol id="ui-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-3"/></symbol><symbol id="ui-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 4 4-4 4"/><path d="M19 11h-9a5 5 0 0 0 0 10h3"/></symbol><symbol id="ui-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></symbol><symbol id="ui-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5" opacity=".6"/><path d="M12 9v6"/></symbol><symbol id="ui-hourglass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5s8 3.5 8 8.5"/></symbol><symbol id="ui-skull" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 7 0 0 1 14 0v3l-2 1v3H7v-3l-2-1Z"/><circle cx="9.3" cy="11.5" r="1.6"/><circle cx="14.7" cy="11.5" r="1.6"/><path d="M11 18v-2M13 18v-2"/></symbol><symbol id="ui-chain-broken" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5 7 17a3 3 0 0 1-4-4l2.5-2.5M14.5 9.5 17 7a3 3 0 0 1 4 4l-2.5 2.5M8 4v2M4 8h2M16 20v-2M20 16h-2"/></symbol><symbol id="ui-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12q10-11 20 0-10 11-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ui-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-4 0-6-2.6-6-6 0-4 4-6 4-10 3 2 3.5 4.5 3 6 1.5-.5 2.5-2 2.5-3.5C18 9.5 18 12 18 15c0 3.4-2 6-6 6Z"/></symbol><symbol id="ui-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7l8 4 8-4Z"/><path d="M7 9v5c0 1.5 2.2 3 5 3s5-1.5 5-3V9M20 7v6"/></symbol><symbol id="ui-scales" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a2.5 2.5 0 0 0 5 0ZM19 7l-2.5 6a2.5 2.5 0 0 0 5 0Z"/></symbol><symbol id="ui-seal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.2 1.6 2.7-.2.9 2.6 2.3 1.4-.6 2.6 1 2.5-2 1.8-.3 2.7-2.6.6-1.6 2.2-2.5-1-2.5 1-1.6-2.2-2.6-.6-.3-2.7-2-1.8 1-2.5-.6-2.6 2.3-1.4.9-2.6 2.7.2Z"/><path d="m8.6 12.2 2.3 2.3 4.6-4.8"/></symbol><symbol id="ui-spiral" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a1 1 0 0 1 1 1 2 2 0 0 1-2 2 3 3 0 0 1-3-3 5 5 0 0 1 5-5 8 8 0 0 1 8 8"/></symbol><symbol id="ui-versions" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="11" height="13" rx="1"/><path d="M8 3.5h11.5a1 1 0 0 1 1 1V16"/></symbol><symbol id="ui-compare" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4 7h5v10H4ZM15 5h5v14h-5Z"/></symbol><symbol id="ui-scroll" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2Z"/><path d="M9 9h7M9 12h7M9 15h4"/></symbol><symbol id="ui-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 13h6l-1 9 8-11h-6Z"/></symbol><symbol id="ui-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.3"/><circle cx="18" cy="6" r="2.3"/><circle cx="18" cy="18" r="2.3"/><path d="m8 11 8-4M8 13l8 4"/></symbol><symbol id="ui-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol><symbol id="ui-grimoire" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M5 17a3 3 0 0 1 3-3h10"/><path d="m11.5 6.5 1.2 2.3 2.3 1.2-2.3 1.2-1.2 2.3-1.2-2.3L8 10l2.3-1.2Z"/></symbol><symbol id="ui-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 3 7l5 4 4-6 4 6 5-4-1 10Z"/><path d="M4 20h16"/></symbol><symbol id="ui-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="ui-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg><svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="ui-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="10.5" width="13" height="9.5" rx="1"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.4"/></symbol><symbol id="ui-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 19.5 5.6v5.6c0 4.8-3.2 8-7.5 10-4.3-2-7.5-5.2-7.5-10V5.6Z"/><path d="M12 7v10M8.5 10.5h7"/></symbol></svg>
+<header class="bar">
+  <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Ver o desenho da rodada 4 (só leitura)" title="Ver desenho"><svg class="i"><use href="#ui-eye"/></svg></button>
+  <div class="bar__title"><b>Provação do dia</b><small>Rodada 4 de 10 concluída <span class="d-only">· semente 2026-12-05</span></small></div>
+  <span class="spacer"></span>
+  <div class="hud">
+    <div class="hud__item" role="meter" aria-label="Integridade" aria-valuenow="80" aria-valuemin="0" aria-valuemax="100">
+      <div class="hud__k"><span>Integridade</span><span class="mono">80/100</span></div>
+      <div class="g-meter" style="--v:80%;--c:var(--g-ok)"><span></span></div>
+    </div>
+    <div class="hud__item d-only"><div class="hud__k"><span>Espólio</span><span class="mono">1.045</span></div></div>
+    <div class="hud__item hud__item--purse d-only" role="meter" aria-label="Custo por mês na próxima onda" aria-valuenow="3866" aria-valuemax="4560">
+      <div class="hud__k"><span>Custo/mês</span><span class="mono">$3.866 / $4.560</span></div>
+      <div class="g-meter g-meter--cap" style="--v:85%;--c:var(--g-warn);--cap:100%"><span></span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <div>
+      <h1>Encruzilhada</h1>
+      <p>Escolha a maldição que entra na rodada 5. Ela fica até o fim da corrida e a recompensa vem junto. Cartas tiradas do seu desenho da rodada 4: <b>5 nós, SQL com 2 shards e fator 3, Cache no caminho de leitura</b>. Próxima onda: <b class="mono">4.400 RPS</b>.</p>
+    </div>
+    <div class="active" aria-label="Maldições e relíquias ativas">
+      <span>Já ativa:</span>
+      <span class="g-chip"><svg class="r-normal"><use href="#school-traffic"/></svg>Viralizou · grau I</span>
+      <span>Relíquias: nenhuma</span>
+    </div>
+  </div>
+
+  <div class="cards" role="radiogroup" aria-label="Escolha uma das três cartas">
+    <div class="card" data-rarity="magic" role="radio" tabindex="-1" aria-checked="false" aria-labelledby="c1-name" aria-describedby="c1-impact c1-reward">
+      <div class="card__head">
+        <span class="card__sigil"><svg><use href="#school-data"/></svg></span>
+        <span class="card__name" id="c1-name">Réplica atrasada</span>
+        <span class="card__meta"><span class="rar">Mágica</span> · Dados · grau I · a onda inteira</span>
+      </div>
+      <div class="danger"><span>Perigo 2 de 5</span><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="card__target">alvo: Postgres</span></div>
+      <div class="card__body">
+        <p class="card__effect">As réplicas param de servir leitura e 0,2 % das leituras voltam velhas. O SQL perde um terço da capacidade de leitura neste grau.</p>
+        <dl class="facts">
+          <dt>Apareceu porque</dt><dd>SQL com réplicas (fator ≥ 2) no desenho</dd>
+          <dt>Contramedida</dt><dd>cache no caminho de leitura (você já tem)</dd>
+        </dl>
+      </div>
+      <div class="impact" id="c1-impact"><svg class="s-ok"><use href="#ui-check"/></svg><b class="s-ok">Limpa no desenho atual</b><span>SQL perto de 90 % no golpe do Viralizou, sem passar do limite</span></div>
+      <div class="reward" id="c1-reward"><svg class="r-unique"><use href="#ui-coin"/></svg><span class="reward__k">Recompensa</span><b>Tesouro <span class="mono">+$650/mês</span></b></div>
+    </div>
+
+    <div class="card" data-rarity="rare" role="radio" tabindex="0" aria-checked="true" aria-labelledby="c2-name" aria-describedby="c2-impact c2-reward">
+      <span class="card__picked"><svg><use href="#ui-check"/></svg>Escolhida</span>
+      <div class="card__head">
+        <span class="card__sigil"><svg><use href="#rune-cache_redis"/></svg></span>
+        <span class="card__name" id="c2-name">Avalanche no cache</span>
+        <span class="card__meta"><span class="rar">Rara</span> · Cache e borda · grau I · golpe de 20 s</span>
+      </div>
+      <div class="danger"><span>Perigo 3 de 5</span><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="card__target">alvo: Redis</span></div>
+      <div class="card__body">
+        <p class="card__effect">O cache esfria de uma vez: por 20 segundos toda leitura erra e vai direto ao SQL. O golpe começa entre os segundos 10 e 40 da onda.</p>
+        <dl class="facts">
+          <dt>Apareceu porque</dt><dd>Cache (Redis) no caminho de leitura</dd>
+          <dt>Contramedida</dt><dd>folga no SQL para receber todas as leituras</dd>
+          <dt>Juramento</dt><dd>o último Cache não pode sair do desenho</dd>
+        </dl>
+      </div>
+      <div class="impact" id="c2-impact"><svg class="s-ok"><use href="#ui-check"/></svg><b class="s-ok">Limpa no desenho atual</b><span>SQL chega a 76 % se o golpe cair junto com o Viralizou</span></div>
+      <div class="reward" id="c2-reward"><svg class="r-magic"><use href="#rune-message_queue"/></svg><span class="reward__k">Recompensa</span><b>Runa: Message Queue</b></div>
+    </div>
+
+    <div class="card" data-rarity="normal" role="radio" tabindex="-1" aria-checked="false" aria-labelledby="c3-name" aria-describedby="c3-impact c3-reward">
+      <div class="card__head">
+        <span class="card__sigil"><svg><use href="#school-traffic"/></svg></span>
+        <span class="card__name" id="c3-name">Viralizou</span>
+        <span class="card__meta"><span class="rar">Comum</span> · Rede e tráfego · sobe para grau II · golpe de 20 s</span>
+      </div>
+      <div class="danger"><span>Perigo 4 de 5</span><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><span class="card__target">todo o tráfego</span></div>
+      <div class="card__body">
+        <p class="card__effect">O pico que você já carrega fica maior: no golpe, a carga triplica em vez de subir metade. Na onda 5 isso dá 13.200 RPS por 20 segundos.</p>
+        <dl class="facts">
+          <dt>Apareceu porque</dt><dd>Viralizou já ativa (grau I)</dd>
+          <dt>Contramedida</dt><dd>réplicas de App Server ou rate limiter na entrada</dd>
+        </dl>
+      </div>
+      <div class="impact" id="c3-impact" data-state="hot"><svg class="s-hot"><use href="#ui-flame"/></svg><b class="s-hot">Ferida, −80 de Integridade</b><span>App Server a 132 % e disponibilidade em 75,7 % durante o golpe</span></div>
+      <div class="reward" id="c3-reward"><svg class="r-rare"><use href="#ui-crown"/></svg><span class="reward__k">Recompensa</span><b>Relíquia: Anel de autoscaling</b></div>
+    </div>
+  </div>
+
+  <section class="track" aria-labelledby="track-h">
+    <h2 id="track-h">Corrida até aqui</h2>
+    <ol class="rounds">
+      <li data-state="clean"><span class="mono">1</span><span>Limpa</span></li>
+      <li data-state="clean" data-cross><span class="mono">2</span><span>Limpa</span></li>
+      <li data-state="clean"><span class="mono">3</span><span>Limpa</span></li>
+      <li data-state="wounded" data-cross><span class="mono">4</span><span>−20</span></li>
+      <li data-state="next"><span class="mono">5</span><span>agora</span></li>
+      <li data-cross><span class="mono">6</span><span>6.400</span></li>
+      <li><span class="mono">7</span><span>9.300</span></li>
+      <li data-cross><span class="mono">8</span><span>13.500</span></li>
+      <li><span class="mono">9</span><span>19.550</span></li>
+      <li><span class="mono">10</span><span>28.350</span></li>
+    </ol>
+    <p class="track__note">Losango = Encruzilhada (fim das rodadas 2, 4, 6 e 8). Os números das rodadas futuras são a carga em RPS de cada onda. Vencer a rodada 10 multiplica o espólio por 1,5.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot__cash">
+    <button class="g-btn">Sacar e encerrar</button>
+    <p>Garante <b>1.045</b> pontos e termina a corrida aqui.</p>
+  </div>
+  <p class="foot__risk">Se a corrida quebrar mais adiante, sobram 25 % do espólio: <b>261</b> pontos.</p>
+  <button class="g-btn g-btn--primary g-btn--lg">Escolher Avalanche no cache</button>
+</footer>
+</body>
+</html>
