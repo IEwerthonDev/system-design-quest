@@ -303,7 +303,7 @@ body[data-pop='carga'] .pop--carga { display: grid; }
 body[data-dialog='versoes'] .dialog--versoes, body[data-dialog='rogue'] .dialog--rogue { display: grid; }
 body[data-dialog] .scrim { display: block; }
 .dialog__head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--g-line-iron); }
-.dialog__head .g-btn { margin-left: auto; }
+.dialog__head .g-btn { margin-left: auto; flex: none; }
 .dialog__body { overflow: auto; padding: 16px; }
 .dialog__foot { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 16px; border-top: 1px solid var(--g-line-iron); background: var(--g-crypt); }
 .cmp { width: 100%; border-collapse: collapse; font-size: 15px; }
@@ -400,7 +400,7 @@ body[data-ctx] .ctx { display: grid; width: 196px; padding: 4px; background: var
   .msim { grid-area: msim; display: grid !important; grid-template-columns: 44px minmax(0, 1fr) 44px 44px; gap: 4px 8px; align-items: center; padding: 8px 10px; background: var(--g-crypt); border-top: 1px solid var(--g-line-iron); }
   .msim .rps { grid-template-columns: auto minmax(0, 1fr); }
   .msim .rps input[type='range'] { width: 100%; height: 36px; }
-  .msim .rps .field { height: 44px; }
+  .msim .rps .field { height: auto; } .msim .rps .field input { height: 44px; }
   .msim .rps .field input { width: 72px; font-size: 16px; } /* 16px: o iOS não dá zoom ao focar */
   .ptabs .g-tab { min-height: 44px; }
   .sheet .search input, .pop input[type='text'] { min-height: 44px; font-size: 16px; }
@@ -444,7 +444,9 @@ body[data-ctx] .ctx { display: grid; width: 196px; padding: 4px; background: var
 /* tablet deitado com dedo (901–1279, ponteiro grosso): mesmo layout do desktop estreito, alvos de 44px */
 @media (pointer: coarse) and (min-width: 901px) and (min-height: 501px) {
   .modes button { min-height: 44px; }
-  .rps .field { height: 44px; } .rps .field input { width: 80px; font-size: 16px; }
+  .rps .field { height: auto; } .rps .field input { width: 80px; height: 44px; font-size: 16px; }
+  .hand .g-btn.g-btn--icon.g-btn--sm { width: 44px; }
+  .insp__name, .pop input[type='text'] { min-height: 44px; }
   .speed button { min-width: 44px; min-height: 44px; }
   .search input { min-height: 44px; font-size: 16px; }
   .panel .g-tab, .ptabs .g-tab { min-height: 44px; }
@@ -509,7 +511,7 @@ body[data-ctx] .ctx { display: grid; width: 196px; padding: 4px; background: var
   .rhand__rps { display: grid; grid-template-rows: 44px auto 44px; border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); background: var(--g-stone); }
   .rhand__rps button { background: none; border: 0; color: var(--g-bone); font: 500 24px/1 var(--g-font-body); cursor: pointer; }
   .rhand__rps label { display: grid; justify-items: center; padding: 4px 0; border-top: 1px solid var(--g-line-iron); border-bottom: 1px solid var(--g-line-iron); }
-  .rhand__rps input { width: 100%; min-height: 28px; background: none; border: 0; color: var(--g-bone); font: 600 16px var(--g-font-mono); text-align: center; }
+  .rhand__rps input { width: 100%; min-height: 44px; background: none; border: 0; color: var(--g-bone); font: 600 16px var(--g-font-mono); text-align: center; }
   .rhand__rps span { font: 500 12px var(--g-font-mono); color: var(--g-dust); }
   .rhand__submit { margin-top: auto; min-height: 64px; display: grid; place-items: center; align-content: center; gap: 4px; background: var(--g-parchment); color: var(--g-ink); border: 0; border-radius: var(--g-r-ctl); font: 700 13px var(--g-font-body); cursor: pointer; }
   .rhand__submit svg { width: 22px; height: 22px; }
