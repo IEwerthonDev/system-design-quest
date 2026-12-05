@@ -24,17 +24,6 @@
       "destination": "/api/leaderboard?problemId=:problemId"
     },
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "lang",
-          "value": "en"
-        }
-      ],
-      "destination": "/index.en.html"
-    },
-    {
       "source": "/((?!assets/|api/).*)",
       "destination": "/index.pt.html"
     }

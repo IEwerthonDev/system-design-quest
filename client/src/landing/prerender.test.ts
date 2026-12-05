@@ -59,12 +59,9 @@ describe('prerendered landing in PT and EN (LANDING-V2 §9)', () => {
     expect(prerenderIndexHtml(en, { locale: 'pt-BR', ultimatumEnabled: false })).toBe(pt);
   });
 
-  it('vercel.json sends /?lang=en to the EN file before the catch-all, which serves the PT file', () => {
-    const enIdx = vercel.rewrites.findIndex((r) => r.has?.some((h) => h.type === 'query' && h.key === 'lang' && h.value === 'en'));
-    const all = vercel.rewrites.findIndex((r) => r.source === '/((?!assets/|api/).*)');
-    expect(vercel.rewrites[enIdx]).toMatchObject({ source: '/', destination: `/${LANDING_FILES.en}` });
-    expect(vercel.rewrites[all]?.destination).toBe(`/${LANDING_FILES['pt-BR']}`);
-    expect(enIdx).toBeGreaterThanOrEqual(0);
-    expect(enIdx).toBeLessThan(all);
+  it('vercel.json serves the PT file for every non-asset path, so the CDN never caches the EN page under /', () => {
+    expect(vercel.rewrites.some((r) => r.has)).toBe(false);
+    const all = vercel.rewrites.find((r) => r.source === '/((?!assets/|api/).*)');
+    expect(all?.destination).toBe(`/${LANDING_FILES['pt-BR']}`);
   });
 });
