@@ -73,6 +73,8 @@ import { mountLiveMetricsPanel } from '../ui/live-metrics-panel';
 import { mountQuickChaosToolbar } from '../ui/quick-chaos-toolbar';
 import { mountChaosLabPanel } from '../ui/chaos-lab-panel';
 import { mountBudgetPurse, type BudgetPurse } from '../ui/budget-purse';
+import { mountVersionsDrawer } from '../ui/versions-drawer';
+import { formatClock } from '../storage/versions';
 import { mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasPanelTab } from '../ui/canvas-layout';
 import { componentDisplayName } from '@sdq/shared';
 import { t } from '../i18n/t';
@@ -726,6 +728,53 @@ export function mountPhaseNavigation(
     problemDrawer?.toggle();
   });
 
+  const versionsScope = isSandbox ? `sandbox:${getSession()?.id ?? 'lab'}` : problemId;
+  const versionsDrawer = mountVersionsDrawer(shell, {
+    scope: versionsScope,
+    problem: isSandbox ? undefined : problem,
+    getGraph,
+    getLocale,
+    storage: options.storage,
+    onRestore: (graph) => {
+      if (blueprint) blueprint.setGraph(graph);
+      else setGraph(graph);
+    },
+    onChange: (count) => syncVersionsCount(count),
+  });
+  const versionsBtn = document.createElement('button');
+  versionsBtn.type = 'button';
+  versionsBtn.className = 'sdq-header-btn sdq-versions-btn';
+  versionsBtn.setAttribute('data-testid', 'canvas-versions');
+  versionsBtn.setAttribute('aria-controls', 'sdq-versions-title');
+  const versionsLabel = document.createElement('span');
+  const versionsCount = document.createElement('span');
+  versionsCount.className = 'sdq-versions-btn__count';
+  versionsBtn.append(versionsLabel, versionsCount);
+  const versionsMenuBtn = document.createElement('button');
+  versionsMenuBtn.type = 'button';
+  versionsMenuBtn.setAttribute('data-testid', 'canvas-menu-versions');
+  const syncVersionsCount = (count: number): void => {
+    versionsCount.textContent = count > 0 ? String(count) : '';
+    versionsMenuBtn.textContent = count > 0 ? `${t('versions.button')} · ${count}` : t('versions.button');
+    window.__GAME_STATE__.versions = count;
+  };
+  const labelVersions = (): void => {
+    versionsLabel.textContent = t('versions.button');
+    syncVersionsCount(versionsDrawer.count());
+    versionsDrawer.refresh();
+  };
+  versionsBtn.addEventListener('click', () => {
+    versionsDrawer.toggle();
+    versionsBtn.setAttribute('aria-expanded', String(versionsDrawer.isOpen()));
+  });
+  versionsMenuBtn.addEventListener('click', () => {
+    canvasLayout.closeMenu();
+    canvasLayout.closeSheet();
+    versionsDrawer.open();
+  });
+  labelVersions();
+  window.addEventListener(LOCALE_CHANGE_EVENT, labelVersions);
+
   const blueprintRoot = blueprint?.root ?? options.canvas ?? null;
   const historyBar = blueprintRoot?.querySelector<HTMLElement>('[data-testid="canvas-history"]') ?? null;
   const zoomBar = blueprintRoot?.querySelector<HTMLElement>('[data-testid="canvas-zoom"]') ?? null;
@@ -759,6 +808,7 @@ export function mountPhaseNavigation(
     problemButton: isSandbox ? null : problemBtn,
     menuItems: [
       ...(isSandbox ? [] : [{ element: problemMenuBtn, phoneOnly: true }]),
+      { element: versionsMenuBtn, phoneOnly: true },
       { element: shareBtn },
       { element: settingsPanel.root },
       { element: introLink },
@@ -767,6 +817,7 @@ export function mountPhaseNavigation(
     onClosePalette: () => palette.close(),
   });
   canvasLayoutRef.current = canvasLayout;
+  sessionHeader.trailingSlot.prepend(versionsBtn);
   if (problem.costBudget && !isSandbox) budgetPurse = mountBudgetPurse(sessionHeader.statusSlot);
   const unbindZoom = blueprint?.onViewChange?.((zoom) => setZoomReadout(canvasLayout, zoom));
   setZoomReadout(canvasLayout, blueprint?.getZoom?.() ?? 1);
@@ -784,6 +835,11 @@ export function mountPhaseNavigation(
       isOpen: () => canvasLayoutRef.current?.isSheetOpen() ?? false,
       close: () => canvasLayoutRef.current?.closeSheet(),
       trigger: () => shell.querySelector<HTMLElement>('[data-testid="tabbar-panels"]'),
+    },
+    {
+      isOpen: () => versionsDrawer.isOpen(),
+      close: () => versionsDrawer.close(),
+      trigger: () => versionsBtn,
     },
     {
       isOpen: () => settingsPanel.isOpen(),
@@ -880,6 +936,10 @@ export function mountPhaseNavigation(
         },
         onJudgeSuccess: (result) => {
           setGraph(getGraph());
+          versionsDrawer.seal({
+            name: t('versions.submitted').replace('{time}', formatClock(new Date(now()).toISOString())),
+            judge: { score: result.score, verdict: result.verdict },
+          });
           setJudgeResult(result);
           advancePhase();
           sync();
@@ -1017,6 +1077,7 @@ export function mountPhaseNavigation(
     settingsPanel.setVisible(phase === 'canvas');
     if (phase !== 'canvas') {
       problemDrawer?.close();
+      versionsDrawer.close();
     }
     if (problemDrawer) {
       const showProblem = phase === 'requirements' || phase === 'canvas';
@@ -1106,6 +1167,7 @@ export function mountPhaseNavigation(
     }
 
     timerPanel.sync();
+    window.__GAME_STATE__.versions = versionsDrawer.count();
   };
 
   backButton.addEventListener('click', () => {
@@ -1142,6 +1204,9 @@ export function mountPhaseNavigation(
       }
       canvasLayout.destroy();
       budgetPurse?.destroy();
+      versionsDrawer.destroy();
+      versionsBtn.remove();
+      window.removeEventListener(LOCALE_CHANGE_EVENT, labelVersions);
       simControls.destroy();
       palette.destroy();
       settingsPanel.root.remove();

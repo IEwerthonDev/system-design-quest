@@ -152,6 +152,8 @@ export {
 } from './judge/evaluate-cost-budget';
 export type { CostBudgetReport, CostBudgetStatus } from './judge/evaluate-cost-budget';
 export { BUDGET_REFERENCE_GRAPHS } from './problems/budget-fixtures';
+export { compareDesigns, compareMetrics, measureDesign, resolveCompareWorkload } from './compare/compare-designs';
+export type { Better, CompareWorkload, DesignComparison, DesignMetrics } from './compare/compare-designs';
 export type {
   EvaluateStructuralRubricInput,
   StructuralReport,

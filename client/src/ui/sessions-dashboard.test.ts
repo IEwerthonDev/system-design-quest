@@ -148,6 +148,24 @@ describe('sessions dashboard (PP-07)', () => {
     expect(approvedCard?.textContent).toMatch(/PASS|Aprovad/i);
   });
 
+  it('F2: "Comparar" opens a read-only comparison of two sessions of the same quest', async () => {
+    const older = fixture({ id: 'old', status: 'approved', score: 72, verdict: 'PARTIAL', graph: savedGraph, updatedAt: '2026-07-26T12:00:00.000Z' });
+    const newer = fixture({ id: 'new', status: 'approved', score: 90, verdict: 'PASS', graph: savedGraph });
+    const lonely = fixture({ id: 'solo', status: 'approved', problemId: 'pastebin', graph: savedGraph });
+    const dashboard = mountSessionsDashboard(container, { storage, listSessionsFn: vi.fn().mockResolvedValue([older, newer, lonely]) });
+    await dashboard.ready;
+    container.querySelector<HTMLButtonElement>('[data-testid="sessions-tab-approved"]')!.click();
+    expect(container.querySelector('[data-testid="session-compare-solo"]')).toBeNull();
+    container.querySelector<HTMLButtonElement>('[data-testid="session-compare-new"]')!.click();
+    const view = document.querySelector('[data-testid="compare-view"]')!;
+    expect(view).toBeTruthy();
+    expect(view.querySelector('[data-testid="compare-judgeScore-a"]')!.textContent).toContain('72');
+    expect(view.querySelector('[data-testid="compare-judgeScore-b"]')!.textContent).toContain('90');
+    expect(view.querySelector('[data-testid^="compare-restore-"]')).toBeNull();
+    view.querySelector<HTMLButtonElement>('[data-testid="compare-close"]')!.click();
+    expect(document.querySelector('[data-testid="compare-view"]')).toBeNull();
+  });
+
   it('shows clear empty state when a status bucket has no sessions', async () => {
     const listSessionsFn = vi.fn().mockResolvedValue([
       fixture({ id: 'only-approved', status: 'approved', score: 80, verdict: 'PASS' }),

@@ -400,6 +400,8 @@ function injectStyles(): void {
       white-space: nowrap;
     }
     .sdq-header-btn:hover { border-color: var(--g-arcane-hi); background: var(--g-stone-hi); }
+    .sdq-versions-btn__count { font: 600 13px var(--g-font-mono); color: var(--g-ash); }
+    .sdq-versions-btn__count:empty { display: none; }
     .sdq-session-header .sdq-phase-back--in-header {
       min-height: 36px;
       padding: 0 10px;
@@ -591,7 +593,8 @@ function injectStyles(): void {
       }
       .sdq-cv-tabbar .sdq-cv-badge { position: absolute; top: 2px; right: 8px; }
       .sdq-cv-tabbar .sdq-blueprint-history button:disabled { opacity: 0.45; }
-      .sdq-session-header .sdq-problem-btn { display: none; }
+      .sdq-session-header .sdq-problem-btn,
+      .sdq-session-header .sdq-versions-btn { display: none; }
       .sdq-cv-menu [data-phone-only] { display: flex; }
       .sdq-cv-status-cost span { display: none; }
       html.${CANVAS_LAYOUT_CLASS} .sdq-blueprint-link-hint { top: calc(var(--cv-top) + 8px); }

@@ -2,6 +2,45 @@ import type { Locale } from './locale';
 
 /** Extensible UI chrome string keys (library, sessions, result, continue, share, undo). */
 export type UiStringKey =
+  | 'versions.button'
+  | 'versions.title'
+  | 'versions.seal'
+  | 'versions.empty'
+  | 'versions.hint'
+  | 'versions.compare'
+  | 'versions.compareCurrent'
+  | 'versions.pick'
+  | 'versions.rename'
+  | 'versions.renamePrompt'
+  | 'versions.delete'
+  | 'versions.close'
+  | 'versions.sealed'
+  | 'versions.oversize'
+  | 'versions.emptyCanvas'
+  | 'versions.submitted'
+  | 'versions.current'
+  | 'versions.limit'
+  | 'compare.title'
+  | 'compare.workload'
+  | 'compare.metric'
+  | 'compare.better'
+  | 'compare.row.headroom'
+  | 'compare.row.maxRps'
+  | 'compare.row.bottleneck'
+  | 'compare.row.readP50'
+  | 'compare.row.readP99'
+  | 'compare.row.writeP99'
+  | 'compare.row.availability'
+  | 'compare.row.cost'
+  | 'compare.row.structural'
+  | 'compare.row.judge'
+  | 'compare.row.findings'
+  | 'compare.restore'
+  | 'compare.restored'
+  | 'compare.close'
+  | 'compare.showMap'
+  | 'compare.none'
+  | 'compare.notJudged'
   | 'xp.reward'
   | 'library.filter.budget'
   | 'library.budget.cap'
@@ -978,6 +1017,45 @@ export const CATALOG_EN: UiCatalog = {
   'budget.result.penalty': "Soft cap: −{n} points",
   'budget.result.hard': "Hard cap: a design over it does not pass",
   'xp.reward': "Reward",
+  'versions.button': "Versions",
+  'versions.title': "Versions",
+  'versions.seal': "Seal current version",
+  'versions.empty': "No versions yet. Seal the drawing before a big change so you can compare or go back.",
+  'versions.hint': "Pick two to compare.",
+  'versions.compare': "Compare",
+  'versions.compareCurrent': "Compare with current",
+  'versions.pick': "Pick {name}",
+  'versions.rename': "Rename",
+  'versions.renamePrompt': "Version name",
+  'versions.delete': "Delete",
+  'versions.close': "Close versions",
+  'versions.sealed': "Sealed: {name}",
+  'versions.oversize': "This drawing is too big to seal (over 200 KB).",
+  'versions.emptyCanvas': "Draw something before sealing a version.",
+  'versions.submitted': "Submitted · {time}",
+  'versions.current': "Current drawing",
+  'versions.limit': "Keeps the last 12; judged versions stay longest.",
+  'compare.title': "Compare versions",
+  'compare.workload': "Compared at {rps} RPS, {read}% reads",
+  'compare.metric': "Metric",
+  'compare.better': "better",
+  'compare.row.headroom': "Headroom",
+  'compare.row.maxRps': "Holds up to",
+  'compare.row.bottleneck': "Bottleneck",
+  'compare.row.readP50': "Read p50",
+  'compare.row.readP99': "Read p99",
+  'compare.row.writeP99': "Write p99",
+  'compare.row.availability': "Availability",
+  'compare.row.cost': "Cost/month",
+  'compare.row.structural': "Structural score",
+  'compare.row.judge': "Judges' score",
+  'compare.row.findings': "Findings",
+  'compare.restore': "Restore {side}",
+  'compare.restored': "{name} is back on the canvas. Undo brings the previous drawing.",
+  'compare.close': "Close comparison",
+  'compare.showMap': "Map {side}",
+  'compare.none': "none",
+  'compare.notJudged': "not judged",
 };
 
 export type { Locale };

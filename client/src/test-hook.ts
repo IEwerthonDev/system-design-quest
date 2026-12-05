@@ -41,6 +41,8 @@ export interface GameState {
   chaosTargetNodeId: string | null;
   liveMetrics: LiveMetrics | null;
   resilienceReport: ResilienceResult[];
+  /** Sealed design versions for the current quest (F2). */
+  versions?: number;
 }
 
 declare global {

@@ -1,6 +1,14 @@
 import { getLocale } from '../i18n/locale';
 import { t } from '../i18n/t';
-import { getProblem, localizeProblem, type DesignSessionRecord, type DesignSessionStatus } from '@sdq/shared';
+import {
+  compareDesigns,
+  getProblem,
+  localizeProblem,
+  resolveCompareWorkload,
+  type DesignSessionRecord,
+  type DesignSessionStatus,
+} from '@sdq/shared';
+import { mountCompareView } from './compare-view';
 import { getOrCreateNickname, isGeneratedNickname } from '../storage/nickname';
 import {
   SessionsApiError,
@@ -140,6 +148,14 @@ function injectStyles(): void {
       font: inherit;
       width: 100%;
     }
+    .sdq-sessions__row { display: flex; gap: 8px; align-items: stretch; }
+    .sdq-sessions__row > .sdq-sessions__item { flex: 1; min-width: 0; }
+    .sdq-sessions__compare {
+      flex: none; min-width: var(--g-touch); min-height: var(--g-touch); padding: 0 12px;
+      border: 1px solid var(--g-line-rune); background: var(--g-stone); color: var(--g-bone);
+      border-radius: var(--g-r-ctl); font: 700 14px var(--g-font-body); cursor: pointer;
+    }
+    .sdq-sessions__compare:hover { border-color: var(--g-arcane-hi); background: var(--g-stone-hi); }
     .sdq-sessions__item:hover {
       border-color: var(--sdq-accent-border);
     }
@@ -320,7 +336,41 @@ export function mountSessionsDashboard(
       item.addEventListener('click', () => {
         void options.onOpenSession?.(session);
       });
-      list.append(item);
+      const other = sessions
+        .filter((x) => x.id !== session.id && x.problemId === session.problemId && x.graph?.nodes?.length)
+        .sort((x, y) => y.updatedAt.localeCompare(x.updatedAt))[0];
+      if (other && session.graph?.nodes?.length) {
+        const row = document.createElement('div');
+        row.className = 'sdq-sessions__row';
+        const compareBtn = document.createElement('button');
+        compareBtn.type = 'button';
+        compareBtn.className = 'sdq-sessions__compare';
+        compareBtn.setAttribute('data-testid', `session-compare-${session.id}`);
+        compareBtn.textContent = t('versions.compare');
+        compareBtn.setAttribute('aria-label', `${t('versions.compare')}: ${problemTitle(session.problemId)} · ${formatUpdatedAt(session.updatedAt)}`);
+        compareBtn.addEventListener('click', () => {
+          const problem = getProblem(session.problemId) ?? undefined;
+          const [older, newer] = [other, session].sort((x, y) => x.updatedAt.localeCompare(y.updatedAt)) as [DesignSessionRecord, DesignSessionRecord];
+          const locale = getLocale();
+          const comparison = compareDesigns(older.graph, newer.graph, {
+            workload: resolveCompareWorkload(problem, newer.graph.simulation),
+            problem,
+            locale,
+            judged: { a: older.score, b: newer.score },
+          });
+          mountCompareView(document.body, {
+            comparison,
+            a: { name: formatUpdatedAt(older.updatedAt), graph: older.graph },
+            b: { name: formatUpdatedAt(newer.updatedAt), graph: newer.graph },
+            locale,
+            onClose: () => compareBtn.focus(),
+          });
+        });
+        row.append(item, compareBtn);
+        list.append(row);
+      } else {
+        list.append(item);
+      }
     }
   };
 

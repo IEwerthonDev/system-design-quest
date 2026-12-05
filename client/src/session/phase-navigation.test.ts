@@ -272,6 +272,21 @@ describe('phase navigation', () => {
       expect(container.querySelector('[data-testid="budget-purse"]')).toBeNull();
     });
 
+    it('F2 AC2: a submit seals a "Submetida" version carrying score and verdict', async () => {
+      localStorage.removeItem('sdq-versions:url-shortener');
+      mountPhaseNavigation(container, { submitForJudging: vi.fn().mockResolvedValue(sampleJudgeResult) });
+      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
+      clickAdvanceRequirements(container);
+      setGraph(sampleGraph);
+      container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
+      const stored = JSON.parse(localStorage.getItem('sdq-versions:url-shortener') ?? '{}') as { versions: Array<{ name: string; judge?: { score: number; verdict: string } }> };
+      expect(stored.versions.at(-1)?.name).toMatch(/^Submetida · \d\d:\d\d$/);
+      expect(stored.versions.at(-1)?.judge).toEqual({ score: sampleJudgeResult.score, verdict: sampleJudgeResult.verdict });
+      expect(window.__GAME_STATE__.versions).toBe(stored.versions.length);
+      localStorage.removeItem('sdq-versions:url-shortener');
+    });
+
     it('keeps the plain cost/month on quests without a cap', () => {
       mountPhaseNavigation(container, { problemId: 'url-shortener' });
       expect(container.querySelector('[data-testid="budget-purse"]')).toBeNull();
