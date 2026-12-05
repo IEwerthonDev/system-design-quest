@@ -136,7 +136,7 @@
 
     <article class="st st--done" id="f1">
       <span class="st__tier"><span class="pip r-normal"></span>F1 · Fácil · Tutorial</span>
-      <h2 class="st__name"><span class="mq-kind">Encurtador de links</span><span class="st__fant">Cripta dos Atalhos</span></h2>
+      <h2 class="st__name"><span class="mq-kind">{{F1.kind}}</span><span class="st__fant">{{F1.name}}</span></h2>
       <p class="st__teach">Cache numa carga de leitura pesada.</p>
       <div class="st__foot"><span class="seal"><svg><use href="#ui-seal"/></svg>88</span><span class="stars" aria-label="2 de 3 estrelas"><svg><use href="#x-star-f"/></svg><svg><use href="#x-star-f"/></svg><svg class="off"><use href="#x-star"/></svg></span></div>
       <div class="st__foot"><a class="g-link" href="#">Rever</a><a class="g-link" href="#">3 perguntas do entrevistador</a></div>
@@ -144,48 +144,48 @@
 
     <article class="st st--now" id="f2" aria-current="step">
       <span class="st__tier"><span class="pip r-normal"></span>F2 · Fácil · em andamento</span>
-      <h2 class="st__name"><span class="mq-kind">API que aguenta picos</span><span class="st__fant">O Portão Sitiado</span></h2>
-      <p class="st__teach">Quando o sino do cerco toca, o tráfego no portão quadruplica em segundos, e parte dele são robôs. Quem abusa recebe "volte depois"; quem usa direito nem percebe.</p>
+      <h2 class="st__name"><span class="mq-kind">{{F2.kind}}</span><span class="st__fant">{{F2.name}}</span></h2>
+      <p class="st__teach">Na abertura da feira a multidão no portão quadruplica em segundos, e parte dela são robôs. Quem abusa recebe "volte depois"; quem usa direito nem percebe.</p>
       <div class="progress">
         <span><b>3 de 6 metas</b> · próxima: Segure o pico</span>
         <div class="g-meter" style="--v:50%;--c:var(--g-ok)"><span></span></div>
       </div>
       <div class="st__foot"><span class="mono">~20 min</span><span class="reward"><svg><use href="#ui-spiral"/></svg>+100 XP</span><span class="stars" aria-label="1 de 3 estrelas"><svg><use href="#x-star-f"/></svg><svg class="off"><use href="#x-star"/></svg><svg class="off"><use href="#x-star"/></svg></span></div>
       <div class="acts"><a class="g-btn g-btn--primary g-btn--lg" href="#">Continuar</a><a class="g-btn" href="#"><svg class="i"><use href="#ui-hourglass"/></svg>Speedrun</a></div>
-      <p class="why"><svg><use href="#x-lock"/></svg><span>Selar esta abre o <b class="mq-kind">Chat em tempo real</b> e o modo <b style="color:var(--g-bone)">Ultimato</b>.</span></p>
+      <p class="why"><svg><use href="#x-lock"/></svg><span>Selar esta abre o <b class="mq-kind">{{M1.kind}}</b> e o modo <b style="color:var(--g-bone)">Ultimato</b>.</span></p>
     </article>
 
     <article class="st st--locked st--m1" id="m1">
       <span class="st__tier"><span class="pip r-rare"></span>M1 · Médio</span>
-      <h2 class="st__name"><span class="mq-kind">Chat em tempo real</span><span class="st__fant">Correio dos Corvos</span></h2>
+      <h2 class="st__name"><span class="mq-kind">{{M1.kind}}</span><span class="st__fant">{{M1.name}}</span></h2>
       <p class="st__teach">Conexão aberta, entrega e quem está online.</p>
-      <p class="why"><svg><use href="#x-lock"/></svg><span>Sele a <b class="mq-kind">API que aguenta picos</b> para abrir.</span></p>
+      <p class="why"><svg><use href="#x-lock"/></svg><span>Sele a <b class="mq-kind">{{F2.kind}}</b> para abrir.</span></p>
     </article>
 
     <article class="st st--locked st--m2" id="m2">
       <span class="st__tier"><span class="pip r-rare"></span>M2 · Médio</span>
-      <h2 class="st__name"><span class="mq-kind">Feed de publicações</span><span class="st__fant">Arauto da Necrópole</span></h2>
+      <h2 class="st__name"><span class="mq-kind">{{M2.kind}}</span><span class="st__fant">{{M2.name}}</span></h2>
       <p class="st__teach">Espalhar na escrita ou montar na leitura.</p>
-      <p class="why"><svg><use href="#x-lock"/></svg><span>Sele o <b class="mq-kind">Chat em tempo real</b> para abrir.</span></p>
+      <p class="why"><svg><use href="#x-lock"/></svg><span>Sele o <b class="mq-kind">{{M1.kind}}</b> para abrir.</span></p>
     </article>
 
     <article class="st st--locked st--d1" id="d1">
       <span class="st__tier"><span class="pip s-hot"></span>D1 · Difícil</span>
-      <h2 class="st__name"><span class="mq-kind">App de entregas</span><span class="st__fant">Caravanas do Ermo</span></h2>
+      <h2 class="st__name"><span class="mq-kind">{{D1.kind}}</span><span class="st__fant">{{D1.name}}</span></h2>
       <p class="st__teach">Posição ao vivo, a caravana livre mais perto, pedido que não vai para duas caravanas e cobrança uma vez só, na hora do almoço.</p>
-      <p class="why"><svg><use href="#x-lock"/></svg><span>Sele o <b class="mq-kind">Feed de publicações</b> para abrir.</span></p>
+      <p class="why"><svg><use href="#x-lock"/></svg><span>Sele o <b class="mq-kind">{{M2.kind}}</b> para abrir.</span></p>
     </article>
   </section>
 
   <section class="side" aria-label="Fora da trilha">
     <div class="mode mode--daily">
       <h2><svg><use href="#x-search"/></svg>Diagnóstico do dia</h2>
-      <div class="today"><small>5 de dezembro · do <b class="mq-kind">Encurtador de links</b></small>O encurtador ficou lento depois de uma mudança. p99 em 420 ms. Ache a causa mudando o mínimo possível.</div>
+      <div class="today"><small>5 de dezembro · do <b class="mq-kind">{{F1.kind}}</b></small>O encurtador ficou lento depois de uma mudança. p99 em 420 ms. Ache a causa mudando o mínimo possível.</div>
       <a class="g-btn" href="#">Diagnosticar</a>
     </div>
     <div class="mode mode--locked">
       <h2><svg><use href="#ui-flame"/></svg>Ultimato</h2>
-      <p>O sistema cresce a cada rodada e as falhas se acumulam. Abre quando você selar a <b class="mq-kind">API que aguenta picos</b>.</p>
+      <p>O sistema cresce a cada rodada e as falhas se acumulam. Abre quando você selar a <b class="mq-kind">{{F2.kind}}</b>.</p>
     </div>
     <div class="mode">
       <h2><svg><use href="#ui-grimoire"/></svg>Laboratório livre</h2>
