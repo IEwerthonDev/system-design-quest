@@ -10,6 +10,20 @@
       "schedule": "0 6 * * *"
     }
   ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "lang",
+          "value": "en"
+        }
+      ],
+      "destination": "/en",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/auth/:action",
@@ -22,6 +36,14 @@
     {
       "source": "/api/leaderboard/:problemId",
       "destination": "/api/leaderboard?problemId=:problemId"
+    },
+    {
+      "source": "/en",
+      "destination": "/en/index.html"
+    },
+    {
+      "source": "/en/",
+      "destination": "/en/index.html"
     },
     {
       "source": "/((?!assets/|api/).*)",

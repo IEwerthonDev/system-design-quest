@@ -86,7 +86,7 @@ export function mountHordeStage(root: HTMLElement, options: HordeStageOptions): 
   const toField = (p: Pt): Pt => ({ x: geom.tx + p.x * geom.s, y: geom.ty + p.y * geom.s });
   const load = (): number => Math.min(1, Math.log(state.rps / STAGE_MIN_RPS) / Math.log(STAGE_MAX_RPS / STAGE_MIN_RPS));
   const nodeName = (id: string): string =>
-    id === 'mq' ? copy(locale, 'stage.queue') : id === 'lb' ? 'Load Balancer' : id === 'app' ? 'App Server' : id === 'db' ? 'Postgres' : id === 'redis' ? 'Redis' : 'Web';
+    id === 'mq' ? copy(locale, 'stage.queue') : id === 'lb' ? 'Load Balancer' : id === 'app' ? 'App Server' : id === 'db' ? copy(locale, 'stage.db') : id === 'redis' ? 'Cache' : 'Web';
 
   function layout(): void {
     const W = field.clientWidth;

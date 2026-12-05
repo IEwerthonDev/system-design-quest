@@ -220,6 +220,36 @@ describe('bootstrapApp', () => {
     );
   });
 
+  it('MISSOES-V2 §6.2: a share link of an archived mission opens in the free lab, never in a submittable session', async () => {
+    const { encodeShare } = await import('./share/codec');
+    const graph = { nodes: [{ id: 'old-1', type: 'app_server' as const, label: 'App', position: { x: 0, y: 0, z: 0 } }], edges: [] };
+    const encoded = encodeShare({ v: 1, problemId: 'ticketmaster', graph });
+    if (!encoded.ok) throw new Error('encode');
+    bootstrapApp(container, null, { storage, location: { pathname: '/play', search: '', hash: `#${encoded.hash}` } as Location, history: { replaceState: vi.fn() } });
+    expect(mountPhaseNavigation).toHaveBeenCalledWith(
+      container,
+      expect.objectContaining({
+        problemId: '__sandbox__',
+        mode: 'sandbox',
+        designSession: expect.objectContaining({ mode: 'sandbox', graph: expect.objectContaining({ nodes: [expect.objectContaining({ id: 'old-1' })] }) }),
+      }),
+    );
+    expect(vi.mocked(mountPhaseNavigation).mock.calls.some(([, o]) => o?.problemId === 'ticketmaster')).toBe(false);
+    expect(container.querySelector('[data-testid="lab-notice"]')?.textContent).toContain('Arquivo');
+  });
+
+  it('a board selection with a drawing opens the lab on that drawing', () => {
+    bootstrapApp(container, null, { storage, location: { pathname: '/play', search: '', hash: '' } as Location, history: { replaceState: vi.fn() } });
+    const callbacks = vi.mocked(mountProblemLibrary).mock.calls[0]![1];
+    const graph = { nodes: [{ id: 'g1', type: 'app_server' as const, label: 'App', position: { x: 0, y: 0 } }], edges: [] };
+    callbacks.onSelect({ problemId: '__sandbox__', mode: 'sandbox', graph: graph as never, notice: 'aviso' });
+    expect(mountPhaseNavigation).toHaveBeenCalledWith(
+      container,
+      expect.objectContaining({ mode: 'sandbox', designSession: expect.objectContaining({ graph }) }),
+    );
+    expect(container.querySelector('[data-testid="lab-notice"]')?.textContent).toContain('aviso');
+  });
+
   it('opens the URL shortener in guided mode when the tutorial is chosen', () => {
     bootstrapApp(container, null, { storage });
     const callbacks = vi.mocked(mountProblemLibrary).mock.calls[0]![1];

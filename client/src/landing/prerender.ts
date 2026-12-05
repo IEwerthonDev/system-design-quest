@@ -7,11 +7,14 @@ const PLACEHOLDER = '<!--landing-->';
 
 /** URL pública de cada idioma (a mesma dos `hreflang` do index.html). */
 export function landingUrl(locale: LandingLocale): string {
-  return locale === 'en' ? `${SITE_URL}/?lang=en` : `${SITE_URL}/`;
+  return locale === 'en' ? `${SITE_URL}/en` : `${SITE_URL}/`;
 }
 
-/** Arquivo do build por idioma; o vercel.json manda `/?lang=en` pro EN e o resto pro PT. */
-export const LANDING_FILES: Record<LandingLocale, string> = { 'pt-BR': 'index.pt.html', en: 'index.en.html' };
+/**
+ * Arquivo do build por idioma. `/en` é um caminho próprio (`en/index.html`), então o CDN guarda o EN
+ * só em `/en`; tudo o mais cai no PT (o vercel.json nunca escolhe arquivo por query).
+ */
+export const LANDING_FILES: Record<LandingLocale, string> = { 'pt-BR': 'index.pt.html', en: 'en/index.html' };
 
 const OG_LOCALE: Record<LandingLocale, string> = { 'pt-BR': 'pt_BR', en: 'en_US' };
 const OG_IMAGE: Record<LandingLocale, string> = { 'pt-BR': 'og-image.png', en: 'og-image-en.png' };

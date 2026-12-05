@@ -224,6 +224,52 @@ export type UiStringKey =
   | 'xp.reward'
   | 'library.filter.budget'
   | 'library.budget.cap'
+  | 'board.summary'
+  | 'board.lede'
+  | 'board.trail.label'
+  | 'board.tier.tutorial'
+  | 'board.tier.next'
+  | 'board.tier.sealed'
+  | 'board.veteran'
+  | 'board.veteran.why'
+  | 'board.lock'
+  | 'board.unlocks'
+  | 'board.stars'
+  | 'board.seal'
+  | 'board.action.tutorial'
+  | 'board.action.studyFree'
+  | 'board.side.label'
+  | 'board.archive.title'
+  | 'board.archive.blurb'
+  | 'board.archive.read'
+  | 'board.archive.lab'
+  | 'board.archive.record'
+  | 'board.archive.none'
+  | 'board.archive.readonly'
+  | 'board.archive.close'
+  | 'board.archive.labNotice'
+  | 'board.archive.readOf'
+  | 'board.archive.labOf'
+  | 'board.diagnosis.title'
+  | 'board.diagnosis.today'
+  | 'board.diagnosis.prompt'
+  | 'board.diagnosis.cta'
+  | 'board.diagnosis.notice'
+  | 'board.unlocks.diagnosis'
+  | 'board.ult.title'
+  | 'board.ult.soon'
+  | 'board.ult.blurb'
+  | 'board.ult.soonWhy'
+  | 'board.ult.ready'
+  | 'board.ult.cta'
+  | 'board.unlocks.ultimatum'
+  | 'board.rank.tabs'
+  | 'board.rank.v2'
+  | 'board.rank.legacy'
+  | 'board.rank.frozen'
+  | 'board.rank.archived'
+  | 'board.archive.rankingOf'
+  | 'board.rank.emptyFrozen'
   | 'budget.purse.label'
   | 'budget.purse.aria'
   | 'budget.purse.title'
@@ -1330,6 +1376,52 @@ export const CATALOG_EN: UiCatalog = {
   'sessions.guest': "Guest",
   'library.filter.budget': "With cost cap",
   'library.budget.cap': "Cost cap: {usd}/month",
+  'board.summary': "{sealed} of {total} sealed · {stars} of {starsTotal} stars",
+  'board.lede': "The five systems interviews ask about most, from a URL shortener to a food delivery app. Each quest tells you the next step while you draw.",
+  'board.trail.label': "Quest track",
+  'board.tier.tutorial': "Tutorial",
+  'board.tier.next': "up next",
+  'board.tier.sealed': "sealed",
+  'board.veteran': "Veteran",
+  'board.veteran.why': "Open thanks to the seals you earned before v2.",
+  'board.lock': "Seal {kind} to unlock.",
+  'board.unlocks': "Sealing this one unlocks {kind}.",
+  'board.stars': "{n} of {m} stars",
+  'board.seal': "Sealed with score {score}",
+  'board.action.tutorial': "Start the tutorial",
+  'board.action.studyFree': "Practice without the guide",
+  'board.side.label': "Off the track",
+  'board.archive.title': "Archive",
+  'board.archive.blurb': "{n} quests from the previous version, read-only. Their XP and achievements still count.",
+  'board.archive.read': "Read",
+  'board.archive.lab': "Open in the lab",
+  'board.archive.record': "Score {score} · {xp} XP",
+  'board.archive.none': "No record",
+  'board.archive.readonly': "This quest moved to the Archive. You can read it and open the drawing in the free lab, but you can't submit it or earn new XP.",
+  'board.archive.close': "Close",
+  'board.archive.labNotice': "This quest moved to the Archive; the drawing opened in the lab.",
+  'board.archive.readOf': "Read {title}",
+  'board.archive.labOf': "Open {title} in the lab",
+  'board.diagnosis.title': "Daily diagnosis",
+  'board.diagnosis.today': "{date} · {kind}",
+  'board.diagnosis.prompt': "After a change, the system stopped meeting the quest goal. Find the cause with as few changes as you can.",
+  'board.diagnosis.cta': "Diagnose",
+  'board.diagnosis.notice': "Daily diagnosis ({kind}): after a change, the system stopped meeting the goal. Find the cause with as few changes as you can.",
+  'board.unlocks.diagnosis': "Sealing this one unlocks {kind} and the daily diagnosis.",
+  'board.ult.title': "Ultimatum",
+  'board.ult.soon': "Coming soon",
+  'board.ult.blurb': "A roguelike run: the system grows every round and failures pile up.",
+  'board.ult.soonWhy': "When it lands, it opens once you seal {kind}.",
+  'board.ult.ready': "You'll need caching, replicas and rate limiting. All of it came up in F1 and F2.",
+  'board.ult.cta': "Open the Ultimatum",
+  'board.unlocks.ultimatum': "Sealing this one unlocks {kind} and the Ultimatum.",
+  'board.rank.tabs': "Ranking season",
+  'board.rank.v2': "v2",
+  'board.rank.legacy': "before v2",
+  'board.rank.frozen': "Frozen: times from before v2, when the quest had other goals. No new times.",
+  'board.rank.archived': "Archived quest: the ranking stays frozen as it was.",
+  'board.archive.rankingOf': "Frozen ranking of {title}",
+  'board.rank.emptyFrozen': "No times were recorded before v2.",
   'budget.purse.label': "Cost/month",
   'budget.purse.aria': "Cost per month at the quest load, against the cap",
   'budget.purse.title': "Cost at the quest load ({rps} RPS) against the {cap} cap. The Traffic slider does not change this number; Metrics shows the cost at the current load.",

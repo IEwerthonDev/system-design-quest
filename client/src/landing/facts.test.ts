@@ -13,7 +13,7 @@ import {
 } from '@sdq/shared';
 import { CATALOG_PT_BR as catalogPtBR } from '../i18n/catalog-pt-BR';
 import { CATALOG_EN as catalogEn } from '../i18n/catalog-en';
-import { copy, type CopyKey } from './copy';
+import { copy, COPY_KEYS, type CopyKey } from './copy';
 import { LANDING_FACTS } from './facts';
 import { renderLandingMarkup } from './markup';
 import { STAGE_MAX_RPS, STAGE_MIN_RPS } from './stage-graph';
@@ -72,5 +72,27 @@ describe('landing facts come from the real catalogues', () => {
       const html = renderLandingMarkup({ locale, ultimatumEnabled: false });
       expect(html).not.toMatch(/System Design Quest|SDQ|WhatsApp|iFood|Uber|Stripe|Stack Overflow|jogadores|players/i);
     }
+  });
+
+  it('the stage and the copy name generic pieces of the Grimório, never a real product', () => {
+    const brands = /\b(Redis|Postgres(?:QL)?|MySQL|Memcached|Kafka|RabbitMQ|DynamoDB|Mongo(?:DB)?|Cassandra|Nginx|S3|AWS|GCP|Azure|Cloudflare)\b/i;
+    const visible = (html: string): string => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const labels = [...doc.querySelectorAll('[aria-label],[alt],[title],[data-pt],[data-en]')].flatMap((el) =>
+        ['aria-label', 'alt', 'title', 'data-pt', 'data-en'].map((a) => el.getAttribute(a) ?? ''),
+      );
+      return `${doc.body.textContent} ${labels.join(' ')}`;
+    };
+    for (const locale of ['pt-BR', 'en'] as const) {
+      for (const ultimatumEnabled of [false, true]) {
+        const text = visible(renderLandingMarkup({ locale, ultimatumEnabled }));
+        expect(text).not.toMatch(brands);
+        for (const key of COPY_KEYS) expect(copy(locale, key)).not.toMatch(brands);
+      }
+    }
+    const html = renderLandingMarkup({ locale: 'pt-BR', ultimatumEnabled: false });
+    expect(html).toMatch(/data-testid="landing-node-redis"[\s\S]*?>Cache</);
+    expect(html).toMatch(/data-testid="landing-node-db"[\s\S]*?data-k="stage.db">Banco SQL</);
+    expect(renderLandingMarkup({ locale: 'en', ultimatumEnabled: false })).toMatch(/data-k="stage.db">SQL Database</);
   });
 });

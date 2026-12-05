@@ -1,4 +1,4 @@
-import type { LeaderboardEntry, Verdict } from '@sdq/shared';
+import type { LeaderboardEntry, LeaderboardSeason, Verdict } from '@sdq/shared';
 import { isQualifyingForLeaderboard } from '@sdq/shared';
 
 export interface LeaderboardSubmitPayload {
@@ -12,6 +12,9 @@ export interface LeaderboardSubmitPayload {
 export interface LeaderboardListResponse {
   problemId: string;
   entries: LeaderboardEntry[];
+  season?: LeaderboardSeason;
+  /** No new entries: the pre-v2 board of a kept mission or any board of an archived one. */
+  frozen?: boolean;
 }
 
 export class LeaderboardApiError extends Error {
@@ -64,13 +67,16 @@ export async function submitLeaderboardScore(
   return (await response.json()) as LeaderboardEntry;
 }
 
+/** GET /api/leaderboard/:id, optionally `?season=v2|legacy` ("antes da v2", frozen). */
 export async function fetchLeaderboard(
   problemId: string,
+  season?: LeaderboardSeason,
   options: LeaderboardApiOptions = {},
 ): Promise<LeaderboardListResponse> {
   const fetchFn = options.fetchFn ?? fetch;
   const baseUrl = resolveBaseUrl(options.baseUrl);
-  const response = await fetchFn(`${baseUrl}/api/leaderboard/${encodeURIComponent(problemId)}`);
+  const query = season ? `?season=${season}` : '';
+  const response = await fetchFn(`${baseUrl}/api/leaderboard/${encodeURIComponent(problemId)}${query}`);
 
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { message?: string };

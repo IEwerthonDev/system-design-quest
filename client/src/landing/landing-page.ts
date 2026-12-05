@@ -2,6 +2,7 @@ import { copy, copyHtml, isLandingLocale, type CopyKey, type LandingLocale } fro
 import { ULTIMATUM_ENABLED } from './facts';
 import { mountHordeStage, type HordeStage } from './horde-stage';
 import { initialOf, safePictureUrl, type LandingUser } from './session';
+import { landingPath } from '../routing/routes';
 
 export interface LandingOptions {
   locale: LandingLocale;
@@ -88,6 +89,12 @@ export async function mountLanding(root: HTMLElement, options: LandingOptions): 
     document.documentElement.lang = next;
     document.title = copy(next, 'meta.title');
     for (const [sel, key] of META) document.head.querySelector(sel)?.setAttribute('content', copy(next, key));
+    const canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical) {
+      const url = new URL(landingPath(next), canonical.href).href;
+      canonical.href = url;
+      document.head.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
+    }
     applyCta();
     labelAvatar();
     stage?.setLocale(next);

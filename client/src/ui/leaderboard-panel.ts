@@ -1,16 +1,23 @@
 import { t, tReplace } from '../i18n/t';
-import type { LeaderboardEntry } from '@sdq/shared';
+import type { LeaderboardEntry, LeaderboardSeason } from '@sdq/shared';
 import { formatElapsedMs } from './timer-panel';
 
 export interface LeaderboardPanelOptions {
   fetchLeaderboard?: (
     problemId: string,
-  ) => Promise<{ problemId: string; entries: LeaderboardEntry[] }>;
+    season?: LeaderboardSeason,
+  ) => Promise<{ problemId: string; entries: LeaderboardEntry[]; frozen?: boolean }>;
+}
+
+export interface LeaderboardShowOptions {
+  /** Archived mission: only its frozen pre-v2 board, no tabs. */
+  archived?: boolean;
+  season?: LeaderboardSeason;
 }
 
 export interface LeaderboardPanel {
   root: HTMLElement;
-  show(problemId: string, problemTitle: string): Promise<void>;
+  show(problemId: string, problemTitle: string, opts?: LeaderboardShowOptions): Promise<void>;
   hide(): void;
 }
 
@@ -79,6 +86,16 @@ function injectLeaderboardStyles(root: HTMLElement): void {
       border-bottom: 1px solid var(--sdq-border);
       text-align: left;
     }
+    .sdq-leaderboard__tabs { display: flex; gap: 4px; margin: 0 0 12px; border-bottom: 1px solid var(--g-line-iron); }
+    .sdq-leaderboard__tabs[hidden] { display: none; }
+    .sdq-leaderboard__tab {
+      min-height: var(--g-touch); padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: none;
+      color: var(--g-ash); font: 700 15px var(--g-font-body); cursor: pointer;
+    }
+    .sdq-leaderboard__tab[aria-selected="true"] { color: var(--g-bone); border-bottom-color: var(--g-arcane); }
+    .sdq-leaderboard__note { margin: 0 0 12px; font-size: 14px; color: var(--g-ash); }
+    .sdq-leaderboard__note[hidden] { display: none; }
+    .sdq-leaderboard__card { max-height: calc(100dvh - 32px); overflow-y: auto; }
     .sdq-leaderboard__empty {
       color: var(--sdq-text-muted);
       font-size: 14px;
@@ -118,10 +135,36 @@ export function mountLeaderboardPanel(
 
   header.append(title, closeButton);
 
+  const tabs = document.createElement('div');
+  tabs.className = 'sdq-leaderboard__tabs';
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('data-testid', 'leaderboard-tabs');
+  tabs.hidden = true;
+  const tab = (season: LeaderboardSeason): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sdq-leaderboard__tab';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('data-testid', `leaderboard-tab-${season}`);
+    b.addEventListener('click', () => {
+      if (current && current.season !== season) void load({ ...current, season });
+    });
+    return b;
+  };
+  const tabV2 = tab('v2');
+  const tabLegacy = tab('legacy');
+  tabs.append(tabV2, tabLegacy);
+
+  const note = document.createElement('p');
+  note.className = 'sdq-leaderboard__note';
+  note.setAttribute('data-testid', 'leaderboard-note');
+  note.hidden = true;
+
   const body = document.createElement('div');
   body.setAttribute('data-testid', 'leaderboard-body');
+  body.setAttribute('role', 'tabpanel');
 
-  card.append(header, body);
+  card.append(header, tabs, note, body);
   overlay.append(card);
   container.append(overlay);
 
@@ -138,6 +181,7 @@ export function mountLeaderboardPanel(
     const wasOpen = !overlay.hidden;
     overlay.hidden = true;
     body.replaceChildren();
+    current = null;
     document.removeEventListener('keydown', onKeyDown);
     if (wasOpen && returnFocus?.isConnected) {
       returnFocus.focus();
@@ -154,7 +198,10 @@ export function mountLeaderboardPanel(
     return empty;
   };
 
-  const show = async (problemId: string, problemTitle: string): Promise<void> => {
+  let current: { problemId: string; archived: boolean; season: LeaderboardSeason } | null = null;
+  let request = 0;
+
+  const show = async (problemId: string, problemTitle: string, opts: LeaderboardShowOptions = {}): Promise<void> => {
     title.textContent = tReplace('leaderboard.title', { title: problemTitle });
     if (overlay.hidden) {
       returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -162,6 +209,23 @@ export function mountLeaderboardPanel(
     }
     overlay.hidden = false;
     closeButton.focus();
+    const archived = opts.archived === true;
+    await load({ problemId, archived, season: archived ? 'legacy' : (opts.season ?? 'v2') });
+  };
+
+  const load = async (next: { problemId: string; archived: boolean; season: LeaderboardSeason }): Promise<void> => {
+    current = next;
+    const mine = ++request;
+    tabs.hidden = next.archived;
+    tabs.setAttribute('aria-label', t('board.rank.tabs'));
+    tabV2.textContent = t('board.rank.v2');
+    tabLegacy.textContent = t('board.rank.legacy');
+    tabV2.setAttribute('aria-selected', String(next.season === 'v2'));
+    tabLegacy.setAttribute('aria-selected', String(next.season === 'legacy'));
+    const frozenNote = next.archived ? t('board.rank.archived') : next.season === 'legacy' ? t('board.rank.frozen') : '';
+    note.hidden = !frozenNote;
+    note.textContent = frozenNote;
+    body.dataset.season = next.season;
     body.textContent = t('leaderboard.loading');
 
     if (!options.fetchLeaderboard) {
@@ -170,11 +234,12 @@ export function mountLeaderboardPanel(
     }
 
     try {
-      const response = await options.fetchLeaderboard(problemId);
+      const response = await options.fetchLeaderboard(next.problemId, next.season);
+      if (mine !== request) return;
       body.replaceChildren();
 
       if (response.entries.length === 0) {
-        body.append(emptyMessage(t('leaderboard.empty')));
+        body.append(emptyMessage(next.season === 'legacy' || response.frozen ? t('board.rank.emptyFrozen') : t('leaderboard.empty')));
         return;
       }
 
@@ -204,7 +269,7 @@ export function mountLeaderboardPanel(
       table.append(tbody);
       body.append(table);
     } catch {
-      body.replaceChildren(emptyMessage(t('leaderboard.failed')));
+      if (mine === request) body.replaceChildren(emptyMessage(t('leaderboard.failed')));
     }
   };
 

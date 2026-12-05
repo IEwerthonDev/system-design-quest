@@ -5,6 +5,7 @@ async function openMission(page: Page, width = 1440, height = 900) {
   await page.addInitScript(() => {
     try {
       window.localStorage.setItem('sdq-intro-seen', '1');
+      window.localStorage.setItem('sdq-progress', JSON.stringify({ completions: { 'url-shortener': { problemId: 'url-shortener', verdict: 'PASS', score: 90, completedAt: '2026-12-01T00:00:00.000Z' } } }));
     } catch {
       /* sandboxed frame */
     }

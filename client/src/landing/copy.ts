@@ -26,6 +26,7 @@ const PT = {
   'stage.drag': 'Arraste pra ver o resto quebrar.',
   'stage.ok': 'Tudo dentro da capacidade.',
   'stage.queue': 'Fila',
+  'stage.db': 'Banco SQL',
   'reason.app': 'carga acima da capacidade deste nó ({u}% de uso)',
   'reason.lb': 'carga acima da capacidade com poucas réplicas ({u}% de uso)',
   'reason.db': 'as escritas saturam o primário SQL',
@@ -51,11 +52,11 @@ const PT = {
   'ult.lede':
     'Uma corrida roguelike. A cada rodada o jogo lê o **seu** canvas e oferece três maldições feitas pra ele. Você escolhe uma, aguenta a rodada e leva uma relíquia. Quanto mais longe, pior fica.',
   'ult.c1.name': 'Avalanche',
-  'ult.c1.target': 'Acerta o seu Redis',
-  'ult.c1.fx': 'TTL de **60%** das chaves expira no mesmo segundo. Todo miss cai no Postgres.',
+  'ult.c1.target': 'Acerta o seu cache',
+  'ult.c1.fx': 'TTL de **60%** das chaves expira no mesmo segundo. Todo miss cai no banco SQL.',
   'ult.c1.relic': 'Relíquia: **Aquecimento de cache**',
   'ult.c2.name': 'Primário partido',
-  'ult.c2.target': 'Acerta o seu Postgres',
+  'ult.c2.target': 'Acerta o seu banco SQL',
   'ult.c2.fx': 'O primário cai por **40 s**. Sem réplica, toda escrita falha.',
   'ult.c2.relic': 'Relíquia: **Réplica de leitura grátis**',
   'ult.c3.name': 'Black Friday',
@@ -75,8 +76,8 @@ const PT = {
   'court.aria': 'Exemplo de veredito dos dois juízes',
   'court.strict': 'O rigoroso',
   'court.strictSub': 'escala e falhas',
-  'court.s1': 'Redis na frente das leituras tira as 100 mil/s do banco.',
-  'court.s2': 'Postgres sozinho é ponto único de falha.',
+  'court.s1': 'Cache na frente das leituras tira as 100 mil/s do banco.',
+  'court.s2': 'Um banco SQL sozinho é ponto único de falha.',
   'court.pragmatic': 'O pragmático',
   'court.pragmaticSub': 'custo e trade-offs',
   'court.p1': 'Três App Servers dão conta de 1.000 escritas/s.',
@@ -123,6 +124,8 @@ const PT = {
 
 export type CopyKey = keyof typeof PT;
 
+export const COPY_KEYS = Object.keys(PT) as CopyKey[];
+
 const EN: Record<CopyKey, string> = {
   'meta.title': 'Systems Grimoire · build the system, survive the horde',
   'meta.description':
@@ -147,6 +150,7 @@ const EN: Record<CopyKey, string> = {
   'stage.drag': 'Drag to watch the rest break.',
   'stage.ok': 'Everything within capacity.',
   'stage.queue': 'Queue',
+  'stage.db': 'SQL Database',
   'reason.app': "load above this node's capacity ({u}% used)",
   'reason.lb': 'load above capacity with too few replicas ({u}% used)',
   'reason.db': 'writes saturate the SQL primary',
@@ -172,11 +176,11 @@ const EN: Record<CopyKey, string> = {
   'ult.lede':
     'A roguelike run. Each round the game reads **your** canvas and offers three curses made for it. Pick one, survive the round, keep a relic. The further you go, the worse it gets.',
   'ult.c1.name': 'Stampede',
-  'ult.c1.target': 'Hits your Redis',
-  'ult.c1.fx': '**60%** of the keys expire in the same second. Every miss falls on Postgres.',
+  'ult.c1.target': 'Hits your cache',
+  'ult.c1.fx': '**60%** of the keys expire in the same second. Every miss falls on the SQL database.',
   'ult.c1.relic': 'Relic: **Cache warming**',
   'ult.c2.name': 'Severed primary',
-  'ult.c2.target': 'Hits your Postgres',
+  'ult.c2.target': 'Hits your SQL database',
   'ult.c2.fx': 'The primary goes down for **40 s**. With no replica, every write fails.',
   'ult.c2.relic': 'Relic: **Free read replica**',
   'ult.c3.name': 'Black Friday',
@@ -195,8 +199,8 @@ const EN: Record<CopyKey, string> = {
   'court.aria': 'Example verdict from the two judges',
   'court.strict': 'The strict one',
   'court.strictSub': 'scale and failures',
-  'court.s1': 'Redis in front of the reads takes the 100k/s off the database.',
-  'court.s2': 'A single Postgres is a single point of failure.',
+  'court.s1': 'A cache in front of the reads takes the 100k/s off the database.',
+  'court.s2': 'A single SQL database is a single point of failure.',
   'court.pragmatic': 'The pragmatic one',
   'court.pragmaticSub': 'cost and trade-offs',
   'court.p1': 'Three App Servers are enough for 1,000 writes/s.',

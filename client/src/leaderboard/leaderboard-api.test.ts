@@ -64,7 +64,7 @@ describe('leaderboard-api', () => {
       }),
     });
 
-    const list = await fetchLeaderboard(URL_SHORTENER_ID, {
+    const list = await fetchLeaderboard(URL_SHORTENER_ID, undefined, {
       fetchFn,
       baseUrl: 'http://localhost:3000',
     });
@@ -73,6 +73,15 @@ describe('leaderboard-api', () => {
     expect(fetchFn).toHaveBeenCalledWith(
       `http://localhost:3000/api/leaderboard/${URL_SHORTENER_ID}`,
     );
+  });
+
+  it('fetchLeaderboard asks for the v2 board or the frozen "antes da v2" one', async () => {
+    const fetchFn = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ problemId: 'rate-limiter', season: 'legacy', frozen: true, entries: [] }) });
+    const list = await fetchLeaderboard('rate-limiter', 'legacy', { fetchFn, baseUrl: '' });
+    expect(fetchFn).toHaveBeenCalledWith('/api/leaderboard/rate-limiter?season=legacy');
+    expect(list.frozen).toBe(true);
+    await fetchLeaderboard('rate-limiter', 'v2', { fetchFn, baseUrl: '' });
+    expect(fetchFn).toHaveBeenLastCalledWith('/api/leaderboard/rate-limiter?season=v2');
   });
 
   it('throws LeaderboardApiError on failed POST', async () => {

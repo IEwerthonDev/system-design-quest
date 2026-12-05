@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import guardSource from '../../public/route-guard.js?raw';
-import { isPlayPath, legacyRedirect, routeOf, type UrlParts } from './routes';
+import { isPlayPath, landingLocaleOf, landingPath, legacyRedirect, routeOf, type UrlParts } from './routes';
 
 const CASES: Array<[string, UrlParts, string | null]> = [
   ['plain home', { pathname: '/', search: '', hash: '' }, null],
-  ['home in English', { pathname: '/', search: '?lang=en', hash: '' }, null],
+  ['old English link goes to /en', { pathname: '/', search: '?lang=en', hash: '' }, '/en'],
+  ['English landing', { pathname: '/en', search: '', hash: '' }, null],
+  ['English landing after the 308 (query kept by the CDN)', { pathname: '/en', search: '?lang=en', hash: '' }, '/en'],
+  ['English landing with a trailing slash', { pathname: '/en/', search: '', hash: '' }, '/en'],
+  ['English landing keeps other params', { pathname: '/en', search: '?lang=en&utm=x', hash: '' }, '/en?utm=x'],
+  ['?lang=pt on /en goes to /', { pathname: '/en', search: '?lang=pt', hash: '' }, '/'],
+  ['?lang=pt on / just drops the param', { pathname: '/', search: '?lang=pt', hash: '' }, '/'],
   ['old intro link', { pathname: '/', search: '?intro=1', hash: '' }, '/'],
-  ['old intro link keeps the language', { pathname: '/', search: '?intro=1&lang=en', hash: '' }, '/?lang=en'],
+  ['old intro link keeps the language', { pathname: '/', search: '?intro=1&lang=en', hash: '' }, '/en'],
+  ['share link on /en', { pathname: '/en', search: '', hash: '#sdq1.abc' }, '/play#sdq1.abc'],
   ['old share link', { pathname: '/', search: '', hash: '#sdq1.abc' }, '/play#sdq1.abc'],
   ['old OAuth return', { pathname: '/', search: '?auth=ok', hash: '' }, '/play?auth=ok'],
   ['old OAuth error', { pathname: '/', search: '?auth=error', hash: '' }, '/play?auth=error'],
@@ -35,6 +42,16 @@ describe('routes (LANDING-V2 §7)', () => {
     expect(routeOf('/play/sandbox')).toBe('play');
     expect(routeOf('/elsewhere')).toBe('play');
     expect(isPlayPath('/playground')).toBe(false);
+    expect(routeOf('/en')).toBe('landing');
+    expect(routeOf('/en/')).toBe('landing');
+    expect(routeOf('/enx')).toBe('play');
+  });
+
+  it('/en pins the English landing; / follows the saved preference', () => {
+    expect(landingLocaleOf('/en')).toBe('en');
+    expect(landingLocaleOf('/')).toBeNull();
+    expect(landingPath('en')).toBe('/en');
+    expect(landingPath('pt-BR')).toBe('/');
   });
 
   it.each(CASES)('legacy redirect: %s', (_name, parts, expected) => {
