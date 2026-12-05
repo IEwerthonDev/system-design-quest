@@ -8,13 +8,14 @@ const mode = process.argv[2] ?? 'tabela';
 const proposal = process.argv.includes('--proposta');
 
 if (proposal) {
-  COMPONENT_PROFILES.load_balancer.costPerMillionRequestsUsd = 0.04;
-  COMPONENT_PROFILES.dns.costPerMillionRequestsUsd = 0;
-  COMPONENT_PROFILES.cdn.costPerMillionRequestsUsd = 0.12;
+  Object.assign(COMPONENT_PROFILES.load_balancer, { costPerMillionRequestsUsd: 0.05, monthlyCostUsd: 20 });
+  Object.assign(COMPONENT_PROFILES.dns, { costPerMillionRequestsUsd: 0, monthlyCostUsd: 1 });
+  COMPONENT_PROFILES.cdn.costPerMillionRequestsUsd = 0.1;
+  COMPONENT_PROFILES.serverless.costPerMillionRequestsUsd = 0.4;
 }
 
 const rps = (r) => Math.round((1000 * 1.45 ** (r - 1)) / 50) * 50;
-const cap = (r) => (proposal ? 500 + 0.45 * rps(r) : 600 + 0.9 * rps(r));
+const cap = (r) => (proposal ? 400 + 0.5 * rps(r) : 600 + 0.9 * rps(r));
 const TARGET_UTILIZATION = 0.7;
 const SQL_WRITE_RPS = COMPONENT_PROFILES.sql_db.writeCapacityRps;
 

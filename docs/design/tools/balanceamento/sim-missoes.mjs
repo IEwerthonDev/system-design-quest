@@ -11,7 +11,7 @@ const SURTO = Number((process.argv.find((a) => a.startsWith('--surto=')) ?? '--s
 const PROPOSTA = {
   load_balancer: { costPerMillionRequestsUsd: 0.05, monthlyCostUsd: 20 },
   dns: { costPerMillionRequestsUsd: 0, monthlyCostUsd: 1 },
-  cdn: { costPerMillionRequestsUsd: 0.2 },
+  cdn: { costPerMillionRequestsUsd: 0.1 },
   serverless: { costPerMillionRequestsUsd: 0.4 },
   api_gateway: { costPerMillionRequestsUsd: 1 },
 };

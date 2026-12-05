@@ -151,7 +151,7 @@ Ordem de dificuldade: F1 → F2 → M1 → M2 → D1. M2 depois de M1 porque o f
 
 ### Critério de pronto de cada missão (para a leva de implementação)
 
-- Um desenho "ingênuo" que o jogador faria de primeira falha no motor por um motivo ensinável (ver os números em BALANCEAMENTO.md §4.3).
+- Um desenho "ingênuo" que o jogador faria de primeira falha no motor por um motivo ensinável (ver as medições em BALANCEAMENTO.md §8).
 - Existe pelo menos um trade-off com duas respostas boas e custos diferentes (ex.: F1 com ou sem CDN; M2 push × híbrido).
 - A ficha traz os números de escala e o jogador consegue chegar no RPS de pico com uma conta de duas linhas.
 - O avaliador (juiz) cobra os itens da rubrica §3 na ordem do §2, com régua de pleno por padrão e uma régua sênior opcional (aprofundamento em 2 pontos, falha e alternativa).
