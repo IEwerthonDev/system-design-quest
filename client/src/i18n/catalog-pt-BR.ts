@@ -580,7 +580,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'ach.survivor.desc': "Nota A ou S num incidente.",
   'ach.scribe.name': "Escriba",
   'ach.scribe.desc': "Postmortem com nota A ou S.",
-  'ach.chaos_tamer.name': "Domador do caos",
+  'ach.chaos_tamer.name': "Domador de desastres",
   'ach.chaos_tamer.desc': "Sobreviveu a 5 falhas diferentes no relatório de resiliência.",
   'ach.polyglot.name': "Poliglota",
   'ach.polyglot.desc': "Jogou uma missão em português e em inglês.",

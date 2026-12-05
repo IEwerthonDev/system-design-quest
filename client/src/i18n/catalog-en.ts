@@ -1275,7 +1275,7 @@ export const CATALOG_EN: UiCatalog = {
   'ach.survivor.desc': "Grade A or S in an incident.",
   'ach.scribe.name': "Scribe",
   'ach.scribe.desc': "Postmortem graded A or S.",
-  'ach.chaos_tamer.name': "Chaos tamer",
+  'ach.chaos_tamer.name': "Disaster tamer",
   'ach.chaos_tamer.desc': "Survived 5 different failures in the resilience report.",
   'ach.polyglot.name': "Polyglot",
   'ach.polyglot.desc': "Played a quest in Portuguese and in English.",
