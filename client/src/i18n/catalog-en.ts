@@ -1273,7 +1273,7 @@ export const CATALOG_EN: UiCatalog = {
   'ach.polyglot.desc': "Played a quest in Portuguese and in English.",
   'profile.title': "Profile and achievements",
   'profile.open': "Open profile: {level}, {xp} XP",
-  'profile.track': "Next level at {next} XP",
+  'profile.track': "Level up at {next} XP",
   'profile.achievements': "Achievements",
   'profile.locked': "Locked",
   'profile.unlocked': "Unlocked",

@@ -37,6 +37,7 @@ function injectStyles(): void {
     .sdq-load__split { display: flex; justify-content: space-between; font: 600 13px var(--g-font-mono); color: var(--g-bone); }
     .sdq-load__more { justify-self: start; min-height: var(--g-touch); background: none; border: 0; padding: 0; color: var(--g-arcane); text-decoration: underline; text-underline-offset: 3px; font: 500 14px var(--g-font-body); cursor: pointer; }
     @media (max-width: 900px) { .sdq-load { display: none; } }
+    @container cvdock (max-width: 760px) { .sdq-load { display: none; } }
   `;
   document.head.append(style);
 }
