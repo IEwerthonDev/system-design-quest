@@ -280,7 +280,7 @@ export function mountWorkloadPanel(
       const input = inputs.get(field.key)!;
       const value = resolved[field.key];
       input.value = value == null ? '' : String(value);
-      input.placeholder = value == null ? '—' : '';
+      input.placeholder = value != null ? '' : field.key === 'concurrentUsers' ? t('canvas.loadUsersPlaceholder') : '—';
     }
   };
 

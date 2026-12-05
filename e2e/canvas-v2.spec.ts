@@ -197,3 +197,71 @@ test.describe('canvas v2: mundo em cima, mão embaixo', () => {
     await expect(page.getByTestId('canvas-left-grimoire')).toHaveAttribute('aria-pressed', 'false');
   });
 });
+
+test.describe('canvas v2: cartão do nó e painel direito', () => {
+  const visibleTabs = (page: Page) =>
+    page.locator('[data-testid="canvas-tabs-main"] [role="tab"]:visible').evaluateAll((els) => {
+      const sorted = [...els].sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+      return sorted.map((el) => (el as HTMLElement).dataset.tab);
+    });
+
+  test('abas: Inspetor · Achados · Métricas · Mentor; Desastre troca pra Falhas; Carga completa só sob pedido', async ({ page }) => {
+    await openMission(page);
+    await seed(page);
+    expect(await visibleTabs(page)).toEqual(['inspector', 'findings', 'metrics', 'mentor']);
+    await expect(page.getByTestId('inspector-empty')).toBeVisible();
+    await page.getByTestId('blueprint-canvas').click({ position: { x: 20, y: 20 } });
+    await page.keyboard.press('2');
+    expect(await visibleTabs(page)).toEqual(['chaos', 'findings', 'metrics', 'mentor']);
+    await expect(page.getByTestId('chaos-target')).toContainText('Alvo:');
+    await page.locator('[data-node-id="gw"] .sdq-node__head').click();
+    await expect(page.getByTestId('chaos-target')).toContainText('Portão');
+    await page.keyboard.press('1');
+    expect(await visibleTabs(page)).toEqual(['inspector', 'findings', 'metrics', 'mentor']);
+    await page.getByTestId('dock-load').click();
+    await page.getByTestId('dock-load-more').click();
+    await expect(page.getByTestId('canvas-tab-workload')).toBeVisible();
+    await expect(page.getByTestId('canvas-tab-workload')).toHaveAttribute('aria-selected', 'true');
+    await page.getByTestId('canvas-tab-findings').click();
+    await expect(page.getByTestId('canvas-tab-workload')).toBeHidden();
+  });
+
+  test('stepper e engrenagem só no nó selecionado; sem × no cartão; Del apaga e Desfazer volta', async ({ page }) => {
+    await openMission(page);
+    await seed(page);
+    await expect(page.locator('[data-testid^="node-delete-"]')).toHaveCount(0);
+    await expect(page.getByTestId('node-details-app')).toBeHidden();
+    await page.locator('[data-node-id="app"] .sdq-node__head').click();
+    await expect(page.getByTestId('node-details-app')).toBeVisible();
+    await expect(page.getByTestId('replicas-app')).toHaveText('×2');
+    await expect(page.getByTestId('node-details-gw')).toBeHidden();
+    await expect(page.getByTestId('canvas-tab-inspector')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('inspector-name')).toHaveText('App Server');
+    await page.getByTestId('node-details-app').click();
+    await expect(page.getByTestId('inspector-config-section')).toBeVisible();
+    await expect(page.getByTestId('config-popover')).toBeHidden();
+    await page.getByTestId('blueprint-canvas').click({ position: { x: 20, y: 20 } });
+    await page.locator('[data-node-id="app"] .sdq-node__head').click();
+    await page.keyboard.press('Delete');
+    expect(await nodeCount(page)).toBe(2);
+    await page.getByTestId('node-deleted-undo').click();
+    expect(await nodeCount(page)).toBe(3);
+    await expect(page.locator('[data-node-id="app"]')).toBeVisible();
+  });
+
+  test('simulando, o cartão mostra Entrada, Saída, Sucesso e Latência legíveis a 68%', async ({ page }) => {
+    await openMission(page);
+    await seed(page);
+    await page.getByTestId('sim-start').click();
+    const metrics = page.getByTestId('node-metrics-app');
+    await expect(metrics).toBeVisible();
+    await expect(metrics).toContainText('Entrada');
+    await expect(metrics).toContainText('Latência');
+    await page.evaluate(() => {
+      const bp = (window as unknown as { __BLUEPRINT__: { zoomBy(d: number): void; getZoom(): number } }).__BLUEPRINT__;
+      bp.zoomBy(0.68 - bp.getZoom());
+    });
+    const px = await page.locator('[data-node-id="app"] .sdq-node__label').evaluate((el) => el.getBoundingClientRect().height);
+    expect(px).toBeGreaterThanOrEqual(12);
+  });
+});

@@ -281,7 +281,7 @@ describe('phase navigation', () => {
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
       const stored = JSON.parse(localStorage.getItem('sdq-versions:url-shortener') ?? '{}') as { versions: Array<{ name: string; judge?: { score: number; verdict: string } }> };
-      expect(stored.versions.at(-1)?.name).toMatch(/^Submetida · \d\d:\d\d$/);
+      expect(stored.versions.at(-1)?.name).toBe('Submetida');
       expect(stored.versions.at(-1)?.judge).toEqual({ score: sampleJudgeResult.score, verdict: sampleJudgeResult.verdict });
       expect(window.__GAME_STATE__.versions).toBe(stored.versions.length);
       localStorage.removeItem('sdq-versions:url-shortener');

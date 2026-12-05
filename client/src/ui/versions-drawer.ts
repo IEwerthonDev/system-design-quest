@@ -1,4 +1,5 @@
 import { compareDesigns, resolveCompareWorkload, type ArchitectureGraph, type Locale, type Problem } from '@sdq/shared';
+import { getLocale } from '../i18n/locale';
 import { t } from '../i18n/t';
 import { uiIcon } from '../theme/runes';
 import { deleteVersion, formatClock, loadVersions, renameVersion, sealVersion, type DesignVersion } from '../storage/versions';
@@ -68,6 +69,22 @@ function injectStyles(): void {
     }
   `;
   document.head.append(style);
+}
+
+/** Older auto-seals carried the time in the name ("Submetida · 14:32"); the time already shows in the meta line. */
+export function versionTitle(v: Pick<DesignVersion, 'name' | 'createdAt'>): string {
+  const suffix = ` · ${formatClock(v.createdAt)}`;
+  return v.name.endsWith(suffix) ? v.name.slice(0, -suffix.length) : v.name;
+}
+
+/** "hoje, 14:32" or "03/12, 14:32" (CANVAS-V2 §5). */
+export function versionWhen(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso);
+  const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  const day = sameDay
+    ? t('versions.today')
+    : new Intl.DateTimeFormat(getLocale() === 'en' ? 'en-US' : 'pt-BR', { day: '2-digit', month: '2-digit' }).format(d);
+  return `${day}, ${formatClock(iso)}`;
 }
 
 export function mountVersionsDrawer(host: HTMLElement, opts: VersionsDrawerOptions): VersionsDrawer {
@@ -158,11 +175,11 @@ export function mountVersionsDrawer(host: HTMLElement, opts: VersionsDrawerOptio
       text.style.minWidth = '0';
       const name = document.createElement('p');
       name.className = 'sdq-versions__name';
-      name.textContent = v.name;
+      name.textContent = versionTitle(v);
       name.title = v.name;
       const meta = document.createElement('p');
       meta.className = 'sdq-versions__meta';
-      meta.append(document.createTextNode(`${formatClock(v.createdAt)} · ${v.graph.nodes.length} ▪`));
+      meta.append(document.createTextNode(`${versionWhen(v.createdAt)} · ${v.graph.nodes.length} ▪`));
       if (v.judge) {
         const seal = document.createElement('span');
         seal.className = 'sdq-versions__seal';

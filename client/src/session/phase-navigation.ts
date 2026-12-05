@@ -82,7 +82,6 @@ import { mountQuickChaosToolbar } from '../ui/quick-chaos-toolbar';
 import { mountChaosLabPanel } from '../ui/chaos-lab-panel';
 import { mountBudgetPurse, type BudgetPurse } from '../ui/budget-purse';
 import { mountVersionsDrawer } from '../ui/versions-drawer';
-import { formatClock } from '../storage/versions';
 import { recordProgressEvent } from '../storage/progress';
 import { pushProgress } from '../progress/progress-sync';
 import { renderXpBox, showLevelUpNotice } from '../ui/xp-box';
@@ -1540,7 +1539,7 @@ export function mountPhaseNavigation(
         onJudgeSuccess: (result) => {
           setGraph(getGraph());
           versionsDrawer.seal({
-            name: t('versions.submitted').replace('{time}', formatClock(new Date(now()).toISOString())),
+            name: t('versions.submitted'),
             judge: { score: result.score, verdict: result.verdict },
           });
           setJudgeResult(result);

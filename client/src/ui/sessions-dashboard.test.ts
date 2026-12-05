@@ -407,3 +407,40 @@ describe('sessions dashboard i18n', () => {
     expect(error).toMatch(/Sign in/);
   });
 });
+
+describe('guest notice in Minhas sessões (CANVAS-V2 §5)', () => {
+  it('a guest with local sessions sees the notice with sign-in and "Agora não"; signed-in players do not', async () => {
+    const storage = new MemoryStorage();
+    const sessions = [fixture({ id: 'a', status: 'approved' }), fixture({ id: 'b', status: 'partial' }), fixture({ id: 'c', status: 'approved' })];
+    const onSignIn = vi.fn();
+    const host = document.createElement('div');
+    const guest = mountSessionsDashboard(host, {
+      storage,
+      getNickname: () => 'alice',
+      listSessionsFn: async () => sessions,
+      getAuth: async () => ({ authenticated: false }),
+      onSignIn,
+    });
+    await guest.ready;
+    await Promise.resolve();
+    const notice = host.querySelector<HTMLElement>('[data-testid="sessions-guest-notice"]')!;
+    expect(notice.hidden).toBe(false);
+    expect(notice.textContent).toContain('Estas 3 sessões ficam só neste navegador');
+    host.querySelector<HTMLButtonElement>('[data-testid="sessions-guest-signin"]')!.click();
+    expect(onSignIn).toHaveBeenCalled();
+    host.querySelector<HTMLButtonElement>('[data-testid="sessions-guest-later"]')!.click();
+    expect(notice.hidden).toBe(true);
+    guest.destroy();
+
+    const other = document.createElement('div');
+    const signed = mountSessionsDashboard(other, {
+      storage: new MemoryStorage(),
+      getNickname: () => 'alice',
+      listSessionsFn: async () => sessions,
+      getAuth: async () => ({ authenticated: true }),
+    });
+    await signed.ready;
+    await Promise.resolve();
+    expect(other.querySelector<HTMLElement>('[data-testid="sessions-guest-notice"]')!.hidden).toBe(true);
+  });
+});

@@ -9,6 +9,8 @@ import {
   type DesignSessionStatus,
 } from '@sdq/shared';
 import { mountCompareView } from './compare-view';
+import { fetchMe, startGoogleLogin } from '../auth/auth-api';
+import type { AuthMeResponse } from '@sdq/shared';
 import { getOrCreateNickname, isGeneratedNickname } from '../storage/nickname';
 import {
   SessionsApiError,
@@ -41,7 +43,12 @@ export interface SessionsDashboardOptions {
   getNickname?: () => string;
   onBack?: () => void;
   onOpenSession?: (session: DesignSessionRecord) => void | Promise<void>;
+  /** Guest notice (CANVAS-V2 §5): shown only when this resolves to not authenticated. */
+  getAuth?: () => Promise<AuthMeResponse>;
+  onSignIn?: () => void;
 }
+
+const GUEST_NOTICE_DISMISSED = 'sdq-guest-notice-dismissed';
 
 export interface SessionsDashboard {
   root: HTMLElement;
@@ -175,6 +182,13 @@ function injectStyles(): void {
       color: var(--sdq-text-muted);
       font-size: 14px;
     }
+    .sdq-sessions__guest {
+      display: grid; gap: 10px; margin: 0 0 16px; padding: 14px 16px;
+      border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel); background: var(--g-stone);
+    }
+    .sdq-sessions__guest[hidden] { display: none; }
+    .sdq-sessions__guest p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--g-bone); }
+    .sdq-sessions__guest-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .sdq-sessions__error {
       margin: 8px 0 0;
       color: var(--sdq-danger);
@@ -272,7 +286,48 @@ export function mountSessionsDashboard(
   errorEl.setAttribute('data-testid', 'sessions-error');
   errorEl.hidden = true;
 
-  card.append(header, tabs, list, empty, errorEl);
+  const guest = document.createElement('section');
+  guest.className = 'sdq-sessions__guest';
+  guest.setAttribute('data-testid', 'sessions-guest-notice');
+  guest.hidden = true;
+  const guestText = document.createElement('p');
+  const guestActions = document.createElement('div');
+  guestActions.className = 'sdq-sessions__guest-actions';
+  const guestSignIn = document.createElement('button');
+  guestSignIn.type = 'button';
+  guestSignIn.className = 'sdq-btn sdq-btn--primary';
+  guestSignIn.setAttribute('data-testid', 'sessions-guest-signin');
+  guestSignIn.textContent = t('auth.signIn');
+  guestSignIn.addEventListener('click', () => (options.onSignIn ?? (() => startGoogleLogin()))());
+  const guestLater = document.createElement('button');
+  guestLater.type = 'button';
+  guestLater.className = 'sdq-btn sdq-btn--ghost';
+  guestLater.setAttribute('data-testid', 'sessions-guest-later');
+  guestLater.textContent = t('sessions.guestLater');
+  guestLater.addEventListener('click', () => {
+    guest.hidden = true;
+    try {
+      (options.storage ?? window.sessionStorage).setItem(GUEST_NOTICE_DISMISSED, '1');
+    } catch {
+      /* storage blocked */
+    }
+  });
+  guestActions.append(guestSignIn, guestLater);
+  guest.append(guestText, guestActions);
+  let isGuest = false;
+  const dismissed = (): boolean => {
+    try {
+      return (options.storage ?? window.sessionStorage).getItem(GUEST_NOTICE_DISMISSED) === '1';
+    } catch {
+      return false;
+    }
+  };
+  const renderGuest = (): void => {
+    guest.hidden = !isGuest || sessions.length === 0 || dismissed();
+    guestText.textContent = tReplace(sessions.length === 1 ? 'sessions.guestNoticeOne' : 'sessions.guestNotice', { n: sessions.length });
+  };
+
+  card.append(header, guest, tabs, list, empty, errorEl);
   root.append(card);
   container.append(root);
 
@@ -383,7 +438,15 @@ export function mountSessionsDashboard(
     }
     renderTabs();
     renderList();
+    renderGuest();
   })();
+  const getAuth = options.getAuth ?? (typeof fetch === 'function' ? () => fetchMe() : null);
+  void getAuth?.()
+    .then((me) => {
+      isGuest = !me.authenticated;
+      renderGuest();
+    })
+    .catch(() => undefined);
 
   renderTabs();
   renderList();

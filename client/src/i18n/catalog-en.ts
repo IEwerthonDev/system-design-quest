@@ -815,7 +815,14 @@ export type UiStringKey =
   | 'findings.show'
   | 'availability.below'
   | 'chaos.targetLabel'
-  | 'chaos.targetHint';
+  | 'chaos.targetHint'
+  | 'sessions.guestNotice'
+  | 'sessions.guestNoticeOne'
+  | 'sessions.guestLater'
+  | 'compare.done'
+  | 'versions.today'
+  | 'canvas.loadUsersPlaceholder'
+  | 'canvas.loadUsersHelp';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -1402,7 +1409,7 @@ export const CATALOG_EN: UiCatalog = {
   'versions.sealed': "Sealed: {name}",
   'versions.oversize': "This drawing is too big to seal (over 200 KB).",
   'versions.emptyCanvas': "Draw something before sealing a version.",
-  'versions.submitted': "Submitted · {time}",
+  'versions.submitted': "Submitted",
   'versions.current': "Current drawing",
   'versions.limit': "Keeps the last 12; judged versions stay longest.",
   'compare.title': "Compare versions",
@@ -1642,6 +1649,13 @@ export const CATALOG_EN: UiCatalog = {
   'availability.below': "{n} pp below",
   'chaos.targetLabel': "Target:",
   'chaos.targetHint': "Click a card to aim the failure at it.",
+  'sessions.guestNotice': "You're playing as a guest. These {n} sessions live only in this browser: clearing site data deletes them.",
+  'sessions.guestNoticeOne': "You're playing as a guest. This session lives only in this browser: clearing site data deletes it.",
+  'sessions.guestLater': "Not now",
+  'compare.done': "Close",
+  'versions.today': "today",
+  'canvas.loadUsersPlaceholder': "e.g. 50,000",
+  'canvas.loadUsersHelp': "Empty: traffic comes only from the RPS above.",
 };
 
 export type { Locale };
