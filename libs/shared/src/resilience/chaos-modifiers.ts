@@ -6,6 +6,8 @@ import { getChaosEvent } from './failure-catalog';
 export interface ChaosContext {
   eventId: ChaosEventId;
   targetNodeId?: string;
+  /** Strength of a scalable event: the ingress multiplier of traffic_surge (default 5). */
+  magnitude?: number;
 }
 
 export interface ChaosEffects {
@@ -182,7 +184,7 @@ export function resolveChaosEffects(
       fx.hitRateOverride = 0;
       break;
     case 'traffic_surge':
-      fx.ingressMultiplier = 5;
+      fx.ingressMultiplier = ctx.magnitude != null && ctx.magnitude > 0 ? ctx.magnitude : 5;
       break;
     case 'az_failure':
       for (const n of normalized.nodes) {
