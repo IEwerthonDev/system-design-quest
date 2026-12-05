@@ -20,6 +20,8 @@ export interface LandingOptions {
 export interface Landing {
   root: HTMLElement;
   setLocale(locale: LandingLocale): void;
+  /** Voltou do jogo: o CTA vira "Continuar jogando". */
+  setReturning(returning: boolean): void;
   show(): void;
   stage(): HordeStage;
   destroy(): void;
@@ -154,6 +156,11 @@ export async function mountLanding(root: HTMLElement, options: LandingOptions): 
     root,
     setLocale: (next) => {
       if (next !== locale) applyLocale(next);
+    },
+    setReturning: (returning) => {
+      if (!returning || ctaKey === 'cta.continue') return;
+      ctaKey = 'cta.continue';
+      applyCta();
     },
     show: () => stage?.relayout(),
     stage: () => stage!,

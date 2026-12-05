@@ -70,6 +70,7 @@ function showLanding(): void {
     const locale = initialLocale(storage);
     void landing.then((l) => {
       l.setLocale(locale);
+      l.setReturning(hasPriorVisit(storage));
       l.show();
     });
     return;
