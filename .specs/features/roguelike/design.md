@@ -864,7 +864,7 @@ Custo da onda 6 no exemplo: $4.903 sem Bênção; com Dark mode ativo desde a ro
 ### 13.9 Pontuação e eficiência
 
 - Bênçãos não entram em `M`: o multiplicador continua sendo o risco das maldições. Exceção coerente: o Post-mortem sem culpa baixa o grau efetivo, e `M` usa o grau efetivo enquanto ele vale (menos risco, menos prêmio).
-- `E` usa o custo com os modificadores de Bênção (Pré-escala e Autoscaling encarecem, Dark mode barateia, Créditos de nuvem sobem o teto).
+- `E` usa o custo com os modificadores de Bênção (Pré-escala e Autoscaling encarecem, Dark mode barateia, Créditos de nuvem sobem o teto). Feature flag não baixa o custo: o custo sai da carga cheia da rodada, sem modificadores de carga (§4, passo 7).
 - Rollback zera o dano mas mantém `Q = 0,5`: a onda continua Ferida no histórico e no ranking (desempate por rodadas Feridas, RG-09.5).
 - Pular soma `10 × r` ao Espólio. A tela final lista as Bênçãos usadas.
 - Conquista nova `rogue_ascetic` ("Asceta"): vencer recusando todas as Bênçãos oferecidas, com pelo menos 2 oferecidas. XP fixo 50.
