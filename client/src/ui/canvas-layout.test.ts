@@ -3,7 +3,7 @@ import { setLocale } from '../i18n/locale';
 import { mountSessionHeader } from './session-header';
 import { mountSimControls } from './sim-controls';
 import { DEFAULT_SIMULATION } from '@sdq/shared';
-import { capacityText, mountCanvasLayout, CANVAS_LAYOUT_CLASS, CANVAS_PANEL_CLOSED_CLASS } from './canvas-layout';
+import { capacityText, mountCanvasLayout, CANVAS_LAYOUT_CLASS, CANVAS_LEFT_OPEN_CLASS, CANVAS_PANEL_CLOSED_CLASS } from './canvas-layout';
 
 function setup(ids: readonly string[] = ['findings', 'metrics', 'mentor', 'workload', 'chaos']) {
   const shell = document.createElement('div');
@@ -89,14 +89,47 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     expect(layout.getSelectedTab()).toBe('chaos');
   });
 
-  it('the simulation dock sits under the canvas with a live capacity readout', () => {
+  it('desktop: the simulation lives in the HUD on top of the canvas, with a live capacity line', () => {
     const { shell, layout, sim } = setup();
-    const dock = shell.querySelector('[data-testid="sim-dock"]')!;
-    expect(dock.contains(sim)).toBe(true);
+    layout.setActive(true);
+    const hud = shell.querySelector('[data-testid="canvas-hud"]')!;
+    expect(hud.contains(sim)).toBe(true);
     layout.setCapacity({ maxRps: 6000, currentRps: 8000, bottleneck: 'App Server' });
     const readout = shell.querySelector('[data-testid="canvas-capacity"]')!;
+    expect(hud.contains(readout)).toBe(true);
     expect(readout.getAttribute('aria-live')).toBe('polite');
     expect(readout.textContent).toBe('Acima da capacidade. Aguenta até 6.000 RPS; gargalo: App Server.');
+  });
+
+  it('phone: the simulation stays in the dock at the thumb', () => {
+    const shell = document.createElement('div');
+    document.body.append(shell);
+    const header = mountSessionHeader(shell, 'x');
+    const sim = document.createElement('div');
+    const layout = mountCanvasLayout(shell, {
+      header,
+      tabs: [],
+      simControls: sim,
+      menuItems: [],
+      onOpenPalette: vi.fn(),
+      isPhone: () => true,
+    });
+    layout.setActive(true);
+    expect(shell.querySelector('[data-testid="sim-dock"]')!.contains(sim)).toBe(true);
+    expect(shell.querySelector('[data-testid="sim-dock"]')!.contains(shell.querySelector('[data-testid="canvas-capacity"]'))).toBe(true);
+  });
+
+  it('status line says whether the mission load holds and how much headroom is left', () => {
+    const { shell, layout } = setup();
+    layout.setActive(true);
+    layout.setCapacity({ maxRps: 4160, currentRps: 1000, bottleneck: 'App Server', missionRps: 1000 });
+    const mission = shell.querySelector<HTMLElement>('[data-testid="canvas-capacity-mission"]')!;
+    expect(mission.textContent).toBe(' · na carga da missão (1.000 RPS) sobra 4,1×');
+    layout.setCapacity({ maxRps: 800, currentRps: 500, bottleneck: 'App Server', missionRps: 1000 });
+    expect(mission.textContent).toBe(' · não aguenta a carga da missão (1.000 RPS)');
+    expect(mission.dataset.short).toBe('true');
+    layout.setCapacity({ maxRps: null, currentRps: 0, bottleneck: null, missionRps: 1000 });
+    expect(mission.textContent).toBe('');
   });
 
   it('header shows the engine cost/month in the status slot and the findings count as a badge', () => {
@@ -112,16 +145,15 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     const containerRule = css.indexOf('@container cvdock (max-width: 820px)');
     const phone = css.indexOf('@media (max-width: 900px)');
     expect(containerRule).toBeGreaterThan(-1);
-    // same specificity, so the phone block must come later to win the cascade
     expect(phone).toBeGreaterThan(containerRule);
     const phoneCss = css.slice(phone);
     expect(phoneCss).toMatch(
       /\.sdq-cv-dock \.sdq-sim-controls__field \{[^}]*min-width:\s*0;[^}]*flex-basis:\s*calc\(100% - 100px\)/,
     );
-    expect(phoneCss).toMatch(/\.sdq-cv-dock \.sdq-sim-controls__field:last-of-type \{[^}]*flex-basis:\s*100%/);
+    expect(phoneCss).toMatch(/\.sdq-cv-dock \.sdq-sim-controls__field--rw \{[^}]*flex-basis:\s*100%/);
     expect(phoneCss).toMatch(/\.sdq-cv-dock \.sdq-sim-controls input\[type="range"\] \{[^}]*min-height:\s*var\(--g-touch\)/);
-    // no stray divider before "Aguenta até…" when the readout wraps to its own row
     expect(phoneCss).toMatch(/\.sdq-cv-capacity \{[^}]*border-left:\s*0/);
+    expect(phoneCss).toMatch(/\.sdq-cv-hud, \.sdq-cv-hand, \.sdq-cv-lrail, \.sdq-cv-modes, \.sdq-cv-center \{ display: none !important; \}/);
   });
 
   it('read/write value reads "80% leitura" (not "80/20") in the dock, PT and EN', () => {
@@ -137,12 +169,154 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     rw.value = '70';
     rw.dispatchEvent(new Event('input'));
     expect(value()).toBe('70% read');
-    // desktop dock drops the redundant "Leitura/escrita" name; the phone column (390px) keeps it
     const css = document.getElementById('sdq-canvas-layout-styles')?.textContent ?? '';
     const phone = css.indexOf('@media (max-width: 900px)');
-    const nameRule = /\.sdq-cv-dock \.sdq-sim-controls__field:last-of-type label span:first-child \{ display: (\w+); \}/;
+    const nameRule = /\.sdq-cv-dock \.sdq-sim-controls__field--rw label span:first-child \{ display: (\w+); \}/;
     expect(css.slice(0, phone).match(nameRule)?.[1]).toBe('none');
     expect(css.slice(phone).match(nameRule)?.[1]).toBe('inline');
+    // the HUD has no read/write slider: the split lives only in the Carga popover (CANVAS-V2 §1.3)
+    expect(css).toMatch(/\.sdq-cv-hud \.sdq-sim-controls__field--rw \{ display: none; \}/);
+  });
+});
+
+describe('canvas v2 structure (CANVAS-V2 §0–2)', () => {
+  beforeEach(() => setLocale('pt-BR'));
+  afterEach(() => {
+    document.body.innerHTML = '';
+    document.documentElement.className = '';
+    delete document.documentElement.dataset.cvMode;
+  });
+
+  function setupV2() {
+    const shell = document.createElement('div');
+    document.body.append(shell);
+    const header = mountSessionHeader(shell, 'Portão da Cidadela');
+    const state: Record<string, boolean> = { mission: false, grimoire: true, versions: false };
+    const leftPanels = (['mission', 'grimoire', 'versions'] as const).map((id) => ({
+      id,
+      labelKey: id === 'mission' ? 'canvas.rail.mission' : id === 'grimoire' ? 'palette.title' : 'versions.button',
+      icon: (id === 'grimoire' ? 'grimoire' : id === 'mission' ? 'scroll' : 'versions') as 'grimoire',
+      open: () => (state[id] = true),
+      close: () => (state[id] = false),
+      isOpen: () => state[id]!,
+    }));
+    const history = document.createElement('div');
+    history.setAttribute('data-testid', 'canvas-history');
+    const undo = document.createElement('button');
+    undo.setAttribute('data-testid', 'canvas-undo');
+    undo.textContent = 'Desfazer';
+    history.append(undo);
+    const zoom = document.createElement('div');
+    zoom.className = 'sdq-blueprint-zoom';
+    const zoomIn = document.createElement('button');
+    zoomIn.setAttribute('data-testid', 'canvas-zoom-in');
+    zoom.append(zoomIn);
+    const onMode = vi.fn();
+    const onToggleMap = vi.fn();
+    const onToggleLock = vi.fn();
+    const onOpenShortcuts = vi.fn();
+    const onHome = vi.fn();
+    const layout = mountCanvasLayout(shell, {
+      header,
+      tabs: [{ id: 'findings', labelKey: 'panel.findings', root: document.createElement('div') }],
+      simControls: document.createElement('div'),
+      historyBar: history,
+      zoomBar: zoom,
+      menuItems: [],
+      leftPanels,
+      onMode,
+      onToggleMap,
+      onToggleLock,
+      onOpenShortcuts,
+      onHome,
+      onOpenPalette: vi.fn(),
+      isPhone: () => false,
+    });
+    layout.setActive(true);
+    return { shell, header, layout, state, onMode, onToggleMap, onToggleLock, onOpenShortcuts, onHome };
+  }
+
+  it('mode tabs Desenho · Desastre · Diagrama sit in the session bar, with their keys', () => {
+    const { shell, header, layout, onMode } = setupV2();
+    const modes = shell.querySelector<HTMLElement>('[data-testid="canvas-modes"]')!;
+    expect(modes.parentElement!.parentElement).toBe(header.root);
+    const labels = [...modes.querySelectorAll('button')].map((b) => b.textContent);
+    expect(labels).toEqual(['Desenho1', 'Desastre2', 'Diagrama3']);
+    expect(modes.querySelector('[data-testid="canvas-mode-design"]')!.getAttribute('aria-pressed')).toBe('true');
+    (modes.querySelector('[data-testid="canvas-mode-disaster"]') as HTMLButtonElement).click();
+    expect(onMode).toHaveBeenCalledWith('disaster');
+    layout.setMode('disaster');
+    expect(document.documentElement.dataset.cvMode).toBe('disaster');
+    expect(modes.querySelector('[data-testid="canvas-mode-disaster"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(shell.querySelector('[data-testid="canvas-hand-hint"]')!.textContent).toBe('Clique num cartão pra mirar a falha nele');
+  });
+
+  it('left rail: one panel open at a time; clicking the open one folds the column; Ctrl+B brings back the last', () => {
+    const { shell, layout, state } = setupV2();
+    const html = document.documentElement;
+    expect(html.classList.contains(CANVAS_LEFT_OPEN_CLASS)).toBe(true);
+    expect(shell.querySelector('[data-testid="canvas-left-grimoire"]')!.getAttribute('aria-pressed')).toBe('true');
+    (shell.querySelector('[data-testid="canvas-left-mission"]') as HTMLButtonElement).click();
+    expect(state).toEqual({ mission: true, grimoire: false, versions: false });
+    expect(layout.getLeftPanel()).toBe('mission');
+    (shell.querySelector('[data-testid="canvas-left-mission"]') as HTMLButtonElement).click();
+    expect(layout.getLeftPanel()).toBeNull();
+    expect(html.classList.contains(CANVAS_LEFT_OPEN_CLASS)).toBe(false);
+    layout.toggleLeft();
+    expect(layout.getLeftPanel()).toBe('mission');
+    layout.setRailBadge('versions', 3);
+    expect(shell.querySelector('[data-testid="canvas-left-versions"] .sdq-cv-badge')!.textContent).toBe('3');
+  });
+
+  it('hand strip: undo/redo, hint, Mapa, zoom and lock, all under the canvas', () => {
+    const { shell, layout, onToggleMap, onToggleLock, onOpenShortcuts } = setupV2();
+    const hand = shell.querySelector<HTMLElement>('[data-testid="canvas-hand"]')!;
+    const order = [...hand.children].map((el) => el.getAttribute('data-testid') ?? el.className);
+    expect(order).toEqual(['canvas-history', 'canvas-hand-hint', 'canvas-map', 'sdq-cv-hand__sep', 'sdq-blueprint-zoom', 'canvas-lock']);
+    expect(hand.querySelector('[data-testid="canvas-undo"]')!.getAttribute('aria-label')).toBe('Desfazer');
+    expect(hand.querySelector('[data-testid="canvas-zoom-value"]')).toBeTruthy();
+    expect(shell.querySelector('[data-testid="canvas-hand-hint"]')!.textContent).toBe(
+      'Rolar aproxima no cursor · Espaço + arrastar move · F enquadra',
+    );
+    (hand.querySelector('[data-testid="canvas-map"]') as HTMLButtonElement).click();
+    expect(onToggleMap).toHaveBeenCalled();
+    (hand.querySelector('[data-testid="canvas-lock"]') as HTMLButtonElement).click();
+    expect(onToggleLock).toHaveBeenCalled();
+    layout.setLocked(true);
+    expect(hand.querySelector('[data-testid="canvas-lock"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(shell.querySelector('[data-testid="canvas-hand-hint"]')!.textContent).toMatch(/Edição travada/);
+    layout.setMapOpen(true);
+    expect(hand.querySelector('[data-testid="canvas-map"]')!.getAttribute('aria-pressed')).toBe('true');
+    (shell.querySelector('[data-testid="canvas-shortcuts-open"]') as HTMLButtonElement).click();
+    expect(onOpenShortcuts).toHaveBeenCalled();
+  });
+
+  it('desktop widths: right column 352px, 316px in 1101–1279 (where the HUD slider goes), left panel 256 → 220', () => {
+    setupV2();
+    const css = document.getElementById('sdq-canvas-layout-styles')!.textContent!;
+    expect(css).toMatch(/--cv-leftw: 256px;[\s\S]*--cv-right: 352px;/);
+    const narrow = css.slice(css.indexOf('@media (min-width: 1101px) and (max-width: 1279px)'));
+    expect(narrow).toMatch(/--cv-leftw: 220px; --cv-right: 316px;/);
+    expect(narrow).toMatch(/\.sdq-cv-hud \.sdq-sim-controls__field--traffic \{ display: none; \}/);
+  });
+
+  it('the Systems Grimoire seal sits left of the mode tabs and goes back to the missions', () => {
+    const { shell, onHome } = setupV2();
+    const seal = shell.querySelector<HTMLButtonElement>('[data-testid="canvas-brand-home"]')!;
+    expect(seal.nextElementSibling?.getAttribute('data-testid')).toBe('canvas-modes');
+    expect(seal.getAttribute('aria-label')).toBe('Systems Grimoire — voltar às missões');
+    expect(seal.querySelector('img')!.getAttribute('src')).toBe('/brand/selo.svg');
+    seal.click();
+    expect(onHome).toHaveBeenCalled();
+    setLocale('en');
+    expect(seal.getAttribute('aria-label')).toBe('Systems Grimoire — back to the missions');
+  });
+
+  it('turning the layout off clears the mode and the left-open class', () => {
+    const { layout } = setupV2();
+    layout.setActive(false);
+    expect(document.documentElement.dataset.cvMode).toBeUndefined();
+    expect(document.documentElement.classList.contains(CANVAS_LEFT_OPEN_CLASS)).toBe(false);
   });
 });
 

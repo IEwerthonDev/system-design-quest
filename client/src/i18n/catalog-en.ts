@@ -589,6 +589,79 @@ export type UiStringKey =
   | 'canvas.zoomOut'
   | 'canvas.fit'
   | 'canvas.fitHint'
+  | 'canvas.brandHome'
+  | 'sim.ingress'
+  | 'sim.clock'
+  | 'sim.clockStopped'
+  | 'sim.speedStep'
+  | 'canvas.modes'
+  | 'canvas.mode.design'
+  | 'canvas.mode.diagram'
+  | 'canvas.rail.label'
+  | 'canvas.rail.mission'
+  | 'canvas.rail.shortcuts'
+  | 'canvas.rail.collapse'
+  | 'canvas.hud.label'
+  | 'canvas.hand.label'
+  | 'canvas.hand.hint'
+  | 'canvas.hand.hintDisaster'
+  | 'canvas.hand.hintLocked'
+  | 'canvas.map'
+  | 'canvas.mapHint'
+  | 'canvas.minimap'
+  | 'canvas.lock'
+  | 'canvas.unlock'
+  | 'canvas.zoomLevel'
+  | 'canvas.status.missionSpare'
+  | 'canvas.status.missionShort'
+  | 'palette.count'
+  | 'palette.search'
+  | 'palette.searchClear'
+  | 'palette.results'
+  | 'palette.result1'
+  | 'palette.noResults'
+  | 'palette.searchTip'
+  | 'palette.suggested'
+  | 'palette.footer'
+  | 'palette.footerSearch'
+  | 'cmd.title'
+  | 'cmd.placeholder'
+  | 'cmd.empty'
+  | 'cmd.group.add'
+  | 'cmd.group.mode'
+  | 'cmd.group.action'
+  | 'cmd.add'
+  | 'cmd.searchGrimoire'
+  | 'cmd.shortcuts'
+  | 'cmd.collapseLeft'
+  | 'cmd.collapseRight'
+  | 'cmd.zoomIn'
+  | 'cmd.zoomOut'
+  | 'shortcuts.title'
+  | 'shortcuts.close'
+  | 'shortcuts.zoom'
+  | 'shortcuts.zoomKeys'
+  | 'shortcuts.pan'
+  | 'shortcuts.panKeys'
+  | 'shortcuts.fit'
+  | 'shortcuts.lock'
+  | 'shortcuts.map'
+  | 'shortcuts.search'
+  | 'shortcuts.commands'
+  | 'shortcuts.modes'
+  | 'shortcuts.simulate'
+  | 'shortcuts.undo'
+  | 'shortcuts.delete'
+  | 'shortcuts.panels'
+  | 'shortcuts.help'
+  | 'diagram.title'
+  | 'diagram.code'
+  | 'diagram.preview'
+  | 'diagram.copy'
+  | 'diagram.copied'
+  | 'diagram.download'
+  | 'diagram.downloadSvg'
+  | 'diagram.empty'
   | 'undo.shortcut'
   | 'redo.shortcut'
   | 'canvas.problem'
@@ -1022,7 +1095,7 @@ export const CATALOG_EN: UiCatalog = {
   'metrics.missed': 'missed',
   'metrics.hottest': 'Hottest',
   'metrics.activeFailing': 'Active / failing',
-  'sim.start': 'Start',
+  'sim.start': "Simulate",
   'sim.stop': 'Stop',
   'sim.speed': 'Speed',
   'sim.traffic': 'Traffic',
@@ -1070,6 +1143,79 @@ export const CATALOG_EN: UiCatalog = {
   'canvas.zoomOut': "Zoom out",
   'canvas.fit': "Fit",
   'canvas.fitHint': "Fit the whole drawing on screen (F)",
+  'canvas.brandHome': "Systems Grimoire — back to the missions",
+  'sim.ingress': "Incoming traffic",
+  'sim.clock': "Simulated time",
+  'sim.clockStopped': "stopped",
+  'sim.speedStep': "Speed {n}×",
+  'canvas.modes': "Canvas mode",
+  'canvas.mode.design': "Design",
+  'canvas.mode.diagram': "Diagram",
+  'canvas.rail.label': "Left panels",
+  'canvas.rail.mission': "Mission",
+  'canvas.rail.shortcuts': "Shortcuts",
+  'canvas.rail.collapse': "Collapse left panel (Ctrl+B)",
+  'canvas.hud.label': "Simulation",
+  'canvas.hand.label': "Drawing tools",
+  'canvas.hand.hint': "Scroll zooms at the cursor · Space + drag pans · F fits",
+  'canvas.hand.hintDisaster': "Click a card to aim the failure at it",
+  'canvas.hand.hintLocked': "Editing locked: navigation only. L unlocks.",
+  'canvas.map': "Map",
+  'canvas.mapHint': "Show or hide the minimap (M)",
+  'canvas.minimap': "Minimap: click or drag to move the view",
+  'canvas.lock': "Lock editing (L)",
+  'canvas.unlock': "Unlock editing (L)",
+  'canvas.zoomLevel': "Zoom {n}%",
+  'canvas.status.missionSpare': "at the mission load ({rps} RPS) there is {n}× headroom",
+  'canvas.status.missionShort': "does not hold the mission load ({rps} RPS)",
+  'palette.count': "{n} components",
+  'palette.search': "Search components",
+  'palette.searchClear': "Clear search",
+  'palette.results': "{n} results for “{q}”",
+  'palette.result1': "1 result for “{q}”",
+  'palette.noResults': "Nothing for “{q}”. Try by use: “queue”, “counter”, “429”.",
+  'palette.searchTip': "Also searches by use: “queue”, “counter”, “429”.",
+  'palette.suggested': "Suggested for this mission",
+  'palette.footer': "Drag onto the canvas or select and press Enter",
+  'palette.footerSearch': "↑ ↓ choose · Enter adds · Esc clears",
+  'cmd.title': "Commands",
+  'cmd.placeholder': "Type a command or a component",
+  'cmd.empty': "No command matches “{q}”",
+  'cmd.group.add': "Add component",
+  'cmd.group.mode': "Mode",
+  'cmd.group.action': "Actions",
+  'cmd.add': "Add {name}",
+  'cmd.searchGrimoire': "Search the Grimório",
+  'cmd.shortcuts': "Show shortcuts",
+  'cmd.collapseLeft': "Collapse or open the left panel",
+  'cmd.collapseRight': "Collapse or open the right panel",
+  'cmd.zoomIn': "Zoom in",
+  'cmd.zoomOut': "Zoom out",
+  'shortcuts.title': "Canvas shortcuts",
+  'shortcuts.close': "Close shortcuts",
+  'shortcuts.zoom': "Zoom at the cursor",
+  'shortcuts.zoomKeys': "Wheel · + · −",
+  'shortcuts.pan': "Pan the view",
+  'shortcuts.panKeys': "Space + drag · middle button",
+  'shortcuts.fit': "Fit the drawing",
+  'shortcuts.lock': "Lock or unlock editing",
+  'shortcuts.map': "Minimap",
+  'shortcuts.search': "Search the Grimório",
+  'shortcuts.commands': "Command menu",
+  'shortcuts.modes': "Design · Disaster · Diagram",
+  'shortcuts.simulate': "Simulate or stop",
+  'shortcuts.undo': "Undo · redo",
+  'shortcuts.delete': "Delete the selection",
+  'shortcuts.panels': "Collapse left · right panel",
+  'shortcuts.help': "This list",
+  'diagram.title': "Drawing as a diagram",
+  'diagram.code': "Mermaid code generated from the drawing (read-only)",
+  'diagram.preview': "Preview",
+  'diagram.copy': "Copy",
+  'diagram.copied': "Copied",
+  'diagram.download': "Download .mmd",
+  'diagram.downloadSvg': "Download SVG",
+  'diagram.empty': "Nothing drawn yet. Go back to Design (1) and connect a client to something that answers.",
   'undo.shortcut': "Undo (Ctrl+Z)",
   'redo.shortcut': "Redo (Ctrl+Shift+Z)",
   'canvas.problem': "Problem",

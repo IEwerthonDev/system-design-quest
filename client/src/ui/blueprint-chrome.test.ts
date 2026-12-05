@@ -20,22 +20,20 @@ describe('sim controls', () => {
     });
 
     expect(host.querySelector('[data-testid="sim-controls"]')).toBeTruthy();
-    expect(host.querySelector('[data-testid="sim-speed"]')).toBeTruthy();
+    expect(host.querySelector('[data-testid="sim-speed-5"]')).toBeTruthy();
     expect(host.querySelector('[data-testid="sim-traffic"]')).toBeTruthy();
     expect(host.querySelector('[data-testid="sim-read-ratio"]')).toBeTruthy();
 
     const traffic = host.querySelector('[data-testid="sim-traffic"]') as HTMLInputElement;
-    const speed = host.querySelector('[data-testid="sim-speed"]') as HTMLInputElement;
-    expect(speed.max).toBe('5');
     expect(traffic.max).toBe('5');
 
     traffic.value = '5';
     traffic.dispatchEvent(new Event('input', { bubbles: true }));
     expect(settings.traffic).toBe(5);
 
-    speed.value = '5';
-    speed.dispatchEvent(new Event('input', { bubbles: true }));
+    (host.querySelector('[data-testid="sim-speed-5"]') as HTMLButtonElement).click();
     expect(settings.speed).toBe(5);
+    expect(host.querySelector('[data-testid="sim-speed-5"]')?.getAttribute('aria-pressed')).toBe('true');
 
     const rw = host.querySelector('[data-testid="sim-read-ratio"]') as HTMLInputElement;
     rw.value = '90';
@@ -71,13 +69,13 @@ describe('i18n of design chrome', () => {
       getSettings: () => ({ ...DEFAULT_SIMULATION }),
       onChange: () => undefined,
     });
-    expect(host.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Iniciar');
+    expect(host.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Simular');
     expect(host.textContent).toContain('Tráfego');
     expect(host.textContent).toContain('Leitura/escrita');
     expect(host.querySelector('[data-testid="sim-traffic"]')?.getAttribute('aria-label')).toBe('Tráfego');
 
     setLocale('en');
-    expect(host.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Start');
+    expect(host.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Simulate');
     expect(host.querySelector('[data-testid="sim-read-ratio"]')?.getAttribute('aria-label')).toBe(
       'Read/write',
     );

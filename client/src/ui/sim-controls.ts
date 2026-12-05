@@ -1,23 +1,61 @@
 import type { SimulationSettings } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
+import { getLocale } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
+import { uiIcon } from '../theme/runes';
 import {
   DEFAULT_SIMULATION,
   hasAbsoluteWorkload,
   resolveIngressRps,
+  TRAFFIC_TIER_RPS,
   trafficTierForRps,
 } from '@sdq/shared';
 
 export interface SimControls {
   root: HTMLElement;
   sync(settings: SimulationSettings): void;
+  /** Simulated seconds since the last Simular (speed × wall time); 0 when stopped. */
+  getSimSeconds(): number;
   destroy(): void;
 }
+
+/** Ticks once per wall-clock second while the simulation runs; injectable for tests. */
+export type SimTicker = (onTick: () => void) => () => void;
 
 export interface MountSimControlsOptions {
   onChange(partial: Partial<SimulationSettings>): void;
   getSettings(): SimulationSettings;
+  ticker?: SimTicker;
 }
+
+export const SPEED_STEPS = [1, 2, 5] as const;
+const TIER_STEPS = Object.values(TRAFFIC_TIER_RPS).sort((a, b) => a - b);
+
+export function formatSimClock(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `T+${mm}:${ss}`;
+}
+
+/** "1.000" / "1,000" → 1000; anything without digits → null. */
+export function parseRpsInput(raw: string): number | null {
+  const digits = raw.replace(/[^0-9]/g, '');
+  if (!digits) return null;
+  const n = Number(digits);
+  return n > 0 ? n : null;
+}
+
+/** ↑/↓ in the RPS field: the next traffic tier above/below the current value. */
+export function stepRpsTier(current: number, direction: 1 | -1): number {
+  if (direction > 0) return TIER_STEPS.find((v) => v > current) ?? TIER_STEPS[TIER_STEPS.length - 1]!;
+  return [...TIER_STEPS].reverse().find((v) => v < current) ?? TIER_STEPS[0]!;
+}
+
+const defaultTicker: SimTicker = (onTick) => {
+  const id = setInterval(onTick, 1000);
+  return () => clearInterval(id);
+};
 
 function injectStyles(): void {
   if (document.getElementById('sdq-sim-controls-styles')) {
@@ -69,8 +107,71 @@ function injectStyles(): void {
       flex: 1 1 130px;
       max-width: 180px;
     }
-    .sdq-sim-controls__field:first-of-type { flex: 0 1 90px; min-width: 76px; }
-    .sdq-sim-controls__field:last-of-type { min-width: 130px; }
+    .sdq-sim-controls__field--rw { min-width: 130px; }
+    .sdq-sim-controls__rps {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: none;
+    }
+    .sdq-sim-controls__rps label { font: 500 12px/1.2 var(--g-font-body); color: var(--g-dust); white-space: nowrap; }
+    .sdq-sim-controls__rpsbox {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      height: 36px;
+      padding: 0 10px;
+      background: var(--g-abyss);
+      border: 1px solid var(--g-line-rune);
+      border-radius: var(--g-r-ctl);
+    }
+    .sdq-sim-controls__rpsbox:focus-within { box-shadow: var(--g-focus); }
+    .sdq-sim-controls__rpsbox input {
+      width: 78px;
+      height: 100%;
+      padding: 0;
+      background: none;
+      border: 0;
+      outline: none;
+      color: var(--g-bone);
+      text-align: right;
+      font: 600 15px var(--g-font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .sdq-sim-controls__rpsbox span { font: 500 12px var(--g-font-mono); color: var(--g-dust); }
+    .sdq-sim-controls__clock {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      white-space: nowrap;
+    }
+    .sdq-sim-controls__clock span:first-child { font: 500 12px/1.2 var(--g-font-body); color: var(--g-dust); }
+    .sdq-sim-controls__clock b { font: 600 15px/1.2 var(--g-font-mono); color: var(--g-ash); font-variant-numeric: tabular-nums; }
+    .sdq-sim-controls__clock[data-running="true"] b { color: var(--g-bone); }
+    .sdq-sim-controls__speed {
+      display: inline-flex;
+      flex: none;
+      border: 1px solid var(--g-line-rune);
+      border-radius: var(--g-r-ctl);
+      overflow: hidden;
+    }
+    .sdq-sim-controls__speed button {
+      min-width: 36px;
+      height: 36px;
+      padding: 0 8px;
+      background: var(--g-stone);
+      border: 0;
+      border-left: 1px solid var(--g-line-iron);
+      color: var(--g-ash);
+      font: 600 13px var(--g-font-mono);
+      cursor: pointer;
+    }
+    .sdq-sim-controls__speed button:first-child { border-left: 0; }
+    .sdq-sim-controls__speed button:hover { color: var(--g-bone); background: var(--g-stone-hi); }
+    .sdq-sim-controls__speed button[aria-pressed="true"] { background: var(--g-arcane-night); color: var(--g-bone); box-shadow: inset 0 0 0 1px var(--g-arcane); }
+    .sdq-sim-controls__start svg { width: 16px; height: 16px; flex: none; }
+    .sdq-sim-controls__start { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
     .sdq-sim-controls__field label {
       display: flex;
       justify-content: space-between;
@@ -100,9 +201,10 @@ function injectStyles(): void {
     }
     @media (max-width: 900px) {
       .sdq-sim-controls { gap: 4px 10px; width: 100%; flex-wrap: wrap; }
-      .sdq-sim-controls__field:first-of-type { display: none; }
+      .sdq-sim-controls__rps, .sdq-sim-controls__clock, .sdq-sim-controls__speed { display: none; }
+      .sdq-sim-controls__start svg { display: none; }
       .sdq-sim-controls__field { min-width: 0; max-width: none; flex: 1 1 calc(100% - 100px); flex-direction: row; align-items: center; gap: 8px; }
-      .sdq-sim-controls__field:last-of-type { flex-basis: 100%; }
+      .sdq-sim-controls__field--rw { flex-basis: 100%; }
       .sdq-sim-controls__field label { flex-direction: column; gap: 0; min-width: 96px; }
       .sdq-sim-controls input[type="range"] { min-height: 36px; }
     }
@@ -139,14 +241,14 @@ export function mountSimControls(
   start.setAttribute('data-testid', 'sim-start');
 
   const makeSlider = (
-    key: 'speed' | 'traffic' | 'readRatio',
+    key: 'traffic' | 'readRatio',
     labelKey: string,
     min: number,
     max: number,
     testId: string,
   ): { field: HTMLElement; input: HTMLInputElement; valueEl: HTMLElement } => {
     const field = document.createElement('div');
-    field.className = 'sdq-sim-controls__field';
+    field.className = `sdq-sim-controls__field sdq-sim-controls__field--${key === 'traffic' ? 'traffic' : 'rw'}`;
     const lab = document.createElement('label');
     const name = document.createElement('span');
     name.dataset.labelKey = labelKey;
@@ -166,7 +268,67 @@ export function mountSimControls(
     return { field, input, valueEl };
   };
 
-  const speed = makeSlider('speed', 'sim.speed', 1, 5, 'sim-speed');
+  const rpsWrap = document.createElement('div');
+  rpsWrap.className = 'sdq-sim-controls__rps';
+  const rpsLabel = document.createElement('label');
+  rpsLabel.htmlFor = `sdq-sim-rps-${Math.random().toString(36).slice(2, 8)}`;
+  const rpsBox = document.createElement('div');
+  rpsBox.className = 'sdq-sim-controls__rpsbox';
+  const rpsInput = document.createElement('input');
+  rpsInput.type = 'text';
+  rpsInput.inputMode = 'numeric';
+  rpsInput.autocomplete = 'off';
+  rpsInput.id = rpsLabel.htmlFor;
+  rpsInput.setAttribute('data-testid', 'sim-rps');
+  const rpsUnit = document.createElement('span');
+  rpsUnit.textContent = 'RPS';
+  rpsBox.append(rpsInput, rpsUnit);
+  rpsWrap.append(rpsLabel, rpsBox);
+  const commitRps = (): void => {
+    const value = parseRpsInput(rpsInput.value);
+    if (value != null) options.onChange({ rps: value });
+    sync(options.getSettings());
+  };
+  rpsInput.addEventListener('change', commitRps);
+  rpsInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      commitRps();
+      return;
+    }
+    if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      const current = parseRpsInput(rpsInput.value) ?? resolveIngressRps({ ...DEFAULT_SIMULATION, ...options.getSettings() });
+      options.onChange({ rps: stepRpsTier(current, ev.key === 'ArrowUp' ? 1 : -1) });
+      sync(options.getSettings());
+    }
+  });
+
+  const clock = document.createElement('div');
+  clock.className = 'sdq-sim-controls__clock';
+  clock.setAttribute('data-testid', 'sim-clock');
+  const clockLabel = document.createElement('span');
+  const clockValue = document.createElement('b');
+  clock.append(clockLabel, clockValue);
+
+  const speedGroup = document.createElement('div');
+  speedGroup.className = 'sdq-sim-controls__speed';
+  speedGroup.setAttribute('role', 'group');
+  speedGroup.setAttribute('data-testid', 'sim-speed');
+  const speedButtons = SPEED_STEPS.map((step) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = `${step}×`;
+    b.dataset.speed = String(step);
+    b.setAttribute('data-testid', `sim-speed-${step}`);
+    b.addEventListener('click', () => {
+      options.onChange({ speed: step });
+      sync(options.getSettings());
+    });
+    return b;
+  });
+  speedGroup.append(...speedButtons);
+
   const traffic = makeSlider('traffic', 'sim.traffic', 1, 5, 'sim-traffic');
   const rw = makeSlider('readRatio', 'sim.readRatio', 0, 100, 'sim-read-ratio');
   const hint = document.createElement('div');
@@ -180,24 +342,59 @@ export function mountSimControls(
   });
 
   top.append(start, hint);
-  meters.append(speed.field, traffic.field, rw.field);
+  meters.append(rpsWrap, traffic.field, rw.field, clock, speedGroup);
   root.append(top, meters);
   container.append(root);
 
+  const ticker = options.ticker ?? defaultTicker;
+  let simSeconds = 0;
+  let wasRunning = false;
+  let stopTicker: (() => void) | null = null;
+  const renderClock = (running: boolean): void => {
+    clock.dataset.running = String(running);
+    clockLabel.textContent = t('sim.clock');
+    clockValue.textContent = running ? formatSimClock(simSeconds) : t('sim.clockStopped');
+    clock.title = t('sim.clock');
+  };
+  const setRunning = (running: boolean): void => {
+    if (running === wasRunning) return;
+    wasRunning = running;
+    stopTicker?.();
+    stopTicker = null;
+    simSeconds = 0;
+    if (running) {
+      stopTicker = ticker(() => {
+        simSeconds += { ...DEFAULT_SIMULATION, ...options.getSettings() }.speed;
+        renderClock(true);
+      });
+    }
+  };
+
   const sync = (settings: SimulationSettings): void => {
     const s = { ...DEFAULT_SIMULATION, ...settings };
+    setRunning(s.running);
+    renderClock(s.running);
     start.dataset.running = String(s.running);
-    start.textContent = t(s.running ? 'sim.stop' : 'sim.start');
-    for (const slider of [speed, traffic, rw]) {
+    start.replaceChildren(uiIcon(s.running ? 'stop' : 'play'), document.createTextNode(t(s.running ? 'sim.stop' : 'sim.start')));
+    start.setAttribute('aria-keyshortcuts', 'Shift+Enter');
+    start.title = `${t(s.running ? 'sim.stop' : 'sim.start')} (Shift+Enter)`;
+    rpsLabel.textContent = t('sim.ingress');
+    for (const b of speedButtons) {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === s.speed));
+      b.setAttribute('aria-label', tReplace('sim.speedStep', { n: b.dataset.speed ?? '' }));
+    }
+    speedGroup.setAttribute('aria-label', t('sim.speed'));
+    for (const slider of [traffic, rw]) {
       const name = slider.field.querySelector<HTMLElement>('[data-label-key]');
       if (name?.dataset.labelKey) {
         name.textContent = t(name.dataset.labelKey);
         slider.input.setAttribute('aria-label', name.textContent);
       }
     }
-    speed.input.value = String(s.speed);
-    speed.valueEl.textContent = `${s.speed}x`;
     const ingress = resolveIngressRps(s);
+    if (document.activeElement !== rpsInput) {
+      rpsInput.value = new Intl.NumberFormat(getLocale() === 'en' ? 'en-US' : 'pt-BR').format(Math.round(ingress));
+    }
     traffic.input.value = String(hasAbsoluteWorkload(s) ? trafficTierForRps(ingress) : s.traffic);
     traffic.valueEl.textContent = formatRps(ingress);
     rw.input.value = String(s.readRatio);
@@ -226,8 +423,10 @@ export function mountSimControls(
   return {
     root,
     sync,
+    getSimSeconds: () => simSeconds,
     destroy: () => {
       window.removeEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
+      stopTicker?.();
       root.remove();
     },
   };

@@ -91,9 +91,16 @@ import { mountIncidentBanner, mountIncidentPanel } from '../ui/incident-panel';
 import { mountPostmortemForm } from '../ui/postmortem-form';
 import { mountComponentPanel } from '../ui/component-panel';
 import { mountLoadPopover } from '../ui/load-popover';
-import { mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasPanelTab } from '../ui/canvas-layout';
+import { mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasLeftPanel, type CanvasPanelTab } from '../ui/canvas-layout';
+import { bindCanvasShortcuts, mountShortcutsDialog, type CanvasMode } from '../ui/canvas-shortcuts';
+import { mountCommandPalette, type CanvasCommand } from '../ui/command-palette';
+import { mountCanvasMinimap } from '../ui/canvas-minimap';
+import { mountDiagramView } from '../ui/diagram-view';
+import { componentUse } from '../ui/component-search';
+import { dispatchPalettePlace, resolvePaletteDropTarget, visibleCenterOf } from '../ui/palette';
+import { getComponentMeta, getComponentsByCategory, type ComponentCategory, type ComponentType } from '@sdq/shared';
 import { componentDisplayName } from '@sdq/shared';
-import { t } from '../i18n/t';
+import { t, tReplace } from '../i18n/t';
 import { shareDesign } from '../share/share-design';
 import { bindAbandonTracking, track } from '../analytics/track';
 import {
@@ -436,10 +443,51 @@ export function mountPhaseNavigation(
     });
   }
 
+  const missionSuggestions = (): ComponentType[] => {
+    if (isSandbox) return [];
+    const rubric = problem.rubric;
+    const named = [...getComponentsByCategory(2).values()]
+      .flat()
+      .map((m) => m.type)
+      .filter((type) => {
+        const slug = type.replace(/_/g, '-');
+        return problem.id === slug || problem.tags.includes(slug);
+      });
+    const fromRubric = [
+      ...named,
+      ...rubric.expectedComponents,
+      ...(rubric.antiPatterns ?? []).flatMap((a) => a.requiredAnyOf ?? []),
+    ];
+    return [...new Set(fromRubric)] as ComponentType[];
+  };
+  const schoolsInUse = (): ((category: ComponentCategory) => boolean) => {
+    const used = new Set<ComponentCategory>();
+    for (const node of getGraph().nodes) {
+      try {
+        used.add(getComponentMeta(node.type).category);
+      } catch {
+        /* unknown type from an old draft */
+      }
+    }
+    if (used.size === 0) used.add('client');
+    return (category) => used.has(category);
+  };
+  /** Enter in the Grimório adds next to the selected node (CANVAS-V2 §1.1), else mid-canvas. */
+  const placeNearSelection = (): { clientX: number; clientY: number } | null => {
+    const id = blueprint?.getSelectedNodeId?.();
+    if (!id) return null;
+    const card = document.querySelector<HTMLElement>(`.sdq-node[data-node-id="${CSS.escape(id)}"]`);
+    if (!card) return null;
+    const r = card.getBoundingClientRect();
+    return { clientX: r.right + 140, clientY: r.top + r.height / 2 };
+  };
   const palette = mountPalette(shell, {
     tier: 2,
     dropTarget: options.canvas ?? undefined,
     onTapPlace: () => palette.close(),
+    suggested: guidedMode ? [] : missionSuggestions(),
+    openSchools: guidedMode ? 'all' : schoolsInUse(),
+    placeNear: placeNearSelection,
   });
 
   const sessionHeader = mountSessionHeader(shell, localizeProblem(problem, getLocale()).title);
@@ -603,6 +651,8 @@ export function mountPhaseNavigation(
     if (layout) {
       layout.setBadge('findings', latestFindings.length);
       const headroom = g.nodes.length > 0 && g.edges.length > 0 ? findHeadroom(g) : null;
+      const budgetReport = problem.costBudget && !isSandbox ? evaluateCostBudget(problem, g, getLocale()) : null;
+      const missionRps = budgetReport ? budgetReport.workload.readRps + budgetReport.workload.writeRps : null;
       layout.setCapacity(
         headroom
           ? {
@@ -610,12 +660,14 @@ export function mountPhaseNavigation(
               currentRps: headroom.currentRps,
               bottleneck: headroom.bottleneckLabel ?? (headroom.bottleneckId ? componentDisplayName(headroom.bottleneckId) : null),
               ceiling: headroom.bottleneckId === null,
+              missionRps,
+              missionOk: budgetReport?.capacityOk ?? null,
             }
           : { maxRps: null, currentRps: 0, bottleneck: null },
       );
       if (problem.costBudget && !isSandbox) {
         layout.setCost(null);
-        budgetPurse?.update(evaluateCostBudget(problem, g, getLocale()), getLocale());
+        budgetPurse?.update(budgetReport, getLocale());
       } else {
         layout.setCost(g.nodes.length > 0 ? evaluateSimulation(g, null).monthlyCostUsd : null);
       }
@@ -659,6 +711,7 @@ export function mountPhaseNavigation(
   };
 
   const applySimPartial = (partial: Partial<import('@sdq/shared').SimulationSettings>): void => {
+    const starting = partial.running === true && !(getGraph().simulation?.running ?? false);
     if (blueprint) {
       blueprint.updateSimulation(partial);
     } else {
@@ -671,6 +724,15 @@ export function mountPhaseNavigation(
     simControlsRef.current?.sync(getGraph().simulation ?? DEFAULT_SIMULATION);
     workloadPanel?.sync(getGraph().simulation ?? DEFAULT_SIMULATION);
     refreshFindings();
+    if (starting) compactForSimulation();
+  };
+  /** 1101–1279 simulating: the Grimório folds and the drawing is refitted (CANVAS-V2 §2, §4). */
+  const compactForSimulation = (): void => {
+    const layout = canvasLayoutRef.current;
+    const w = typeof window !== 'undefined' ? window.innerWidth : 0;
+    if (!layout || w < 1101 || w > 1279 || layout.getLeftPanel() !== 'grimoire') return;
+    layout.setLeftPanel(null);
+    blueprint?.fitToView();
   };
 
   const simControlsHost = document.createElement('div');
@@ -940,6 +1002,7 @@ export function mountPhaseNavigation(
     versionsCount.textContent = count > 0 ? String(count) : '';
     versionsMenuBtn.textContent = count > 0 ? `${t('versions.button')} · ${count}` : t('versions.button');
     window.__GAME_STATE__.versions = count;
+    canvasLayoutRef.current?.setRailBadge('versions', count);
   };
   const labelVersions = (): void => {
     versionsLabel.textContent = t('versions.button');
@@ -1000,12 +1063,160 @@ export function mountPhaseNavigation(
     const p = chaosLabPanel;
     panelTabs.push({ id: 'chaos', labelKey: 'panel.chaos', root: p.root, open: () => p.open(), close: () => p.close() });
   }
+  const leftPanels: CanvasLeftPanel[] = [
+    ...(problemDrawer
+      ? [
+          {
+            id: 'mission' as const,
+            labelKey: 'canvas.rail.mission',
+            icon: 'scroll' as const,
+            open: () => problemDrawer.open(),
+            close: () => problemDrawer.close(),
+            isOpen: () => problemDrawer.isOpen(),
+          },
+        ]
+      : []),
+    {
+      id: 'grimoire',
+      labelKey: 'palette.title',
+      icon: 'grimoire',
+      open: () => palette.open(),
+      close: () => palette.close(),
+      isOpen: () => palette.isOpen(),
+    },
+    {
+      id: 'versions',
+      labelKey: 'versions.button',
+      icon: 'versions',
+      open: () => versionsDrawer.open(),
+      close: () => versionsDrawer.close(),
+      isOpen: () => versionsDrawer.isOpen(),
+    },
+  ];
+  const minimapHost = blueprint?.root ?? options.canvas ?? null;
+  const minimap =
+    minimapHost && blueprint?.getView && blueprint.centerOn
+      ? mountCanvasMinimap(minimapHost, {
+          getGraph,
+          getView: () => blueprint.getView!(),
+          centerOn: (x, y) => blueprint.centerOn!(x, y),
+        })
+      : null;
+  const diagramView = mountDiagramView(shell, getGraph);
+  const shortcutsDialog = mountShortcutsDialog(shell);
+  let canvasMode: CanvasMode = 'design';
+  let beforeDiagram: { left: ReturnType<CanvasLayout['getLeftPanel']>; right: boolean } | null = null;
+  const applyMode = (next: CanvasMode): void => {
+    const layout = canvasLayoutRef.current;
+    if (!layout || next === canvasMode) return;
+    if (next === 'disaster' && !chaosLabPanel) return;
+    const prev = canvasMode;
+    canvasMode = next;
+    if (prev === 'diagram') {
+      diagramView.setOpen(false);
+      if (beforeDiagram) {
+        layout.setLeftPanel(beforeDiagram.left);
+        layout.setPanelOpen(beforeDiagram.right);
+        beforeDiagram = null;
+      }
+    }
+    if (prev === 'disaster' && layout.getSelectedTab() === 'chaos') layout.selectTab('findings');
+    if (next === 'disaster') {
+      if (!isPhoneLayout()) layout.setPanelOpen(true);
+      layout.selectTab('chaos');
+    }
+    if (next === 'diagram') {
+      beforeDiagram = { left: layout.getLeftPanel(), right: layout.isPanelOpen() };
+      layout.setLeftPanel(null);
+      layout.setPanelOpen(false);
+      diagramView.setOpen(true);
+    }
+    layout.setMode(next);
+    window.__GAME_STATE__.canvasView = { zoom: 1, panX: 0, panY: 0, locked: false, ...window.__GAME_STATE__.canvasView, mode: next };
+  };
+  const toggleMinimap = (): void => {
+    if (!minimap) return;
+    minimap.setOpen(!minimap.isOpen());
+    canvasLayoutRef.current?.setMapOpen(minimap.isOpen());
+    window.__GAME_STATE__.canvasView = { zoom: 1, panX: 0, panY: 0, locked: false, ...window.__GAME_STATE__.canvasView, minimap: minimap.isOpen() };
+  };
+  const toggleLock = (): void => {
+    if (!blueprint?.setLocked) return;
+    const next = !(blueprint.isLocked?.() ?? false);
+    blueprint.setLocked(next);
+    canvasLayoutRef.current?.setLocked(next);
+  };
+  const focusGrimoireSearch = (): void => {
+    if (canvasMode === 'diagram') applyMode('design');
+    if (!isPhoneLayout()) canvasLayoutRef.current?.setLeftPanel('grimoire');
+    palette.focusSearch();
+  };
+  const toggleSimulation = (): void => {
+    applySimPartial({ running: !(getGraph().simulation?.running ?? false) });
+  };
+  const addFromCommand = (type: ComponentType): void => {
+    const target = resolvePaletteDropTarget(options.canvas ?? undefined);
+    if (!target) return;
+    if (canvasMode === 'diagram') applyMode('design');
+    const point = placeNearSelection() ?? visibleCenterOf(target, isPhoneLayout() ? palette.root : null);
+    dispatchPalettePlace(target, type, point.clientX, point.clientY, 'tap');
+  };
+  const commandList = (): CanvasCommand[] => {
+    const running = getGraph().simulation?.running ?? false;
+    const locked = blueprint?.isLocked?.() ?? false;
+    const metas = [...getComponentsByCategory(2).values()].flat();
+    const modeLabels: Record<CanvasMode, string> = {
+      design: t('canvas.mode.design'),
+      disaster: t('panel.chaos'),
+      diagram: t('canvas.mode.diagram'),
+    };
+    return [
+      { id: 'simulate', group: 'action', label: t(running ? 'sim.stop' : 'sim.start'), keys: 'Shift+Enter', run: toggleSimulation },
+      { id: 'search', group: 'action', label: t('cmd.searchGrimoire'), keys: '/', run: focusGrimoireSearch },
+      { id: 'fit', group: 'action', label: t('canvas.fit'), keys: 'F', run: () => blueprint?.fitToView() },
+      { id: 'zoom-in', group: 'action', label: t('cmd.zoomIn'), keys: '+', run: () => blueprint?.zoomBy(0.1) },
+      { id: 'zoom-out', group: 'action', label: t('cmd.zoomOut'), keys: '−', run: () => blueprint?.zoomBy(-0.1) },
+      { id: 'map', group: 'action', label: t('canvas.map'), keys: 'M', run: toggleMinimap, disabled: !minimap },
+      { id: 'lock', group: 'action', label: t(locked ? 'canvas.unlock' : 'canvas.lock'), keys: 'L', run: toggleLock },
+      { id: 'undo', group: 'action', label: t('undo.label'), keys: 'Ctrl+Z', run: () => blueprint?.undo() },
+      { id: 'redo', group: 'action', label: t('redo.label'), keys: 'Ctrl+Shift+Z', run: () => blueprint?.redo() },
+      { id: 'left', group: 'action', label: t('cmd.collapseLeft'), keys: 'Ctrl+B', run: () => canvasLayoutRef.current?.toggleLeft() },
+      {
+        id: 'right',
+        group: 'action',
+        label: t('cmd.collapseRight'),
+        keys: ']',
+        run: () => canvasLayoutRef.current?.setPanelOpen(!canvasLayoutRef.current.isPanelOpen()),
+      },
+      { id: 'shortcuts', group: 'action', label: t('cmd.shortcuts'), keys: '?', run: () => shortcutsDialog.open() },
+      ...modeOptions.map((m, i): CanvasCommand => ({ id: `mode-${m}`, group: 'mode', label: modeLabels[m], keys: String(i + 1), run: () => applyMode(m) })),
+      ...metas.map(
+        (meta): CanvasCommand => ({
+          id: `add-${meta.type}`,
+          group: 'add',
+          label: tReplace('cmd.add', { name: meta.label }),
+          keywords: `${meta.type} ${componentUse(meta.type, 'pt-BR')} ${componentUse(meta.type, 'en')} ${t(`category.${meta.category}`)}`,
+          run: () => addFromCommand(meta.type),
+          disabled: locked,
+        }),
+      ),
+    ];
+  };
+  const commandPalette = mountCommandPalette(shell, commandList);
+  const modeOptions: CanvasMode[] = chaosLabPanel ? ['design', 'disaster', 'diagram'] : ['design', 'diagram'];
   const canvasLayout: CanvasLayout = mountCanvasLayout(shell, {
     header: sessionHeader,
     tabs: panelTabs,
     simControls: simControls.root,
     zoomBar,
     historyBar,
+    leftPanels,
+    modes: modeOptions,
+    onMode: applyMode,
+    onToggleMap: toggleMinimap,
+    onToggleLock: toggleLock,
+    onOpenShortcuts: () => shortcutsDialog.open(),
+    onHome: () => backButton.click(),
     submit: null,
     problemButton: isSandbox ? null : problemBtn,
     menuItems: [
@@ -1019,7 +1230,37 @@ export function mountPhaseNavigation(
     onClosePalette: () => palette.close(),
   });
   canvasLayoutRef.current = canvasLayout;
-  sessionHeader.trailingSlot.prepend(versionsBtn);
+  canvasLayout.setRailBadge('versions', versionsDrawer.count());
+  const leftObserver =
+    typeof MutationObserver === 'function'
+      ? new MutationObserver(() => canvasLayout.syncLeft())
+      : null;
+  for (const el of [palette.root, problemDrawer?.root, versionsDrawer.root]) {
+    if (el) leftObserver?.observe(el, { attributes: true, attributeFilter: ['class', 'hidden'] });
+  }
+  const unbindCanvasShortcuts = bindCanvasShortcuts({
+    isActive: () =>
+      shell.isConnected &&
+      getSession()?.phase === 'canvas' &&
+      !commandPalette.isOpen() &&
+      !shortcutsDialog.isOpen() &&
+      ![...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')].some((el) => !el.closest('[hidden]') && el.getClientRects().length > 0),
+    toggleMinimap,
+    toggleLock,
+    toggleLeft: () => canvasLayout.toggleLeft(),
+    toggleRight: () => {
+      if (!isPhoneLayout()) canvasLayout.setPanelOpen(!canvasLayout.isPanelOpen());
+    },
+    toggleSimulation,
+    setMode: (m) => {
+      if (modeOptions.includes(m)) applyMode(m);
+    },
+    focusSearch: focusGrimoireSearch,
+    openCommands: () => commandPalette.open(),
+    zoomIn: () => blueprint?.zoomBy(0.1),
+    zoomOut: () => blueprint?.zoomBy(-0.1),
+    openShortcuts: () => shortcutsDialog.open(),
+  });
   if (incidentLive) {
     canvasLayout.setTabHidden('incident', true);
     renderIncident(null);
@@ -1036,7 +1277,10 @@ export function mountPhaseNavigation(
           : undefined,
       })
     : null;
-  if (loadPopover) simControls.root.after(loadPopover.root);
+  if (loadPopover) {
+    simControls.root.after(loadPopover.root);
+    canvasLayout.attachLoad(loadPopover.root);
+  }
   let selectedComponent: string | null = null;
   const unbindSelection =
     componentPanel && blueprint?.onSelectionChange
@@ -1052,7 +1296,10 @@ export function mountPhaseNavigation(
       : null;
   if (componentPanel) canvasLayout.setTabHidden('component', true);
   if (problem.costBudget && !isSandbox) budgetPurse = mountBudgetPurse(sessionHeader.statusSlot);
-  const unbindZoom = blueprint?.onViewChange?.((zoom) => setZoomReadout(canvasLayout, zoom));
+  const unbindZoom = blueprint?.onViewChange?.((zoom) => {
+    setZoomReadout(canvasLayout, zoom);
+    minimap?.refresh();
+  });
   setZoomReadout(canvasLayout, blueprint?.getZoom?.() ?? 1);
   refreshFindings();
 
@@ -1070,7 +1317,7 @@ export function mountPhaseNavigation(
       trigger: () => shell.querySelector<HTMLElement>('[data-testid="tabbar-panels"]'),
     },
     {
-      isOpen: () => versionsDrawer.isOpen(),
+      isOpen: () => versionsDrawer.isOpen() && isPhoneLayout(),
       close: () => versionsDrawer.close(),
       trigger: () => versionsBtn,
     },
@@ -1190,6 +1437,8 @@ export function mountPhaseNavigation(
   let unsubscribeGraphChanges: (() => void) | null = null;
 
   unsubscribeGraphChanges = subscribeGraphChanges((graph) => {
+    minimap?.refresh();
+    diagramView.refresh();
     if (componentPanel && selectedComponent) componentPanel.render(graph.nodes.some((n) => n.id === selectedComponent) ? selectedComponent : null);
     if (incident) {
       if (incident.isActive()) incident.graphChanged(lastIncidentGraph, graph);
@@ -1484,6 +1733,12 @@ export function mountPhaseNavigation(
         if (historyBar) blueprintRoot.append(historyBar);
         if (zoomBar) blueprintRoot.append(zoomBar);
       }
+      unbindCanvasShortcuts();
+      leftObserver?.disconnect();
+      commandPalette.destroy();
+      shortcutsDialog.destroy();
+      diagramView.destroy();
+      minimap?.destroy();
       canvasLayout.destroy();
       budgetPurse?.destroy();
       versionsDrawer.destroy();

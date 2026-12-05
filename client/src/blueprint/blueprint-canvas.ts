@@ -17,6 +17,7 @@ import {
   type SimulationSettings,
 } from '@sdq/shared';
 import { createGraphHistory } from '../canvas/history';
+import { chromeIcon } from '../theme/ui-glyphs';
 import { t } from '../i18n/t';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { PALETTE_DROP_EVENT, type PaletteDropDetail } from '../ui/palette';
@@ -52,6 +53,15 @@ export interface BlueprintCanvas {
   fitToView(): void;
   /** Called whenever pan/zoom changes (dock shows the % readout). */
   onViewChange(listener: (zoom: number) => void): () => void;
+  /** Zoom to `scale` keeping the world point under (clientX, clientY) still (wheel, pinch). */
+  zoomAt?(scale: number, clientX: number, clientY: number): void;
+  /** Current view in canvas pixels and world units, for the minimap. */
+  getView?(): CanvasView;
+  /** Pan so the world point (x, y) sits at the center of the canvas. */
+  centerOn?(x: number, y: number): void;
+  /** Lock: navigation only — no moving cards, no new edges, no drops, no deletes. */
+  setLocked?(locked: boolean): void;
+  isLocked?(): boolean;
   /** Called when the selected node changes (Componente tab). */
   onSelectionChange?(listener: (nodeId: string | null) => void): () => void;
   getSelectedNodeId?(): string | null;
@@ -60,6 +70,18 @@ export interface BlueprintCanvas {
   openNodeConfig?(id: string): void;
   destroy(): void;
 }
+
+export interface CanvasView {
+  scale: number;
+  panX: number;
+  panY: number;
+  width: number;
+  height: number;
+}
+
+export const ZOOM_MIN = 0.4;
+export const ZOOM_MAX = 2;
+const clampZoom = (z: number): number => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
 
 /** Below this zoom the cards switch to the simplified, large-type view (DESIGN 2026-12-04). */
 export const SEMANTIC_ZOOM_THRESHOLD = 0.6;
@@ -89,6 +111,9 @@ function injectBlueprintStyles(): void {
       background-size: 32px 32px;
       z-index: 0;
     }
+    .sdq-blueprint--grab, .sdq-blueprint--grab * { cursor: grab !important; }
+    .sdq-blueprint--panning, .sdq-blueprint--panning * { cursor: grabbing !important; }
+    .sdq-blueprint--locked .sdq-node { cursor: default; }
     .sdq-blueprint--chaos {
       box-shadow: inset 0 0 0 2px var(--g-hot);
     }
@@ -227,6 +252,10 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   let dragOffset = { x: 0, y: 0 };
   let panning = false;
   let panStart = { x: 0, y: 0, panX: 0, panY: 0 };
+  let locked = false;
+  let spaceHeld = false;
+  const touches = new Map<number, { x: number; y: number }>();
+  let pinch: { dist: number; worldX: number; worldY: number; scale: number } | null = null;
   let linkGesture: {
     pointerId: number;
     x: number;
@@ -345,6 +374,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   const farChange: { current: (() => void) | null } = { current: null };
   const applyTransform = (): void => {
     world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+    const view = getGameState();
+    view.canvasView = { ...view.canvasView, zoom: scale, panX, panY, locked };
     const far = scale < SEMANTIC_ZOOM_THRESHOLD;
     if (root.classList.contains('sdq-blueprint--far') !== far) {
       root.classList.toggle('sdq-blueprint--far', far);
@@ -356,9 +387,39 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   applyTransform();
 
   const zoomBy = (delta: number): void => {
-    scale = Math.round(Math.min(2, Math.max(0.4, scale + delta)) * 10) / 10;
+    scale = Math.round(clampZoom(scale + delta) * 10) / 10;
     applyTransform();
   };
+  const zoomAt = (next: number, clientX: number, clientY: number): void => {
+    const rect = root.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const worldX = (px - panX) / scale;
+    const worldY = (py - panY) / scale;
+    scale = clampZoom(next);
+    panX = px - worldX * scale;
+    panY = py - worldY * scale;
+    applyTransform();
+  };
+  const onWheel = (ev: WheelEvent): void => {
+    ev.preventDefault();
+    if (ev.shiftKey && !ev.ctrlKey) {
+      panX -= ev.deltaY || ev.deltaX;
+      applyTransform();
+      return;
+    }
+    if (!ev.ctrlKey && !ev.metaKey && ev.deltaX !== 0) {
+      panX -= ev.deltaX;
+      panY -= ev.deltaY;
+      applyTransform();
+      return;
+    }
+    if (ev.deltaY === 0) return;
+    const step = ev.ctrlKey && Math.abs(ev.deltaY) < 40 ? Math.min(0.1, Math.abs(ev.deltaY) / 100) : 0.1;
+    const next = Math.round((scale + (ev.deltaY < 0 ? step : -step)) * 100) / 100;
+    zoomAt(next, ev.clientX, ev.clientY);
+  };
+  root.addEventListener('wheel', onWheel, { passive: false });
   zoomIn.addEventListener('click', () => zoomBy(0.1));
   zoomOut.addEventListener('click', () => zoomBy(-0.1));
 
@@ -378,6 +439,10 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   const fitBtn = document.createElement('button');
   fitBtn.type = 'button';
   fitBtn.setAttribute('data-testid', 'canvas-fit');
+  fitBtn.setAttribute('aria-keyshortcuts', 'F');
+  const fitLabel = document.createElement('span');
+  fitLabel.className = 'sdq-blueprint-fit__label';
+  fitBtn.append(chromeIcon('frame'), fitLabel);
   fitBtn.addEventListener('click', fitToView);
   zoomBar.append(fitBtn);
   const labelZoomBar = (): void => {
@@ -385,7 +450,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     zoomOut.setAttribute('aria-label', t('canvas.zoomOut'));
     zoomIn.title = t('canvas.zoomIn');
     zoomOut.title = t('canvas.zoomOut');
-    fitBtn.textContent = t('canvas.fit');
+    fitLabel.textContent = t('canvas.fit');
     fitBtn.title = t('canvas.fitHint');
   };
   labelZoomBar();
@@ -671,10 +736,11 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
         openNodeDetails(id);
       },
       onReplicasChange: (id, replicas) => {
+        if (locked) return;
         updateNode(id, (n) => ({ ...n, replicas }));
       },
       onDragStart: (id, ev) => {
-        if (linkingFrom) {
+        if (linkingFrom || locked || pinch) {
           return;
         }
         dragNodeId = id;
@@ -694,6 +760,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       },
       onOutHandleDown: (id, ev) => {
         ev.stopPropagation();
+        if (locked) return;
         setLinking(id);
         linkGesture = {
           pointerId: ev.pointerId,
@@ -703,7 +770,9 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
         };
         updateLinkPreview(ev.clientX, ev.clientY);
       },
-      onDelete: (id) => deleteNodeById(id),
+      onDelete: (id) => {
+        if (!locked) deleteNodeById(id);
+      },
     });
     world.append(card.root);
     cards.set(node.id, card);
@@ -784,6 +853,21 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   };
 
   const onPointerMove = (ev: PointerEvent): void => {
+    if (touches.has(ev.pointerId)) {
+      touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pinch && touches.size >= 2) {
+        const [a, b] = [...touches.values()];
+        const dist = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+        const rect = root.getBoundingClientRect();
+        const midX = (a!.x + b!.x) / 2 - rect.left;
+        const midY = (a!.y + b!.y) / 2 - rect.top;
+        scale = clampZoom(pinch.scale * (dist / Math.max(1, pinch.dist)));
+        panX = midX - pinch.worldX * scale;
+        panY = midY - pinch.worldY * scale;
+        applyTransform();
+        return;
+      }
+    }
     if (linkGesture && ev.pointerId === linkGesture.pointerId) {
       const dx = ev.clientX - linkGesture.x;
       const dy = ev.clientY - linkGesture.y;
@@ -833,6 +917,13 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   };
 
   const onPointerUp = (ev: PointerEvent): void => {
+    if (touches.delete(ev.pointerId) && touches.size < 2 && pinch) {
+      pinch = null;
+      panning = false;
+      root.classList.remove('sdq-blueprint--panning');
+      return;
+    }
+    root.classList.remove('sdq-blueprint--panning');
     if (linkingFrom && linkGesture && ev.pointerId === linkGesture.pointerId) {
       if (linkGesture.moved) {
         tryCompleteLink(ev.clientX, ev.clientY);
@@ -871,7 +962,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
 
   const onPaletteDrop = (ev: Event): void => {
     const detail = (ev as CustomEvent<PaletteDropDetail>).detail;
-    if (!detail) {
+    if (!detail || locked) {
       return;
     }
     const rect = root.getBoundingClientRect();
@@ -889,6 +980,44 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     persist({ recordHistory: true });
   };
 
+  const startPan = (ev: PointerEvent): void => {
+    panning = true;
+    panStart = { x: ev.clientX, y: ev.clientY, panX, panY };
+    root.classList.add('sdq-blueprint--panning');
+  };
+  root.addEventListener(
+    'pointerdown',
+    (ev) => {
+      if (ev.pointerType === 'touch') {
+        touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (touches.size === 2) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          dragNodeId = null;
+          wasDragging = false;
+          panning = false;
+          if (linkGesture) setLinking(null);
+          const [a, b] = [...touches.values()];
+          const rect = root.getBoundingClientRect();
+          const midX = (a!.x + b!.x) / 2 - rect.left;
+          const midY = (a!.y + b!.y) / 2 - rect.top;
+          pinch = {
+            dist: Math.hypot(a!.x - b!.x, a!.y - b!.y),
+            worldX: (midX - panX) / scale,
+            worldY: (midY - panY) / scale,
+            scale,
+          };
+        }
+        return;
+      }
+      if (ev.button === 1 || (spaceHeld && ev.button === 0)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        startPan(ev);
+      }
+    },
+    { capture: true },
+  );
   root.addEventListener('pointerdown', (ev) => {
     if ((ev.target as HTMLElement).closest('.sdq-node') || (ev.target as HTMLElement).closest('.sdq-blueprint-zoom')) {
       return;
@@ -898,8 +1027,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     }
     if (ev.button === 0 || ev.button === 1 || ev.pointerType === 'touch') {
       ev.preventDefault();
-      panning = true;
-      panStart = { x: ev.clientX, y: ev.clientY, panX, panY };
+      startPan(ev);
       popover.close();
       intentPopover.close();
       selectedNodeId = null;
@@ -920,6 +1048,14 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   let shortcutsEnabled = true;
   const NON_TEXT_INPUTS = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color']);
 
+  const setSpaceHeld = (held: boolean): void => {
+    spaceHeld = held;
+    root.classList.toggle('sdq-blueprint--grab', held);
+  };
+  const onKeyUp = (ev: KeyboardEvent): void => {
+    if (ev.code === 'Space' || ev.key === ' ') setSpaceHeld(false);
+  };
+  const onBlur = (): void => setSpaceHeld(false);
   const onKeyDown = (ev: KeyboardEvent): void => {
     if (!shortcutsEnabled) {
       return;
@@ -930,6 +1066,15 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       target.tagName === 'TEXTAREA' ||
       target.tagName === 'SELECT' ||
       target.isContentEditable;
+
+    if ((ev.code === 'Space' || ev.key === ' ') && !typing && root.isConnected && !root.closest('[inert]')) {
+      const onControl = target instanceof HTMLButtonElement || target.getAttribute?.('role') === 'button';
+      if (!onControl) {
+        ev.preventDefault();
+        if (!ev.repeat) setSpaceHeld(true);
+        return;
+      }
+    }
 
     if (!typing && (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !ev.shiftKey) {
       ev.preventDefault();
@@ -960,7 +1105,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       return;
     }
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && (selectedNodeId || selectedEdgeId)) {
-      if (typing || target.tagName === 'INPUT') {
+      if (typing || target.tagName === 'INPUT' || locked) {
         return;
       }
       if (selectedEdgeId) {
@@ -991,6 +1136,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   };
 
   document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
 
   persist();
   history.push(graph);
@@ -1045,7 +1192,29 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     deleteNode: (id) => deleteNodeById(id),
     openNodeConfig: (id) => openNodeDetails(id),
     zoomBy,
+    zoomAt,
     getZoom: () => scale,
+    getView: () => {
+      const rect = root.getBoundingClientRect();
+      return { scale, panX, panY, width: rect.width, height: rect.height };
+    },
+    centerOn(x, y) {
+      const rect = root.getBoundingClientRect();
+      panX = rect.width / 2 - x * scale;
+      panY = rect.height / 2 - y * scale;
+      applyTransform();
+    },
+    setLocked(next) {
+      locked = next;
+      root.classList.toggle('sdq-blueprint--locked', next);
+      root.dataset.locked = String(next);
+      if (next) {
+        setLinking(null);
+        dragNodeId = null;
+      }
+      applyTransform();
+    },
+    isLocked: () => locked,
     fitToView,
     onViewChange(listener) {
       viewListeners.add(listener);
@@ -1058,6 +1227,9 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+      root.removeEventListener('wheel', onWheel);
       root.removeEventListener(PALETTE_DROP_EVENT, onPaletteDrop as EventListener);
       popover.destroy();
       intentPopover.destroy();
