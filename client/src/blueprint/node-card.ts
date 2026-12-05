@@ -141,9 +141,14 @@ function injectNodeCardStyles(): void {
     .sdq-blueprint--far .sdq-node__details,
     .sdq-blueprint--far .sdq-node__tip,
     .sdq-blueprint--far .sdq-node__load-reason { display: none !important; }
-    .sdq-blueprint--far .sdq-node__label { font-size: 24px; line-height: 1.1; }
-    .sdq-blueprint--far .sdq-node__socket { width: 48px; height: 48px; }
-    .sdq-blueprint--far .sdq-node__socket svg { width: 32px; height: 32px; }
+    /* Fixed width under the 220 px column step of the reference layouts, so dense graphs keep a gap. */
+    .sdq-blueprint--far .sdq-node { width: 188px; min-width: 0; max-width: 188px; }
+    .sdq-blueprint--far .sdq-node__label {
+      font-size: 20px; line-height: 1.1; overflow-wrap: normal;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    }
+    .sdq-blueprint--far .sdq-node__socket { width: 44px; height: 44px; }
+    .sdq-blueprint--far .sdq-node__socket svg { width: 30px; height: 30px; }
     .sdq-blueprint--far .sdq-node__ms-bar { height: 28px; font-size: 18px; line-height: 28px; margin: 6px 10px 10px; }
     .sdq-blueprint--far .sdq-node__load-label { font-size: 18px; }
     .sdq-node__footer {

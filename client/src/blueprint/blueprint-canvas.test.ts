@@ -824,6 +824,10 @@ describe('semantic zoom (B3b)', () => {
     expect(root.dataset.zoomLevel).toBe('far');
     const nodeCss = document.getElementById('sdq-node-card-styles')?.textContent ?? [...document.querySelectorAll('style')].map((s) => s.textContent).join('');
     expect(nodeCss).toMatch(/sdq-blueprint--far \.sdq-node__footer/);
+    // compact cards stay narrower than the 220 px column step, so neighbours never touch
+    const farWidth = Number(nodeCss.match(/\.sdq-blueprint--far \.sdq-node \{[^}]*max-width:\s*(\d+)px/)?.[1]);
+    expect(farWidth).toBeGreaterThan(0);
+    expect(farWidth).toBeLessThanOrEqual(200);
     canvas.zoomBy(0.1);
     expect(root.classList.contains('sdq-blueprint--far')).toBe(false);
     canvas.destroy();
