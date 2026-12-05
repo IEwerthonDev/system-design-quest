@@ -4,7 +4,7 @@
 **Depende de:** realistic-simulation (AD-040), chaos-lab (AD-037/041), incident (AD-054), cost cap (AD-051), progression (AD-053), auth (AD-026)
 **Complexidade:** Large/Complex (spec + design + tasks)
 **Status:** Proposta, aguardando aprovação do usuário
-**ADs novas propostas:** AD-057 (caos empilhado só no Ultimato), AD-058 (ranking do Ultimato verificado por replay). O AD-056 é do Canvas v2 (`docs/design/CANVAS-V2.md` §9).
+**ADs novas propostas:** AD-057 (caos empilhado só no Ultimato), AD-058 (ranking do Ultimato verificado por replay), AD-059 (Bênçãos, design.md §13). O AD-056 é do Canvas v2 (`docs/design/CANVAS-V2.md` §9).
 **Inspiração declarada:** a mecânica Ultimatum do Path of Exile (escolher 1 de 3 modificadores que se acumulam, sacar ou continuar). O nome do modo, Ultimato (EN "Ultimatum"), é palavra comum e casa com o tema; fora isso, nenhuma marca, arte, ícone ou texto do jogo entra no produto, só a lógica de risco e recompensa.
 
 ---
@@ -24,6 +24,7 @@ Uma corrida de 10 rodadas em que o jogador evolui o próprio desenho contra uma 
 - [ ] Catálogo visível (aba **Catálogo**, título "Códex de maldições") com pré-requisito, efeito e contramedida de cada maldição, marcando o que já pode aparecer no desenho atual.
 - [ ] Maldições empilham e sobem de grau (I → II → III) quando escolhidas de novo.
 - [ ] Recompensas: Tesouro (teto de custo), Runas (desbloqueio de componente), Relíquias (modificadores positivos), Restauração (integridade).
+- [ ] Bênçãos: às vezes, em rodada sem Encruzilhada, a semente oferece 1 de até 3 ajudas temporárias com tema de dev, coerentes com o desenho e nunca inúteis (§5.8).
 - [ ] Semente determinística: a mesma semente + as mesmas ações produzem a mesma corrida, no cliente e no servidor.
 - [ ] Ultimato do dia (semente diária UTC) e semente livre compartilhável por link.
 - [ ] Ranking verificado no servidor reexecutando a corrida a partir do log; o servidor nunca confia na pontuação do cliente.
@@ -81,9 +82,20 @@ Enquanto uma maldição está ativa, a **âncora** do pré-requisito dela tem de
 - Dano da onda: `min(60, 5 × ceil(max(0, budget% − 100) / 25)) + min(30, 5 × ceil(segundosAcimaDoP99 / 6)) + 5 × ceil(max(0, custo/teto − 1) × 10)`.
 - Onda Limpa regenera +5 (até o máximo).
 
+### 5.8 Bênçãos
+Detalhe, catálogo e justificativas em design.md §13. Números marcados (P) são provisórios até `docs/design/BALANCEAMENTO.md`.
+- **Quando:** só no fim das rodadas 3, 5, 7 e 9 (rodadas sem Encruzilhada), depois da onda. Nunca na mesma rodada da Encruzilhada.
+- **Chance (P):** 35 %, ou 55 % se a onda que acabou foi Ferida. Garantida na rodada 5 se nenhuma veio antes. No máximo 3 por corrida.
+- **Mão:** de 1 a 3 Bênçãos de famílias diferentes, no máximo 1 lendária (lendárias só a partir da rodada 5). Cada uma tem o pré-requisito satisfeito no desenho selado e na corrida, e mostra ganho medido na próxima onda (ou o efeito próprio, para as que não mexem na onda). Sem nenhuma útil, não há oferta.
+- **Escolha opcional:** "Seguir sem bênção" soma `10 × r` pontos ao Espólio.
+- **Duração:** instantânea, N ondas (as próximas N) ou corrida inteira (só Economia).
+- **Limites (P):** a mesma Bênção não fica ativa duas vezes; no máximo 2 Bênçãos de efeito com duração ao mesmo tempo; capacidade das Bênçãos ≤ ×1,45 por nó; carga ≥ ×0,80; nenhuma Bênção passa de +45 % de ganho no nó mais carregado da onda prevista (acima disso a intensidade cai para 75 % ou 50 %).
+- **Nunca** liberam âncora do Juramento, apagam maldição ou alteram o desenho do jogador.
+- **Pontuação:** não entram em `M` (exceto o grau efetivo do Post-mortem sem culpa); o custo com Bênçãos vale para `E`; Rollback zera o dano mas a onda continua Ferida (`Q = 0,5`).
+
 ### 5.7 Semente
 - `seed` é um uint32. Corridas livres: aleatória ou colada. Ultimato do dia: `hash32("sdq-daily:" + AAAA-MM-DD UTC)`.
-- Toda aleatoriedade sai de fluxos derivados da semente (`offer`, `strike`, `target`, `reward`, `reroll`), nunca de `Math.random`.
+- Toda aleatoriedade sai de fluxos derivados da semente (`offer`, `strike`, `target`, `reward`, `reroll`, `boon`, `boon-offer`), nunca de `Math.random`.
 - Link: `/?ultimato=<seed>&r=1`.
 
 ## 6. Histórias e critérios de aceite
@@ -160,6 +172,32 @@ Enquanto uma maldição está ativa, a **âncora** do pré-requisito dela tem de
 2. Em 390 × 844 as cartas viram lista vertical rolável com a ação fixa embaixo; alvos ≥ 44 px.
 3. Raridade e perigo nunca só por cor (palavra + ícone).
 
+### RG-13 · Bênção: quando aparece
+1. Com a mesma semente e o mesmo log, as rodadas com Bênção são as mesmas no cliente e no servidor (teste com `stream(seed,'boon',r)` exposto).
+2. Nenhuma Bênção nas rodadas 1, 2, 4, 6, 8 e 10; nunca `crossroads` e `blessing` na mesma rodada (propriedade com 200 sementes).
+3. Em 200 sementes com bot `idle` até a rodada 5, toda corrida que não teve Bênção na rodada 3 tem uma na rodada 5, salvo mão útil vazia (que adia a garantia).
+4. Nenhuma corrida tem mais de 3 ofertas.
+5. Depois de uma onda Ferida a chance usada é 55 %; depois de Limpa, 35 % (teste de unidade sobre `rollBoon`).
+
+### RG-14 · Bênção: mão coerente
+1. Nenhuma carta com pré-requisito falso no desenho selado ou na corrida (propriedade com 500 grafos e estados sorteados).
+2. Nenhuma carta inútil: para Bênçãos `wave`, a previsão com a carta tem dano menor, ou pico ≥ 3 pp menor, ou budget ≥ 5 pp menor, ou menos segundos acima do p99 (propriedade). Fixture: no desenho do design.md §13.8, Cache quente não aparece.
+3. Cartas de famílias diferentes e no máximo 1 lendária; nenhuma lendária antes da rodada 5.
+4. Bênção ativa não aparece; com 2 Bênçãos de efeito com duração ativas, só instantâneas e de Visão aparecem.
+5. Circuit breaker não aparece para quem tem a relíquia Disjuntor; Resposta aceita não aparece com Fornecedor exclusivo ativo.
+6. Governador: com a carta aplicada, `picoBase / picoCom ≤ 1,45` em todas as cartas de 500 grafos; a intensidade mostrada bate com a usada na onda.
+7. A carta mostra o impacto previsto igual ao `runWave` da próxima rodada com a candidata (mesmo teste do RG-04/T9).
+
+### RG-15 · Bênção: efeito, duração e escolha
+1. Cada Bênção do catálogo tem um teste do efeito descrito no design.md §13.3 (ex.: Feature flag multiplica a carga de todos os trechos por 0,87; Runbook encurta golpes para 12 s; Rollback zera o dano da primeira onda Ferida e mantém `Q = 0,5`).
+2. Uma Bênção de 2 ondas escolhida no fim da rodada 5 vale nas ondas 6 e 7 e expira ao fim da 7 (`BoonExpired`).
+3. `bless` com `index: null` soma `10 × r` ao Espólio e volta a `building`.
+4. `bless` com `offered` diferente da mão recalculada → `BOON_MISMATCH`; fora de `blessing` → `NOT_AT_BLESSING`.
+5. Apagar a âncora de uma maldição suspensa pelo Post-mortem continua recusado (Juramento).
+6. A tela da Bênção é um `radiogroup` (nome = Bênção, descrição = impacto + duração), navegável por setas; "Seguir sem bênção" sempre alcançável; Esc não fecha; raridade com palavra + cor; mobile 390 px em lista com ação fixa embaixo e alvos ≥ 44 px.
+7. O HUD mostra as Bênçãos ativas com o que falta ("até a onda 7", "corrida", "1 uso"); `__GAME_STATE__.rogue.boons` reflete o reducer.
+8. Eventos `rogue_boon_offer`, `rogue_boon_pick`, `rogue_boon_skip`, `rogue_boon_consumed` com as propriedades do design.md §13.13, sem dado pessoal.
+
 ## 7. Suposições e perguntas abertas
 
 | Suposição | Padrão escolhido | Confirmar? |
@@ -170,3 +208,7 @@ Enquanto uma maldição está ativa, a **âncora** do pré-requisito dela tem de
 | Ultimato do dia: tentativa que vale | primeira corrida terminada | sim |
 | Nome temático | "Ultimato" no título; rótulo comum "Modo rodadas" nos botões | sim |
 | Função serverless nova | `api/rogue.js` (8ª de 12 no Hobby) | sim |
+| Nome da mecânica | "Bênção" (EN "Boon"); a relíquia "Bênção da borda" vira "Amuleto da borda" | sim |
+| Encruzilhada e Bênção na mesma rodada | não convivem | sim |
+| Chance e garantia da Bênção | 35 % (+20 pp depois de Ferida), garantida na rodada 5, máx. 3 (provisório) | sim |
+| Carta "Stack Overflow" | vira "Resposta aceita" (marca de terceiro) | sim |
