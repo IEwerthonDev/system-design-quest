@@ -58,7 +58,7 @@ Os números abaixo são o **ruleset v1** (`ROGUE_RULES_V1`, dados em `libs/share
 3. **Onda:** 60 s simulados, determinísticos, à carga `rps(r)`, com todas as maldições ativas. Maldições persistentes valem a onda inteira; maldições de golpe começam num segundo sorteado pela semente em [10, 40) e duram 20 s.
 4. **Resultado:** a onda é **Limpa** (error budget ≤ 100 % e p99 acima do alvo por ≤ 6 s) ou **Ferida** (dano na Integridade). Custo acima do teto também fere.
 5. Se a Integridade chega a 0 → **Corrida quebrada** (derrota).
-6. Se r é múltiplo de X e r < 10 → **Selo** e **Encruzilhada**. Se r = 10 e a Integridade > 0 → **Vitória**.
+6. Se r é múltiplo de X e r < 10 → **Selo** e **Encruzilhada** (com X = 2: fim das rodadas 2, 4, 6 e 8). As rodadas 1 e 2 não têm maldição: servem de aquecimento. Se r = 10 e a Integridade > 0 → **Vitória**.
 
 ### 5.3 Encruzilhada (1 de 3)
 - Gerada a partir do desenho selado da rodada que acabou (topologia, configs, avaliação, achados, gargalo).
@@ -148,7 +148,7 @@ Enquanto uma maldição está ativa, a **âncora** do pré-requisito dela tem de
 ### RG-10 · XP e conquistas
 1. Fim de corrida emite um `ProgressEvent { kind: 'rogue' }` uma vez.
 2. XP = `min(300, 20 × rodadasLimpas + 10 × rodadasFeridas + (vitória ? 100 : 0))`; só a melhoria sobre o melhor registro da mesma `runKey` conta (AD-053).
-3. Conquistas novas: `rogue_cashout`, `rogue_victory`, `rogue_daily`, `rogue_flawless` (10 rodadas Limpas), `rogue_stack` (vencer com 5 maldições ativas).
+3. Conquistas novas: `rogue_cashout`, `rogue_victory`, `rogue_daily`, `rogue_flawless` (10 rodadas Limpas), `rogue_stack` (vencer com 4 maldições ativas, uma por Encruzilhada).
 4. `sanitizeProgress` aceita até 200 registros de Provação; o servidor recalcula o total.
 
 ### RG-11 · Telemetria

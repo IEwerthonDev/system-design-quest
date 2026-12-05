@@ -369,7 +369,7 @@ Cartas de uma mesma mão nunca repetem a mesma recompensa exata (dois "Runa: Cac
 
 Para cada uma das 3 cartas, o gerador roda `runWave` no desenho selado, com a carga da **próxima** rodada e as maldições atuais + a candidata, e guarda `{outcome, damage}`. A carta mostra "No seu desenho atual: Limpa" ou "Ferida (−15 de Integridade)". É o que torna a escolha do "mal menor" uma decisão de arquitetura e não sorte: o jogador vê o custo e sabe que pode mudar o desenho antes da onda. A relíquia "Astrolábio" troca o texto qualitativo pelos números (disponibilidade mínima, p99 máximo).
 
-Custo: 3 ondas extras por Encruzilhada (5 Encruzilhadas por corrida).
+Custo: 3 ondas extras por Encruzilhada (4 Encruzilhadas por corrida: fim das rodadas 2, 4, 6 e 8).
 
 ### 5.7 Determinismo entre motores JS
 
