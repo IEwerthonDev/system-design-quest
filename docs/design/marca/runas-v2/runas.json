@@ -574,7 +574,7 @@
         "pt": "Log de eventos",
         "en": "Event Log"
       },
-      "metafora": "Três trilhas que só crescem pra frente: registros marcados e a ponta de escrita acesa.",
+      "metafora": "Fita de registros que só cresce pra frente (seta de append na ponta aberta) e o cursor de leitura parado num registro.",
       "referencias": [
         {
           "nome": "Tabler timeline-event",

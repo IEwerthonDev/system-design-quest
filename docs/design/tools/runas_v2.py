@@ -127,8 +127,8 @@ GLYPHS = {
         'nodes': [(18.5, 14, 1.1, 'a')],
     },
     'kafka': {
-        'd': 'M3 6h10.5 M11.25 3.75 13.5 6l-2.25 2.25 M3 12h14 M3 18h8 M8.75 15.75 11 18l-2.25 2.25 M6 4.5v3 M6 10.5v3 M10 10.5v3 M6 16.5v3',
-        'nodes': [(19.6, 12, 1.4, 'a')],
+        'd': 'M15 4H4.25A1.25 1.25 0 0 0 3 5.25v7.5A1.25 1.25 0 0 0 4.25 14H15 M7 4v10 M11 4v10 M15 9h6 M18.5 6.5 21 9l-2.5 2.5 M6.25 21.25 9 18l2.75 3.25',
+        'nodes': [(9, 9, 1.05, 'a')],
     },
     'pub_sub': {
         'd': 'M8.6 6.6a4.8 4.8 0 0 0 0 6.8 M15.4 6.6a4.8 4.8 0 0 1 0 6.8 M5.8 3.8a8.8 8.8 0 0 0 0 12.4 M18.2 3.8a8.8 8.8 0 0 1 0 12.4 M12 12.5v9 M9 21.5h6',
@@ -204,7 +204,7 @@ META = {
                       [('Lucide search', 'https://lucide.dev/icons/search'), ('game-icons magnifying-glass', 'https://game-icons.net/1x1/lorc/magnifying-glass.html')]),
     'message_queue': ('messaging', 'Fila de mensagens', 'Message Queue', 'Caixas em fila com a seta de saída por cima.',
                       [('AWS SQS queue (Architecture Icons)', 'https://aws.amazon.com/architecture/icons/'), ('Lucide list-ordered', 'https://lucide.dev/icons/list-ordered')]),
-    'kafka': ('messaging', 'Log de eventos', 'Event Log', 'Três trilhas que só crescem pra frente: registros marcados e a ponta de escrita acesa.',
+    'kafka': ('messaging', 'Log de eventos', 'Event Log', 'Fita de registros que só cresce pra frente (seta de append na ponta aberta) e o cursor de leitura parado num registro.',
               [('Tabler timeline-event', 'https://tabler.io/icons/icon/timeline-event'), ('AWS Kinesis / MSK (Architecture Icons)', 'https://aws.amazon.com/architecture/icons/')]),
     'pub_sub': ('messaging', 'Pub/Sub', 'Pub/Sub', 'Torre que emite ondas pros dois lados.',
                 [('Lucide radio-tower', 'https://lucide.dev/icons/radio-tower'), ('Tabler broadcast', 'https://tabler.io/icons/icon/broadcast'), ('game-icons megaphone', 'https://game-icons.net/1x1/delapouite/megaphone.html')]),
