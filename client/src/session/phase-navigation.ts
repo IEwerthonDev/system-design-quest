@@ -806,8 +806,57 @@ export function mountPhaseNavigation(
 
   let submittedOnce = Boolean(getJudgeResult());
   const missionPanel: MissionPanel | null = mission
-    ? mountMissionPanel({ mission, hasSubmitted: () => submittedOnce })
+    ? mountMissionPanel({
+        mission,
+        hasSubmitted: () => submittedOnce,
+        speedrun: mode === 'speedrun',
+        clock: options.missionClock,
+        isVisible: () => getSession()?.phase === 'canvas' && (problemDrawer?.isOpen() ?? false) && problemDrawer?.selectedTab() === 'goals',
+        onHint: (_stepId, level) => {
+          recordProgress({ kind: 'hint', problemId, level, at: new Date(now()).toISOString() });
+        },
+        onShowOnCanvas: (focus, snap) => showMissionFocus(focus, snap),
+      })
     : null;
+  const flashFocus = (el: Element | null | undefined): void => {
+    if (!el) return;
+    for (const old of document.querySelectorAll('[data-mission-focus]')) old.removeAttribute('data-mission-focus');
+    el.setAttribute('data-mission-focus', 'true');
+    window.setTimeout(() => el.removeAttribute('data-mission-focus'), 2500);
+  };
+  const openGrimoire = (): void => {
+    if (isPhoneLayout()) {
+      problemDrawer?.close();
+      palette.open();
+    } else canvasLayoutRef.current?.setLeftPanel('grimoire');
+  };
+  const showMissionFocus = (focus: NonNullable<import('@sdq/shared').Hint['focus']>, snap: MissionSnapshot): void => {
+    const state = getGameState().mission;
+    const byType = focus.type ? getGraph().nodes.find((n) => n.type === focus.type) : undefined;
+    const nodeId = focus.nodeFrom === 'bottleneck' ? snap.bottleneck.id : byType?.id ?? null;
+    if (nodeId && getGraph().nodes.some((n) => n.id === nodeId)) {
+      if (state) state.focus = `node:${nodeId}`;
+      if (isPhoneLayout()) problemDrawer?.close();
+      blueprint?.selectNode?.(nodeId, { center: true });
+      flashFocus([...document.querySelectorAll<HTMLElement>('.sdq-node[data-node-id]')].find((el) => el.dataset.nodeId === nodeId));
+      return;
+    }
+    openGrimoire();
+    if (focus.type) {
+      const tile = palette.root.querySelector<HTMLElement>(`[data-component-type="${focus.type}"]`);
+      const list = tile?.closest('ul');
+      if (list?.hidden) palette.root.querySelector<HTMLButtonElement>(`[aria-controls="${list.id}"]`)?.click();
+      tile?.scrollIntoView?.({ block: 'nearest' });
+      flashFocus(tile);
+      if (state) state.focus = `type:${focus.type}`;
+    } else if (focus.school) {
+      const toggle = palette.root.querySelector<HTMLButtonElement>(`[data-testid="palette-school-${focus.school}"]`);
+      if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
+      toggle?.scrollIntoView?.({ block: 'nearest' });
+      flashFocus(toggle);
+      if (state) state.focus = `school:${focus.school}`;
+    }
+  };
   const onMissionUpdate = (snap: MissionSnapshot, _change: MissionChange): void => {
     missionPanel?.render(snap);
   };
@@ -1708,6 +1757,7 @@ export function mountPhaseNavigation(
     workloadPanel?.sync(simulation);
     refreshFindings();
     missionTracker?.schedule();
+    missionPanel?.noteActivity();
     if (componentPanel) componentPanel.render(selectedComponent && graph.nodes.some((n) => n.id === selectedComponent) ? selectedComponent : null);
     if (guidedMode) {
       sync();

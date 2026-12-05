@@ -13,3 +13,8 @@ export function toCanvas(container: HTMLElement): void {
   click('requirements-advance');
   if (container.querySelector('[data-testid="requirements-warning"]:not([hidden])')) click('requirements-advance');
 }
+
+/** Great F1 design with the App Server cut to `replicas`: "Aguentar o link espalhado" is the open step. */
+export function withAppReplicas(graph: ArchitectureGraph, replicas: number): ArchitectureGraph {
+  return { ...graph, nodes: graph.nodes.map((n) => (n.type === 'app_server' ? { ...n, replicas } : n)) };
+}

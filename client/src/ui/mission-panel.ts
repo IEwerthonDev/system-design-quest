@@ -1,7 +1,8 @@
-import { formatMetric, type Cmp, type Locale, type MetricKey, type Mission } from '@sdq/shared';
+import { formatMetric, type Cmp, type Hint, type Locale, type MetricKey, type Mission } from '@sdq/shared';
 import { getLocale } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
-import type { MissionSnapshot } from '../mission/mission-tracker';
+import { windowClock, type MissionClock, type MissionSnapshot } from '../mission/mission-tracker';
+import { getGameState } from '../test-hook';
 import { uiIcon } from '../theme/runes';
 
 export interface MissionPanelOptions {
@@ -9,6 +10,18 @@ export interface MissionPanelOptions {
   /** Reference designs unlock after the first submission (MISSOES-V2 §5). */
   hasSubmitted?(): boolean;
   getLocale?(): Locale;
+  /** Speedrun: goals stay visible (they are the scoreboard), hints and the nudge are off. */
+  speedrun?: boolean;
+  /** A hint level was opened by the player (progress event `hint`). */
+  onHint?(stepId: string, level: 1 | 2 | 3): void;
+  /** "Mostrar no canvas": highlight what the hint points at. */
+  onShowOnCanvas?(focus: NonNullable<Hint['focus']>, snapshot: MissionSnapshot): void;
+  /** Idle nudge only shows while the Missão panel can be seen. */
+  isVisible?(): boolean;
+  clock?: MissionClock;
+  /** Guided tutorial: this hint level opens by itself on the current step. */
+  autoHintLevel?: 0 | 1 | 2 | 3;
+  reducedMotion?(): boolean;
 }
 
 export interface MissionPanel {
@@ -16,8 +29,13 @@ export interface MissionPanel {
   render(snapshot: MissionSnapshot): void;
   /** Card of the current step, where hints and the nudge live. */
   currentCard(): HTMLElement | null;
+  /** The drawing changed: the idle nudge goes away and its 90 s start again. */
+  noteActivity(): void;
   destroy(): void;
 }
+
+/** MISSOES-V2 §2.4: 90 s with no change to the drawing. */
+export const NUDGE_MS = 90_000;
 
 const CMP_SIGN: Record<Cmp, string> = { lt: '<', lte: '≤', gt: '>', gte: '≥', eq: '=' };
 
@@ -74,6 +92,28 @@ function injectStyles(): void {
     .sdq-goals__bonus li[data-done="true"] span:first-child { color: var(--g-rare, #f0d264); }
     .sdq-goals__ref p { margin: 0 0 6px; font-size: 14px; color: var(--g-ash); }
     .sdq-goals__ref b { color: var(--g-bone); }
+    .sdq-goals__hints { display: grid; gap: 6px; margin-top: 2px; }
+    .sdq-goals__hint { margin: 0; padding: 6px 8px; border-radius: var(--g-r-ctl, 4px); background: var(--g-abyss); font-size: 14px; color: var(--g-bone); }
+    .sdq-goals__hint small { display: block; font-size: 12px; color: var(--g-dust); }
+    .sdq-goals__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sdq-goals__btn {
+      min-height: 44px; padding: 0 12px; border-radius: var(--g-r-ctl, 4px); cursor: pointer;
+      background: var(--g-crypt); color: var(--g-bone); border: 1px solid var(--g-line-iron); font: 600 14px var(--g-font-body);
+    }
+    .sdq-goals__btn:hover { border-color: var(--g-ash); }
+    .sdq-goals__btn:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: 2px; }
+    .sdq-goals__btn[data-nudge="true"] { border-color: var(--g-bone); animation: sdq-goals-nudge 800ms ease-out 1; }
+    .sdq-goals__nudge { margin: 0; font-size: 13px; color: var(--g-dust); }
+    @keyframes sdq-goals-nudge {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--g-bone) 50%, transparent); }
+      100% { box-shadow: 0 0 0 8px transparent; }
+    }
+    [data-mission-focus="true"] { outline: 2px solid var(--g-warn) !important; outline-offset: 3px; animation: sdq-goals-focus 1.2s ease-out 2; }
+    @keyframes sdq-goals-focus { 0% { outline-offset: 10px; } 100% { outline-offset: 3px; } }
+    @media (prefers-reduced-motion: reduce) {
+      .sdq-goals__btn[data-nudge="true"] { animation: none; }
+      [data-mission-focus="true"] { animation: none; }
+    }
     .sdq-goals__done-all { margin: 0; padding: 8px 10px; border-radius: var(--g-r-ctl, 4px); background: color-mix(in srgb, var(--g-ok) 12%, transparent); color: var(--g-bone); font-size: 14px; }
   `;
   document.head.append(style);
@@ -90,8 +130,99 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
   let current: HTMLElement | null = null;
   const expanded = new Set<string>();
   let last: MissionSnapshot | null = null;
+  const hintLevels = new Map<string, number>();
+  const nudged = new Set<string>();
+  let nudgeOn = false;
+  let nudgeHandle: unknown = null;
+  const clock = options.clock ?? windowClock;
+  const reduced = (): boolean =>
+    options.reducedMotion?.() ?? (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  const publishHints = (): void => {
+    const state = getGameState().mission;
+    if (!state || state.id !== mission.id) return;
+    state.hintLevel = state.currentStepId ? hintLevels.get(state.currentStepId) ?? 0 : 0;
+    state.nudge = nudgeOn;
+  };
+
+  const fill = (text: string, snap: MissionSnapshot): string => text.replace(/\{bottleneck\}/g, snap.bottleneck.label ?? '—');
+
+  const armNudge = (): void => {
+    if (nudgeHandle != null) clock.clearTimeout(nudgeHandle);
+    nudgeHandle = null;
+    if (options.speedrun) return;
+    nudgeHandle = clock.setTimeout(() => {
+      nudgeHandle = null;
+      const step = last?.evaluation.currentStepId;
+      if (!step || nudged.has(step) || (hintLevels.get(step) ?? 0) > 0) return;
+      if (options.isVisible && !options.isVisible()) {
+        armNudge();
+        return;
+      }
+      nudged.add(step);
+      nudgeOn = true;
+      if (last) render(last);
+    }, NUDGE_MS);
+  };
+
+  const hintBlock = (stepId: string, hints: readonly Hint[], snap: MissionSnapshot, loc: Locale): HTMLElement => {
+    const wrap = document.createElement('div');
+    wrap.className = 'sdq-goals__hints';
+    wrap.setAttribute('data-testid', 'mission-hints');
+    if (options.autoHintLevel && (hintLevels.get(stepId) ?? 0) < options.autoHintLevel) hintLevels.set(stepId, options.autoHintLevel);
+    const level = hintLevels.get(stepId) ?? 0;
+    for (const h of hints.slice(0, level)) {
+      const p = document.createElement('p');
+      p.className = 'sdq-goals__hint';
+      p.setAttribute('data-testid', `mission-hint-${h.level}`);
+      const small = document.createElement('small');
+      small.textContent = t(`goals.hintLevel.${h.level}`);
+      p.append(small, document.createTextNode(fill(h.text[loc], snap)));
+      wrap.append(p);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'sdq-goals__actions';
+    if (level < 3) {
+      const ask = document.createElement('button');
+      ask.type = 'button';
+      ask.className = 'sdq-goals__btn';
+      ask.setAttribute('data-testid', 'mission-hint-ask');
+      ask.textContent = tReplace(level === 0 ? 'goals.hintAsk' : 'goals.hintNext', { n: level + 1, m: 3 });
+      if (nudgeOn && level === 0) ask.dataset.nudge = reduced() ? 'static' : 'true';
+      ask.addEventListener('click', () => {
+        const next = Math.min(3, level + 1) as 1 | 2 | 3;
+        hintLevels.set(stepId, next);
+        nudgeOn = false;
+        options.onHint?.(stepId, next);
+        render(snap);
+        root.querySelector<HTMLElement>(`[data-testid="mission-hint-${next}"]`)?.setAttribute('tabindex', '-1');
+        root.querySelector<HTMLElement>(`[data-testid="mission-hint-${next}"]`)?.focus({ preventScroll: true });
+      });
+      actions.append(ask);
+    }
+    const focus = hints.slice(0, level).map((h) => h.focus).filter((f): f is NonNullable<Hint['focus']> => Boolean(f)).pop();
+    if (focus && options.onShowOnCanvas) {
+      const show = document.createElement('button');
+      show.type = 'button';
+      show.className = 'sdq-goals__btn';
+      show.setAttribute('data-testid', 'mission-show-on-canvas');
+      show.textContent = t('goals.showOnCanvas');
+      show.addEventListener('click', () => options.onShowOnCanvas?.(focus, snap));
+      actions.append(show);
+    }
+    if (actions.childElementCount) wrap.append(actions);
+    if (nudgeOn && level === 0) {
+      const p = document.createElement('p');
+      p.className = 'sdq-goals__nudge';
+      p.setAttribute('data-testid', 'mission-nudge');
+      p.textContent = t('goals.nudge');
+      wrap.append(p);
+    }
+    return wrap;
+  };
 
   const render = (snap: MissionSnapshot): void => {
+    if (last && last.evaluation.currentStepId !== snap.evaluation.currentStepId) nudgeOn = false;
     last = snap;
     const loc = locale();
     const ev = snap.evaluation;
@@ -190,6 +321,7 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
         live.setAttribute('data-testid', 'mission-live');
         live.textContent = st?.live ?? '';
         card.append(head, how, live);
+        if (!options.speedrun) card.append(hintBlock(step.id, step.hints, snap, loc));
         li.style.display = 'block';
         li.append(card);
         current = card;
@@ -268,12 +400,24 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
     parts.push(ref);
 
     root.replaceChildren(...parts);
+    publishHints();
   };
+
+  armNudge();
 
   return {
     root,
     render,
     currentCard: () => current,
-    destroy: () => root.remove(),
+    noteActivity() {
+      const had = nudgeOn;
+      nudgeOn = false;
+      armNudge();
+      if (had && last) render(last);
+    },
+    destroy: () => {
+      if (nudgeHandle != null) clock.clearTimeout(nudgeHandle);
+      root.remove();
+    },
   };
 }

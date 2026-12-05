@@ -64,6 +64,8 @@ export interface GameState {
     hintLevel: number;
     /** The idle nudge is showing on the current step. */
     nudge: boolean;
+    /** Last thing "Mostrar no canvas" pointed at: node:<id>, type:<type> or school:<school>. */
+    focus?: string;
   } | null;
   /** Ephemeral incident drill (AD-054); never persisted on the graph. */
   incident?: {

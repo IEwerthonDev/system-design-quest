@@ -39,6 +39,13 @@ export const MISSION_UI_PT_BR: Record<string, string> = {
   'goals.gauge.dropped': 'Descartadas',
   'goals.gauge.queueLagSec': 'Atraso da fila',
   'goals.gauge.cacheHitRate': 'Acerto do cache',
+  'goals.hintAsk': 'Pedir dica ({n} de {m})',
+  'goals.hintNext': 'Próxima dica ({n} de {m})',
+  'goals.hintLevel.1': 'Dica 1 · pergunta',
+  'goals.hintLevel.2': 'Dica 2 · onde olhar',
+  'goals.hintLevel.3': 'Dica 3 · a forma',
+  'goals.showOnCanvas': 'Mostrar no canvas',
+  'goals.nudge': 'Travou? A primeira dica é só uma pergunta.',
 };
 
 export const MISSION_UI_EN: Record<string, string> = {
@@ -81,4 +88,11 @@ export const MISSION_UI_EN: Record<string, string> = {
   'goals.gauge.dropped': 'Dropped',
   'goals.gauge.queueLagSec': 'Queue lag',
   'goals.gauge.cacheHitRate': 'Cache hit rate',
+  'goals.hintAsk': 'Ask for a hint ({n} of {m})',
+  'goals.hintNext': 'Next hint ({n} of {m})',
+  'goals.hintLevel.1': 'Hint 1 · a question',
+  'goals.hintLevel.2': 'Hint 2 · where to look',
+  'goals.hintLevel.3': 'Hint 3 · the shape',
+  'goals.showOnCanvas': 'Show on canvas',
+  'goals.nudge': 'Stuck? The first hint is just a question.',
 };
