@@ -120,6 +120,8 @@ describe('chaos lab UI panels', () => {
       ],
     });
     expect(host.querySelector('[data-testid="resilience-row-az_failure"]')).toBeTruthy();
+    // the verdict is a word in the player's language, not the engine's enum
+    expect(host.querySelector('[data-testid="resilience-row-az_failure"] .sdq-resilience-report__verdict')?.textContent).toMatch(/^(Falhou|Failed)$/);
     (host.querySelector('[data-testid="resilience-report-clear"]') as HTMLButtonElement).click();
     expect(onClearReport).toHaveBeenCalled();
     lab.destroy();

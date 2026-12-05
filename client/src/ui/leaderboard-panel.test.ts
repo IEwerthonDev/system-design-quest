@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { mountLeaderboardPanel } from './leaderboard-panel';
+import { setLocale } from '../i18n/locale';
 
 describe('mountLeaderboardPanel', () => {
   beforeEach(() => {
@@ -28,6 +29,7 @@ describe('mountLeaderboardPanel', () => {
       ],
     });
 
+    setLocale('pt-BR');
     const panel = mountLeaderboardPanel(document.body, { fetchLeaderboard });
     await panel.show('url-shortener', 'URL Shortener');
 
@@ -35,6 +37,7 @@ describe('mountLeaderboardPanel', () => {
     const body = panel.root.querySelector('[data-testid="leaderboard-body"]');
     expect(body?.textContent).toContain('fast_dev');
     expect(body?.textContent).toContain('01:00');
+    expect([...panel.root.querySelectorAll('th')].map((th) => th.textContent)).toEqual(['#', 'Jogador', 'Tempo', 'Nota']);
   });
 
   it('shows empty message when no entries', async () => {

@@ -647,7 +647,9 @@ export function mountProblemLibrary(
     why.className = 'sdq-library__next-why';
     why.textContent = firstVisit
       ? t('library.next.first', currentLocale, storage)
-      : t('library.next.why', currentLocale, storage).replace('{n}', String(done.size));
+      : done.size === 1
+        ? t('library.next.whyOne', currentLocale, storage)
+        : t('library.next.why', currentLocale, storage).replace('{n}', String(done.size));
     const meta = document.createElement('div');
     meta.className = 'sdq-library__meta-row';
     const diff = document.createElement('span');

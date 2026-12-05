@@ -159,7 +159,7 @@ export function mountResilienceReport(
       const tdStatus = document.createElement('td');
       tdStatus.className = 'sdq-resilience-report__verdict';
       tdStatus.dataset.verdict = row.verdict;
-      tdStatus.textContent = row.verdict;
+      tdStatus.textContent = t(row.verdict === 'SURVIVED' ? 'chaos.report.survived' : 'chaos.report.failed');
       tr.append(tdEvent, tdMetrics, tdStatus);
       tbody.append(tr);
 
@@ -173,7 +173,7 @@ export function mountResilienceReport(
       const cardVerdict = document.createElement('div');
       cardVerdict.className = 'sdq-resilience-report__verdict';
       cardVerdict.dataset.verdict = row.verdict;
-      cardVerdict.textContent = row.verdict;
+      cardVerdict.textContent = tdStatus.textContent;
       card.append(cardTitle, cardMetrics, cardVerdict);
       cards.append(card);
     }

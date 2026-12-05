@@ -109,6 +109,16 @@ describe('problem library UI', () => {
     expect(container.querySelector('[data-testid="problem-budget-url-shortener"]')).toBeNull();
   });
 
+  it('"Continue de onde parou" agrees in number: 1 missão, 2 missões', () => {
+    recordCompletion('url-shortener', 'PASS', 88, storage);
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
+    expect(container.querySelector('.sdq-library__next-why')!.textContent).toBe('É a próxima da trilha: você já concluiu 1 missão.');
+    recordCompletion('rate-limiter', 'PASS', 88, storage);
+    container.innerHTML = '';
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
+    expect(container.querySelector('.sdq-library__next-why')!.textContent).toBe('É a próxima da trilha: você já concluiu 2 missões.');
+  });
+
   it('F3: the crest shows level and XP from local progress and opens the profile', () => {
     recordCompletion('url-shortener', 'PASS', 88, storage);
     mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);

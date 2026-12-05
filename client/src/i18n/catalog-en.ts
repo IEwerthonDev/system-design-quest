@@ -633,6 +633,9 @@ export type UiStringKey =
   | 'confirm.save'
   | 'library.next.title'
   | 'library.next.why'
+  | 'library.next.whyOne'
+  | 'chaos.report.survived'
+  | 'chaos.report.failed'
   | 'library.next.first'
   | 'library.next.startGuided'
   | 'library.next.skip'
@@ -1110,6 +1113,9 @@ export const CATALOG_EN: UiCatalog = {
   'confirm.save': "Save to my sessions",
   'library.next.title': "Pick up where you left off",
   'library.next.why': "Next on the track: you have {n} quests done.",
+  'library.next.whyOne': "Next on the track: you have 1 quest done.",
+  'chaos.report.survived': "Survived",
+  'chaos.report.failed': "Failed",
   'library.next.first': "First time? Start here, with the walkthrough on.",
   'library.next.startGuided': "Start with the walkthrough",
   'library.next.skip': "I know the basics: show all",
