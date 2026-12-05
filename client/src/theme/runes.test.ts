@@ -37,4 +37,17 @@ describe('rune glyphs (DESIGN §C)', () => {
     expect(icon.getAttribute('role')).toBe('img');
     expect(icon.getAttribute('aria-label')).toBe('Desfazer');
   });
+
+  it('component and school runes use the runas v2 drawing (stroke 1.75, lit node)', () => {
+    const rune = runeIcon('cdn');
+    expect(rune.getAttribute('stroke-width')).toBe('1.75');
+    expect(rune.innerHTML).toContain('var(--rune-node');
+    expect(schoolIcon('data').getAttribute('stroke-width')).toBe('1.75');
+  });
+
+  it('uses the lighter 16 px drawing at 16 px or less when one exists', () => {
+    expect(runeIcon('cdn', 'x', { size: 16 }).getAttribute('data-glyph')).toBe('rune-cdn-16');
+    expect(runeIcon('cdn', 'x', { size: 20 }).getAttribute('data-glyph')).toBe('rune-cdn');
+    expect(runeIcon('dns', 'x', { size: 16 }).getAttribute('data-glyph')).toBe('rune-dns');
+  });
 });

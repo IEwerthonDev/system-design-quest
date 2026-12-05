@@ -4,7 +4,7 @@ Guidance for AI agents working in this repository.
 
 ## What this project is
 
-**System Design Quest** — a browser-based educational game for learning system design. Players read real-world problems, gather functional/non-functional requirements, draw 3D architecture diagrams with animated data-flow connections, and receive detailed AI judgment with improvement suggestions.
+**Systems Grimoire** — a browser-based educational game for learning system design. Players read real-world problems, gather functional/non-functional requirements, draw 3D architecture diagrams with animated data-flow connections, and receive detailed AI judgment with improvement suggestions.
 
 Draws on the 3D patterns from nj-mmo.
 

@@ -2,7 +2,7 @@ import type { UiCatalog } from './catalog-en';
 
 export const CATALOG_PT_BR: UiCatalog = {
   'notFound.title': 'Página não encontrada',
-  'notFound.body': 'Este endereço não existe no System Design Quest.',
+  'notFound.body': 'Este endereço não existe no Systems Grimoire.',
   'notFound.home': 'Ir para o Quadro de missões',
   'share.copyFailed': 'Não foi possível copiar automaticamente. Copie o link abaixo:',
   'share.linkLabel': 'Link para compartilhar',

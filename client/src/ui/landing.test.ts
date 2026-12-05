@@ -26,6 +26,17 @@ describe('landing (DESIGN §B.0)', () => {
   });
   afterEach(() => host.remove());
 
+  it('header shows the Systems Grimoire logo, the seal on narrow screens', () => {
+    mountLanding(host, { onPlayGuest: vi.fn(), onSignIn: vi.fn(), lazyStage: false, storage: memory() });
+    const img = host.querySelector<HTMLImageElement>('.sdq-landing__brand img')!;
+    expect(img.alt).toBe('Systems Grimoire');
+    expect(img.getAttribute('src')).toBe('/brand/logo-horizontal-compacto.svg');
+    const seal = host.querySelector<HTMLSourceElement>('.sdq-landing__brand source')!;
+    expect(seal.getAttribute('srcset')).toBe('/brand/selo.svg');
+    expect(seal.media).toBe('(max-width: 640px)');
+    expect(host.textContent).not.toContain('System Design Quest');
+  });
+
   it('one h1 with the 3-second sentence, labelled stage figure and both actions', () => {
     mountLanding(host, { onPlayGuest: vi.fn(), onSignIn: vi.fn(), lazyStage: false, storage: memory() });
     const h1s = host.querySelectorAll('h1');
