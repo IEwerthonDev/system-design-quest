@@ -407,7 +407,22 @@ export type UiStringKey =
   | 'result.tab.improvements'
   | 'result.tab.requirements'
   | 'result.tab.debate'
-  | 'confirm.save';
+  | 'confirm.save'
+  | 'library.next.title'
+  | 'library.next.why'
+  | 'library.next.first'
+  | 'library.next.startGuided'
+  | 'library.next.skip'
+  | 'library.act.count'
+  | 'library.showMore'
+  | 'library.introLink'
+  | 'library.repoLink'
+  | 'library.doneCount'
+  | 'library.filter.pending'
+  | 'library.filter.label'
+  | 'library.sandbox.title'
+  | 'library.rankingOf'
+  | 'library.act.hardNote';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -502,11 +517,10 @@ export const CATALOG_EN: UiCatalog = {
   'sessions.loadFailed': 'Could not load your sessions.',
   'sessions.saveFailed': 'Could not save the session.',
   'error.authRequired': 'Sign in to sync your sessions. Your attempts stay saved in this browser.',
-  'library.title': 'Problems',
-  'library.subtitle':
-    'Design the system design of real features from known companies — Bit.ly, Uber, Netflix, WhatsApp, and more.',
+  'library.title': "Quest board",
+  'library.subtitle': "Design the systems behind real features from Bit.ly, Uber, Netflix, WhatsApp and more.",
   'library.sessions': 'My sessions',
-  'library.filter.all': 'All',
+  'library.filter.all': "All",
   'library.filter.easy': '◇ Easy',
   'library.filter.medium': '◈ Medium',
   'library.filter.hard': '◆ Hard',
@@ -519,9 +533,8 @@ export const CATALOG_EN: UiCatalog = {
   'library.action.tutorial': 'Start the guided tutorial',
   'guided.skipHint': 'Skip hint',
   'guided.skipTutorial': 'Skip tutorial',
-  'library.action.sandbox': 'Study Mode',
-  'library.sandbox.blurb':
-    'Freeform canvas — set RPS, users, and NFRs, then ask the AI mentor on demand.',
+  'library.action.sandbox': "Open the lab",
+  'library.sandbox.blurb': "A canvas with no quest. You set RPS, users and SLOs, inject failures and call the Mentor when you want.",
   'library.warn.hard':
     'This is a hard problem — we recommend completing at least one ◇ Easy first. You can continue anyway.',
   'library.warn.speedrunMedium':
@@ -828,6 +841,21 @@ export const CATALOG_EN: UiCatalog = {
   'result.tab.requirements': "Requirements",
   'result.tab.debate': "Debate",
   'confirm.save': "Save to my sessions",
+  'library.next.title': "Pick up where you left off",
+  'library.next.why': "Next on the track: you have {n} quests done.",
+  'library.next.first': "First time? Start here, with the walkthrough on.",
+  'library.next.startGuided': "Start with the walkthrough",
+  'library.next.skip': "I know the basics: show all",
+  'library.act.count': "{done} of {total}",
+  'library.showMore': "Show the other {n} quests",
+  'library.introLink': "See the intro",
+  'library.repoLink': "Code on GitHub",
+  'library.doneCount': "{done} of {total} done",
+  'library.filter.pending': "Not completed",
+  'library.filter.label': "Filter quests",
+  'library.sandbox.title': "Free lab",
+  'library.rankingOf': "Leaderboard for {title}",
+  'library.act.hardNote': "Tip: pass an easy quest first; hard ones assume cache, queues and replicas.",
 };
 
 export type { Locale };

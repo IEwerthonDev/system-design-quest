@@ -115,7 +115,7 @@ describe('problem library UI', () => {
 
     expect(
       container.querySelector('[data-testid="library-progress-easy"]')?.textContent,
-    ).toContain('2/7');
+    ).toContain('2 de 7');
   });
 
   it('shows progress percent badges by difficulty and persists after remount', () => {
@@ -131,16 +131,15 @@ describe('problem library UI', () => {
     ).toBe(String(expected));
     expect(
       container.querySelector('[data-testid="library-progress-easy"]')?.textContent,
-    ).toContain(`${expected}%`);
-    expect(
-      container.querySelector('[data-testid="library-filter-percent-easy"]')?.textContent,
-    ).toBe(`${expected}%`);
+    ).toContain('1 de 7');
 
     container.replaceChildren();
     mountProblemLibrary(container, { onSelect: () => undefined }, storage);
     expect(
-      container.querySelector('[data-testid="library-filter-percent-easy"]')?.textContent,
-    ).toBe(`${expected}%`);
+      container.querySelector('[data-testid="library-progress-easy"]')?.getAttribute(
+        'data-progress-percent',
+      ),
+    ).toBe(String(expected));
   });
 
   it('calls onSelect when study button clicked', () => {
@@ -214,7 +213,7 @@ describe('problem library UI', () => {
     expect(pt).toBeTruthy();
     expect(pt?.classList.contains('sdq-library__locale-btn--active')).toBe(true);
     expect(en?.classList.contains('sdq-library__locale-btn--active')).toBe(false);
-    expect(container.querySelector('.sdq-library__title')?.textContent).toBe('Problemas');
+    expect(container.querySelector('.sdq-library__title')?.textContent).toBe('Quadro de missões');
     expect(
       container.querySelector('[data-testid="problem-title-url-shortener"]')?.textContent,
     ).toBe('Encurtador de URL');
@@ -241,7 +240,7 @@ describe('problem library UI', () => {
         'sdq-library__locale-btn--active',
       ),
     ).toBe(true);
-    expect(container.querySelector('.sdq-library__title')?.textContent).toBe('Problems');
+    expect(container.querySelector('.sdq-library__title')?.textContent).toBe('Quest board');
     expect(
       container.querySelector('[data-testid="library-open-sessions"]')?.textContent,
     ).toBe('My sessions');
@@ -256,7 +255,7 @@ describe('problem library UI', () => {
         'sdq-library__locale-btn--active',
       ),
     ).toBe(true);
-    expect(container.querySelector('.sdq-library__title')?.textContent).toBe('Problemas');
+    expect(container.querySelector('.sdq-library__title')?.textContent).toBe('Quadro de missões');
     expect(
       container.querySelector('[data-testid="problem-title-url-shortener"]')?.textContent,
     ).toBe('Encurtador de URL');
@@ -275,7 +274,7 @@ describe('problem library UI', () => {
         'sdq-library__locale-btn--active',
       ),
     ).toBe(true);
-    expect(container.querySelector('.sdq-library__title')?.textContent).toBe('Problems');
+    expect(container.querySelector('.sdq-library__title')?.textContent).toBe('Quest board');
     expect(
       container.querySelector('[data-testid="problem-title-url-shortener"]')?.textContent,
     ).toBe('URL Shortener');
@@ -431,8 +430,8 @@ describe('problem library UI', () => {
 
     const study = container.querySelector(
       '[data-testid="problem-study-url-shortener"]',
-    ) as HTMLButtonElement;
-    expect(study.disabled).toBe(true);
+    ) as HTMLElement;
+    expect(study.getAttribute('aria-disabled')).toBe('true');
     study.click();
     expect(onSelect).not.toHaveBeenCalled();
   });
@@ -460,8 +459,8 @@ describe('problem library UI', () => {
 
     const study = container.querySelector(
       '[data-testid="problem-study-url-shortener"]',
-    ) as HTMLButtonElement;
-    expect(study.disabled).toBe(false);
+    ) as HTMLElement;
+    expect(study.getAttribute('aria-disabled')).toBe('false');
   });
 
   it('fail-open when edge config loader rejects — app stays playable', async () => {
@@ -480,8 +479,8 @@ describe('problem library UI', () => {
     await vi.waitFor(() => {
       const study = container.querySelector(
         '[data-testid="problem-study-url-shortener"]',
-      ) as HTMLButtonElement;
-      expect(study.disabled).toBe(false);
+      ) as HTMLElement;
+      expect(study.getAttribute('aria-disabled')).toBe('false');
     });
 
     container

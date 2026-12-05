@@ -56,8 +56,8 @@ describe('UI string catalogs + t()', () => {
   });
 
   it('returns English and Portuguese strings for the same key', () => {
-    expect(t('library.title', 'en')).toBe('Problems');
-    expect(t('library.title', 'pt-BR')).toBe('Problemas');
+    expect(t('library.title', 'en')).toBe('Quest board');
+    expect(t('library.title', 'pt-BR')).toBe('Quadro de missões');
     expect(t('result.openSessions', 'en')).toBe('View in My sessions');
     expect(t('result.openSessions', 'pt-BR')).toBe('Ver em Minhas sessões');
     expect(t('continue.cta', 'pt-BR')).toBe('Continuar de onde parei');
@@ -81,7 +81,7 @@ describe('UI string catalogs + t()', () => {
     expect(t('library.action.study', 'pt-BR')).toBe('Praticar');
     expect(t('library.action.speedrun', 'pt-BR')).toBe('Speedrun');
     expect(t('library.action.study', 'en')).toBe('Practice');
-    expect(t('library.action.sandbox', 'en')).toBe('Study Mode');
-    expect(t('library.action.sandbox', 'pt-BR')).toBe('Modo Estudo');
+    expect(t('library.action.sandbox', 'en')).toBe('Open the lab');
+    expect(t('library.action.sandbox', 'pt-BR')).toBe('Abrir laboratório');
   });
 });

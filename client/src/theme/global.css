@@ -119,6 +119,12 @@ body,
   color: var(--g-arcane-hi);
 }
 
+.sdq-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

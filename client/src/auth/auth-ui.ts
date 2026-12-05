@@ -107,8 +107,8 @@ function injectAuthStyles(): void {
       background: transparent;
       color: var(--sdq-text-muted);
       border-radius: var(--sdq-radius-sm, 6px);
-      padding: 10px 16px;
-      font: 500 13px var(--sdq-font);
+      padding: 0 16px;
+      font: 700 15px var(--g-font-body);
       cursor: pointer;
       white-space: nowrap;
       min-height: 44px;
@@ -119,10 +119,11 @@ function injectAuthStyles(): void {
       color: var(--sdq-text);
     }
     .sdq-auth__btn--primary {
-      background: var(--g-parchment);
-      border-color: var(--g-parchment);
-      color: var(--g-ink);
+      background: var(--g-stone);
+      border-color: var(--g-line-rune);
+      color: var(--g-bone);
     }
+    .sdq-auth__btn--primary:hover { border-color: var(--g-arcane-hi); background: var(--g-stone-hi); }
     .sdq-auth__chip {
       display: inline-flex;
       align-items: center;

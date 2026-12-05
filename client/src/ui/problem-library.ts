@@ -1,5 +1,4 @@
 import {
-  countByDifficulty,
   filterProblems,
   getProblem,
   listProblemsByDifficulty,
@@ -28,6 +27,8 @@ import {
 } from '../config/edge-flags';
 import { mountAuthUi, type AuthUi, type MountAuthUiOptions } from '../auth/auth-ui';
 import { mountLeaderboardPanel } from './leaderboard-panel';
+import { uiIcon } from '../theme/runes';
+import { nextQuest } from '../storage/next-quest';
 
 export type LibraryFilter = Difficulty | 'all';
 
@@ -113,366 +114,161 @@ function injectLibraryStyles(root: HTMLElement): void {
       inset: 0;
       display: flex;
       flex-direction: column;
-      background: var(--sdq-bg);
+      background: var(--g-abyss);
       z-index: 20;
       overflow: hidden;
-      font-family: var(--sdq-font, system-ui, sans-serif);
-      color: var(--sdq-text);
+      font: 400 16px/1.5 var(--g-font-body);
+      color: var(--g-bone);
     }
     .sdq-library__scroll {
       flex: 1;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: max(20px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+      padding: max(16px, env(safe-area-inset-top)) 24px calc(48px + env(safe-area-inset-bottom));
     }
-    .sdq-library__inner {
-      width: min(1040px, 100%);
-      margin: 0 auto;
-    }
+    .sdq-library__inner { width: min(1200px, 100%); margin: 0 auto; display: grid; gap: 32px; }
     .sdq-library__header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 28px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid var(--sdq-border, rgba(255,255,255,0.08));
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 8px 0 16px; border-bottom: 1px solid var(--g-line-iron);
     }
-    .sdq-library__eyebrow {
-      font: 800 clamp(1.3rem, 2.6vw, 1.9rem)/1 var(--sdq-font-display);
-      letter-spacing: -0.01em;
-      color: var(--sdq-text);
-      margin: 0 0 10px;
+    .sdq-library__brand {
+      display: inline-flex; align-items: center; gap: 10px; min-height: var(--g-touch);
+      color: var(--g-bone); text-decoration: none; font: 700 26px/1 var(--g-font-display);
     }
-    .sdq-library__title {
-      margin: 0;
-      font: 500 15px/1.3 var(--sdq-font);
-      letter-spacing: 0;
-      color: var(--sdq-text-muted);
-    }
-    .sdq-library__header-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-    .sdq-library__locale {
-      display: inline-flex;
-      gap: 4px;
-      padding: 4px;
-      border: 1px solid var(--sdq-border);
-      border-radius: var(--sdq-radius-sm, 6px);
-    }
+    .sdq-library__brand svg { width: 22px; height: 22px; color: var(--g-arcane); }
+    .sdq-library__header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sdq-library__locale { display: inline-flex; border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); }
     .sdq-library__locale-btn {
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--sdq-text-muted);
-      border-radius: 4px;
-      padding: 8px 12px;
-      font: 600 13px var(--sdq-font);
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      min-height: 36px;
-      touch-action: manipulation;
+      min-width: var(--g-touch); min-height: var(--g-touch); padding: 0 10px; border: 0; background: none;
+      color: var(--g-ash); font: 600 13px var(--g-font-mono); cursor: pointer;
     }
-    .sdq-library__locale-btn--active {
-      background: var(--sdq-accent-muted, rgba(196, 147, 234,0.15));
-      border-color: var(--sdq-accent-border);
-      color: var(--sdq-accent);
+    .sdq-library__locale-btn--active, .sdq-library__locale-btn[aria-pressed="true"] { background: var(--g-arcane-night); color: var(--g-bone); }
+    .sdq-library__titlebar { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+    .sdq-library__title { margin: 0; font: 700 40px/1.05 var(--g-font-display); }
+    .sdq-library__count { font: 500 14px var(--g-font-mono); color: var(--g-ash); }
+    .sdq-library__subtitle { margin: -20px 0 0; color: var(--g-ash); max-width: 65ch; }
+    .sdq-library__next-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
+    .sdq-library__h2 { margin: 0 0 12px; font: 700 22px/1.2 var(--g-font-body); }
+    .sdq-library__next {
+      display: grid; gap: 12px; padding: 24px; background: var(--g-crypt);
+      border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel);
     }
-    .sdq-library__sessions {
-      border: 1px solid var(--sdq-border);
-      background: transparent;
-      color: var(--sdq-text-muted);
-      border-radius: var(--sdq-radius-sm, 6px);
-      padding: 10px 16px;
-      font: 500 13px var(--sdq-font);
-      cursor: pointer;
-      white-space: nowrap;
-      min-height: 44px;
-      touch-action: manipulation;
+    .sdq-library__next-title { margin: 0; font: 700 30px/1.1 var(--g-font-body); }
+    .sdq-library__company { color: var(--g-dust); font-weight: 400; font-size: 0.6em; margin-left: 8px; }
+    .sdq-library__next-desc { margin: 0; color: var(--g-ash); max-width: 65ch; }
+    .sdq-library__next-why { margin: 0; color: var(--g-dust); font-size: 15px; }
+    .sdq-library__meta-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; color: var(--g-ash); font-size: 14px; }
+    .sdq-library__mono { font-family: var(--g-font-mono); font-variant-numeric: tabular-nums; }
+    .sdq-library__next-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .sdq-library__next-actions .sdq-btn--primary { min-height: 52px; padding: 0 24px; font-size: 17px; }
+    .sdq-library__textlink {
+      min-height: var(--g-touch); padding: 0 4px; background: none; border: 0; color: var(--g-arcane);
+      font: 500 15px var(--g-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
     }
-    .sdq-library__sessions:hover {
-      border-color: var(--sdq-border-strong);
-      color: var(--sdq-text);
-    }
-    .sdq-library__subtitle {
-      margin: 0 0 20px;
-      font-size: 15px;
-      color: var(--sdq-text-muted);
-      line-height: 1.55;
-      max-width: 56ch;
-    }
-    .sdq-library__filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
+    .sdq-library__textlink:hover { color: var(--g-arcane-hi); }
+    .sdq-library__sandbox { display: grid; gap: 8px; align-content: start; padding-top: 44px; }
+    .sdq-library__sandbox h3 { margin: 0; font: 700 17px var(--g-font-body); }
+    .sdq-library__sandbox-blurb { margin: 0; color: var(--g-ash); font-size: 15px; }
+    .sdq-library__sandbox .sdq-btn { justify-self: start; }
+    .sdq-library__resume { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .sdq-library__resume[hidden], .sdq-library__continue[hidden] { display: none; }
+    .sdq-library__filters { display: flex; gap: 8px; flex-wrap: wrap; }
     .sdq-library__filter {
-      border: 1px solid var(--sdq-border);
-      background: transparent;
-      color: var(--sdq-text-muted);
-      border-radius: var(--sdq-radius-sm);
-      padding: 8px 16px;
-      font: 500 13px var(--sdq-font);
-      cursor: pointer;
-      min-height: 40px;
-      touch-action: manipulation;
-      transition: border-color 0.15s, color 0.15s;
+      min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid var(--g-line-rune); background: transparent; color: var(--g-ash);
+      border-radius: var(--g-r-ctl); font: 500 14px var(--g-font-body); cursor: pointer;
     }
-    .sdq-library__filter--active {
-      background: var(--sdq-accent-muted, rgba(196, 147, 234,0.15));
-      border-color: var(--sdq-accent-border);
-      color: var(--sdq-accent);
+    .sdq-library__filter:hover { border-color: var(--g-arcane-hi); color: var(--g-bone); }
+    .sdq-library__filter--active, .sdq-library__filter[aria-pressed="true"] { color: var(--g-bone); border-color: var(--g-arcane); background: var(--g-arcane-night); }
+    .sdq-library__filter-count { font: 600 12px var(--g-font-mono); }
+    .sdq-library__acts { display: grid; gap: 32px; }
+    .sdq-library__act[hidden] { display: none; }
+    .sdq-library__act-head {
+      display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--g-line-iron);
     }
-    .sdq-library__filter-percent {
-      display: inline-block;
-      margin-left: 4px;
-      font-size: 11px;
-      font-weight: 700;
-      opacity: 0.9;
-    }
-    .sdq-library__progress {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 24px;
-      font-size: 12px;
-      color: var(--sdq-text-subtle);
-    }
-    .sdq-library__progress-item {
-      padding: 6px 12px;
-      border-radius: var(--sdq-radius-sm);
-      background: var(--sdq-bg-surface);
-      border: 1px solid var(--sdq-border);
-    }
-    .sdq-library__grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 14px;
-    }
-    @media (max-width: 480px) {
-      .sdq-library__grid {
-        grid-template-columns: 1fr;
-      }
-      .sdq-library__header {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      .sdq-library__sessions {
-        width: 100%;
-        text-align: center;
-      }
-    }
+    .sdq-library__act-title { margin: 0; font: 700 20px var(--g-font-body); display: inline-flex; align-items: center; gap: 8px; }
+    .sdq-library__act-title::before { content: ""; width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--g-arcane); }
+    .sdq-library__act[data-difficulty="easy"] .sdq-library__act-title::before { background: var(--g-ok); border-color: var(--g-ok); }
+    .sdq-library__act[data-difficulty="medium"] .sdq-library__act-title::before { background: var(--g-warn); border-color: var(--g-warn); }
+    .sdq-library__act[data-difficulty="hard"] .sdq-library__act-title::before { background: var(--g-hot); border-color: var(--g-hot); }
+    .sdq-library__meter { width: 120px; height: 6px; background: var(--g-stone-hi); border-radius: 1px; overflow: hidden; }
+    .sdq-library__meter > span { display: block; height: 100%; background: var(--g-arcane); }
+    .sdq-library__progress-item { font: 500 13px var(--g-font-mono); color: var(--g-ash); }
+    .sdq-library__act-note { margin: 8px 0 0; color: var(--g-dust); font-size: 14px; }
+    .sdq-library__rows { list-style: none; margin: 0; padding: 0; }
     .sdq-library__problem {
-      border: 1px solid var(--sdq-border);
-      border-radius: var(--sdq-radius, 10px);
-      padding: 18px 16px 16px;
-      background: var(--sdq-bg-elevated);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      transition: border-color 0.15s;
+      position: relative; display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.6fr) 72px 72px 64px auto;
+      gap: 12px; align-items: center; min-height: 56px; padding: 6px 12px;
+      border-bottom: 1px solid var(--g-line-iron);
     }
-    .sdq-library__problem:hover {
-      border-color: var(--sdq-border-strong);
-    }
-    .sdq-library__problem--completed {
-      border-color: rgba(74, 222, 128, 0.25);
-    }
-    .sdq-library__problem-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .sdq-library__company {
-      font: 500 13px var(--sdq-font);
-      color: var(--sdq-text-subtle);
-      margin: 0 0 4px;
-    }
-    .sdq-library__problem-title {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--sdq-text);
-      line-height: 1.3;
-      letter-spacing: -0.01em;
-    }
-    .sdq-library__difficulty {
-      font-size: 18px;
-      flex-shrink: 0;
-      line-height: 1;
-    }
-    .sdq-library__difficulty--easy, [data-difficulty='easy'] { color: var(--sdq-success); }
-    .sdq-library__difficulty--medium, [data-difficulty='medium'] { color: var(--sdq-warning); }
-    .sdq-library__difficulty--hard, [data-difficulty='hard'] { color: var(--sdq-danger); }
-    .sdq-library__badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .sdq-library__problem:hover { background: var(--g-crypt); }
+    .sdq-library__problem[hidden] { display: none; }
+    .sdq-library__problem-title { margin: 0; font: 700 17px/1.25 var(--g-font-body); min-width: 0; }
+    .sdq-library__row-link { color: var(--g-bone); text-decoration: none; }
+    .sdq-library__row-link::after { content: ""; position: absolute; inset: 0; }
+    .sdq-library__row-link:focus-visible { box-shadow: none; outline: none; }
+    .sdq-library__problem:has(.sdq-library__row-link:focus-visible) { box-shadow: inset 0 0 0 2px var(--g-arcane-hi); }
+    .sdq-library__row-link:hover { color: var(--g-arcane-hi); }
     .sdq-library__badge {
-      display: inline-flex;
-      align-items: center;
-      border-radius: var(--sdq-radius-sm);
-      padding: 3px 9px;
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0;
-      border: 1px solid var(--sdq-border);
-      color: var(--sdq-text-muted);
+      position: relative; z-index: 1; margin-left: 8px; padding: 0 6px; min-height: 24px;
+      border: 0; background: none; color: var(--g-arcane); font: 500 13px var(--g-font-body); vertical-align: middle;
     }
-    .sdq-library__badge--recommended {
-      border-color: var(--sdq-accent-border);
-      color: var(--sdq-accent);
-    }
-    .sdq-library__badge--tutorial {
-      border-color: rgba(168, 85, 247, 0.35);
-      color: var(--g-arcane);
-      background: transparent;
-      font: inherit;
-      cursor: pointer;
-    }
-    .sdq-library__badge--tutorial:hover { border-color: rgba(168, 85, 247, 0.75); }
-    .sdq-library__badge--completed {
-      border-color: rgba(74, 222, 128, 0.35);
-      color: var(--sdq-success);
-    }
-    .sdq-library__tags {
-      margin: 0;
-      font-size: 12px;
-      color: var(--sdq-text-subtle);
-      line-height: 1.4;
-    }
-    .sdq-library__meta {
-      margin: 0;
-      font-size: 11px;
-      color: var(--sdq-text-subtle);
-    }
-    .sdq-library__actions {
-      display: flex;
-      gap: 8px;
-      margin-top: auto;
-      padding-top: 4px;
-    }
+    button.sdq-library__badge { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; min-height: 32px; }
+    .sdq-library__badge--new { color: var(--g-rare); }
+    .sdq-library__tags { margin: 0; font: 400 12px var(--g-font-mono); color: var(--g-dust); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sdq-library__meta { margin: 0; font: 400 13px var(--g-font-mono); color: var(--g-ash); }
+    .sdq-library__score { font: 600 13px var(--g-font-mono); color: var(--g-ok); display: inline-flex; align-items: center; gap: 4px; }
+    .sdq-library__actions { position: relative; z-index: 1; display: flex; gap: 4px; justify-content: flex-end; }
     .sdq-library__action {
-      flex: 1;
-      border: 1px solid var(--sdq-border);
-      background: var(--sdq-bg-surface);
-      color: var(--sdq-text-muted);
-      border-radius: var(--sdq-radius-sm);
-      padding: 10px 8px;
-      font: 500 12px var(--sdq-font);
-      cursor: pointer;
-      min-height: 44px;
-      touch-action: manipulation;
+      min-height: 36px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid transparent; background: none; color: var(--g-ash); border-radius: var(--g-r-ctl);
+      font: 700 14px var(--g-font-body); cursor: pointer;
     }
-    .sdq-library__action--primary {
-      background: var(--sdq-accent-muted);
-      border-color: var(--sdq-accent-border);
-      color: var(--sdq-accent);
+    .sdq-library__action:hover:not(:disabled) { background: var(--g-stone); border-color: var(--g-line-iron); color: var(--g-bone); }
+    .sdq-library__action:disabled { opacity: 0.45; cursor: not-allowed; }
+    .sdq-library__action svg { width: 18px; height: 18px; }
+    .sdq-library__action--icon { width: 36px; padding: 0; justify-content: center; }
+    .sdq-library__show-more { margin-top: 8px; }
+    .sdq-library__footer { display: flex; gap: 24px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--g-line-iron); }
+    .sdq-library__footer a { color: var(--g-arcane); min-height: var(--g-touch); display: inline-flex; align-items: center; }
+    .sdq-library__warning, .sdq-library__edge-banner {
+      padding: 12px 16px; border-radius: var(--g-r-panel); border: 1px solid var(--g-warn);
+      background: var(--g-stone); color: var(--g-bone);
     }
-    .sdq-library__action:hover {
-      border-color: var(--sdq-border-strong);
-      color: var(--sdq-text);
+    .sdq-library__edge-banner--maintenance { border-color: var(--g-hot); background: var(--g-hot-night); }
+    .sdq-library__warning[hidden], .sdq-library__edge-banner[hidden] { display: none; }
+    @media (max-width: 1000px) {
+      .sdq-library__next-wrap { grid-template-columns: 1fr; gap: 16px; }
+      .sdq-library__sandbox { padding-top: 0; }
+      .sdq-library__problem { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title actions" "meta actions"; gap: 2px 8px; padding: 8px 4px; }
+      .sdq-library__problem-title { grid-area: title; }
+      .sdq-library__tags { display: none; }
+      .sdq-library__problem > .sdq-library__meta-group { grid-area: meta; display: flex; gap: 12px; }
+      .sdq-library__actions { grid-area: actions; }
     }
-    .sdq-library__warning {
-      margin: 0 0 16px;
-      padding: 12px 14px;
-      border-radius: var(--sdq-radius-sm);
-      background: rgba(251, 191, 36, 0.08);
-      border: 1px solid rgba(251, 191, 36, 0.25);
-      color: var(--sdq-warning);
-      font-size: 13px;
-      line-height: 1.45;
+    @media (max-width: 900px) {
+      .sdq-library__scroll { padding-left: 16px; padding-right: 16px; }
+      .sdq-library__title { font-size: 32px; }
+      .sdq-library__next { padding: 18px; }
+      .sdq-library__next-title { font-size: 24px; }
+      .sdq-library__filter, .sdq-library__action, .sdq-library__locale-btn { min-height: var(--g-touch); }
+      .sdq-library__action--icon { width: var(--g-touch); }
+      .sdq-library__filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+      .sdq-library__brand { font-size: 21px; }
+      .sdq-library__meter { width: 72px; }
+      .sdq-library__speedrun-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     }
-    .sdq-library__warning[hidden] {
-      display: none;
+    @media (max-width: 600px) {
+      .sdq-library__header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+      .sdq-library__header-actions { display: contents; }
+      .sdq-library__locale { grid-column: 2; grid-row: 1; }
+      .sdq-library__sessions, .sdq-library__auth { grid-row: 2; }
+      .sdq-library__sessions { justify-self: start; }
+      .sdq-library__auth { justify-self: end; }
+      .sdq-library__subtitle { display: none; }
     }
-    .sdq-library__continue {
-      width: 100%;
-      margin: 0 0 8px;
-      border: 1px solid var(--sdq-accent-border);
-      background: var(--sdq-accent-muted, rgba(196, 147, 234,0.15));
-      color: var(--sdq-accent);
-      border-radius: var(--sdq-radius-sm);
-      padding: 12px 14px;
-      font: 600 14px var(--sdq-font);
-      cursor: pointer;
-      touch-action: manipulation;
-      text-align: left;
-    }
-    .sdq-library__draft {
-      display: flex;
-      gap: 8px;
-      align-items: stretch;
-      margin: 0 0 8px;
-    }
-    .sdq-library__draft[hidden] { display: none !important; }
-    .sdq-library__draft .sdq-library__continue { margin: 0; flex: 1; }
-    .sdq-library__draft-discard {
-      border: 1px solid var(--sdq-border);
-      background: transparent;
-      color: var(--sdq-text-subtle, inherit);
-      border-radius: var(--sdq-radius-sm);
-      padding: 0 12px;
-      min-height: 44px;
-      font: 500 13px var(--sdq-font);
-      cursor: pointer;
-    }
-    .sdq-library__continue[hidden] {
-      display: none !important;
-    }
-    .sdq-library__edge-banner {
-      margin: 0 0 0.75rem;
-      padding: 0.75rem 1rem;
-      border-radius: 8px;
-      background: rgba(234, 179, 8, 0.15);
-      border: 1px solid rgba(234, 179, 8, 0.45);
-      color: var(--g-warn);
-      font-size: 0.9rem;
-      line-height: 1.4;
-    }
-    .sdq-library__edge-banner[hidden] {
-      display: none !important;
-    }
-    .sdq-library__edge-banner--maintenance {
-      background: rgba(239, 68, 68, 0.15);
-      border-color: rgba(239, 68, 68, 0.45);
-      color: var(--g-hot);
-    }
-    .sdq-library__badge--new {
-      background: rgba(196, 147, 234, 0.2);
-      color: var(--g-magic);
-    }
-    .sdq-library__action:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .sdq-library__sandbox {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin: 0 0 16px;
-      padding: 14px 16px;
-      border-radius: 12px;
-      border: 1px solid var(--sdq-accent-border, rgba(196, 147, 234, 0.35));
-      background: rgba(196, 147, 234, 0.08);
-    }
-    .sdq-library__sandbox-blurb {
-      margin: 0;
-      flex: 1 1 220px;
-      font-size: 0.9rem;
-      line-height: 1.4;
-      color: var(--sdq-text-subtle);
-    }
-    .sdq-library__sandbox-btn {
-      flex: 0 0 auto;
+    @media (min-width: 1001px) {
+      .sdq-library__problem > .sdq-library__meta-group { display: contents; }
     }
   `;
   root.append(style);
@@ -486,6 +282,7 @@ export function mountProblemLibrary(
   injectLibraryStyles(document.head);
 
   let currentFilter: LibraryFilter = 'all';
+  let pendingOnly = false;
   let warningMessage: string | null = null;
   let warningKind: 'hard' | 'speedrunMedium' | null = null;
   let currentLocale: Locale = getLocale(storage);
@@ -503,19 +300,16 @@ export function mountProblemLibrary(
   const inner = document.createElement('div');
   inner.className = 'sdq-library__inner';
 
-  const header = document.createElement('div');
+  const header = document.createElement('header');
   header.className = 'sdq-library__header';
 
-  const headerText = document.createElement('div');
-
-  const eyebrow = document.createElement('p');
-  eyebrow.className = 'sdq-library__eyebrow';
-  eyebrow.textContent = 'System Design Quest';
-
-  const title = document.createElement('h1');
-  title.className = 'sdq-library__title';
-
-  headerText.append(eyebrow, title);
+  const brand = document.createElement('a');
+  brand.className = 'sdq-library__brand';
+  brand.href = '/?intro=1';
+  brand.setAttribute('data-testid', 'library-brand');
+  const brandText = document.createElement('span');
+  brandText.textContent = 'System Design Quest';
+  brand.append(uiIcon('spiral'), brandText);
 
   const headerActions = document.createElement('div');
   headerActions.className = 'sdq-library__header-actions';
@@ -523,7 +317,7 @@ export function mountProblemLibrary(
   const localeGroup = document.createElement('div');
   localeGroup.className = 'sdq-library__locale';
   localeGroup.setAttribute('role', 'group');
-  localeGroup.setAttribute('aria-label', 'Language');
+  localeGroup.setAttribute('aria-label', 'Language / Idioma');
 
   const localeEnButton = document.createElement('button');
   localeEnButton.type = 'button';
@@ -541,7 +335,7 @@ export function mountProblemLibrary(
 
   const sessionsButton = document.createElement('button');
   sessionsButton.type = 'button';
-  sessionsButton.className = 'sdq-library__sessions';
+  sessionsButton.className = 'sdq-btn sdq-library__sessions';
   sessionsButton.setAttribute('data-testid', 'library-open-sessions');
   sessionsButton.addEventListener('click', () => {
     callbacks.onOpenSessions?.();
@@ -551,8 +345,8 @@ export function mountProblemLibrary(
   authHost.className = 'sdq-library__auth';
   authHost.setAttribute('data-testid', 'library-auth');
 
-  headerActions.append(authHost, localeGroup, sessionsButton);
-  header.append(headerText, headerActions);
+  headerActions.append(localeGroup, sessionsButton, authHost);
+  header.append(brand, headerActions);
 
   let authUi: AuthUi | null = null;
   let lastContinueNickname: string | null = null;
@@ -568,12 +362,22 @@ export function mountProblemLibrary(
     });
   }
 
+  const titlebar = document.createElement('div');
+  titlebar.className = 'sdq-library__titlebar';
+  const title = document.createElement('h1');
+  title.className = 'sdq-library__title';
+  const totalCount = document.createElement('span');
+  totalCount.className = 'sdq-library__count';
+  totalCount.setAttribute('data-testid', 'library-total-progress');
+  titlebar.append(title, totalCount);
+
   const subtitle = document.createElement('p');
   subtitle.className = 'sdq-library__subtitle';
 
   const warning = document.createElement('div');
   warning.className = 'sdq-library__warning';
   warning.setAttribute('data-testid', 'library-warning');
+  warning.setAttribute('role', 'status');
   warning.hidden = true;
 
   const edgeBanner = document.createElement('div');
@@ -583,7 +387,7 @@ export function mountProblemLibrary(
 
   const continueBtn = document.createElement('button');
   continueBtn.type = 'button';
-  continueBtn.className = 'sdq-library__continue';
+  continueBtn.className = 'sdq-btn sdq-library__continue';
   continueBtn.setAttribute('data-testid', 'continue-session');
   continueBtn.hidden = true;
   let continueSession: DesignSessionRecord | null = null;
@@ -594,17 +398,17 @@ export function mountProblemLibrary(
   });
 
   const draftRow = document.createElement('div');
-  draftRow.className = 'sdq-library__draft';
+  draftRow.className = 'sdq-library__resume';
   draftRow.setAttribute('data-testid', 'library-draft');
   draftRow.hidden = true;
   const resumeDraftBtn = document.createElement('button');
   resumeDraftBtn.type = 'button';
-  resumeDraftBtn.className = 'sdq-library__continue';
+  resumeDraftBtn.className = 'sdq-btn sdq-library__continue';
   resumeDraftBtn.setAttribute('data-testid', 'resume-draft');
   resumeDraftBtn.addEventListener('click', () => callbacks.onResumeDraft?.());
   const discardDraftBtn = document.createElement('button');
   discardDraftBtn.type = 'button';
-  discardDraftBtn.className = 'sdq-library__draft-discard';
+  discardDraftBtn.className = 'sdq-library__textlink sdq-library__draft-discard';
   discardDraftBtn.setAttribute('data-testid', 'discard-draft');
   discardDraftBtn.addEventListener('click', () => {
     callbacks.onDiscardDraft?.();
@@ -624,17 +428,29 @@ export function mountProblemLibrary(
     discardDraftBtn.textContent = t('draft.discard', currentLocale, storage);
   };
 
-  const sandboxHero = document.createElement('div');
+  /* "Continue de onde parou": the one primary action on the board. */
+  const nextWrap = document.createElement('div');
+  nextWrap.className = 'sdq-library__next-wrap';
+  const nextCol = document.createElement('section');
+  const nextHeading = document.createElement('h2');
+  nextHeading.className = 'sdq-library__h2';
+  nextHeading.id = 'sdq-library-next-h';
+  nextCol.setAttribute('aria-labelledby', nextHeading.id);
+  const nextCard = document.createElement('article');
+  nextCard.className = 'sdq-library__next';
+  nextCard.setAttribute('data-testid', 'library-next');
+  nextCol.append(nextHeading, draftRow, continueBtn, nextCard);
+
+  const sandboxHero = document.createElement('aside');
   sandboxHero.className = 'sdq-library__sandbox';
   sandboxHero.setAttribute('data-testid', 'library-sandbox');
-
+  const sandboxTitle = document.createElement('h3');
   const sandboxBlurb = document.createElement('p');
   sandboxBlurb.className = 'sdq-library__sandbox-blurb';
   sandboxBlurb.setAttribute('data-testid', 'library-sandbox-blurb');
-
   const sandboxBtn = document.createElement('button');
   sandboxBtn.type = 'button';
-  sandboxBtn.className = 'sdq-library__action sdq-library__action--primary sdq-library__sandbox-btn';
+  sandboxBtn.className = 'sdq-btn sdq-library__sandbox-btn';
   sandboxBtn.setAttribute('data-testid', 'library-sandbox-cta');
   sandboxBtn.addEventListener('click', () => {
     if (edgeFlags.maintenance) {
@@ -643,32 +459,35 @@ export function mountProblemLibrary(
     }
     callbacks.onSelect({ problemId: SANDBOX_PROBLEM_ID, mode: 'sandbox' });
   });
-
-  sandboxHero.append(sandboxBlurb, sandboxBtn);
+  sandboxHero.append(sandboxTitle, sandboxBlurb, sandboxBtn);
+  nextWrap.append(nextCol, sandboxHero);
 
   const filters = document.createElement('div');
   filters.className = 'sdq-library__filters';
+  filters.setAttribute('role', 'group');
 
   const progressRow = document.createElement('div');
   progressRow.className = 'sdq-library__progress';
   progressRow.setAttribute('data-testid', 'library-progress');
 
   const grid = document.createElement('div');
-  grid.className = 'sdq-library__grid';
+  grid.className = 'sdq-library__acts';
   grid.setAttribute('data-testid', 'library-grid');
+  grid.id = 'sdq-library-list';
+  progressRow.append(grid);
 
-  inner.append(
-    header,
-    subtitle,
-    sandboxHero,
-    edgeBanner,
-    warning,
-    draftRow,
-    continueBtn,
-    filters,
-    progressRow,
-    grid,
-  );
+  const footer = document.createElement('footer');
+  footer.className = 'sdq-library__footer';
+  const introLink = document.createElement('a');
+  introLink.href = '/?intro=1';
+  introLink.setAttribute('data-testid', 'library-intro-link');
+  const repoLink = document.createElement('a');
+  repoLink.href = 'https://github.com/IEwerthonDev/system-design-quest';
+  repoLink.rel = 'noopener';
+  repoLink.target = '_blank';
+  footer.append(introLink, repoLink);
+
+  inner.append(header, titlebar, subtitle, edgeBanner, warning, nextWrap, filters, progressRow, footer);
   scroll.append(inner);
   panel.append(scroll);
   container.append(panel);
@@ -677,12 +496,8 @@ export function mountProblemLibrary(
     fetchLeaderboard: callbacks.fetchLeaderboard,
   });
 
-  const filterOptions = (): Array<{ id: LibraryFilter; label: string }> => [
-    { id: 'all', label: t('library.filter.all', currentLocale, storage) },
-    { id: 'easy', label: t('library.filter.easy', currentLocale, storage) },
-    { id: 'medium', label: t('library.filter.medium', currentLocale, storage) },
-    { id: 'hard', label: t('library.filter.hard', currentLocale, storage) },
-  ];
+  let showAll: Record<Difficulty, boolean> = { easy: true, medium: false, hard: false };
+  const VISIBLE_BY_DEFAULT = 3;
 
   const idsForDifficulty = (difficulty: Difficulty) =>
     listProblemsByDifficulty(difficulty).map((problem) => problem.id);
@@ -703,64 +518,138 @@ export function mountProblemLibrary(
     localePtButton.setAttribute('aria-pressed', currentLocale === 'pt-BR' ? 'true' : 'false');
   };
 
+  const completedIds = (): Set<string> => new Set(Object.keys(loadProgress(storage).completions));
+
+  const renderNext = (): void => {
+    nextCard.replaceChildren();
+    const done = completedIds();
+    const problem = nextQuest(filterProblems({ difficulty: 'all' }), done);
+    if (!problem) {
+      nextCol.hidden = true;
+      return;
+    }
+    nextCol.hidden = false;
+    const view = localized(problem);
+    const firstVisit = done.size === 0;
+    const h = document.createElement('h3');
+    h.className = 'sdq-library__next-title';
+    h.textContent = view.title;
+    const company = document.createElement('span');
+    company.className = 'sdq-library__company';
+    company.textContent = view.company;
+    h.append(company);
+    const desc = document.createElement('p');
+    desc.className = 'sdq-library__next-desc';
+    desc.textContent = view.description.length > 240 ? `${view.description.slice(0, 237)}…` : view.description;
+    const why = document.createElement('p');
+    why.className = 'sdq-library__next-why';
+    why.textContent = firstVisit
+      ? t('library.next.first', currentLocale, storage)
+      : t('library.next.why', currentLocale, storage).replace('{n}', String(done.size));
+    const meta = document.createElement('div');
+    meta.className = 'sdq-library__meta-row';
+    const diff = document.createElement('span');
+    diff.textContent = difficultyLabel(problem.difficulty);
+    const mins = document.createElement('span');
+    mins.className = 'sdq-library__mono';
+    mins.textContent = `~${problem.estimatedMinutes.study} min`;
+    meta.append(diff, mins);
+    const actions = document.createElement('div');
+    actions.className = 'sdq-library__next-actions';
+    const guided = firstVisit && problem.isTutorial === true;
+    const primary = document.createElement('button');
+    primary.type = 'button';
+    primary.className = 'sdq-btn sdq-btn--primary';
+    primary.setAttribute('data-testid', 'library-next-study');
+    primary.textContent = guided
+      ? t('library.next.startGuided', currentLocale, storage)
+      : t('library.action.study', currentLocale, storage);
+    primary.disabled = edgeFlags.maintenance;
+    primary.addEventListener('click', () => {
+      if (guided) {
+        if (edgeFlags.maintenance) return syncEdgeBanner();
+        callbacks.onSelect({ problemId: problem.id, mode: 'study', guided: true });
+        return;
+      }
+      handleSelect(problem, 'study');
+    });
+    const speed = document.createElement('button');
+    speed.type = 'button';
+    speed.className = 'sdq-btn';
+    speed.setAttribute('data-testid', 'library-next-speedrun');
+    speed.append(uiIcon('hourglass'), document.createTextNode(t('library.action.speedrun', currentLocale, storage)));
+    speed.disabled = edgeFlags.maintenance;
+    speed.addEventListener('click', () => handleSelect(problem, 'speedrun'));
+    actions.append(primary, speed);
+    if (firstVisit) {
+      const skip = document.createElement('button');
+      skip.type = 'button';
+      skip.className = 'sdq-library__textlink';
+      skip.setAttribute('data-testid', 'library-next-skip');
+      skip.textContent = t('library.next.skip', currentLocale, storage);
+      skip.addEventListener('click', () => {
+        showAll = { easy: true, medium: true, hard: true };
+        renderGrid();
+        grid.scrollIntoView?.({ block: 'start' });
+        grid.querySelector<HTMLElement>('.sdq-library__row-link')?.focus();
+      });
+      actions.append(skip);
+    }
+    nextCard.append(h, desc, why, meta, actions);
+  };
+
   const renderChrome = (): void => {
     title.textContent = t('library.title', currentLocale, storage);
     subtitle.textContent = t('library.subtitle', currentLocale, storage);
     sessionsButton.textContent = t('library.sessions', currentLocale, storage);
     continueBtn.textContent = t('continue.cta', currentLocale, storage);
+    nextHeading.textContent = t('library.next.title', currentLocale, storage);
+    sandboxTitle.textContent = t('library.sandbox.title', currentLocale, storage);
     sandboxBlurb.textContent = t('library.sandbox.blurb', currentLocale, storage);
     sandboxBtn.textContent = t('library.action.sandbox', currentLocale, storage);
     sandboxBtn.disabled = edgeFlags.maintenance;
+    introLink.textContent = t('library.introLink', currentLocale, storage);
+    repoLink.textContent = t('library.repoLink', currentLocale, storage);
+    brand.setAttribute('aria-label', `System Design Quest · ${t('library.introLink', currentLocale, storage)}`);
+    const all = filterProblems({ difficulty: 'all' });
+    const done = all.filter((p) => isProblemCompleted(p.id, storage)).length;
+    totalCount.textContent = t('library.doneCount', currentLocale, storage)
+      .replace('{done}', String(done))
+      .replace('{total}', String(all.length));
     renderLocaleButtons();
     renderDraft();
+    renderNext();
   };
 
-  const renderProgress = (): void => {
-    progressRow.replaceChildren();
-    const tiers = countByDifficulty();
+  const renderProgress = (): void => undefined;
 
-    for (const difficulty of ['easy', 'medium', 'hard'] as const) {
-      const { completed, total } = countCompletedByDifficulty(
-        difficulty,
-        idsForDifficulty,
-        storage,
-      );
-      const percent = completionPercentByDifficulty(difficulty, idsForDifficulty, storage);
-      const item = document.createElement('span');
-      item.className = 'sdq-library__progress-item';
-      item.setAttribute('data-testid', `library-progress-${difficulty}`);
-      item.setAttribute('data-progress-percent', String(percent));
-      item.dataset.difficulty = difficulty;
-      item.textContent = `${DIFFICULTY_BADGES[difficulty]} ${completed}/${total} (${percent}%) ${difficultyLabel(difficulty)}`;
-      progressRow.append(item);
-      void tiers[difficulty];
-    }
-  };
+  const FILTERS: Array<{ id: 'all' | 'pending'; key: string }> = [
+    { id: 'all', key: 'library.filter.all' },
+    { id: 'pending', key: 'library.filter.pending' },
+  ];
 
   const renderFilters = (): void => {
     filters.replaceChildren();
-
-    for (const option of filterOptions()) {
+    filters.setAttribute('aria-label', t('library.filter.label', currentLocale, storage));
+    const total = filterProblems({ difficulty: 'all' }).length;
+    for (const option of FILTERS) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `sdq-library__filter${
-        currentFilter === option.id ? ' sdq-library__filter--active' : ''
-      }`;
+      const active =
+        (option.id === 'pending' && pendingOnly) || (option.id === 'all' && !pendingOnly && currentFilter === 'all');
+      button.className = `sdq-library__filter${active ? ' sdq-library__filter--active' : ''}`;
+      button.setAttribute('aria-pressed', String(active));
       button.setAttribute('data-testid', `library-filter-${option.id}`);
-
+      button.append(document.createTextNode(t(option.key, currentLocale, storage)));
       if (option.id === 'all') {
-        button.textContent = option.label;
-      } else {
-        const percent = completionPercentByDifficulty(option.id, idsForDifficulty, storage);
-        const badge = document.createElement('span');
-        badge.className = 'sdq-library__filter-percent';
-        badge.setAttribute('data-testid', `library-filter-percent-${option.id}`);
-        badge.textContent = `${percent}%`;
-        button.append(document.createTextNode(`${option.label} `), badge);
+        const count = document.createElement('span');
+        count.className = 'sdq-library__filter-count';
+        count.textContent = String(total);
+        button.append(count);
       }
-
       button.addEventListener('click', () => {
-        currentFilter = option.id;
+        pendingOnly = option.id === 'pending';
+        currentFilter = 'all';
         warningMessage = null;
         warningKind = null;
         syncWarning();
@@ -838,50 +727,39 @@ export function mountProblemLibrary(
 
   const renderProblemCard = (problem: Problem): HTMLElement => {
     const view = localized(problem);
-    const completed = isProblemCompleted(problem.id, storage);
-    const cardEl = document.createElement('article');
+    const completion = loadProgress(storage).completions[problem.id];
+    const completed = Boolean(completion);
+    const cardEl = document.createElement('li');
     cardEl.className = `sdq-library__problem${completed ? ' sdq-library__problem--completed' : ''}`;
     cardEl.setAttribute('data-testid', `problem-card-${problem.id}`);
 
-    const cardHeader = document.createElement('div');
-    cardHeader.className = 'sdq-library__problem-header';
-
-    const titleBlock = document.createElement('div');
-
-    const company = document.createElement('p');
+    const problemTitle = document.createElement('h3');
+    problemTitle.className = 'sdq-library__problem-title';
+    const link = document.createElement('a');
+    link.className = 'sdq-library__row-link';
+    link.href = '#';
+    link.setAttribute('data-testid', `problem-study-${problem.id}`);
+    const titleText = document.createElement('span');
+    titleText.setAttribute('data-testid', `problem-title-${problem.id}`);
+    titleText.textContent = view.title;
+    link.append(titleText);
+    link.setAttribute('aria-disabled', String(edgeFlags.maintenance));
+    link.setAttribute('aria-label', `${view.title} · ${t('library.action.study', currentLocale, storage)}`);
+    link.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      handleSelect(problem, 'study');
+    });
+    const company = document.createElement('span');
     company.className = 'sdq-library__company';
     company.textContent = view.company;
-
-    const problemTitle = document.createElement('h2');
-    problemTitle.className = 'sdq-library__problem-title';
-    problemTitle.setAttribute('data-testid', `problem-title-${problem.id}`);
-    problemTitle.textContent = view.title;
-
-    titleBlock.append(company, problemTitle);
-
-    const difficultyBadge = document.createElement('span');
-    difficultyBadge.className = `sdq-library__difficulty sdq-library__difficulty--${problem.difficulty}`;
-    difficultyBadge.textContent = DIFFICULTY_BADGES[problem.difficulty];
-    difficultyBadge.setAttribute('aria-label', difficultyLabel(problem.difficulty));
-
-    cardHeader.append(titleBlock, difficultyBadge);
-
-    const badges = document.createElement('div');
-    badges.className = 'sdq-library__badges';
-
-    if (problem.isRecommended) {
-      const recommended = document.createElement('span');
-      recommended.className = 'sdq-library__badge sdq-library__badge--recommended';
-      recommended.textContent = t('library.badge.recommended', currentLocale, storage);
-      badges.append(recommended);
-    }
+    problemTitle.append(link, company);
 
     if (problem.isTutorial) {
       const tutorial = document.createElement('button');
       tutorial.type = 'button';
       tutorial.className = 'sdq-library__badge sdq-library__badge--tutorial';
       tutorial.setAttribute('data-testid', `problem-tutorial-${problem.id}`);
-      tutorial.textContent = `▶ ${t('library.badge.tutorial', currentLocale, storage)}`;
+      tutorial.textContent = t('library.badge.tutorial', currentLocale, storage);
       tutorial.setAttribute('aria-label', t('library.action.tutorial', currentLocale, storage));
       tutorial.title = t('library.action.tutorial', currentLocale, storage);
       tutorial.disabled = edgeFlags.maintenance;
@@ -892,7 +770,7 @@ export function mountProblemLibrary(
         }
         callbacks.onSelect({ problemId: problem.id, mode: 'study', guided: true });
       });
-      badges.append(tutorial);
+      problemTitle.append(tutorial);
     }
 
     if (edgeFlags.newProblemIds.includes(problem.id)) {
@@ -900,67 +778,126 @@ export function mountProblemLibrary(
       neu.className = 'sdq-library__badge sdq-library__badge--new';
       neu.setAttribute('data-testid', `library-new-badge-${problem.id}`);
       neu.textContent = t('library.badge.new', currentLocale, storage);
-      badges.append(neu);
-    }
-
-    if (completed) {
-      const done = document.createElement('span');
-      done.className = 'sdq-library__badge sdq-library__badge--completed';
-      done.textContent = t('library.badge.completed', currentLocale, storage);
-      badges.append(done);
+      problemTitle.append(neu);
     }
 
     const tags = document.createElement('p');
     tags.className = 'sdq-library__tags';
     tags.textContent = problem.tags.slice(0, 3).join(' · ');
 
+    const metaGroup = document.createElement('div');
+    metaGroup.className = 'sdq-library__meta-group';
     const meta = document.createElement('p');
     meta.className = 'sdq-library__meta';
     meta.textContent = `~${problem.estimatedMinutes.study} min`;
+    const score = document.createElement('span');
+    score.className = 'sdq-library__score';
+    if (completion) {
+      const label = document.createElement('span');
+      label.className = 'sr-only';
+      label.textContent = `${t('library.badge.completed', currentLocale, storage)}: `;
+      score.append(label, document.createTextNode(`✓ ${completion.score}`));
+    }
+    const spacer = document.createElement('span');
+    metaGroup.append(meta, score, spacer);
 
     const actions = document.createElement('div');
     actions.className = 'sdq-library__actions';
-
-    const studyButton = document.createElement('button');
-    studyButton.type = 'button';
-    studyButton.className = 'sdq-library__action sdq-library__action--primary';
-    studyButton.setAttribute('data-testid', `problem-study-${problem.id}`);
-    studyButton.textContent = t('library.action.study', currentLocale, storage);
-    studyButton.disabled = edgeFlags.maintenance;
-    studyButton.addEventListener('click', () => handleSelect(problem, 'study'));
 
     const speedrunButton = document.createElement('button');
     speedrunButton.type = 'button';
     speedrunButton.className = 'sdq-library__action';
     speedrunButton.setAttribute('data-testid', `problem-speedrun-${problem.id}`);
-    speedrunButton.textContent = t('library.action.speedrun', currentLocale, storage);
+    const speedLabel = document.createElement('span');
+    speedLabel.className = 'sdq-library__speedrun-label';
+    speedLabel.textContent = t('library.action.speedrun', currentLocale, storage);
+    speedrunButton.append(uiIcon('hourglass'), speedLabel);
+    speedrunButton.setAttribute('aria-label', `${t('library.action.speedrun', currentLocale, storage)} · ${view.title}`);
     speedrunButton.disabled = edgeFlags.maintenance;
     speedrunButton.addEventListener('click', () => handleSelect(problem, 'speedrun'));
 
     const rankingButton = document.createElement('button');
     rankingButton.type = 'button';
-    rankingButton.className = 'sdq-library__action';
+    rankingButton.className = 'sdq-library__action sdq-library__action--icon';
     rankingButton.setAttribute('data-testid', `problem-ranking-${problem.id}`);
-    rankingButton.textContent = t('library.action.ranking', currentLocale, storage);
+    const rankingLabel = t('library.rankingOf', currentLocale, storage).replace('{title}', view.title);
+    rankingButton.setAttribute('aria-label', rankingLabel);
+    rankingButton.title = rankingLabel;
+    rankingButton.append(uiIcon('seal'));
     rankingButton.addEventListener('click', () => {
       void leaderboardPanel.show(problem.id, view.title);
     });
 
-    actions.append(studyButton, speedrunButton, rankingButton);
-    cardEl.append(cardHeader, badges, tags, meta, actions);
+    actions.append(speedrunButton, rankingButton);
+    cardEl.append(problemTitle, tags, metaGroup, actions);
 
     return cardEl;
   };
 
   const renderGrid = (): void => {
     grid.replaceChildren();
-    const problems =
-      currentFilter === 'all'
-        ? filterProblems({ difficulty: 'all' })
-        : filterProblems({ difficulty: currentFilter });
-
-    for (const problem of problems) {
-      grid.append(renderProblemCard(problem));
+    const done = completedIds();
+    for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+      const all = filterProblems({ difficulty });
+      const { completed, total } = countCompletedByDifficulty(difficulty, idsForDifficulty, storage);
+      const percent = completionPercentByDifficulty(difficulty, idsForDifficulty, storage);
+      const section = document.createElement('section');
+      section.className = 'sdq-library__act';
+      section.dataset.difficulty = difficulty;
+      section.setAttribute('data-testid', `library-act-${difficulty}`);
+      section.hidden = currentFilter !== 'all' && currentFilter !== difficulty;
+      const head = document.createElement('div');
+      head.className = 'sdq-library__act-head';
+      const h = document.createElement('h2');
+      h.className = 'sdq-library__act-title';
+      h.textContent = difficultyLabel(difficulty);
+      const meter = document.createElement('div');
+      meter.className = 'sdq-library__meter';
+      meter.setAttribute('role', 'img');
+      meter.setAttribute('aria-label', `${percent}%`);
+      const bar = document.createElement('span');
+      bar.style.width = `${percent}%`;
+      meter.append(bar);
+      const progress = document.createElement('span');
+      progress.className = 'sdq-library__progress-item';
+      progress.setAttribute('data-testid', `library-progress-${difficulty}`);
+      progress.setAttribute('data-progress-percent', String(percent));
+      progress.dataset.difficulty = difficulty;
+      progress.textContent = t('library.act.count', currentLocale, storage)
+        .replace('{done}', String(completed))
+        .replace('{total}', String(total));
+      head.append(h, meter, progress);
+      section.append(head);
+      if (difficulty === 'hard' && getCompletedEasyCount() === 0) {
+        const note = document.createElement('p');
+        note.className = 'sdq-library__act-note';
+        note.textContent = t('library.act.hardNote', currentLocale, storage);
+        section.append(note);
+      }
+      const list = document.createElement('ul');
+      list.className = 'sdq-library__rows';
+      const filtered = section.hidden ? [] : pendingOnly ? all.filter((p) => !done.has(p.id)) : all;
+      const expanded = showAll[difficulty] || currentFilter === difficulty;
+      filtered.forEach((problem, i) => {
+        const row = renderProblemCard(problem);
+        if (!expanded && i >= VISIBLE_BY_DEFAULT) row.hidden = true;
+        list.append(row);
+      });
+      section.append(list);
+      const hiddenCount = expanded ? 0 : Math.max(0, filtered.length - VISIBLE_BY_DEFAULT);
+      if (hiddenCount > 0) {
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'sdq-library__textlink sdq-library__show-more';
+        more.setAttribute('data-testid', `library-show-more-${difficulty}`);
+        more.textContent = t('library.showMore', currentLocale, storage).replace('{n}', String(hiddenCount));
+        more.addEventListener('click', () => {
+          showAll = { ...showAll, [difficulty]: true };
+          renderGrid();
+        });
+        section.append(more);
+      }
+      grid.append(section);
     }
   };
 
@@ -1040,6 +977,7 @@ export function mountProblemLibrary(
     root: panel,
     setFilter(filter) {
       currentFilter = filter;
+      pendingOnly = false;
       renderFilters();
       renderGrid();
     },
