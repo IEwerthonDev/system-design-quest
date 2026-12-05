@@ -1,5 +1,6 @@
 import {
   getComponentsForTier,
+  getChaosEvent,
   listChaosEvents,
   listProblems,
   localizeProblem,
@@ -244,6 +245,15 @@ export function mountLanding(container: HTMLElement, options: LandingOptions): L
   enBtn.addEventListener('click', () => setLocale('en', options.storage));
   ptBtn.addEventListener('click', () => setLocale('pt-BR', options.storage));
 
+  /** Example names come from the same catalogue as the count, so text and number agree. */
+  const failureExamples = (loc: string): string => {
+    const names = (['instance_crash', 'network_partition', 'cache_stampede', 'az_failure'] as const)
+      .map((id) => getChaosEvent(id))
+      .filter((d): d is NonNullable<typeof d> => Boolean(d))
+      .map((d) => (loc === 'en' ? d.labelEn : d.labelPt.toLowerCase()));
+    return names.join(', ');
+  };
+
   const counts = {
     quests: listProblems().length,
     components: getComponentsForTier(2).length,
@@ -306,7 +316,7 @@ export function mountLanding(container: HTMLElement, options: LandingOptions): L
     const fact = (num: string, key: string): HTMLLIElement => {
       const li = el('li');
       const span = el('span');
-      richText(span, tt(key));
+      richText(span, tt(key).replace('{examples}', failureExamples(getLocale(options.storage))));
       li.append(el('span', 'sdq-landing__num', num), span);
       return li;
     };

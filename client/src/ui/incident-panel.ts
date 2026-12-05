@@ -201,7 +201,9 @@ export function mountIncidentPanel(cb: IncidentPanelCallbacks): IncidentPanel {
       tile(t('incident.p99'), last ? `${num(last.p99)} ms` : '—', t('incident.slo').replace('{v}', `${num(sc.slo.latencyP99TargetMs)} ms`), !!last && last.p99 > sc.slo.latencyP99TargetMs, 'p99'),
       tile(t('incident.failed'), num(Math.round(state.failedRequests)), t('incident.since').replace('{t}', formatGameTime(sc.onsetAt)), state.failedRequests > 0, 'failed'),
     );
-    const budgetTile = tile(t('incident.errorBudget'), `${num(Math.round(state.errorBudgetUsedPct))}%`, '', state.errorBudgetUsedPct > 100, 'budget');
+    const budgetPct = state.errorBudgetUsedPct;
+    const budgetText = budgetPct > 999 ? '>999%' : `${num(Math.round(budgetPct))}%`;
+    const budgetTile = tile(t('incident.errorBudget'), budgetText, '', budgetPct > 100, 'budget');
     budgetTile.querySelector('small')!.remove();
     const bar = document.createElement('div');
     bar.className = 'sdq-incident__budget';

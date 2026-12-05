@@ -46,6 +46,17 @@ describe('landing (DESIGN §B.0)', () => {
     expect(nums).toContain(String(listChaosEvents().length));
   });
 
+  it('the failure count and the failure names in its sentence come from the same catalogue', () => {
+    mountLanding(host, { onPlayGuest: vi.fn(), onSignIn: vi.fn(), lazyStage: false, storage: memory() });
+    const row = [...host.querySelectorAll('[data-testid="landing-facts"] li')].find((li) => li.querySelector('.sdq-landing__num')?.textContent === String(listChaosEvents().length))!;
+    expect(row).toBeTruthy();
+    const text = row.textContent!.toLowerCase();
+    for (const id of ['instance_crash', 'network_partition', 'cache_stampede', 'az_failure'] as const) {
+      expect(text).toContain(listChaosEvents().find((e) => e.id === id)!.labelPt.toLowerCase());
+    }
+    expect(text).not.toContain('{examples}');
+  });
+
   it('play and sign-in both remember the intro; sign-in uses the existing OAuth flow', () => {
     const storage = memory();
     const onPlayGuest = vi.fn();

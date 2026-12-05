@@ -1143,7 +1143,7 @@ export const CATALOG_EN: UiCatalog = {
   'landing.facts.title': "What's inside",
   'landing.facts.quests': "**quests** in three levels, from URL Shortener to Ticketmaster.",
   'landing.facts.components': "**components**, from DNS and CDN to Kafka and object storage.",
-  'landing.facts.failures': "**failures to inject**: instance crash, network partition, cache stampede, availability zone down.",
+  'landing.facts.failures': "**failures to inject**, from the same catalogue as the Chaos lab: {examples} and more.",
   'landing.facts.modes': "**modes**: Practice, untimed, and Speedrun, with a leaderboard. Only passing runs get ranked.",
   'landing.facts.locale': "Interface in Portuguese and English. Industry terms (p99, SLO, RPS) stay in English in both.",
   'landing.facts.byok': "**Optional AI mentor**, with your own key, kept in your browser.",

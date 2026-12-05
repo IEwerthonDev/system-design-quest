@@ -138,7 +138,7 @@ Brief, frase dos 3 segundos, material real e rascunho em `BRIEF-LANDING.md`. Res
 1. **Topo:** wordmark · EN|PT · "Entrar com Google" (fantasma). Sem navegação.
 2. **Hero 5/7:** h1 "Desenhe sistemas. Veja onde eles quebram." + apoio factual (o que é, 500→80 mil RPS, dois juízes de IA) + **[Jogar agora, sem login]** (principal, 56px) + [Entrar com Google] + linha "Grátis e de código aberto. Sem login, seu progresso fica salvo neste navegador…". À direita, **o canvas do jogo, vivo**, sangrando pela borda: grafo do tutorial com os números da simulação real e um slider de tráfego (500 → 80.000, escala log) que a pessoa arrasta; a frase embaixo diz quem é o gargalo, em `aria-live`.
 3. **"Uma missão, do enunciado à nota":** 4 passos numerados (o processo é sequencial de verdade) com conteúdo real do Encurtador de URL: métricas, requisitos, runas, veredito 85/100 com a frase real dos juízes. Larguras 3/3/4/3; mobile empilhado.
-4. **"O que tem lá dentro":** lista de fatos em 2 colunas, número em mono: 27 missões · 26 componentes · 19 falhas · 2 modos · PT/EN · mentor BYOK. Sem card, sem ícone.
+4. **"O que tem lá dentro":** lista de fatos em 2 colunas, número em mono: N missões · N componentes · N falhas (contadas do código: `listProblems()`, catálogo, `listChaosEvents()`) · 2 modos · PT/EN · mentor BYOK. Sem card, sem ícone.
 5. **Fechamento:** "A primeira missão leva uns 20 minutos." + [Jogar agora, sem login].
 6. **Rodapé:** código no GitHub.
 Mobile: título e as duas ações no primeiro viewport; canvas em layout vertical com nó compacto; slider com 44px de alvo.

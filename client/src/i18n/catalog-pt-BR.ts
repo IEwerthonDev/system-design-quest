@@ -466,7 +466,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'landing.facts.title': "O que tem lá dentro",
   'landing.facts.quests': "**missões** em três níveis, do Encurtador de URL ao Ticketmaster.",
   'landing.facts.components': "**componentes**, de DNS e CDN a Kafka e object storage.",
-  'landing.facts.failures': "**falhas pra injetar**: queda de instância, partição de rede, avalanche no cache, zona de disponibilidade fora.",
+  'landing.facts.failures': "**falhas pra injetar**, do mesmo catálogo do Laboratório de caos: {examples} e outras.",
   'landing.facts.modes': "**modos**: Praticar, sem relógio, e Speedrun, com ranking. No ranking só entra quem passa.",
   'landing.facts.locale': "Interface em português e inglês. Os termos da área (p99, SLO, RPS) ficam em inglês nos dois.",
   'landing.facts.byok': "**Mentor de IA opcional**, com a sua própria chave, guardada no seu navegador.",
