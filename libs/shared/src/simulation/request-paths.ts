@@ -23,10 +23,12 @@ import {
   forwardEdges,
   fronts,
   hitRateOf,
+  isCounterStore,
   legitServedFraction,
   roleOf,
   type FlowContext,
   type NodeFlow,
+  type Rw,
 } from './traffic-flow';
 
 export type OpKind = 'read' | 'write';
@@ -44,6 +46,8 @@ export interface PathInputs {
   writeErrorRate?: Record<string, number>;
   extraRttMs: number;
   hopLossRate: number;
+  /** Reads/writes per connection; weights the client's routes when named flows split the ingress. */
+  edgeLoad?: Record<string, Rw>;
 }
 
 const TCP_MIN_RTO_MS = 200;
@@ -185,6 +189,23 @@ export function createPathEvaluator(inputs: PathInputs) {
     return mixture(edges.map((e) => ({ weight: 1 / edges.length, dist: via(from, e, kind) })));
   };
 
+  const routedByLoad = (from: ComponentNode, edges: ConnectionEdge[], kind: OpKind): LatencyDistribution => {
+    const load = inputs.edgeLoad;
+    const weights = edges.map((e) => (load ? (kind === 'read' ? load[e.id]?.r : load[e.id]?.w) ?? 0 : 0));
+    const sum = weights.reduce((a, b) => a + b, 0);
+    if (sum <= 0) return routed(from, edges, kind);
+    return mixture(edges.flatMap((e, i) => (weights[i]! > 0 ? [{ weight: weights[i]! / sum, dist: via(from, e, kind) }] : [])));
+  };
+
+  /** A rate limiter increments its shared counter on every request; a counter that fails lets the request through. */
+  const distributorPath = (node: ComponentNode, kind: OpKind, own: LatencyDistribution): LatencyDistribution => {
+    const edges = syncEdges(node.id);
+    const counters = node.type === 'rate_limiter' ? edges.filter((e) => isCounterStore(ctx, e.to)) : [];
+    let dist = own;
+    for (const e of counters) dist = sequence(dist, bestEffort(via(node, e, 'write')));
+    return sequence(dist, routed(node, edges.filter((e) => !counters.includes(e)), kind));
+  };
+
   function computePath(node: ComponentNode, kind: OpKind, own: LatencyDistribution): LatencyDistribution {
     const edges = syncEdges(node.id);
     const isStoreType = (n: ComponentNode) => n.type === 'sql_db' || n.type === 'nosql_db';
@@ -252,8 +273,10 @@ export function createPathEvaluator(inputs: PathInputs) {
     let dist: LatencyDistribution;
     switch (roleOf(node)) {
       case 'source':
+        dist = sequence(own, routedByLoad(node, syncEdges(node.id), kind));
+        break;
       case 'distributor':
-        dist = sequence(own, routed(node, syncEdges(node.id), kind));
+        dist = distributorPath(node, kind, own);
         break;
       case 'edge_cache': {
         const origin = routed(node, syncEdges(node.id), kind);

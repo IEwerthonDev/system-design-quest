@@ -15,6 +15,7 @@ import type {
   FanOutRule,
   LbAlgorithm,
   MqDurability,
+  NamedFlow,
   NosqlConsistency,
   NosqlModel,
   NotificationChannel,
@@ -158,6 +159,8 @@ export function applySimulationChange(
 export const DEFAULT_CDN_TTL_SECONDS = 3600;
 export const DEFAULT_MQ_PARTITION_COUNT = 3;
 export const DEFAULT_WS_FAN_OUT = 10_000;
+export const DEFAULT_WS_CONNECTIONS_PER_REPLICA = 100_000;
+export const MAX_WS_CONNECTIONS_PER_REPLICA = 1_000_000;
 export const DEFAULT_CACHE_MEMORY_GB = 4;
 export const DEFAULT_KAFKA_RETENTION_HOURS = 168;
 export const DETAIL_BONUS_CAP = 15;
@@ -447,6 +450,9 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
       kind: 'ws',
       fanOutLimit: clamp(Math.round(raw.fanOutLimit), 1, MAX_CONFIG_RATE),
       stickySessions: typeof r.stickySessions === 'boolean' ? r.stickySessions : true,
+      ...(Number.isFinite(Number(r.connectionsPerReplica)) && Number(r.connectionsPerReplica) > 0
+        ? { connectionsPerReplica: clamp(Math.round(Number(r.connectionsPerReplica)), 1_000, MAX_WS_CONNECTIONS_PER_REPLICA) }
+        : {}),
     };
   }
 
@@ -581,6 +587,26 @@ function normalizeFanOut(raw: unknown): FanOutRule[] {
   return rules;
 }
 
+function normalizeFlows(raw: unknown): NamedFlow[] {
+  if (!Array.isArray(raw)) return [];
+  const flows: NamedFlow[] = [];
+  const known = (v: unknown): v is ComponentType => typeof v === 'string' && profileOf(v as ComponentType) !== undefined;
+  for (const item of raw.slice(0, 8)) {
+    const r = (item ?? {}) as Record<string, unknown>;
+    const share = Number(r.share);
+    const readRatio = Number(r.readRatio);
+    const entry = Array.isArray(r.entry) ? r.entry.filter(known).slice(0, 8) : [];
+    if (typeof r.id !== 'string' || r.id.length === 0 || !Number.isFinite(share) || share <= 0 || entry.length === 0) continue;
+    flows.push({
+      id: r.id.slice(0, 32),
+      share: clamp(share, 0, 1),
+      readRatio: clamp(Number.isFinite(readRatio) ? readRatio : 50, 0, 100),
+      entry,
+    });
+  }
+  return flows;
+}
+
 export function normalizeSimulation(
   simulation?: Partial<SimulationSettings> | null,
 ): SimulationSettings {
@@ -633,6 +659,8 @@ export function normalizeSimulation(
   if (excessShare != null && excessShare > 0) result.excessShare = excessShare;
   const fanOut = normalizeFanOut(simulation?.fanOut);
   if (fanOut.length > 0) result.fanOut = fanOut;
+  const flows = normalizeFlows(simulation?.flows);
+  if (flows.length > 0) result.flows = flows;
 
   return result;
 }

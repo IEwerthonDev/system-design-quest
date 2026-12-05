@@ -27,12 +27,14 @@ export type MetricKey =
 export type Cmp = 'lt' | 'lte' | 'gt' | 'gte' | 'eq';
 
 export type FlowKind = 'read' | 'write';
+/** 'read', 'write' or the id of one of the mission's named flows (`MissionWorkload.flows`). */
+export type FlowRef = FlowKind | (string & {});
 
 export type Predicate =
   | { kind: 'has'; type: TypeSet; min?: number }
   | { kind: 'edge'; from: TypeSet; to: TypeSet }
-  | { kind: 'reach'; from: TypeSet; to: TypeSet; flow?: FlowKind }
-  | { kind: 'via'; from: TypeSet; to: TypeSet; through: TypeSet; flow?: FlowKind }
+  | { kind: 'reach'; from: TypeSet; to: TypeSet; flow?: FlowRef }
+  | { kind: 'via'; from: TypeSet; to: TypeSet; through: TypeSet; flow?: FlowRef }
   | { kind: 'config'; type: ComponentType; field: string; cmp: Cmp; value: string | number | boolean; all?: boolean }
   | { kind: 'replicas'; type: TypeSet; cmp: Cmp; value: number }
   | { kind: 'distinct'; type: ComponentType; min: number }
@@ -105,6 +107,17 @@ export interface MissionWorkload {
   excessShare?: number;
   /** Each message on the from → to connection becomes `factor` messages (fan-out on write). */
   fanOut?: FanOutRule;
+  /** Named shares of the load that enter through given types (D1: position × order). */
+  flows?: MissionFlow[];
+  /** Open connections at the WebSocket Gateways (concurrent users); scales with the load. */
+  connections?: number;
+}
+
+export interface MissionFlow {
+  id: string;
+  share: number;
+  readRatio: number;
+  entry: TypeSet;
 }
 
 export interface ReferenceDesign {

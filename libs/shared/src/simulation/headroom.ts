@@ -20,7 +20,9 @@ const CEILING_RPS = MAX_INGRESS_RPS;
 function withIngress(graph: ArchitectureGraph, rps: number): ArchitectureGraph {
   const sim = graph.simulation as SimulationSettings;
   const readFrac = (sim.readRps ?? 0) + (sim.writeRps ?? 0) > 0 ? (sim.readRps ?? 0) / ((sim.readRps ?? 0) + (sim.writeRps ?? 0)) : sim.readRatio / 100;
-  return { ...graph, simulation: { ...sim, rps, readRps: rps * readFrac, writeRps: rps * (1 - readFrac), growthFactor: 1 } };
+  const base = resolveIngressRps(sim);
+  const users = sim.concurrentUsers != null && base > 0 ? { concurrentUsers: (sim.concurrentUsers * rps) / base } : {};
+  return { ...graph, simulation: { ...sim, rps, readRps: rps * readFrac, writeRps: rps * (1 - readFrac), growthFactor: 1, ...users } };
 }
 
 function saturated(evaluation: SimulationEvaluation): boolean {

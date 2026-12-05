@@ -1,3 +1,4 @@
+import type { ComponentType } from '../schema/component-types';
 import type {
   ArchitectureGraph,
   ComponentNode,
@@ -135,6 +136,7 @@ function applyChaosToGraph(graph: ArchitectureGraph, effects: ChaosEffects): Arc
     if (sim.readRps != null && sim.readRps > 0) sim.readRps *= m;
     if (sim.writeRps != null && sim.writeRps > 0) sim.writeRps *= m;
     sim.rps = base * m;
+    if (sim.concurrentUsers != null && sim.concurrentUsers > 0) sim.concurrentUsers *= m;
     if (effects.surgeIsExcess && m > 1) sim.excessShare = Math.min(0.99, ((sim.excessShare ?? 0) + (m - 1)) / m);
   }
   const nodes = normalized.nodes.map((node) => {
@@ -146,8 +148,19 @@ function applyChaosToGraph(graph: ArchitectureGraph, effects: ChaosEffects): Arc
   return { nodes, edges: normalized.edges.map((e) => ({ ...e })), simulation: sim };
 }
 
+function namedFlowShares(sim: SimulationSettings): { share: number; readRatio: number; entry: ComponentType[] }[] {
+  const flows = sim.flows ?? [];
+  const sum = flows.reduce((s, f) => s + f.share, 0);
+  return sum > 0 ? flows.map((f) => ({ share: f.share / sum, readRatio: f.readRatio, entry: f.entry })) : [];
+}
+
 function ingressSplit(sim: SimulationSettings): { r: number; w: number } {
   const total = resolveIngressRps(sim);
+  const named = namedFlowShares(sim);
+  if (named.length > 0) {
+    const r = named.reduce((s, f) => s + total * f.share * (f.readRatio / 100), 0);
+    return { r, w: total - r };
+  }
   const read = sim.readRps ?? 0;
   const write = sim.writeRps ?? 0;
   if (read + write > 0 && Math.abs(read + write - total) <= total * 1e-6) return { r: read, w: write };
@@ -244,14 +257,21 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
   const capMult = effects?.capacityMultiplierByNode ?? {};
 
   const edgeFactor = fanOutFactors(normalized);
+  const total = offered.r + offered.w;
   const flowOptions = {
     edgeFactor,
     excessShare: sim.excessShare ?? 0,
+    sourceFlows: namedFlowShares(sim).map((f) => ({
+      r: total * f.share * (f.readRatio / 100),
+      w: total * f.share * (1 - f.readRatio / 100),
+      entry: new Set(f.entry),
+    })),
+    connections: sim.concurrentUsers ?? 0,
     edgeExtra: effects?.fanOutBurstMessages ? celebrityBurst(normalized, edgeFactor, effects.fanOutBurstMessages) : {},
   };
   const firstPass = propagate(normalized, offered, capMult, {}, flowOptions);
   const amplification = retryAmplification(firstPass.ctx, firstPass.flows);
-  const { ctx, flows, edgeRps } = Object.keys(amplification).length > 0
+  const { ctx, flows, edgeRps, edgeLoad } = Object.keys(amplification).length > 0
     ? propagate(normalized, offered, capMult, amplification, flowOptions)
     : firstPass;
 
@@ -266,6 +286,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     writeErrorRate: effects?.writeErrorRateByNode ?? {},
     extraRttMs: effects?.extraRttMs ?? 0,
     hopLossRate: effects?.hopLossRate ?? 0,
+    edgeLoad,
   };
   const paths = createPathEvaluator(inputs);
 

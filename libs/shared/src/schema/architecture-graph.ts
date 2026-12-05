@@ -88,6 +88,8 @@ export interface WsConfig {
   kind: 'ws';
   fanOutLimit: number;
   stickySessions: boolean;
+  /** Open connections one replica holds (BALANCEAMENTO §10 item 13); default 100,000. */
+  connectionsPerReplica?: number;
 }
 
 export type LbAlgorithm = 'round_robin' | 'least_conn' | 'ip_hash';
@@ -228,6 +230,21 @@ export interface SimulationSettings {
   excessShare?: number;
   /** Fan-out: each message on a connection between these types becomes `factor` messages. */
   fanOut?: FanOutRule[];
+  /** Named flows: shares of the ingress that enter through given component types (position × order). */
+  flows?: NamedFlow[];
+}
+
+/**
+ * A named share of the ingress (BALANCEAMENTO §10 item 12). At the client, its traffic only takes the
+ * connections whose target is one of `entry`; with no such connection it spreads over all of them.
+ */
+export interface NamedFlow {
+  id: string;
+  /** Fraction of the ingress, 0–1; shares are rescaled to sum 1. */
+  share: number;
+  /** Percent of reads in this flow, 0–100. */
+  readRatio: number;
+  entry: ComponentType[];
 }
 
 export interface FanOutRule {

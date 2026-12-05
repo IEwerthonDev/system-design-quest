@@ -1,4 +1,6 @@
 import type { ConnectionEdge, ArchitectureGraph, ComponentNode } from '../schema/architecture-graph';
+import type { ComponentType } from '../schema/component-types';
+import { DEFAULT_WS_CONNECTIONS_PER_REPLICA } from '../schema/normalize-graph';
 import { profileOf, type FlowRole } from './component-profiles';
 import { blendedCapacity, capacityOf } from './node-capacity';
 
@@ -143,6 +145,12 @@ export function asideCache(ctx: FlowContext, computeId: string): ComponentNode |
   return undefined;
 }
 
+/** A cache next to a rate limiter that fronts no store: the shared counter every request increments. */
+export function isCounterStore(ctx: FlowContext, id: string): boolean {
+  const n = ctx.nodes.get(id);
+  return n?.type === 'cache_redis' && !fronts(ctx, id);
+}
+
 export interface EdgeLoad {
   edge: ConnectionEdge;
   load: Rw;
@@ -165,9 +173,14 @@ export function emit(ctx: FlowContext, node: ComponentNode, served: Rw): EdgeLoa
 
   switch (role) {
     case 'source':
-    case 'distributor':
       split(rest, served.r, served.w);
       break;
+    case 'distributor': {
+      const counters = node.type === 'rate_limiter' ? rest.filter((e) => isCounterStore(ctx, e.to)) : [];
+      for (const edge of counters) loads.push({ edge, load: { r: 0, w: served.r + served.w } });
+      split(rest.filter((e) => !counters.includes(e)), served.r, served.w);
+      break;
+    }
     case 'edge_cache':
       split(rest, served.r * (1 - hitRateOf(node)), served.w);
       break;
@@ -253,6 +266,40 @@ export interface FlowResult {
   ctx: FlowContext;
   flows: Record<string, NodeFlow>;
   edgeRps: Record<string, number>;
+  /** Reads and writes per second on each connection, after fan-out. */
+  edgeLoad: Record<string, Rw>;
+}
+
+/** Ingress of one named flow, already in reads/writes per second. */
+export interface SourceFlow {
+  r: number;
+  w: number;
+  entry: ReadonlySet<ComponentType>;
+}
+
+/** A client's share of each named flow goes only to connections whose target is one of its entry types. */
+function sourceLoads(ctx: FlowContext, node: ComponentNode, flows: readonly SourceFlow[], frac: number): EdgeLoad[] {
+  const edges = forwardEdges(ctx, node.id);
+  const loads = new Map<string, EdgeLoad>(edges.map((edge) => [edge.id, { edge, load: { r: 0, w: 0 } }]));
+  const share = 1 / Math.max(1, ctx.sources.length);
+  for (const flow of flows) {
+    const matching = edges.filter((e) => flow.entry.has(ctx.nodes.get(e.to)!.type));
+    const targets = matching.length > 0 ? matching : edges;
+    for (const edge of targets) {
+      const l = loads.get(edge.id)!.load;
+      l.r += (flow.r * share * frac) / targets.length;
+      l.w += (flow.w * share * frac) / targets.length;
+    }
+  }
+  return [...loads.values()];
+}
+
+/** Open connections a WebSocket Gateway holds, spread evenly over the gateways that receive traffic. */
+function connectionUtilization(node: ComponentNode, connections: number, gateways: number, multiplier: number): number {
+  if (node.type !== 'websocket_gateway' || connections <= 0 || gateways <= 0) return 0;
+  const perReplica = node.config?.kind === 'ws' ? node.config.connectionsPerReplica ?? DEFAULT_WS_CONNECTIONS_PER_REPLICA : DEFAULT_WS_CONNECTIONS_PER_REPLICA;
+  const capacity = perReplica * Math.max(1, node.replicas ?? 1) * multiplier;
+  return capacity <= 0 ? Number.POSITIVE_INFINITY : connections / gateways / capacity;
 }
 
 export interface PropagateOptions {
@@ -262,6 +309,10 @@ export interface PropagateOptions {
   excessShare?: number;
   /** Extra messages per second injected on a connection after fan-out, by edge id (celebrity_post). */
   edgeExtra?: Record<string, number>;
+  /** Named flows at the clients; replaces the even split of the ingress over the client's connections. */
+  sourceFlows?: readonly SourceFlow[];
+  /** Open connections held by the WebSocket Gateways (concurrent users). */
+  connections?: number;
 }
 
 export function propagate(
@@ -292,6 +343,10 @@ export function propagate(
 
   const flows: Record<string, NodeFlow> = {};
   const edgeRps: Record<string, number> = {};
+  const edgeLoad: Record<string, Rw> = {};
+  const sourceFlows = options.sourceFlows && options.sourceFlows.length > 0 ? options.sourceFlows : null;
+  const connections = Math.max(0, options.connections ?? 0);
+  const gateways = graph.nodes.filter((n) => n.type === 'websocket_gateway' && (ctx.incoming.get(n.id)?.length ?? 0) > 0).length;
 
   for (const id of ctx.order) {
     const node = ctx.nodes.get(id)!;
@@ -304,7 +359,9 @@ export function propagate(
     const shed = shedsExcessPerKey(node) && excessIn > 0;
     const kept = shed ? total - excessIn : total;
     const passThrough = roleOf(node) === 'cache' && ctx.down.has(id);
-    const rho = passThrough || !Number.isFinite(capacity) ? 0 : kept / Math.max(capacity, 1e-9);
+    const rhoRps = passThrough || !Number.isFinite(capacity) ? 0 : kept / Math.max(capacity, 1e-9);
+    const rhoConn = total > 0 ? connectionUtilization(node, connections, gateways, capacityMultiplier[id] ?? 1) : 0;
+    const rho = Math.max(rhoRps, rhoConn);
     const servedFrac = (shed ? kept / Math.max(total, 1e-9) : 1) * (rho > 1 ? 1 / rho : 1);
     const served = { r: off.r * servedFrac, w: off.w * servedFrac };
     const servedTotal = served.r + served.w;
@@ -320,10 +377,14 @@ export function propagate(
       excessServed,
     };
     const excessFrac = servedTotal > 0 ? excessServed / servedTotal : 0;
-    for (const { edge, load } of emit(ctx, node, served)) {
+    const out = sourceFlows && roleOf(node) === 'source' ? sourceLoads(ctx, node, sourceFlows, total > 0 ? servedTotal / total : 1) : emit(ctx, node, served);
+    for (const { edge, load } of out) {
       const f = edgeFactor[edge.id] ?? 1;
       const r = load.r * f;
       const w = load.w * f;
+      const el = edgeLoad[edge.id] ?? (edgeLoad[edge.id] = { r: 0, w: 0 });
+      el.r += r;
+      el.w += w;
       offered[edge.to]!.r += r;
       offered[edge.to]!.w += w;
       excess[edge.to]! += (r + w) * excessFrac;
@@ -334,6 +395,7 @@ export function propagate(
       if (extra <= 0) continue;
       offered[edge.to]!.w += extra;
       edgeRps[edge.id] = (edgeRps[edge.id] ?? 0) + extra;
+      (edgeLoad[edge.id] ?? (edgeLoad[edge.id] = { r: 0, w: 0 })).w += extra;
     }
   }
 
@@ -362,5 +424,5 @@ export function propagate(
     }
   }
 
-  return { ctx, flows, edgeRps };
+  return { ctx, flows, edgeRps, edgeLoad };
 }

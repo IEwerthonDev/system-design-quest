@@ -13,7 +13,7 @@ import { adjacency, hasDirectEdge, nodesOfType, reaches, typesOf } from './graph
 import type {
   Cmp,
   DisasterId,
-  FlowKind,
+  FlowRef,
   LiveReadout,
   MetricKey,
   Mission,
@@ -61,6 +61,10 @@ export function withMissionWorkload(graph: ArchitectureGraph, workload: MissionW
     growthFactor: 1,
     ...(workload.excessShare ? { excessShare: workload.excessShare } : {}),
     ...(workload.fanOut ? { fanOut: [workload.fanOut] } : {}),
+    ...(workload.flows?.length
+      ? { flows: workload.flows.map((f) => ({ id: f.id, share: f.share, readRatio: f.readRatio, entry: [...typesOf(f.entry)] })) }
+      : {}),
+    ...(workload.connections ? { concurrentUsers: workload.connections * multiplier } : {}),
   };
   return normalizeGraph({ nodes: graph.nodes, edges: graph.edges, simulation });
 }
@@ -93,7 +97,7 @@ function isKnownEvent(id: DisasterId): boolean {
 /** Evaluates predicates of one mission against one drawing, caching every engine run per scenario. */
 export class MissionContext {
   private readonly scenarios = new Map<string, ScenarioData>();
-  private readonly flowEdges = new Map<FlowKind, Set<string>>();
+  private readonly flowEdges = new Map<FlowRef, Set<string>>();
 
   constructor(
     readonly mission: Pick<Mission, 'workload'>,
@@ -130,13 +134,20 @@ export class MissionContext {
     return data;
   }
 
-  /** Edges that carry traffic of one kind when the mission load is read-only or write-only. */
-  edgesCarrying(flow: FlowKind): Set<string> {
+  /** Edges that carry traffic of one kind (read-only, write-only, or one named flow alone). */
+  edgesCarrying(flow: FlowRef): Set<string> {
     const hit = this.flowEdges.get(flow);
     if (hit) return hit;
     const graph = withMissionWorkload(this.graph, this.mission.workload);
-    const ingress = flow === 'read' ? { r: 1, w: 0 } : { r: 0, w: 1 };
-    const { edgeRps } = propagate(graph, ingress, {});
+    const named = this.mission.workload.flows?.find((f) => f.id === flow);
+    let edgeRps: Record<string, number>;
+    if (named) {
+      const r = named.readRatio / 100;
+      edgeRps = propagate(graph, { r, w: 1 - r }, {}, {}, { sourceFlows: [{ r, w: 1 - r, entry: typesOf(named.entry) }] }).edgeRps;
+    } else {
+      const ingress = flow === 'read' ? { r: 1, w: 0 } : { r: 0, w: 1 };
+      edgeRps = propagate(graph, ingress, {}).edgeRps;
+    }
     const set = new Set(Object.entries(edgeRps).filter(([, rps]) => rps > 0).map(([id]) => id));
     this.flowEdges.set(flow, set);
     return set;
@@ -274,7 +285,7 @@ export class MissionContext {
     }
   }
 
-  private reach(graph: ArchitectureGraph, from: TypeSet, to: TypeSet, flow?: FlowKind, blocked?: ReadonlySet<string>): boolean {
+  private reach(graph: ArchitectureGraph, from: TypeSet, to: TypeSet, flow?: FlowRef, blocked?: ReadonlySet<string>): boolean {
     const carrying = flow ? this.edgesCarrying(flow) : null;
     const adj = adjacency(graph, carrying ? (id) => carrying.has(id) : undefined);
     const fromIds = nodesOfType(graph, from).map((n) => n.id);
