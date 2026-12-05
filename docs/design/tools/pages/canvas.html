@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>SDQ · Canvas em incidente (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="grimoire.css" />
+<style>
+  /* Layout por frequência de uso:
+     topo = o que é da sessão (voltar, problema, desfazer, custo, versões, Submeter)
+     esquerda = componentes (usa toda hora ao montar)
+     faixa sob o canvas = simulação + leitura de capacidade (usa junto com o olho no desenho)
+     direita = painéis com abas (Incidente/Caos, Achados, Métricas, Mentor), recolhível
+     Nada flutua sobre o desenho. */
+  html, body { height: 100%; overflow: hidden; }
+  .app { position: fixed; inset: 0; display: grid;
+    grid-template-columns: 248px minmax(0, 1fr) auto;
+    grid-template-rows: 56px auto minmax(0, 1fr) auto;
+    grid-template-areas: 'bar bar bar' 'pal inc side' 'pal canvas side' 'pal dock side'; }
+  .app > * { min-width: 0; min-height: 0; }
+
+  /* ── barra da sessão ── */
+  .bar { grid-area: bar; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--g-crypt); border-bottom: 1px solid var(--g-line-iron); }
+  .bar__title { min-width: 0; margin-right: 4px; flex: 0 1 auto; }
+  .bar__title b { display: block; font: 700 17px/1.15 var(--g-font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar__title small { font: 500 13px var(--g-font-body); color: var(--g-dust); }
+  .sep { width: 1px; height: 28px; background: var(--g-line-iron); margin: 0 4px; }
+  .spacer { flex: 1; }
+  .purse { display: grid; gap: 4px; width: 180px; }
+  .purse__row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 500 13px var(--g-font-body); color: var(--g-dust); }
+  .purse__row .mono { font-size: 13px; color: var(--g-bone); }
+  .bar .g-btn--primary { margin-left: 4px; }
+
+  /* ── componentes ── */
+  .pal { grid-area: pal; border-right: 1px solid var(--g-line-iron); background: var(--g-crypt); padding: 12px; overflow: auto; display: grid; gap: 10px; align-content: start; }
+  .pal h2 { display: flex; align-items: baseline; justify-content: space-between; }
+  .pal h2 small { font: 500 13px var(--g-font-body); color: var(--g-dust); }
+  .pal input { width: 100%; min-height: 40px; background: var(--g-stone); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); color: var(--g-bone); padding: 0 10px; font-size: 15px; }
+  .pal input::placeholder { color: var(--g-dust); }
+  .school { display: grid; gap: 2px; }
+  .school h3 { display: flex; align-items: center; gap: 6px; font: 700 14px var(--g-font-body); color: var(--g-ash); margin: 4px 0 2px; }
+  .school h3 svg { width: 16px; height: 16px; }
+  .school h3 em { font-style: normal; margin-left: auto; font: 500 13px var(--g-font-body); }
+  .rune-item { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--g-r-ctl); background: none; color: var(--g-bone); text-align: left; cursor: grab; width: 100%; font: 500 15px var(--g-font-body); }
+  .rune-item:hover { border-color: var(--g-line-iron); background: var(--g-stone); }
+  .rune-item svg { width: 22px; height: 22px; flex: none; }
+  .pal__hint { font-size: 13px; color: var(--g-dust); }
+
+  /* ── faixa do incidente: empurra o canvas, não cobre nó ── */
+  .inc { grid-area: inc; display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: var(--g-hot-night); border-bottom: 1px solid var(--g-hot); font-size: 15px; }
+  .inc svg { color: var(--g-hot); }
+  .inc .mono { margin-left: auto; color: var(--g-bone); }
+
+  /* ── canvas ── (grade só aqui: é o workspace onde se alinha nó, exceção E6) */
+  .canvas { grid-area: canvas; position: relative; overflow: hidden; background-color: var(--g-abyss);
+    background-image: linear-gradient(rgba(125,106,146,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(125,106,146,.08) 1px, transparent 1px);
+    background-size: 32px 32px; }
+  .world { position: absolute; left: 0; top: 0; width: 1000px; height: 640px; transform-origin: 0 0; }
+  .world svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .node-flag { position: absolute; top: -13px; right: 8px; }
+  .rune-node[aria-selected='true'] { outline: 2px solid var(--g-arcane-hi); outline-offset: 3px; }
+
+  /* ── faixa da simulação, presa embaixo do canvas ── */
+  .dock { grid-area: dock; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--g-crypt); border-top: 1px solid var(--g-line-iron); }
+  .dock label { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 0 8px; font: 500 13px var(--g-font-body); color: var(--g-dust); width: 160px; }
+  .dock label .v { font: 600 12px var(--g-font-mono); color: var(--g-bone); }
+  .dock > * { flex: none; } .dock > .readout { flex: 1 1 auto; }
+  .dock label input { grid-column: 1 / -1; width: 100%; accent-color: var(--g-arcane); height: 22px; }
+  .readout { flex: 1; min-width: 160px; font-size: 14px; line-height: 1.35; color: var(--g-ash); padding-left: 16px; border-left: 1px solid var(--g-line-iron); }
+  .readout b { color: var(--g-bone); }
+  .readout .s-hot { font-weight: 700; }
+  .zoom { display: flex; align-items: center; gap: 2px; }
+  .zoom .mono { font-size: 12px; color: var(--g-ash); min-width: 40px; text-align: center; }
+  .speed { font: 600 13px var(--g-font-mono); }
+
+  /* ── painéis à direita (abas) ── */
+  .side { grid-area: side; display: flex; min-height: 0; }
+  .panel { width: 380px; border-left: 1px solid var(--g-line-iron); background: var(--g-crypt); display: grid; grid-template-rows: auto 1fr auto; min-height: 0; }
+  .panel .g-tabs { padding: 0 4px 0 8px; align-items: center; }
+  .panel .g-tab { padding: 0 8px; font-size: 14px; }
+  .panel .g-tab svg { width: 16px; height: 16px; }
+  .panel .collapse { margin-left: auto; }
+  .panel__body { overflow: auto; padding: 14px; display: grid; gap: 14px; align-content: start; }
+  .panel__body h2 { display: flex; align-items: center; gap: 8px; }
+  .panel__body h2 .sev { margin-left: auto; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .panel__foot { padding: 12px 14px; border-top: 1px solid var(--g-line-iron); display: grid; gap: 8px; grid-template-columns: auto 1fr; }
+  .sev { font: 600 12px var(--g-font-mono); padding: 3px 6px; border: 1px solid currentColor; border-radius: var(--g-r-ctl); }
+  .tip { font-size: 15px; color: var(--g-ash); padding-top: 12px; border-top: 1px solid var(--g-line-iron); }
+  .tip b { color: var(--g-bone); }
+  .rail { display: none; }
+  .scrim { display: none; }
+
+  /* zoom semântico: quando o enquadramento fica abaixo de 60%, o nó mostra só runa, nome e carga, em tamanho legível */
+  .world.far .rune-node { width: 230px; padding: 12px; }
+  .world.far .rune-node__type, .world.far .rune-node__foot { display: none; }
+  .world.far .rune-node__socket { width: 52px; height: 52px; } .world.far .rune-node__socket svg { width: 34px; height: 34px; }
+  .world.far .rune-node__name { font-size: 26px; }
+  .world.far .rune-node__vigor { grid-template-columns: 1fr; } .world.far .rune-node__vigor .mono { font-size: 24px; }
+  .world.far .rune-node .g-meter { height: 10px; }
+  .world.far .node-flag { font-size: 22px; top: -24px; }
+  .world.far .edge-label text { font-size: 22px; }
+  .world.far .rune-node[aria-selected='true'] { outline-width: 4px; outline-offset: 6px; }
+  @media (max-width: 900px) { .rune-node__foot .stepper { display: none; } } /* toque: réplicas no painel Componente (alvos de 44px), não no nó */
+  /* mobile-only */
+  .m-only { display: none !important; }
+
+  /* 1101–1279: componentes viram coluna de ícones com tooltip */
+  @media (max-width: 1279px) and (min-width: 901px) {
+    .app { grid-template-columns: 64px minmax(0, 1fr) auto; }
+    .pal { padding: 8px 6px; }
+    .pal h2, .pal input, .pal__hint, .school h3 em, .school h3 .t { display: none; }
+    .rune-item { justify-content: center; min-height: 44px; padding: 0; }
+    .rune-item .t { display: none; }
+    .school h3 { justify-content: center; border-top: 1px solid var(--g-line-iron); padding-top: 8px; }
+  }
+  /* ≤1100: painel recolhe para um trilho com rótulo; aberto, ele cobre o canvas com sombra (foi pedido) */
+  @media (max-width: 1100px) and (min-width: 901px) {
+    .side { position: relative; }
+    .rail { display: flex; flex-direction: column; gap: 6px; width: 64px; padding: 8px 6px; border-left: 1px solid var(--g-line-iron); background: var(--g-crypt); }
+    .rail button { min-height: 56px; display: grid; place-items: center; gap: 2px; background: none; border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl); color: var(--g-ash); font: 600 12px var(--g-font-body); cursor: pointer; position: relative; }
+    .rail button svg { width: 20px; height: 20px; }
+    .rail button[aria-expanded='true'] { border-color: var(--g-arcane); color: var(--g-bone); background: var(--g-arcane-night); }
+    .rail .g-badge { position: absolute; top: -6px; right: -6px; }
+    .panel { position: absolute; right: 64px; top: 0; bottom: 0; z-index: 4; box-shadow: var(--g-float); }
+    .dock label { width: 120px; }
+    .purse { width: 150px; }
+    .bar .d-wide { display: none; }
+  }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 52px auto minmax(0, 1fr) auto auto; grid-template-areas: 'bar' 'inc' 'canvas' 'msim' 'tabs'; }
+    .pal, .dock, .bar .d-only { display: none; }
+    .m-only { display: revert !important; }
+    .bar { padding: 0 4px 0 6px; gap: 4px; }
+    .bar__title { flex: 1 1 auto; } .bar .spacer { display: none; }
+    .bar__title b { font-size: 16px; }
+    .bar__title small { font-size: 12px; }
+    .purse { width: auto; }
+    .purse .g-meter, .purse__label { display: none; }
+    .purse__row .mono { white-space: nowrap; font-size: 12px; }
+    .inc { padding: 6px 10px; font-size: 14px; }
+    .inc .long { display: none; }
+    .msim { grid-area: msim; display: grid !important; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 10px; align-items: center; padding: 8px 10px; background: var(--g-crypt); border-top: 1px solid var(--g-line-iron); }
+    .msim label { display: grid; grid-template-columns: auto auto; justify-content: space-between; font: 500 13px var(--g-font-body); color: var(--g-dust); }
+    .msim label .v { font: 600 12px var(--g-font-mono); color: var(--g-bone); }
+    .msim input { grid-column: 1 / -1; width: 100%; accent-color: var(--g-arcane); height: 44px; margin: -8px 0; }
+    .msim .readout { grid-column: 1 / -1; font-size: 13px; }
+    .tabbar { grid-area: tabs; display: grid !important; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--g-crypt); border-top: 1px solid var(--g-line-iron); }
+    .tabbar button { min-height: 52px; display: grid; place-items: center; gap: 2px; padding: 4px 0; background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl); color: var(--g-ash); font: 600 12px var(--g-font-body); position: relative; cursor: pointer; }
+    .tabbar button svg { width: 22px; height: 22px; }
+    .tabbar .g-badge { position: absolute; top: 2px; right: calc(50% - 22px); }
+    .tabbar .submit { background: var(--g-parchment); color: var(--g-ink); }
+    /* painéis = folha de baixo, só quando pedida */
+    .side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: none; }
+    body.sheet .side { display: flex; }
+    body.sheet .scrim { display: block !important; }
+    .panel { width: 100%; height: min(70dvh, 560px); border: 0; border-top: 1px solid var(--g-line-rune); border-radius: 8px 8px 0 0; box-shadow: var(--g-float); padding-bottom: env(safe-area-inset-bottom); }
+    .panel::before { content: ''; display: block; width: 40px; height: 4px; background: var(--g-line-rune); border-radius: 2px; margin: 8px auto 0; }
+    .panel { grid-template-rows: auto auto 1fr auto; }
+    .scrim { position: fixed; inset: 0; background: rgba(10, 8, 16, .6); z-index: 7; display: none; }
+  }
+</style>
+</head>
+<body>
+{{sprite}}
+<div class="app">
+  <header class="bar">
+    <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Voltar às missões"><svg class="i"><use href="#ui-back"/></svg></button>
+    <div class="bar__title"><b title="Encurtador de URL">Encurtador de URL</b><small>Fácil · Praticar</small></div>
+    <button class="g-btn g-btn--sm d-only" aria-haspopup="dialog"><svg class="i"><use href="#ui-scroll"/></svg>Problema</button>
+    <span class="sep d-only"></span>
+    <button class="g-btn g-btn--sm g-btn--icon g-btn--ghost d-only" aria-label="Desfazer (Ctrl+Z)" title="Desfazer (Ctrl+Z)"><svg class="i"><use href="#ui-undo"/></svg></button>
+    <button class="g-btn g-btn--sm g-btn--icon g-btn--ghost d-only" aria-label="Refazer (Ctrl+Shift+Z)" title="Refazer (Ctrl+Shift+Z)"><svg class="i"><use href="#ui-redo"/></svg></button>
+    <span class="spacer"></span>
+    <div class="purse" role="meter" aria-label="Custo por mês no cenário da missão" aria-valuenow="1240" aria-valuemax="1500">
+      <div class="purse__row"><span class="purse__label">Custo/mês</span><span class="mono"><span class="d-only">$1.240 / $1.500</span><span class="m-only">$1,2k/1,5k</span></span></div>
+      <div class="g-meter g-meter--cap" style="--v:82%;--c:var(--g-warn);--cap:100%"><span></span></div>
+    </div>
+    <span class="sep d-only"></span>
+    <button class="g-btn g-btn--sm g-btn--ghost d-only d-wide"><svg class="i"><use href="#ui-versions"/></svg>Versões <span class="mono dust">3</span></button>
+    <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Mais: problema, versões, compartilhar, configurações, ver apresentação" aria-haspopup="menu"><svg class="i"><use href="#ui-more"/></svg></button>
+    <button class="g-btn g-btn--primary d-only"><svg class="i"><use href="#ui-scales"/></svg>Submeter</button>
+  </header>
+
+  <aside class="pal" aria-label="Componentes">
+    <h2 class="g-h3">Grimório <small>26 componentes</small></h2>
+    <input type="search" placeholder="Buscar componente (ex.: cache)" aria-label="Buscar componente" />
+    <div class="school"><h3 class="r-magic"><svg><use href="#school-traffic"/></svg><span class="t">Tráfego</span><em>Mágica</em></h3>
+      <button class="rune-item" title="Load Balancer"><svg class="r-magic"><use href="#rune-load_balancer"/></svg><span class="t">Load Balancer</span></button>
+      <button class="rune-item" title="API Gateway"><svg class="r-magic"><use href="#rune-api_gateway"/></svg><span class="t">API Gateway</span></button>
+      <button class="rune-item" title="Rate Limiter"><svg class="r-magic"><use href="#rune-rate_limiter"/></svg><span class="t">Rate Limiter</span></button>
+    </div>
+    <div class="school"><h3 class="r-rare"><svg><use href="#school-compute"/></svg><span class="t">Computação</span><em>Rara</em></h3>
+      <button class="rune-item" title="App Server"><svg class="r-rare"><use href="#rune-app_server"/></svg><span class="t">App Server</span></button>
+      <button class="rune-item" title="Worker"><svg class="r-rare"><use href="#rune-worker"/></svg><span class="t">Worker</span></button>
+      <button class="rune-item" title="Serverless"><svg class="r-rare"><use href="#rune-serverless"/></svg><span class="t">Serverless</span></button>
+    </div>
+    <div class="school"><h3 class="r-unique"><svg><use href="#school-data"/></svg><span class="t">Dados</span><em>Única</em></h3>
+      <button class="rune-item" title="Cache (Redis)"><svg class="r-unique"><use href="#rune-cache_redis"/></svg><span class="t">Cache (Redis)</span></button>
+      <button class="rune-item" title="SQL DB"><svg class="r-unique"><use href="#rune-sql_db"/></svg><span class="t">SQL DB</span></button>
+      <button class="rune-item" title="NoSQL DB"><svg class="r-unique"><use href="#rune-nosql_db"/></svg><span class="t">NoSQL DB</span></button>
+    </div>
+    <div class="school"><h3 class="r-rare"><svg><use href="#school-messaging"/></svg><span class="t">Mensageria</span><em>Rara</em></h3>
+      <button class="rune-item" title="Message Queue"><svg class="r-rare"><use href="#rune-message_queue"/></svg><span class="t">Message Queue</span></button>
+      <button class="rune-item" title="Kafka"><svg class="r-rare"><use href="#rune-kafka"/></svg><span class="t">Kafka</span></button>
+    </div>
+    <p class="pal__hint">Arraste pro canvas. No teclado: Enter adiciona no centro.</p>
+  </aside>
+
+  <div class="inc" role="status"><svg class="i"><use href="#ui-chain-broken"/></svg><span><b>Incidente</b><span class="long">: queda de instância no App Server</span></span><span class="mono">T+00:41</span></div>
+
+  <main class="canvas" aria-label="Canvas de arquitetura">
+    <div class="world" id="world">
+      <svg class="edges" id="edges" aria-hidden="true"></svg>
+      <!-- nodes -->
+      <div class="rune-node" data-rarity="normal" style="left:10px;top:300px" data-id="c">
+        <span class="port port--out"></span>
+        <div class="rune-node__head"><span class="rune-node__socket"><svg><use href="#rune-client_web"/></svg></span><div><div class="rune-node__name">Web</div><div class="rune-node__type">Cliente</div></div></div>
+      </div>
+      <div class="rune-node" data-rarity="magic" style="left:225px;top:290px" data-id="lb">
+        <span class="port port--in"></span><span class="port port--out"></span>
+        <div class="rune-node__head"><span class="rune-node__socket"><svg><use href="#rune-load_balancer"/></svg></span><div><div class="rune-node__name">Load Balancer</div><div class="rune-node__type">Tráfego</div></div></div>
+        <div class="rune-node__vigor"><div class="g-meter" style="--v:16%"><span></span></div><span class="mono">16% · 0.5ms</span></div>
+        <div class="rune-node__foot"><div class="stepper"><button aria-label="Menos réplicas">−</button><span>×2</span><button aria-label="Mais réplicas">+</button></div></div>
+      </div>
+      <div class="rune-node" data-rarity="rare" data-state="hot" data-cursed="true" aria-selected="true" style="left:455px;top:170px" data-id="app">
+        <span class="port port--in"></span><span class="port port--out"></span>
+        <div class="rune-node__head"><span class="rune-node__socket"><svg><use href="#rune-app_server"/></svg></span><div><div class="rune-node__name">App Server</div><div class="rune-node__type">Computação</div></div></div>
+        <div class="rune-node__vigor"><div class="g-meter" style="--v:100%;--c:var(--g-hot)"><span></span></div><span class="mono s-hot">134% · 48ms</span></div>
+        <div class="rune-node__foot"><div class="stepper"><button aria-label="Menos réplicas">−</button><span>×3</span><button aria-label="Mais réplicas">+</button></div><span class="g-tag s-hot">1 fora</span></div><span class="rune-node__status s-hot node-flag"><svg class="i" style="width:12px;height:12px"><use href="#ui-chain-broken"/></svg>Gargalo · caiu 1</span>
+      </div>
+      <div class="rune-node" data-rarity="unique" style="left:705px;top:30px" data-id="cache">
+        <span class="port port--in"></span>
+        <div class="rune-node__head"><span class="rune-node__socket"><svg><use href="#rune-cache_redis"/></svg></span><div><div class="rune-node__name">Redis</div><div class="rune-node__type">Dados</div></div></div>
+        <div class="rune-node__vigor"><div class="g-meter" style="--v:38%"><span></span></div><span class="mono">38% · 0.5ms</span></div>
+        <div class="rune-node__foot"><div class="stepper"><button aria-label="Menos réplicas">−</button><span>×2</span><button aria-label="Mais réplicas">+</button></div><span class="g-tag">hit 92%</span></div>
+      </div>
+      <div class="rune-node" data-rarity="unique" style="left:705px;top:340px" data-id="db">
+        <span class="port port--in"></span>
+        <div class="rune-node__head"><span class="rune-node__socket"><svg><use href="#rune-sql_db"/></svg></span><div><div class="rune-node__name">Postgres</div><div class="rune-node__type">Dados</div></div></div>
+        <div class="rune-node__vigor"><div class="g-meter" style="--v:74%;--c:var(--g-warn)"><span></span></div><span class="mono s-warn">74% · 8.8ms</span></div>
+        <div class="rune-node__foot"><div class="stepper"><button aria-label="Menos réplicas">−</button><span>×1</span><button aria-label="Mais réplicas">+</button></div><span class="g-tag">primary</span></div>
+      </div>
+      <div class="rune-node" data-rarity="rare" style="left:455px;top:480px" data-id="mq">
+        <span class="port port--in"></span>
+        <div class="rune-node__head"><span class="rune-node__socket"><svg><use href="#rune-message_queue"/></svg></span><div><div class="rune-node__name">Fila de cliques</div><div class="rune-node__type">Mensageria</div></div></div>
+        <div class="rune-node__vigor"><div class="g-meter" style="--v:22%"><span></span></div><span class="mono">22% · 4ms</span></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="dock" aria-label="Simulação">
+    <button class="g-btn g-btn--danger" aria-pressed="true"><svg class="i"><use href="#ui-stop"/></svg>Parar</button>
+    <button class="g-btn g-btn--sm speed" aria-label="Velocidade 1×, trocar">1×</button>
+    <label>Tráfego <span class="v">8.000 RPS</span><input type="range" min="1" max="5" value="3" /></label>
+    <button class="g-btn g-btn--sm g-btn--ghost" aria-haspopup="dialog" title="Carga: 90% leitura, 10% escrita. Ajustar usuários e SLO">Carga <span class="mono dust">90/10</span></button>
+    <p class="readout" aria-live="polite"><span class="s-hot">Acima da capacidade.</span> Aguenta até <b class="mono">6.000 RPS</b>; gargalo: <b>App Server</b>.</p>
+    <div class="zoom" aria-label="Zoom">
+      <button class="g-btn g-btn--sm g-btn--icon g-btn--ghost" aria-label="Afastar">−</button>
+      <span class="mono">82%</span>
+      <button class="g-btn g-btn--sm g-btn--icon g-btn--ghost" aria-label="Aproximar">+</button>
+      <button class="g-btn g-btn--sm g-btn--icon g-btn--ghost" aria-label="Enquadrar o desenho" title="Enquadrar (F)">⤢</button>
+    </div>
+  </div>
+
+  <div class="side">
+    <section class="panel" aria-label="Painéis">
+      <div class="g-tabs" role="tablist">
+        <button class="g-tab" role="tab" aria-selected="true"><svg class="i s-hot"><use href="#ui-flame"/></svg>Incidente</button>
+        <button class="g-tab" role="tab" aria-selected="false">Achados <span class="g-badge">4</span></button>
+        <button class="g-tab" role="tab" aria-selected="false">Métricas</button>
+        <button class="g-tab" role="tab" aria-selected="false">Mentor</button>
+        <button class="g-btn g-btn--ghost g-btn--icon g-btn--sm collapse" aria-label="Recolher painéis"><svg class="i"><use href="#ui-x"/></svg></button>
+      </div>
+      <div class="panel__body">
+        <h2 class="g-h3">Queda de instância <span class="sev s-hot">SEV-2</span></h2>
+        <div class="stats">
+          <div class="stat"><span class="stat__k">Disponibilidade</span><span class="stat__v s-hot">97,8%</span><span class="stat__d">SLO 99,9%</span></div>
+          <div class="stat"><span class="stat__k">Latência p99</span><span class="stat__v s-warn">212 ms</span><span class="stat__d">SLO 100 ms</span></div>
+          <div class="stat"><span class="stat__k">Requisições com erro</span><span class="stat__v">7.420</span><span class="stat__d">desde T+00:10</span></div>
+          <div class="stat"><span class="stat__k">Orçamento de erro</span><span class="stat__v s-warn">61%</span><div class="g-meter" style="--v:61%;--c:var(--g-warn)"><span></span></div></div>
+        </div>
+        <ol class="timeline" aria-label="Linha do tempo do incidente">
+          <li data-kind="incident"><time>T+00:10</time><span class="ev">Queda de instância: uma réplica do <b>App Server</b> caiu.</span></li>
+          <li data-kind="alert"><time>T+00:12</time><span class="ev">Alerta: disponibilidade 97,1%, abaixo do SLO de 99,9%.</span></li>
+          <li data-kind="action"><time>T+00:19</time><span class="ev">Você reconheceu o alerta.</span></li>
+          <li data-kind="action"><time>T+00:33</time><span class="ev">Você subiu o App Server de 2 pra 3 réplicas.</span></li>
+          <li data-kind="alert"><time>T+00:41</time><span class="ev">Ainda acima da capacidade (134%). Gargalo: App Server.</span></li>
+        </ol>
+        <p class="tip"><b>Mentor:</b> a queda tirou 1/3 das réplicas. Quanta folga sobra quando um nó cai?</p>
+      </div>
+      <div class="panel__foot">
+        <button class="g-btn g-btn--sm">Pedir dica</button>
+        <button class="g-btn g-btn--sm"><svg class="i"><use href="#ui-scroll"/></svg>Encerrar e escrever postmortem</button>
+      </div>
+    </section>
+    <nav class="rail" aria-label="Painéis">
+      <button aria-expanded="true"><svg class="s-hot"><use href="#ui-flame"/></svg>Incidente</button>
+      <button aria-expanded="false"><svg><use href="#ui-eye"/></svg>Achados<span class="g-badge">4</span></button>
+      <button aria-expanded="false"><svg><use href="#ui-bolt"/></svg>Métricas</button>
+      <button aria-expanded="false"><svg><use href="#ui-sage"/></svg>Mentor</button>
+    </nav>
+  </div>
+
+  <div class="msim m-only" aria-label="Simulação">
+    <button class="g-btn g-btn--danger g-btn--icon" aria-label="Parar simulação"><svg class="i"><use href="#ui-stop"/></svg></button>
+    <label>Tráfego <span class="v">8.000 RPS</span><input type="range" min="1" max="5" value="3" aria-label="Tráfego" /></label>
+    <p class="readout"><span class="s-hot">Acima da capacidade.</span> Aguenta até <b class="mono">6.000</b>; gargalo: <b>App Server</b>.</p>
+  </div>
+  <nav class="tabbar m-only" aria-label="Ações">
+    <button><svg><use href="#ui-grimoire"/></svg>Componentes</button>
+    <button aria-expanded="false"><svg><use href="#ui-eye"/></svg>Painéis<span class="g-badge">4</span></button>
+    <button aria-label="Desfazer"><svg><use href="#ui-undo"/></svg>Desfazer</button>
+    <button aria-label="Refazer"><svg><use href="#ui-redo"/></svg>Refazer</button>
+    <button class="submit"><svg><use href="#ui-scales"/></svg>Submeter</button>
+  </nav>
+  <div class="scrim"></div>
+</div>
+
+<script>
+  // Edge geometry: same cubic as client/src/blueprint/svg-edges.ts, plus the proposed
+  // label placement — offset along the curve normal at t=0.5, on the outer side of the bend.
+  const EDGES = [
+    ['c', 'lb', null, 8000], ['lb', 'app', 'REQ', 8000], ['app', 'cache', 'READ', 7200],
+    ['app', 'db', 'WRITE', 800], ['app', 'mq', 'ASYNC', 800],
+  ];
+  const world = document.getElementById('world');
+  { const c = document.querySelector('.canvas'); world.classList.toggle('far', Math.min((c.clientWidth - 24) / 1000, (c.clientHeight - 48) / 600) < 0.6); } // antes de medir os nós
+  const svg = document.getElementById('edges');
+  const NS = 'http://www.w3.org/2000/svg';
+  const box = (id) => { const el = world.querySelector(`[data-id="${id}"]`); return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }; };
+  const ctrl = (a, b) => { const dx = Math.abs(b.x - a.x) * 0.4; return [a, { x: a.x + dx, y: a.y }, { x: b.x - dx, y: b.y }, b]; };
+  const at = (P, t) => { const u = 1 - t; return { x: u*u*u*P[0].x + 3*u*u*t*P[1].x + 3*u*t*t*P[2].x + t*t*t*P[3].x, y: u*u*u*P[0].y + 3*u*u*t*P[1].y + 3*u*t*t*P[2].y + t*t*t*P[3].y }; };
+  const tan = (P, t) => { const u = 1 - t; return { x: 3*u*u*(P[1].x-P[0].x) + 6*u*t*(P[2].x-P[1].x) + 3*t*t*(P[3].x-P[2].x), y: 3*u*u*(P[1].y-P[0].y) + 6*u*t*(P[2].y-P[1].y) + 3*t*t*(P[3].y-P[2].y) }; };
+  const fmt = (r) => r >= 1000 ? `${(r/1000).toFixed(r >= 10000 ? 0 : 1)}k/s` : `${r}/s`;
+  for (let [f, t, label, rps] of EDGES) {
+    const A = box(f), B = box(t);
+    const a = { x: A.x + A.w + 6, y: A.y + A.h / 2 }, b = { x: B.x - 6, y: B.y + B.h / 2 };
+    const P = ctrl(a, b);
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', `M ${a.x} ${a.y} C ${P[1].x} ${P[1].y}, ${P[2].x} ${P[2].y}, ${b.x} ${b.y}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', f === 'lb' && t === 'app' ? '#ff5a6e' : 'rgba(226,201,247,.5)');
+    path.setAttribute('stroke-width', '1.6');
+    svg.append(path);
+    const m = at(P, 0.5), d = tan(P, 0.5), len = Math.hypot(d.x, d.y) || 1;
+    let n = { x: -d.y / len, y: d.x / len };        // unit normal
+    if (n.y > 0) n = { x: -n.x, y: -n.y };           // labels prefer the upper side…
+    const OFF = 18;
+    const chord = Math.hypot(b.x - a.x, b.y - a.y);
+    if (label) { label = `${label} ${fmt(rps)}`; }
+    else if (chord >= 120) { label = fmt(rps); }
+    if (label) {
+      const w = label.length * 7.2 + 14, h = 18, cx = m.x + n.x * OFF, cy = m.y + n.y * OFF;
+      const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'edge-label');
+      g.innerHTML = `<rect x="${cx - w/2}" y="${cy - h/2}" width="${w}" height="${h}" rx="2"/><text x="${cx}" y="${cy + 4}" text-anchor="middle">${label}</text>`;
+      svg.append(g);
+    }
+    // …traffic goes on the opposite side, so the two never collide with each other or the stroke
+    const tx = m.x - n.x * OFF, ty = m.y - n.y * OFF;
+    const tr = document.createElementNS(NS, 'text'); tr.setAttribute('class', 'edge-rps');
+    tr.style.display = 'none'; // v2: intenção + RPS numa pílula só; corda curta → RPS no tooltip
+    tr.setAttribute('x', tx); tr.setAttribute('y', ty + 4); tr.setAttribute('text-anchor', 'middle'); tr.textContent = fmt(rps);
+    svg.append(tr);
+  }
+</script>
+
+<script>
+  // fit-to-view no desktop/tablet; ?sheet=1 abre a folha de painéis no mobile (pra screenshot)
+  const w = document.getElementById('world'), cv = document.querySelector('.canvas');
+  function fit() { const s = Math.min((cv.clientWidth - 24) / 1000, (cv.clientHeight - 48) / 600, 1); w.classList.toggle('far', s < 0.6); w.style.transform = `translate(${(cv.clientWidth - 1000 * s) / 2}px, ${(cv.clientHeight - 600 * s) / 2}px) scale(${s})`; }
+  fit(); addEventListener('resize', fit);
+  if (location.search.includes('sheet=1')) document.body.classList.add('sheet');
+</script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>System Design Quest · jogo de system design no navegador</title>
+<meta name="description" content="Monte a arquitetura com load balancer, cache, fila e banco, e o simulador joga de 500 a 80 mil requisições por segundo nela. Grátis e de código aberto." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="grimoire.css" />
+<style>
+  .top { width: min(1280px, 100% - 48px); margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .brand svg { width: 30px; height: 30px; color: var(--g-arcane); }
+  .brand b { font: 700 24px/1 var(--g-font-display); }
+  .locale { display: inline-flex; border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); }
+  .locale button { min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--g-ash); font: 600 13px var(--g-font-mono); cursor: pointer; }
+  .locale button[aria-pressed='true'] { background: var(--g-arcane-night); color: var(--g-bone); }
+
+  /* HERO: texto à esquerda (5), canvas vivo sangrando pela direita (7) */
+  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; align-items: center; padding-left: max(24px, calc((100vw - 1280px) / 2)); min-height: min(calc(100dvh - 72px), 780px); }
+  .hero__text { display: grid; gap: 24px; padding: 32px 0 48px; }
+  .hero h1 { font: 700 clamp(44px, 4.7vw, 68px)/1.02 var(--g-font-display); text-wrap: balance; }
+  .hero__lede { font-size: 19px; line-height: 1.55; color: var(--g-ash); max-width: 46ch; }
+  .hero__lede b { color: var(--g-bone); font-weight: 700; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .fine { font-size: 15px; color: var(--g-dust); max-width: 46ch; }
+
+  .stage { position: relative; height: min(calc(100dvh - 120px), 640px); min-height: 460px; background: var(--g-abyss);
+    border: 1px solid var(--g-line-iron); border-right: 0; border-radius: var(--g-r-panel) 0 0 var(--g-r-panel); overflow: hidden;
+    background-image: linear-gradient(rgba(125,106,146,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(125,106,146,.08) 1px, transparent 1px);
+    background-size: 32px 32px; }
+  .stage__bar { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--g-crypt); border-bottom: 1px solid var(--g-line-iron); z-index: 2; font-size: 15px; }
+  .stage__bar b { font-weight: 700; }
+  .live { display: inline-flex; align-items: center; gap: 6px; color: var(--g-ok); font: 600 13px var(--g-font-mono); margin-left: auto; }
+  .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .world svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .node-flag { position: absolute; top: -13px; right: 8px; }
+  .stage__ctl { position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 12px 16px; background: var(--g-crypt); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel); }
+  .stage__ctl label { font-weight: 700; }
+  .stage__ctl input { width: 100%; accent-color: var(--g-arcane); height: 44px; }
+  .stage__ctl output { font: 600 16px var(--g-font-mono); min-width: 9ch; text-align: right; }
+  .stage__msg { grid-column: 1 / -1; font-size: 15px; color: var(--g-ash); min-height: 2.4em; }
+  .stage__msg b { color: var(--g-hot); }
+  .packet { fill: var(--g-arcane-hi); }
+
+  /* SEÇÃO: uma missão de verdade, na ordem em que acontece */
+  .sec { width: min(1280px, 100% - 48px); margin: 0 auto; padding: 96px 0 0; }
+  .sec h2 { font: 700 clamp(32px, 3.4vw, 44px)/1.05 var(--g-font-display); max-width: 20ch; }
+  .sec > p { margin-top: 12px; color: var(--g-ash); font-size: 18px; max-width: 60ch; }
+  .flow { list-style: none; margin-top: 40px; display: grid; grid-template-columns: 3fr 3fr 4fr 3fr; gap: 16px; align-items: start; counter-reset: s; }
+  .flow > li { display: grid; gap: 12px; }
+  .flow h3 { font: 700 18px/1.2 var(--g-font-body); display: flex; gap: 10px; align-items: baseline; }
+  .flow h3 .mono { color: var(--g-arcane); font-size: 15px; }
+  .flow .g-frame { padding: 16px; display: grid; gap: 10px; font-size: 15px; }
+  .flow .muted { font-size: 15px; }
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kv div { background: var(--g-stone); padding: 8px 10px; border-radius: var(--g-r-panel); display: grid; }
+  .kv span { font-size: 13px; color: var(--g-dust); }
+  .kv b { font: 600 17px var(--g-font-mono); }
+  .reqs { list-style: none; display: grid; gap: 8px; }
+  .reqs li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; }
+  .reqs svg { width: 18px; height: 18px; color: var(--g-ok); margin-top: 2px; }
+  .runes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .runes span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl); font-size: 14px; }
+  .runes svg { width: 18px; height: 18px; }
+  .verdict { display: flex; align-items: baseline; gap: 10px; }
+  .verdict b { color: var(--g-ok); font-size: 18px; }
+  .verdict .mono { font-size: 24px; }
+  blockquote { color: var(--g-bone); }
+
+  /* SEÇÃO: fatos, em lista */
+  .facts { margin-top: 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
+  .facts div { padding: 16px 0; border-top: 1px solid var(--g-line-iron); display: grid; grid-template-columns: 9ch 1fr; gap: 16px; align-items: baseline; }
+  .facts dt { font: 600 22px var(--g-font-mono); color: var(--g-bone); }
+  .facts dd { color: var(--g-ash); font-size: 17px; }
+  .facts dd b { color: var(--g-bone); }
+
+  .close { width: min(1280px, 100% - 48px); margin: 96px auto 0; padding: 40px 0; border-top: 1px solid var(--g-line-iron); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; }
+  .close p { font-size: 20px; max-width: 48ch; }
+  .close small { display: block; margin-top: 6px; font-size: 15px; color: var(--g-dust); }
+  footer { width: min(1280px, 100% - 48px); margin: 0 auto; padding: 24px 0 40px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; color: var(--g-dust); font-size: 15px; border-top: 1px solid var(--g-line-iron); }
+
+  /* nó compacto (mobile) */
+  .compact .rune-node { width: 116px; padding: 6px 6px; }
+  .compact .rune-node__type, .compact .rune-node__foot { display: none; }
+  .compact .rune-node__socket { width: 26px; height: 26px; } .compact .rune-node__socket svg { width: 18px; height: 18px; }
+  .compact .rune-node__name { font-size: 13px; }
+  .compact .rune-node__vigor { margin-top: 6px; grid-template-columns: 1fr; }
+  .compact .port { display: none; }
+
+  @media (max-width: 1100px) { .flow { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 860px) {
+    .top { width: calc(100% - 24px); }
+    .top .signin-top { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 0 12px; gap: 16px; min-height: 0; }
+    .hero__text { padding: 16px 0 8px; gap: 18px; }
+    .hero h1 { font-size: 44px; }
+    .hero__lede { font-size: 17px; }
+    .ctas .g-btn { flex: 1 1 100%; }
+    .stage { height: 640px; min-height: 0; border-right: 1px solid var(--g-line-iron); border-radius: var(--g-r-panel); }
+    .sec { width: calc(100% - 24px); padding-top: 64px; }
+    .flow { grid-template-columns: 1fr; }
+    .facts { grid-template-columns: 1fr; }
+    .facts div { grid-template-columns: 7ch 1fr; }
+    .close { width: calc(100% - 24px); grid-template-columns: 1fr; margin-top: 64px; }
+    .close .g-btn { width: 100%; }
+    footer { width: calc(100% - 24px); }
+  }
+</style>
+</head>
+<body>
+{{sprite}}
+<header class="top">
+  <div class="brand"><svg aria-hidden="true"><use href="#ui-spiral"/></svg><b>System Design Quest</b></div>
+  <div class="locale" role="group" aria-label="Idioma"><button aria-pressed="false" lang="en">EN</button><button aria-pressed="true">PT</button></div>
+  <button class="g-btn g-btn--ghost signin-top">Entrar com Google</button>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="h1">
+    <div class="hero__text">
+      <h1 id="h1">Desenhe sistemas. Veja onde eles quebram.</h1>
+      <p class="hero__lede">Um jogo de system design no navegador. Você monta a arquitetura com <b>load balancer, cache, fila e banco</b>, e o simulador joga <b>de 500 a 80 mil requisições por segundo</b> nela. No fim, dois juízes de IA dão a nota e dizem o que melhorar.</p>
+      <div class="ctas">
+        <a class="g-btn g-btn--primary g-btn--lg" href="home.html" data-testid="landing-play-guest">Jogar agora, sem login</a>
+        <button class="g-btn g-btn--lg" data-testid="landing-signin">Entrar com Google</button>
+      </div>
+      <p class="fine">Grátis e de código aberto. Sem login, seu progresso fica salvo neste navegador. Com login, vai pra nuvem e você entra no ranking.</p>
+    </div>
+
+    <figure class="stage" aria-label="Canvas do jogo com a simulação do Encurtador de URL rodando">
+      <div class="stage__bar"><b>Encurtador de URL</b><span class="dust">a primeira missão</span><span class="live"><svg class="i" style="width:14px;height:14px"><use href="#ui-play"/></svg>simulando</span></div>
+      <div class="world" id="world">
+        <svg class="edges" id="edges" aria-hidden="true"></svg>
+      </div>
+      <div class="stage__ctl">
+        <label for="traffic">Tráfego</label>
+        <input id="traffic" type="range" min="0" max="100" value="0" aria-describedby="msg" />
+        <output id="rps" for="traffic">500 RPS</output>
+        <p class="stage__msg" id="msg" aria-live="polite"></p>
+      </div>
+    </figure>
+  </section>
+
+  <section class="sec" aria-labelledby="flow-h">
+    <h2 id="flow-h">Uma missão, do enunciado à nota</h2>
+    <p>Cada missão é um problema de entrevista de system design, com números de escala. Este é o primeiro, com tutorial guiado.</p>
+    <ol class="flow">
+      <li>
+        <h3><span class="mono">1</span>Leia o problema</h3>
+        <div class="g-frame">
+          <span class="muted">Bit.ly · mapear URLs longas em códigos curtos, com muito mais leitura que escrita.</span>
+          <div class="kv">
+            <div><span>Usuários por dia</span><b>100M</b></div>
+            <div><span>Leituras/s no pico</span><b>100k</b></div>
+            <div><span>Escritas/s no pico</span><b>1k</b></div>
+            <div><span>Armazenamento</span><b>500 GB</b></div>
+          </div>
+        </div>
+      </li>
+      <li>
+        <h3><span class="mono">2</span>Liste os requisitos</h3>
+        <div class="g-frame">
+          <ul class="reqs">
+            <li><svg><use href="#ui-check"/></svg>Redirect responde em menos de 100 ms no p99</li>
+            <li><svg><use href="#ui-check"/></svg>Aguenta 1.000 escritas/s e 100.000 leituras/s</li>
+            <li><svg><use href="#ui-check"/></svg>99,9% de disponibilidade na leitura</li>
+          </ul>
+          <span class="dust" style="font-size:14px">Tem sugestões clicáveis pra quem nunca escreveu requisito.</span>
+        </div>
+      </li>
+      <li>
+        <h3><span class="mono">3</span>Monte e rode a simulação</h3>
+        <div class="g-frame">
+          <div class="runes">
+            <span><svg class="r-magic"><use href="#rune-load_balancer"/></svg>Load Balancer</span>
+            <span><svg class="r-rare"><use href="#rune-app_server"/></svg>App Server</span>
+            <span><svg class="r-unique"><use href="#rune-cache_redis"/></svg>Redis</span>
+            <span><svg class="r-unique"><use href="#rune-sql_db"/></svg>Postgres</span>
+            <span><svg class="r-rare"><use href="#rune-message_queue"/></svg>Fila</span>
+          </div>
+          <span class="muted">Arraste, ligue, aperte Simular. Cada ligação mostra quantas requisições passam por ela, e o painel diz até quantos RPS o desenho aguenta. No Caos dá pra derrubar uma instância e ver a cascata.</span>
+        </div>
+      </li>
+      <li>
+        <h3><span class="mono">4</span>Receba a nota</h3>
+        <div class="g-frame">
+          <div class="verdict"><b>Aprovado</b><span class="mono">85<span class="dust" style="font-size:15px">/100</span></span></div>
+          <blockquote>“Os dois juízes convergiram na nota 85/100 após equilibrar rigor de escalabilidade e trade-offs pragmáticos.”</blockquote>
+          <span class="dust" style="font-size:14px">Depois vêm o que funcionou, o que falta e por quê.</span>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="sec" aria-labelledby="facts-h">
+    <h2 id="facts-h">O que tem lá dentro</h2>
+    <dl class="facts">
+      <div><dt>27</dt><dd><b>missões</b> em três níveis, do Encurtador de URL ao Ticketmaster.</dd></div>
+      <div><dt>26</dt><dd><b>componentes</b>, de DNS e CDN a Kafka e object storage.</dd></div>
+      <div><dt>19</dt><dd><b>falhas pra injetar</b>: queda de instância, partição de rede, avalanche no cache, zona de disponibilidade fora.</dd></div>
+      <div><dt>2</dt><dd><b>modos</b>: Praticar, sem relógio, e Speedrun, com ranking. No ranking só entra quem passa.</dd></div>
+      <div><dt>PT/EN</dt><dd>Interface em português e inglês. Os termos da área (p99, SLO, RPS) ficam em inglês nos dois.</dd></div>
+      <div><dt>BYOK</dt><dd><b>Mentor de IA opcional</b>, com a sua própria chave, guardada no seu navegador.</dd></div>
+    </dl>
+  </section>
+
+  <section class="close" aria-label="Começar">
+    <p>A primeira missão leva uns 20 minutos.<small>Começa pelo Encurtador de URL, com o passo a passo ligado.</small></p>
+    <a class="g-btn g-btn--primary g-btn--lg" href="home.html">Jogar agora, sem login</a>
+  </section>
+</main>
+<footer>
+  <a class="g-link" href="https://github.com/IEwerthonDev/system-design-quest">Código no GitHub</a>
+  <span>Feito no Brasil.</span>
+</footer>
+
+<script>
+  // Mockup: na implementação, estes números vêm do motor real (evaluateSimulation de @sdq/shared)
+  // rodando sobre o grafo do tutorial. Em 500 RPS eles batem com o print de produção (shots/desktop-09).
+  const NODES = [
+    { id: 'c', type: 'client_web', name: 'Web', kind: 'Cliente', r: 'normal', cap: Infinity, ratio: 1, base: 0 },
+    { id: 'lb', type: 'load_balancer', name: 'Load Balancer', kind: 'Tráfego', r: 'magic', cap: 10000, ratio: 1, base: 0.5, reps: 1 },
+    { id: 'app', type: 'app_server', name: 'App Server', kind: 'Computação', r: 'rare', cap: 3600, ratio: 1, base: 12, reps: 3 },
+    { id: 'cache', type: 'cache_redis', name: 'Redis', kind: 'Dados', r: 'unique', cap: 15000, ratio: 1, base: 0.5, reps: 1 },
+    { id: 'db', type: 'sql_db', name: 'Postgres', kind: 'Dados', r: 'unique', cap: 1000, ratio: 0.28, base: 8.8, reps: 1 },
+    { id: 'mq', type: 'message_queue', name: 'Fila', kind: 'Mensageria', r: 'rare', cap: 150, ratio: 0.36, base: 4, reps: 1 },
+  ];
+  const EDGES = [['c', 'lb', 1], ['lb', 'app', 1], ['app', 'cache', 1], ['app', 'db', 0.28], ['app', 'mq', 0.36]];
+  const POS = {
+    wide: { w: 900, h: 470, c: [0, 200], lb: [236, 190], app: [472, 180], cache: [712, 0], db: [712, 190], mq: [712, 380] },
+    tall: { w: 372, h: 420, c: [128, 0], lb: [128, 100], app: [128, 200], cache: [0, 320], db: [128, 320], mq: [256, 320] },
+  };
+  const REASON = { mq: 'consumidores não acompanham a fila, e o lag cresce a cada segundo', db: 'escritas e cache miss passam da capacidade do banco', app: 'as 3 réplicas não dão conta das requisições', lb: 'o balanceador satura' };
+  const world = document.getElementById('world'), svg = document.getElementById('edges'), stage = document.querySelector('.stage');
+  const slider = document.getElementById('traffic'), out = document.getElementById('rps'), msg = document.getElementById('msg');
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rpsOf = (v) => Math.round(500 * Math.pow(160, v / 100) / 100) * 100 || 500; // 500 → 80.000, escala log
+  const fmt = (r) => r >= 1000 ? `${(r / 1000).toLocaleString('pt-BR', { maximumFractionDigits: r >= 10000 ? 0 : 1 })}k/s` : `${r}/s`;
+
+  for (const n of NODES) {
+    const el = document.createElement('div');
+    el.className = 'rune-node'; el.dataset.rarity = n.r; el.dataset.id = n.id;
+    el.innerHTML = `${n.id !== 'c' ? '<span class="port port--in"></span>' : ''}${['cache', 'db', 'mq'].includes(n.id) ? '' : '<span class="port port--out"></span>'}
+      <div class="rune-node__head"><span class="rune-node__socket"><svg><use href="#rune-${n.type}"/></svg></span><div><div class="rune-node__name">${n.name}</div><div class="rune-node__type">${n.kind}${n.reps > 1 ? ` · ×${n.reps}` : ''}</div></div></div>
+      ${n.cap === Infinity ? '' : '<div class="rune-node__vigor"><div class="g-meter"><span></span></div><span class="mono"></span></div>'}`;
+    world.append(el);
+  }
+
+  function layout() {
+    const tall = stage.clientWidth < 600;
+    const P = POS[tall ? 'tall' : 'wide'];
+    world.classList.toggle('compact', tall);
+    world.style.width = P.w + 'px'; world.style.height = P.h + 'px';
+    for (const n of NODES) { const el = world.querySelector(`[data-id="${n.id}"]`); el.style.left = P[n.id][0] + 'px'; el.style.top = P[n.id][1] + 'px'; }
+    const ctl = document.querySelector('.stage__ctl');
+    const top = 56, bottom = ctl.offsetHeight + 28, availW = stage.clientWidth - 24, availH = stage.clientHeight - top - bottom;
+    const s = Math.min(availW / P.w, availH / P.h, 1);
+    world.style.transform = `translate(${(stage.clientWidth - P.w * s) / 2}px, ${top + (availH - P.h * s) / 2}px) scale(${s})`;
+    drawEdges(tall);
+  }
+
+  const box = (id) => { const el = world.querySelector(`[data-id="${id}"]`); return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }; };
+  let edgeEls = [];
+  function drawEdges(tall) {
+    svg.replaceChildren(); edgeEls = [];
+    for (const [f, t, ratio] of EDGES) {
+      const A = box(f), B = box(t);
+      let a, b, P;
+      if (tall) { a = { x: A.x + A.w / 2, y: A.y + A.h + 4 }; b = { x: B.x + B.w / 2, y: B.y - 4 }; const dy = Math.abs(b.y - a.y) * 0.5; P = [a, { x: a.x, y: a.y + dy }, { x: b.x, y: b.y - dy }, b]; }
+      else { a = { x: A.x + A.w + 6, y: A.y + A.h / 2 }; b = { x: B.x - 6, y: B.y + B.h / 2 }; const dx = Math.abs(b.x - a.x) * 0.4; P = [a, { x: a.x + dx, y: a.y }, { x: b.x - dx, y: b.y }, b]; }
+      const d = `M ${a.x} ${a.y} C ${P[1].x} ${P[1].y}, ${P[2].x} ${P[2].y}, ${b.x} ${b.y}`;
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke-width', '1.6');
+      if (reduce) path.setAttribute('stroke-dasharray', '2 6');
+      svg.append(path);
+      // rótulo de RPS fora da linha: deslocado pela normal da curva em t=0.5
+      const u = 0.5, m = { x: .125 * a.x + .375 * P[1].x + .375 * P[2].x + .125 * b.x, y: .125 * a.y + .375 * P[1].y + .375 * P[2].y + .125 * b.y };
+      const tx = .75 * (P[1].x - a.x) + 1.5 * (P[2].x - P[1].x) + .75 * (b.x - P[2].x), ty = .75 * (P[1].y - a.y) + 1.5 * (P[2].y - P[1].y) + .75 * (b.y - P[2].y);
+      const len = Math.hypot(tx, ty) || 1; let n = { x: -ty / len, y: tx / len }; if (n.y > 0 || (tall && n.x < 0)) n = { x: -n.x, y: -n.y };
+      const chord = Math.hypot(b.x - a.x, b.y - a.y);
+      const label = document.createElementNS(NS, 'text');
+      label.setAttribute('class', 'edge-rps'); label.setAttribute('text-anchor', 'middle');
+      label.setAttribute('x', m.x + n.x * 16); label.setAttribute('y', m.y + n.y * 16 + 4);
+      if (chord < 70) label.style.display = 'none';
+      svg.append(label);
+      const packets = [];
+      if (!reduce) for (let i = 0; i < 3; i++) {
+        const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', '3'); c.setAttribute('class', 'packet');
+        const am = document.createElementNS(NS, 'animateMotion'); am.setAttribute('path', d); am.setAttribute('repeatCount', 'indefinite'); am.setAttribute('begin', `${-i * 0.6}s`);
+        c.append(am); svg.append(c); packets.push({ c, am });
+      }
+      edgeEls.push({ f, t, ratio, path, label, packets });
+    }
+    update();
+  }
+
+  function update() {
+    const T = rpsOf(+slider.value);
+    out.textContent = `${T.toLocaleString('pt-BR')} RPS`;
+    let worst = null;
+    for (const n of NODES) {
+      if (n.cap === Infinity) continue;
+      const load = T * n.ratio, u = load / n.cap;
+      const el = world.querySelector(`[data-id="${n.id}"]`);
+      const state = u >= 1 ? 'hot' : u >= 0.7 ? 'warn' : 'ok';
+      el.dataset.state = state;
+      const ms = n.base * (u >= 1 ? 4 + u : 1 / (1 - Math.min(u, 0.9) * 0.9));
+      el.querySelector('.g-meter').style.cssText = `--v:${Math.min(u, 1) * 100}%;--c:var(--g-${state})`;
+      const t = el.querySelector('.rune-node__vigor .mono'); t.textContent = `${Math.round(u * 100)}% · ${ms < 10 ? ms.toFixed(1) : Math.round(ms)}ms`; t.className = `mono ${state === 'ok' ? '' : 's-' + state}`;
+      let flag = el.querySelector('.node-flag');
+      if (state === 'hot' && !flag) { flag = document.createElement('span'); flag.className = 'rune-node__status s-hot node-flag'; flag.textContent = 'Gargalo'; el.append(flag); }
+      if (state !== 'hot' && flag) flag.remove();
+      if (state === 'hot' && (!worst || u > worst.u)) worst = { n, u };
+    }
+    for (const e of edgeEls) {
+      const r = Math.round(T * e.ratio);
+      e.label.textContent = fmt(r);
+      const hot = world.querySelector(`[data-id="${e.t}"]`).dataset.state === 'hot';
+      e.path.setAttribute('stroke', hot ? '#ff5a6e' : 'rgba(226,201,247,.5)');
+      e.packets.forEach((p, i) => { p.am.setAttribute('dur', `${Math.max(0.8, 2.4 - Math.log10(T) * 0.35)}s`); p.c.style.display = i < Math.min(3, 1 + Math.floor(Math.log10(r))) ? '' : 'none'; });
+    }
+    const hotCount = NODES.filter((n) => world.querySelector(`[data-id="${n.id}"]`).dataset.state === 'hot').length;
+    msg.innerHTML = worst
+      ? `<b>${worst.n.name} é o gargalo</b>: ${REASON[worst.n.id]}.${hotCount > 1 ? ` Mais ${hotCount - 1} componente${hotCount > 2 ? 's' : ''} no limite.` : ''} Arraste pra ver o resto quebrar.`
+      : 'Tudo dentro da capacidade.';
+  }
+
+  slider.addEventListener('input', update);
+  addEventListener('resize', layout);
+  document.fonts.ready.then(layout);
+  layout();
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>SDQ · Veredito (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="grimoire.css" />
+<style>
+  .page { width: min(1240px, 100% - 48px); margin: 0 auto; padding: 16px 0 48px; }
+  .crumbs { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .crumbs b { font: 700 17px var(--g-font-body); }
+  .crumbs small { display: block; color: var(--g-dust); font-size: 13px; }
+  .layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .layout > * { min-width: 0; }
+  .verdict { padding: 24px; display: grid; gap: 16px; position: sticky; top: 16px; }
+  .seal-big { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: center; }
+  .seal-big svg.ring { width: 88px; height: 88px; grid-row: span 2; }
+  .seal-big .v { font: 700 24px/1 var(--g-font-body); color: var(--g-ok); align-self: end; }
+  .seal-big .score { font: 600 40px/1 var(--g-font-mono); align-self: start; }
+  .seal-big .score small { font-size: 18px; color: var(--g-dust); }
+  .quote { font-size: 17px; color: var(--g-bone); }
+  .quote cite { display: block; font-style: normal; font-size: 13px; color: var(--g-dust); margin-top: 4px; }
+  .saved { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--g-ok); }
+  .nav { display: grid; gap: 8px; }
+  .nav .g-btn--primary { min-height: 52px; font-size: 17px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .links { display: flex; gap: 20px; font-size: 15px; }
+  .xp { border-top: 1px solid var(--g-line-iron); padding-top: 14px; display: grid; gap: 8px; }
+  .xp summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; min-height: 44px; list-style: none; }
+  .xp summary::-webkit-details-marker { display: none; }
+  .xp summary b { font: 600 20px var(--g-font-mono); color: var(--g-unique); }
+  .xp summary span { font-size: 14px; color: var(--g-ash); text-decoration: underline; text-underline-offset: 3px; }
+  .xp ul { list-style: none; display: grid; gap: 2px; font: 500 13px var(--g-font-mono); color: var(--g-ash); margin-top: 8px; }
+  .xp ul li { display: flex; justify-content: space-between; }
+  .xp__lvl { display: flex; justify-content: space-between; font: 500 12px var(--g-font-mono); color: var(--g-dust); }
+  .ach { display: flex; gap: 12px; align-items: center; }
+  .ach svg { width: 32px; height: 32px; color: var(--g-unique); flex: none; }
+  .ach b { display: block; font: 700 15px var(--g-font-body); color: var(--g-unique); }
+  .ach span { font-size: 14px; color: var(--g-ash); }
+  .budgetline { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+  .content .g-tabs { padding: 0 12px; }
+  .tabpanel { padding: 20px 24px 24px; display: grid; gap: 12px; }
+  .summary { font-size: 18px; line-height: 1.55; max-width: 66ch; }
+  .tabpanel h3 { margin-top: 20px; }
+  .issue { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--g-line-iron); }
+  .issue > svg { width: 20px; height: 20px; margin-top: 2px; }
+  .issue h4 { font: 700 16px var(--g-font-body); }
+  .issue p, .issue dl { grid-column: 2; color: var(--g-ash); font-size: 15px; }
+  .issue dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+  .issue dt { color: var(--g-dust); }
+  .issue .sevw { font: 500 13px var(--g-font-body); margin-left: 6px; }
+  .m-nav { display: none; }
+  @media (max-width: 900px) {
+    .page { width: calc(100% - 24px); padding-bottom: 104px; }
+    .layout { grid-template-columns: 1fr; gap: 16px; }
+    .verdict { position: relative; padding: 16px; } /* static soltava os cantos pro viewport */
+    .verdict .nav { display: none; }
+    .seal-big svg.ring { width: 72px; height: 72px; }
+    .seal-big .score { font-size: 32px; }
+    .tabpanel { padding: 16px; }
+    .m-nav { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--g-crypt); border-top: 1px solid var(--g-line-iron); z-index: 5; }
+    .m-links { display: flex !important; }
+  }
+  .m-links { display: none; }
+</style>
+</head>
+<body>
+{{sprite}}
+<div class="page">
+  <div class="crumbs">
+    <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Voltar ao canvas"><svg class="i"><use href="#ui-back"/></svg></button>
+    <div><b>Encurtador de URL</b><small>Veredito dos juízes · Praticar</small></div>
+  </div>
+  <div class="layout">
+    <aside class="g-frame g-frame--gold verdict" aria-label="Resultado"><span class="g-corners"><i></i><i></i><i></i><i></i></span>
+      <div class="seal-big">
+        <svg class="ring" viewBox="0 0 132 132" aria-hidden="true">
+          <circle cx="66" cy="66" r="62" fill="none" stroke="#6e5a33" stroke-width="1.5"/>
+          <circle cx="66" cy="66" r="54" fill="#0f1a16" stroke="#4fd69c" stroke-width="2"/>
+          <g fill="#c8a15a"><path d="M66 0l3 6h-6z"/><path d="M66 132l-3-6h6z"/><path d="M0 66l6-3v6z"/><path d="M132 66l-6 3v-6z"/></g>
+          <path d="m48 67 12 12 25-27" fill="none" stroke="#4fd69c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="v">Aprovado</span>
+        <span class="score">85<small>/100</small></span>
+      </div>
+      <blockquote class="quote">“O redirect aguenta o tráfego; falta redundância no banco.”<cite>Resumo dos dois juízes</cite></blockquote>
+      <div class="saved" role="status"><svg class="i"><use href="#ui-check"/></svg>Salvo nas suas Crônicas. <a href="#">Desfazer</a></div>
+      <nav class="nav" aria-label="Próximos passos">
+        <button class="g-btn g-btn--primary">Próxima missão: Rate Limiter</button>
+        <div class="row2"><button class="g-btn">Voltar ao canvas</button><button class="g-btn">Tentar de novo</button></div>
+        <div class="links"><a class="g-link" href="#">Quadro de missões</a><a class="g-link" href="#">Crônicas</a></div>
+      </nav>
+      <details class="xp">
+        <summary><b>+95 XP</b><span>ver a conta</span></summary>
+        <ul><li><span>Base (Fácil)</span><span>100</span></li><li><span>× nota 0,85</span><span>85</span></li><li><span>Abaixo do teto de custo</span><span>+10</span></li><li><span>Já ganho antes nesta missão</span><span>0</span></li></ul>
+      </details>
+      <div class="g-xp" style="--v:80%;--gain:12%;margin-top:-8px" aria-label="Nível 4, 735 de 800 XP"><span></span><b></b></div>
+      <div class="xp__lvl" style="margin-top:-10px"><span>Nível 4 · Artífice</span><span>735 / 800</span></div>
+      <div class="ach"><svg><use href="#ui-crown"/></svg><div><b>Conquista: Mão leve no tesouro</b><span>Passou numa missão com teto gastando até 85% dele.</span></div></div>
+      <div class="budgetline"><svg class="i r-unique"><use href="#ui-coin"/></svg><div class="g-meter g-meter--cap" style="--v:83%;--c:var(--g-ok);--cap:100%"><span></span></div><span class="mono">$1.240 / $1.500</span></div>
+    </aside>
+
+    <section class="g-frame content">
+      <div class="g-tabs" role="tablist">
+        <button class="g-tab" role="tab" aria-selected="true">Resumo</button>
+        <button class="g-tab" role="tab" aria-selected="false">Críticos <span class="mono dust">0</span></button>
+        <button class="g-tab" role="tab" aria-selected="false">Melhorias <span class="g-badge">2</span></button>
+        <button class="g-tab" role="tab" aria-selected="false">Requisitos</button>
+        <button class="g-tab" role="tab" aria-selected="false">Debate</button>
+      </div>
+      <div class="tabpanel" role="tabpanel">
+        <p class="summary">Os dois juízes convergiram em <b class="mono">85/100</b>: leitura passa pelo cache antes do banco, o load balancer distribui os redirects e o clique é gravado de forma assíncrona. O ponto fraco é o Postgres sem réplica.</p>
+        <h3 class="g-h3">Próximo passo</h3>
+        <div class="issue"><svg class="r-magic"><use href="#ui-sage"/></svg><h4>Adicione uma réplica de leitura ao Postgres</h4><p>Com 1 instância, uma falha de disco derruba todas as escritas. Uma réplica custa uns $190/mês e ainda cabe no teto.</p></div>
+        <h3 class="g-h3">O que funcionou e o que falta</h3>
+        <div class="issue"><svg class="s-ok"><use href="#ui-check"/></svg><h4>Cache no caminho de leitura</h4><dl><dt>Por quê</dt><dd>Com 92% de hit rate, só 8% das leituras chegam ao banco.</dd></dl></div>
+        <div class="issue"><svg class="s-warn"><use href="#ui-flame"/></svg><h4>Postgres é ponto único de falha <span class="sevw s-warn">melhoria</span></h4><dl><dt>Como melhorar</dt><dd>Primário + réplica, com failover automático.</dd><dt>Por quê</dt><dd>Um SLO de 99,9% não sobrevive a uma falha de disco.</dd></dl></div>
+      </div>
+    </section>
+    <div class="m-links links" style="justify-content:center"><a class="g-link" href="#">Tentar de novo</a><a class="g-link" href="#">Quadro de missões</a><a class="g-link" href="#">Crônicas</a></div>
+  </div>
+</div>
+<nav class="m-nav" aria-label="Próximos passos">
+  <button class="g-btn">Voltar ao canvas</button>
+  <button class="g-btn g-btn--primary">Próxima missão</button>
+</nav>
+</body>
+</html>
