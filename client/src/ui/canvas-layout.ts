@@ -473,7 +473,7 @@ function injectStyles(): void {
       container-type: inline-size;
       container-name: cvhand;
     }
-    .sdq-cv-hand .sdq-blueprint-history { position: static; display: flex; gap: 2px; }
+    .sdq-cv-hand .sdq-blueprint-history { position: static; display: flex; flex-direction: row; gap: 2px; }
     .sdq-cv-hand .sdq-blueprint-history button,
     .sdq-cv-hand__btn,
     .sdq-cv-hand .sdq-blueprint-zoom button {
@@ -494,7 +494,7 @@ function injectStyles(): void {
       cursor: pointer;
       white-space: nowrap;
     }
-    .sdq-cv-hand .sdq-blueprint-history button { font-size: 0; padding: 0; width: 36px; }
+    .sdq-cv-hand .sdq-blueprint-history button { font-size: 0; padding: 0; width: 36px; min-width: 36px; min-height: 36px; }
     .sdq-cv-hand svg { width: 18px; height: 18px; flex: none; }
     .sdq-cv-hand .sdq-blueprint-history button:hover:not(:disabled),
     .sdq-cv-hand__btn:hover,
@@ -753,6 +753,7 @@ function injectStyles(): void {
       .sdq-cv-modes kbd { display: none; }
       .sdq-cv-hud .sdq-sim-controls__field--traffic { display: none; }
       .sdq-cv-hud .sdq-sim-controls__clock span:first-child { display: none; }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-palette__search kbd { display: none; }
     }
 
     @media (max-width: 1100px) and (min-width: 901px) {
@@ -907,6 +908,7 @@ function injectStyles(): void {
       .sdq-cv-menu [data-phone-only] { display: flex; }
       .sdq-cv-status-cost span { display: none; }
       html.${CANVAS_LAYOUT_CLASS} .sdq-blueprint-link-hint { top: calc(var(--cv-top) + 8px); }
+      .sdq-cv-dock .sdq-cv-capacity__mission { display: none; }
     }
   `;
   document.head.append(style);
