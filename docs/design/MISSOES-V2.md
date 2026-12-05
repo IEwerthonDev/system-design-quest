@@ -227,7 +227,7 @@ Notação curta dos predicados (o modelo completo está na §6):
 - **Objetivo:** 20.000 RPS (98 % leitura) com p99 ≤ 15 ms (prov.).
 - **Metas:**
   1. Vários nós de cache — `reps(cache_redis ≥ 3)` ou `has(cache_redis, 3)`
-  2. Distribuir — `has(load_balancer)` com `cfg(load_balancer.algorithm = consistent_hash)`
+  2. Distribuir — `has(load_balancer)` com `cfg(load_balancer.algorithm = consistent_hash)` (valor novo no `LbAlgorithm`; hoje só há `round_robin`, `least_conn`, `ip_hash`)
   3. Despejo certo — `cfg(cache_redis.eviction = lru)`
   4. ⚑ Avalanche contida — `sob(cache_stampede @ cache_redis){ m(util[store_*] < 1) }`
 - **Bônus:** ★ `m(hit ≥ 95)` · ★ custo ≤ teto (prov.) · ★ `no(SPOF @ load_balancer)`
@@ -254,10 +254,10 @@ Notação curta dos predicados (o modelo completo está na §6):
 - **Metas:**
   1. Armazém distribuído — `has(nosql_db)` com `cfg(nosql_db.shardCount ≥ 3)`
   2. Rotear pra partição certa — `edge(load_balancer → *)` antes do `nosql_db`
-  3. ⚑ Cópias — `cfg(nosql_db.replicationFactor ≥ 3)` e `cfg(nosql_db.consistency = quorum)`
+  3. ⚑ Cópias — `reps(nosql_db ≥ 3)` e `cfg(nosql_db.consistency = quorum)` (o `NosqlDbConfig` não tem fator de replicação; réplicas fazem esse papel)
   4. Aguentar — `m(cap ≥ 1)` e `m(disp ≥ 99,95)`
 - **Bônus:** ★ `no(CONSISTENCY_RISK)` · ★ aguenta `sob(az_failure){ m(disp ≥ 99,9) }` · ★ `no(HOT_PARTITION)`
-- **Dicas ⚑:** 1) "Se um cofre cai, onde está a cópia daquela chave?" 2) "Configurar no NoSQL: fator de replicação e consistência." 3) "Três cópias, e ler/escrever em maioria (quórum), garante que leitura e escrita se encontram."
+- **Dicas ⚑:** 1) "Se um cofre cai, onde está a cópia daquela chave?" 2) "Réplicas do NoSQL e, em Configurar, a consistência." 3) "Três cópias, e ler/escrever em maioria (quórum), garante que leitura e escrita se encontram."
 - **Recompensa:** selo + 100 XP; com 5 selos do Ato I abre o Ato II.
 
 ### 3.2 Ato II
@@ -271,7 +271,7 @@ Notação curta dos predicados (o modelo completo está na §6):
   2. ⚑ Quem está offline — `reach(app_server ⇒ message_queue)` e consumidor ligado
   3. Histórico particionado — `has(nosql_db)` com `cfg(nosql_db.shardCount ≥ 4)`
   4. Aguentar — `m(cap ≥ 1)` e `m(p99 ≤ 150)`
-- **Bônus:** ★ `no(SPOF @ websocket_gateway)` · ★ `cfg(websocket_gateway.fanOutLimit ≥ …)` (prov.) · ★ aguenta `sob(instance_crash @ websocket_gateway)`
+- **Bônus:** ★ `no(SPOF @ websocket_gateway)` · ★ `cfg(websocket_gateway.fanOutLimit ≥ 500)` (prov.) · ★ aguenta `sob(instance_crash @ websocket_gateway)`
 - **Dicas ⚑:** 1) "Se o destinatário está desconectado, onde a mensagem espera?" 2) "Mensageria: algo que segura até alguém consumir." 3) "O App Server publica numa fila por destinatário; quando ele reconecta, o gateway entrega o que acumulou."
 - **Recompensa:** selo + 200 XP.
 
@@ -430,7 +430,7 @@ Notação curta dos predicados (o modelo completo está na §6):
 - **Ensina:** difusão de operações em tempo real + log de operações.
 - **Objetivo:** 15.000 RPS (50/50) com p99 ≤ 100 ms (prov.).
 - **Metas:** 1) Canal ao vivo `edge(client_* → websocket_gateway)` · 2) ⚑ Log de operações `reach(app_server ⇒ message_queue|kafka)` antes do armazenamento · 3) Documento persistido `reach(* ⇒ nosql_db)` · 4) `m(cap ≥ 1)` e `m(p99 ≤ 100)`
-- **Bônus:** ★ `no(SPOF @ websocket_gateway)` · ★ `cfg(kafka.partitions ≥ 4)` · ★ aguenta `sob(connection_flap @ websocket_gateway)`
+- **Bônus:** ★ `no(SPOF @ websocket_gateway)` · ★ `cfg(kafka.partitionCount ≥ 4)` · ★ aguenta `sob(connection_flap @ websocket_gateway)`
 - **Dicas ⚑:** 1) "Se duas pessoas digitam na mesma linha, em que ordem as letras entram?" 2) "Um log ordenado de operações (Mensageria) antes de gravar." 3) "Toda edição vira uma operação num log por documento; o servidor aplica em ordem e difunde."
 - **Observação:** OT/CRDT não é modelado; o juiz LLM avalia a explicação nas notas.
 - **Recompensa:** selo + 350 XP.
@@ -465,7 +465,7 @@ Notação curta dos predicados (o modelo completo está na §6):
 - **Pedido:** Rio dos Registros (no molde do Kafka/LinkedIn): "Um fluxo de eventos que nunca perde nada, em ordem por chave, lido por muitos grupos."
 - **Ensina:** log particionado e replicado · apoio: grupos de consumo.
 - **Objetivo:** 30.000 RPS de escrita com atraso de consumo ≤ 5 s (prov.).
-- **Metas:** 1) Log particionado `has(kafka)` com `cfg(kafka.partitions ≥ 8)` · 2) ⚑ Não perder nada `cfg(kafka.replicationFactor ≥ 3)` · 3) Grupos de consumo `has(worker, 2)` lendo do mesmo `kafka` · 4) `m(lag[kafka] ≤ 5 s)` e `no(QUEUE_BACKLOG)`
+- **Metas:** 1) Log particionado `has(kafka)` com `cfg(kafka.partitionCount ≥ 8)` · 2) ⚑ Não perder nada `cfg(kafka.replicationFactor ≥ 3)` · 3) Grupos de consumo `has(worker, 2)` lendo do mesmo `kafka` · 4) `m(lag[kafka] ≤ 5 s)` e `no(QUEUE_BACKLOG)`
 - **Bônus:** ★ retenção longa em `object_storage` · ★ aguenta `sob(instance_crash @ kafka)` · ★ `no(HOT_PARTITION)`
 - **Dicas ⚑:** 1) "Se o nó líder de uma partição morre, quem tem as últimas mensagens?" 2) "Configurar no Kafka: fator de replicação." 3) "Três cópias por partição, e o líder só confirma depois que as réplicas sincronizadas gravaram."
 - **Recompensa:** selo + 350 XP.
