@@ -54,13 +54,13 @@ Custo: **B** baixo (só CSS/SVG), **M** médio (≤ 80 partículas ou ≤ 12 ele
 ### 2.1 Canvas (todos os modos)
 
 #### Invocação · `node.summoned`
-Arrastar uma runa do Grimório e soltar no canvas (ou `Enter` na busca, toque na paleta). Enquanto arrasta, o fantasma da runa segue o ponteiro e o ponto de soltura mostra o anel externo parado a 30% (prévia de onde o nó nasce).
+Arrastar uma runa do Grimório e soltar no canvas (ou `Enter` na busca, toque na paleta). Enquanto arrasta, o fantasma da runa (a detalhada, `#rv2-<tipo>-d`, a mesma do Grimório) segue o ponteiro e o ponto de soltura mostra o anel externo parado a 30% (prévia de onde o nó nasce).
 
 | Fase | Tempo | O que acontece | Camada |
 | ---- | ----- | -------------- | ------ |
-| Círculo | 0–360 ms, ease-out | Anel externo com 12 marcas (o mostrador do sigilo, `MARCA.md`) se desenha num sentido e, por dentro, a **moldura da escola** da runa (círculo cliente, hexágono borda, losango tráfego, octógono computação, gema dados…, de `marca/runas/`) se desenha no outro (`stroke-dashoffset`); cor = raridade do componente | SVG |
+| Círculo | 0–360 ms, ease-out | Anel externo no desenho do **selo** da marca (`marca/selo.svg`: anel de ouro com as runas do selo e o losango no topo) se desenha num sentido e, por dentro, a **moldura da escola** da runa detalhada (círculo cliente, hexágono borda, losango tráfego, quadrado de cantos recortados computação, gema dados…, de `marca/runas-v2/detalhada/`) se desenha no outro (`stroke-dashoffset`); cor = raridade do componente | SVG |
 | Clarão | 300–460 ms | Um único clarão radial no centro do círculo, pico 0,5, raio ≈ 1,4× o cartão (área bem abaixo de 10% do canvas) | GL |
-| Materializa | 340–640 ms, ease-out | Cartão entra com `opacity 0→1`, `scale .94→1` e `clip-path: inset()` abrindo do centro; a runa nova do soquete (`marca/runas/<tipo>.svg`) acende por último (+80 ms) | CSS/WA |
+| Materializa | 340–640 ms, ease-out | Cartão entra com `opacity 0→1`, `scale .94→1` e `clip-path: inset()` abrindo do centro; a runa v2 simples do soquete (`#rv2-<tipo>`, nó aceso em `--rune-node`) acende por último (+80 ms) | CSS/WA |
 | Faíscas | 340–900 ms | 18–24 faíscas na cor da raridade sobem e somem | GL |
 | Assenta | 640–900 ms | O círculo encolhe até o soquete e some | SVG |
 
@@ -181,7 +181,7 @@ Ao confirmar a carta na Encruzilhada e voltar ao canvas.
 | Fase | Tempo | O que acontece | Camada |
 | ---- | ----- | -------------- | ------ |
 | Esfria | 0–1200 ms | O mundo perde cor (`filter: grayscale(1) brightness(.55)`, uma vez); pacotes param onde estão e caem | CSS + GL |
-| Selo quebra | 600–1500 ms | O selo da corrida (o sigilo da marca, versão mono em `--g-dust`) aparece e racha em duas metades que se afastam 8 px e inclinam ±6° | SVG |
+| Selo quebra | 600–1500 ms | O selo da corrida (`marca/selo-mono.svg` em `--g-dust`) aparece e racha em duas metades que se afastam 8 px e inclinam ±6° | SVG |
 | Cinza | 800–3000 ms | Cinzas (partículas `--g-dust`, mistura normal) caem devagar | GL |
 | Texto | 900 ms | "Corrida quebrada" (display) + "Você fica com 25% do espólio: 1.240" | CSS |
 
@@ -193,7 +193,7 @@ Ao confirmar a carta na Encruzilhada e voltar ao canvas.
 
 | Fase | Tempo | O que acontece | Camada |
 | ---- | ----- | -------------- | ------ |
-| Carimbo | 0–420 ms, `--fx-ease-stamp` | O selo dourado (o sigilo da marca dentro de `g-frame--gold`) desce de `scale 1.4` a 1 com leve sobra e assenta; a centelha do centro acende por último | WA |
+| Carimbo | 0–420 ms, `--fx-ease-stamp` | O selo da marca (`marca/selo.svg`) dentro de `g-frame--gold` desce de `scale 1.4` a 1 com leve sobra e assenta; os cinco nós acesos do selo acendem por último, um depois do outro | WA |
 | Clarão | 300–500 ms | Um clarão dourado atrás do selo, pico 0,45 (o único da sequência) | GL |
 | Raios | 400 ms → | Raios dourados giram atrás do selo, 1 volta em 24 s (parado no reduzido) | CSS |
 | Chuva | 400–3400 ms | Explosão de 80 partículas douradas + chuva lenta de 40 | GL |
@@ -433,7 +433,7 @@ Ordem sugerida: 01 → 02 → 03 → 04 → 07 (pacotes são o efeito que mais a
 
 ## 7. Protótipo (`mockups/vfx/vfx.html`)
 
-Página única, abre direto do disco. Three.js r170 vem de `cdn.jsdelivr.net`; se o import falhar (ou com `?no-webgl`), cai sozinha no Canvas 2D com a mesma interface, e o rótulo do contador diz qual está ativo. Gerada por `tools/vfx/build.py` a partir de `tools/vfx/vfx.src.html` + `tools/vfx/vfx.js`, que embute o sprite de `marca/runas/`, as molduras das escolas e o sigilo. Prints e vídeos: `node tools/vfx/shoot.cjs <saída> [prints|videos|tudo] <playwright-core>`.
+Página única, abre direto do disco. Three.js r170 vem de `cdn.jsdelivr.net`; se o import falhar (ou com `?no-webgl`), cai sozinha no Canvas 2D com a mesma interface, e o rótulo do contador diz qual está ativo. Gerada por `tools/vfx/build.py` a partir de `tools/vfx/vfx.src.html` + `tools/vfx/vfx.js`, que embute o sprite das runas v2 (`marca/runas-v2/_sprite.svg`: simples no nó, detalhada no Grimório), as molduras das escolas, as runas do anel do selo e o selo (`selo.svg`, `selo-mono.svg`). O cabeçalho usa `logo-horizontal-compacto.svg` (28 px de altura). Prints e vídeos: `node tools/vfx/shoot.cjs <saída> [prints|videos|tudo] <playwright-core>`.
 
 - **Palco:** HUD do Ultimato (Integridade, Espólio, maldições, relíquia, 2 slots de Bênção, faixa da onda), Grimório com 4 runas que dá pra **arrastar** pro canvas (ou `Enter`), canvas DOM/SVG com a camada Three.js por cima, faixa de missão (meta atual e XP) embaixo. No celular o mundo troca para o layout em coluna.
 - **Controles:** um botão por evento do catálogo, "Tocar tudo", "Restaurar canvas", **Reduzir movimento** (começa com a preferência do sistema), **Qualidade** Alto/Médio/Baixo (teto 1.200/600/250 e DPR 1,5/1,25/1), contador de **fps** e de partículas vivas / teto. O laço para quando não há nada vivo ("parado") e pausa fora da tela ou com a aba oculta.
