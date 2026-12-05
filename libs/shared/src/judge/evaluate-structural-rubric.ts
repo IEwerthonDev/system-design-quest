@@ -441,12 +441,14 @@ export function evaluateStructuralRubric(input: EvaluateStructuralRubricInput): 
   const codes: string[] = [];
 
   let presentCount = 0;
-  for (const type of expected) {
-    if (types.has(type)) {
+  for (const entry of expected) {
+    const options = entry.split('|');
+    const found = options.find((option) => types.has(option));
+    if (found) {
       presentCount += 1;
-      strengths.push(presentComponentStrength(type, locale));
+      strengths.push(presentComponentStrength(found, locale));
     } else {
-      blockers.push(missingComponentMessage(type, locale));
+      blockers.push(missingComponentMessage(options[0]!, locale));
       if (!codes.includes('missing_component')) {
         codes.push('missing_component');
       }

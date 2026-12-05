@@ -1,0 +1,25 @@
+import type { ArchitectureGraph } from '../../schema/architecture-graph';
+import type { Mission, MissionId } from '../types';
+import { F1_FIXTURES, F1_MISSION } from './f1-url-shortener';
+
+/** The v2 missions in track order (MISSOES-V2 §3.2). */
+export const MISSIONS: readonly Mission[] = [F1_MISSION];
+
+const BY_ID = new Map<string, Mission>(MISSIONS.map((m) => [m.id, m]));
+
+export function getMission(id: string): Mission | undefined {
+  return BY_ID.get(id);
+}
+
+/** Reference drawings by `ReferenceDesign.graphFixture` ("<mission id>/<bad|ok|great>"). */
+export const MISSION_FIXTURES: Readonly<Record<string, ArchitectureGraph>> = Object.fromEntries(
+  (
+    [
+      ['url-shortener', F1_FIXTURES],
+    ] as const
+  ).flatMap(([id, fixtures]) => Object.entries(fixtures).map(([level, graph]) => [`${id}/${level}`, graph])),
+);
+
+export function missionIds(): MissionId[] {
+  return MISSIONS.map((m) => m.id);
+}

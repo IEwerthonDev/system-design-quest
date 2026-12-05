@@ -1,0 +1,82 @@
+import type { ArchitectureGraph, ComponentConfig, ComponentNode, ConnectionEdge, EdgeIntent } from '../../schema/architecture-graph';
+import type { ComponentType } from '../../schema/component-types';
+import type { Hint, MissionText } from '../types';
+
+/** Builders shared by the mission sheets and their reference designs. */
+export const t = (pt: string, en: string): MissionText => ({ 'pt-BR': pt, en });
+
+export const hints = (l1: MissionText, l2: MissionText, l3: MissionText, focus?: Hint['focus']): [Hint, Hint, Hint] => [
+  { level: 1, text: l1 },
+  { level: 2, text: l2, ...(focus ? { focus } : {}) },
+  { level: 3, text: l3 },
+];
+
+export function n(id: string, type: ComponentType, replicas = 1, config?: ComponentConfig, label?: string): ComponentNode {
+  return { id, type, label: label ?? id, replicas, position: { x: 0, y: 0 }, ...(config ? { config } : {}) };
+}
+
+export function e(from: string, to: string, intent?: EdgeIntent): ConnectionEdge {
+  return { id: `${from}-${to}`, from, to, direction: 'forward', ...(intent ? { intent } : {}) };
+}
+
+/** A reference drawing laid out left to right, four cards per column. */
+export function design(nodes: ComponentNode[], edges: ConnectionEdge[]): ArchitectureGraph {
+  const placed = nodes.map((node, i) => ({ ...node, position: { x: Math.floor(i / 4) * 240, y: (i % 4) * 160 } }));
+  return { nodes: placed, edges, simulation: { running: false, speed: 1, traffic: 1, readRatio: 80 } };
+}
+
+export const sql = (shardCount = 1, replicationFactor = 1, consistency: 'strong' | 'eventual' = 'strong'): ComponentConfig => ({
+  kind: 'sql_db',
+  shardCount,
+  partitioningStrategy: 'hash',
+  keySkew: 0,
+  accessPattern: 'read_write',
+  topologyRole: 'primary',
+  replicationFactor,
+  consistency,
+});
+
+export const nosql = (shardCount: number, model: 'document' | 'kv' | 'wide_column' = 'wide_column'): ComponentConfig => ({
+  kind: 'nosql_db',
+  accessPattern: 'read_write',
+  topologyRole: 'primary',
+  model,
+  shardCount,
+  consistency: 'quorum',
+});
+
+export const cache = (hitRate: number, extra: { geoIndex?: boolean; maxMemoryGb?: number } = {}): ComponentConfig => ({
+  kind: 'cache',
+  hitRate,
+  eviction: 'lru',
+  maxMemoryGb: extra.maxMemoryGb ?? 4,
+  ...(extra.geoIndex ? { geoIndex: true } : {}),
+});
+
+export const limiter = (scope: 'ip' | 'user' | 'global', limitPerSec = 100): ComponentConfig => ({
+  kind: 'rate_limiter',
+  algorithm: 'token_bucket',
+  limitPerSec,
+  scope,
+});
+
+export const gateway = (retryMax = 2, timeoutMs = 3000): ComponentConfig => ({ kind: 'api_gateway', authRequired: true, timeoutMs, retryMax });
+
+export const mq = (partitionCount = 3): ComponentConfig => ({ kind: 'mq', durability: 'disk', partitionCount, delivery: 'at_least_once' });
+
+export const kafka = (partitionCount = 3): ComponentConfig => ({
+  kind: 'kafka',
+  durability: 'disk',
+  partitionCount,
+  retentionHours: 168,
+  replicationFactor: 3,
+});
+
+export const worker = (concurrency = 4, dlq = false): ComponentConfig => ({ kind: 'worker', concurrency, dlq });
+
+export const ws = (connectionsPerReplica?: number): ComponentConfig => ({
+  kind: 'ws',
+  fanOutLimit: 10_000,
+  stickySessions: true,
+  ...(connectionsPerReplica ? { connectionsPerReplica } : {}),
+});

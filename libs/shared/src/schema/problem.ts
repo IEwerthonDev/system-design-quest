@@ -32,6 +32,7 @@ export interface StructuralConfigRule {
 
 /** Hidden scoring guidance for the AI judge — not shown to the player */
 export interface JudgeRubric {
+  /** Component types the design must have; "a|b" accepts either. */
   expectedComponents: string[];
   criticalPatterns: string[];
   commonMistakes: string[];

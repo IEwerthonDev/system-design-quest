@@ -216,8 +216,10 @@ export class MissionContext {
   check(p: Predicate, scenario: MissionScenario = { multiplier: 1 }): PredicateResult {
     const graph = this.scenario(scenario).graph;
     switch (p.kind) {
-      case 'has':
-        return { ok: nodesOfType(graph, p.type).length >= (p.min ?? 1) };
+      case 'has': {
+        const count = nodesOfType(graph, p.type).length;
+        return { ok: count >= (p.min ?? 1), value: count };
+      }
       case 'edge':
         return { ok: hasDirectEdge(graph, p.from, p.to) };
       case 'reach':
