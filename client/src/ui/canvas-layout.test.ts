@@ -42,11 +42,11 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     document.documentElement.className = '';
   });
 
-  it('right column has one labelled tab per panel: Achados, Métricas, Mentor, Carga, Caos', () => {
+  it('right column has one labelled tab per panel: Achados, Métricas, Mentor, Carga, Flagelo', () => {
     const { shell, layout } = setup();
     layout.setActive(true);
     const tabs = [...shell.querySelectorAll('[role="tab"]')].map((el) => el.textContent?.trim());
-    expect(tabs).toEqual(['Achados', 'Métricas', 'Mentor', 'Carga', 'Caos']);
+    expect(tabs).toEqual(['Achados', 'Métricas', 'Mentor', 'Carga', 'Flagelo']);
     expect(document.documentElement.classList.contains(CANVAS_LAYOUT_CLASS)).toBe(true);
   });
 
@@ -56,7 +56,7 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     const ctx = shell.querySelector<HTMLElement>('[data-testid="canvas-tabs-context"]')!;
     const main = shell.querySelector<HTMLElement>('[data-testid="canvas-tabs-main"]')!;
     const labels = (row: HTMLElement) => [...row.querySelectorAll('[role="tab"]:not([hidden])')].map((el) => el.textContent?.trim());
-    expect(labels(main)).toEqual(['Achados', 'Métricas', 'Mentor', 'Carga', 'Caos']);
+    expect(labels(main)).toEqual(['Achados', 'Métricas', 'Mentor', 'Carga', 'Flagelo']);
     layout.setTabHidden('incident', true);
     layout.setTabHidden('component', true);
     expect(ctx.hidden).toBe(true);

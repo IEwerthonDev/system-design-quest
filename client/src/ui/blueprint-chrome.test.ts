@@ -99,8 +99,8 @@ describe('i18n of design chrome', () => {
   });
 
   it('translates chaos chrome and failure names to Portuguese', () => {
-    expect(t('chaos.labTitle', 'pt-BR')).toBe('Laboratório de caos');
-    expect(t('chaos.quickTitle', 'pt-BR')).toBe('Caos rápido');
+    expect(t('chaos.labTitle', 'pt-BR')).toBe('Flagelo');
+    expect(t('chaos.quickTitle', 'pt-BR')).toBe('Falhas rápidas');
     expect(t('chaos.reportTitle', 'pt-BR')).toBe('Relatório de resiliência');
     expect(t('metrics.title', 'pt-BR')).toBe('Métricas ao vivo');
     expect(getChaosEvent('cpu_spike')?.labelPt).toBe('Pico de CPU');
