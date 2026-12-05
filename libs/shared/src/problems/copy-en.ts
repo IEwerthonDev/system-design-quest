@@ -5,7 +5,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'url-shortener': {
     title: 'URL Shortener',
     description:
-      'Design Bit.ly’s system: a service that maps long URLs to short codes at global scale. ' +
+      'Design a link shortener: a service that maps long URLs to short codes at global scale. ' +
       'Each created link generates far more reads (HTTP 302 redirects) than writes. ' +
       'The system must be read-heavy, with unique, compact codes that tolerate traffic spikes.',
     constraints: [
@@ -31,7 +31,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'rate-limiter': {
     title: 'Rate Limiter',
     description:
-      'Design the rate limiter used by APIs like Stripe or Uber: limit requests per time window ' +
+      'Design the rate limiter for a high-traffic public API: limit requests per time window ' +
       'fairly across distributed servers. When the limit is exceeded, return HTTP 429 with Retry-After. ' +
       'It must work with multiple API gateway instances without double-counting.',
     constraints: [
@@ -55,9 +55,9 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
     },
   },
   pastebin: {
-    title: 'Pastebin',
+    title: 'Text Paste Service',
     description:
-      'Design a Pastebin.com-like service where users paste text and receive a unique URL to share. ' +
+      'Design a text paste service where users paste text and receive a unique URL to share. ' +
       'Reads are far more frequent than writes. Pastes may have an optional TTL and expire automatically.',
     constraints: [
       'Unique, non-guessable URLs for each paste',
@@ -82,7 +82,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'unique-id-gen': {
     title: 'Distributed ID Generator',
     description:
-      'Design a distributed unique ID generation service like Twitter Snowflake. ' +
+      'Design a distributed unique ID generation service (timestamp + machine + sequence). ' +
       'Multiple servers must produce unique, roughly time-sortable, compact IDs without heavy central coordination.',
     constraints: [
       'Globally unique IDs — zero collisions',
@@ -132,7 +132,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'notification-system': {
     title: 'Notification System',
     description:
-      'Design a multi-channel notification system like Uber or Airbnb. Events trigger notifications ' +
+      'Design a multi-channel notification system for a ride-hailing or lodging app. Events trigger notifications ' +
       'via push, email, and SMS based on user preferences, with retry and per-channel rate limiting.',
     constraints: [
       'Support for push, email, and SMS',
@@ -182,7 +182,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'chat-system': {
     title: 'Real-Time Chat',
     description:
-      'Design WhatsApp or Slack messaging: 1:1 and group chat with delivery receipts, ' +
+      'Design a messaging app: 1:1 and group chat with delivery receipts, ' +
       'presence (online/offline), and persistent history. Messages should arrive in under 200 ms ' +
       'for online users, with delivery guarantees and support for large groups.',
     constraints: [
@@ -208,7 +208,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'news-feed': {
     title: 'News Feed',
     description:
-      'Design the Twitter/X or Facebook news feed: users publish posts and see a personalized timeline ' +
+      'Design a social network news feed: users publish posts and see a personalized timeline ' +
       'of who they follow. Architect fan-out on write or read, rank by relevance and recency, ' +
       'and handle the celebrity problem (accounts with millions of followers).',
     constraints: [
@@ -234,7 +234,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'search-autocomplete': {
     title: 'Autocomplete / Typeahead',
     description:
-      'Design search autocomplete like Google or Amazon: as the user types, suggest top queries ' +
+      'Design search autocomplete for a search engine or store: as the user types, suggest top queries ' +
       'in under 100 ms. Handle prefixes, popularity ranking, and personalization at high QPS.',
     constraints: [
       'Suggestions return in < 100 ms at p99',
@@ -257,9 +257,9 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
     },
   },
   instagram: {
-    title: 'Instagram',
+    title: 'Photo Sharing',
     description:
-      'Design Instagram-like photo/video sharing: upload media, follow graph, personalized feed, ' +
+      'Design a photo/video sharing network: upload media, follow graph, personalized feed, ' +
       'and high read traffic for popular posts. Separate media storage from metadata and feed generation.',
     constraints: [
       'Media stored durably with CDN delivery',
@@ -284,7 +284,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'google-drive': {
     title: 'Cloud Storage',
     description:
-      'Design Google Drive / Dropbox-style cloud file storage: upload, download, folder hierarchy, ' +
+      'Design cloud file storage: upload, download, folder hierarchy, ' +
       'sharing permissions, and sync across devices with conflict handling.',
     constraints: [
       'Durable object storage for file blobs',
@@ -309,7 +309,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'yelp-nearby': {
     title: 'Nearby Search',
     description:
-      'Design Yelp-style nearby business search: find places within a radius, filter by category, ' +
+      'Design nearby business search: find places within a radius, filter by category, ' +
       'rank by distance and relevance, and serve map/list results at high QPS.',
     constraints: [
       'Geo queries by radius / bounding box',
@@ -359,7 +359,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   youtube: {
     title: 'Video Streaming',
     description:
-      'Design YouTube-like video streaming: upload/processing pipeline, adaptive bitrate playback, ' +
+      'Design a video platform: upload/processing pipeline, adaptive bitrate playback, ' +
       'CDN delivery, and a recommendation/feed surface for discovery.',
     constraints: [
       'Transcoding into multiple bitrates/resolutions',
@@ -384,7 +384,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'uber-ride': {
     title: 'Nearby Drivers',
     description:
-      'Design Uber-style nearby driver matching: track driver locations, match riders to drivers, ' +
+      'Design nearby driver matching for a ride-hailing app: track driver locations, match riders to drivers, ' +
       'update ETAs, and handle high-frequency location updates with geo indexing.',
     constraints: [
       'High-frequency driver location updates',
@@ -407,9 +407,9 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
     },
   },
   'tiktok-feed': {
-    title: 'TikTok — Short Video Feed',
+    title: 'Short Video Feed',
     description:
-      'Design a TikTok-style short-video feed: high-throughput recommendations, aggressive CDN caching, ' +
+      'Design a short-video feed: high-throughput recommendations, aggressive CDN caching, ' +
       'upload/transcode pipeline, and endless scroll with personalized ranking.',
     constraints: [
       'Personalized ranking under tight latency budgets',
@@ -432,9 +432,9 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
     },
   },
   'netflix-streaming': {
-    title: 'Netflix — ABR Streaming',
+    title: 'Adaptive Bitrate Streaming',
     description:
-      'Design Netflix-style adaptive bitrate streaming: encode ladder, CDN/Open Connect delivery, ' +
+      'Design adaptive bitrate streaming for a subscription service: encode ladder, own-CDN delivery, ' +
       'manifest selection, and resilient playback under varying network conditions.',
     constraints: [
       'Multi-bitrate encoding ladder per title',
@@ -457,9 +457,9 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
     },
   },
   ticketmaster: {
-    title: 'Ticketmaster — Ticket Sales',
+    title: 'Ticket Sales',
     description:
-      'Design Ticketmaster-style ticket sales: inventory under extreme contention, queueing/waiting rooms, ' +
+      'Design ticket sales for big on-sales: inventory under extreme contention, queueing/waiting rooms, ' +
       'fair allocation, payments, and fraud controls for on-sale spikes.',
     constraints: [
       'Prevent overselling under flash-sale traffic',
@@ -482,9 +482,9 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
     },
   },
   'google-maps': {
-    title: 'Google Maps',
+    title: 'Maps and Routing',
     description:
-      'Design Google Maps-like geospatial services: map tiles, routing, places search, ' +
+      'Design geospatial map services: map tiles, routing, places search, ' +
       'and live traffic overlays with massive read traffic and frequent tile updates.',
     constraints: [
       'Tile serving at global CDN scale',
@@ -509,7 +509,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'google-docs': {
     title: 'Collaborative Editing',
     description:
-      'Design Google Docs-style collaborative editing: concurrent editors, conflict-free sync ' +
+      'Design collaborative document editing: concurrent editors, conflict-free sync ' +
       '(OT/CRDT), presence, comments, and durable document history.',
     constraints: [
       'Multiple concurrent editors on one document',
@@ -534,7 +534,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'stripe-payments': {
     title: 'Payments System',
     description:
-      'Design a Stripe-like payments platform: authorize/capture charges, idempotent APIs, ' +
+      'Design a payments platform for online stores: authorize/capture charges, idempotent APIs, ' +
       'ledgering, webhooks to merchants, and strong consistency for money movement.',
     constraints: [
       'Idempotent payment APIs',
@@ -559,7 +559,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'zoom-conference': {
     title: 'Video Conferencing',
     description:
-      'Design Zoom-style video conferencing: SFU/MCU media paths, signaling, ' +
+      'Design video conferencing: SFU/MCU media paths, signaling, ' +
       'scalable meetings, screen share, and resilience to packet loss.',
     constraints: [
       'Signaling separate from media plane',
@@ -584,7 +584,7 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
   'doordash-delivery': {
     title: 'Food Delivery',
     description:
-      'Design DoorDash-style food delivery: restaurant catalog, order placement, ' +
+      'Design food delivery: restaurant catalog, order placement, ' +
       'courier matching, live tracking, and coordination across marketplace sides.',
     constraints: [
       'Multi-sided marketplace (diners, restaurants, couriers)',
@@ -632,9 +632,9 @@ export const PROBLEM_COPY_EN: Record<string, ProblemCopy> = {
     },
   },
   's3-storage': {
-    title: 'Object Storage (S3-like)',
+    title: 'Object Storage',
     description:
-      'Design S3-like object storage: put/get objects, multipart upload, ' +
+      'Design public-cloud object storage: put/get objects, multipart upload, ' +
       'metadata indexing, durability via replication/erasure coding, and massive scale.',
     constraints: [
       'Extremely high durability targets',

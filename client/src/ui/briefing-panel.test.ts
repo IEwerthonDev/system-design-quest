@@ -58,8 +58,10 @@ describe('briefing panel', () => {
       'Encurtador de URL',
     );
     expect(container.querySelector('[data-testid="briefing-description"]')?.textContent).toContain(
-      'Bit.ly',
+      'encurtador de links',
     );
+    expect(container.textContent).not.toContain(URL_SHORTENER.company);
+    expect(container.querySelector('[data-testid="briefing-company"]')).toBeNull();
     expect(container.querySelector('[data-testid="briefing-badge"]')?.textContent).toBe(
       DIFFICULTY_LABELS.easy,
     );

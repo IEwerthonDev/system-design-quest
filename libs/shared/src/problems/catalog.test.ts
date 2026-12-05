@@ -269,3 +269,15 @@ describe('Difficulty distribution', () => {
     expect(listProblemsByDifficulty(difficulty)).toHaveLength(count);
   });
 });
+
+describe('visible mission copy has no real brands', () => {
+  const BRANDS =
+    /\b(Stripe|Uber|Bit\.ly|Pastebin|Twitter|Meta|Amazon|AWS|WhatsApp|Google|Instagram|Yelp|Booking\.com|YouTube|TikTok|Netflix|Ticketmaster|Zoom|DoorDash|LinkedIn|S3|Facebook|Slack|Dropbox|Airbnb|Snowflake|Chubby|Open Connect)\b/;
+
+  it.each(listProblems().map((p) => [p.id, p] as const))('%s: title, description and constraints in both locales', (_id, problem) => {
+    for (const copy of [problem, ...Object.values(problem.copy ?? {})]) {
+      const visible = [copy.title, copy.description, ...(copy.constraints ?? [])].join(' ');
+      expect(visible).not.toMatch(BRANDS);
+    }
+  });
+});

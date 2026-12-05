@@ -759,7 +759,7 @@ export function mountPhaseNavigation(
         getProblemBrief: () => {
           if (!problem || isSandbox) return undefined;
           const copy = problem.copy[getLocale()] ?? problem.copy['pt-BR'];
-          return `${copy?.title ?? problem.title} (${problem.company}): ${copy?.description ?? problem.description}`;
+          return `${copy?.title ?? problem.title}: ${copy?.description ?? problem.description}`;
         },
         getBudget: () => {
           if (isSandbox || !problem.costBudget) return undefined;

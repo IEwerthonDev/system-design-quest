@@ -179,7 +179,6 @@ function injectLibraryStyles(root: HTMLElement): void {
       border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel);
     }
     .sdq-library__next-title { margin: 0; font: 700 30px/1.1 var(--g-font-body); }
-    .sdq-library__company { color: var(--g-dust); font-weight: 400; font-size: 0.6em; margin-left: 8px; }
     .sdq-library__next-desc { margin: 0; color: var(--g-ash); max-width: 65ch; }
     .sdq-library__next-why { margin: 0; color: var(--g-dust); font-size: 15px; }
     .sdq-library__meta-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; color: var(--g-ash); font-size: 14px; }
@@ -634,10 +633,6 @@ export function mountProblemLibrary(
     const h = document.createElement('h3');
     h.className = 'sdq-library__next-title';
     h.textContent = view.title;
-    const company = document.createElement('span');
-    company.className = 'sdq-library__company';
-    company.textContent = view.company;
-    h.append(company);
     const desc = document.createElement('p');
     desc.className = 'sdq-library__next-desc';
     desc.textContent = view.description.length > 240 ? `${view.description.slice(0, 237)}…` : view.description;
@@ -868,10 +863,7 @@ export function mountProblemLibrary(
       ev.preventDefault();
       handleSelect(problem, 'study');
     });
-    const company = document.createElement('span');
-    company.className = 'sdq-library__company';
-    company.textContent = view.company;
-    problemTitle.append(link, company);
+    problemTitle.append(link);
 
     if (problem.isTutorial) {
       const tutorial = document.createElement('button');
