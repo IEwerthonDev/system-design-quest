@@ -246,6 +246,39 @@ describe('problem library UI', () => {
     expect(sel.notice).toContain('Encurtador de links');
   });
 
+  it('M-19: with the flag off the Ultimato says "Em breve", has no button and names what will open it', () => {
+    recordCompletion('url-shortener', 'PASS', 88, storage);
+    recordCompletion('rate-limiter', 'PASS', 88, storage);
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, ultimatumEnabled: false, onOpenUltimatum: vi.fn() }, storage);
+    expect(q('[data-testid="library-ultimatum"]')!.dataset.status).toBe('soon');
+    expect(q('[data-testid="library-ultimatum-soon"]')!.textContent).toBe('Em breve');
+    expect(q('[data-testid="library-ultimatum-why"]')!.textContent).toBe('Quando chegar, abre para quem selar a API que aguenta picos.');
+    expect(q('[data-testid="library-ultimatum-cta"]')).toBeNull();
+  });
+
+  it('M-19: with the flag on the Ultimato stays locked until F2 is sealed, and the Quadro says why', () => {
+    recordCompletion('url-shortener', 'PASS', 88, storage);
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, ultimatumEnabled: true, onOpenUltimatum: vi.fn() }, storage);
+    expect(q('[data-testid="library-ultimatum"]')!.dataset.status).toBe('locked');
+    expect(q('[data-testid="library-ultimatum-lock"]')!.textContent).toBe('Sele a API que aguenta picos para liberar.');
+    expect(q('[data-testid="library-ultimatum-cta"]')).toBeNull();
+    expect(q('[data-testid="problem-unlocks-rate-limiter"]')!.textContent).toBe('Selar esta libera o Chat em tempo real e o Ultimato.');
+  });
+
+  it('M-19: a veteran-open F2 does not unlock the Ultimato; sealing F2 does', () => {
+    recordCompletion('pastebin', 'PASS', 90, storage);
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, ultimatumEnabled: true }, storage);
+    expect(q('[data-testid="library-ultimatum"]')!.dataset.status).toBe('locked');
+    container.replaceChildren();
+    recordCompletion('rate-limiter', 'PASS', 85, storage);
+    const onOpenUltimatum = vi.fn();
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, ultimatumEnabled: true, onOpenUltimatum }, storage);
+    expect(q('[data-testid="library-ultimatum"]')!.dataset.status).toBe('open');
+    expect(q('[data-testid="library-ultimatum-ready"]')!.textContent).toContain('cache, réplicas e limite de taxa');
+    q<HTMLButtonElement>('[data-testid="library-ultimatum-cta"]')!.click();
+    expect(onOpenUltimatum).toHaveBeenCalledTimes(1);
+  });
+
   it('F3: the crest shows level and XP from local progress and opens the profile', () => {
     recordCompletion('url-shortener', 'PASS', 88, storage);
     mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);

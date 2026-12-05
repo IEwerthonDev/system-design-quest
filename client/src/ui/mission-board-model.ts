@@ -143,3 +143,17 @@ export function archiveRows(state: ProgressState, locale: Locale): ArchiveRow[] 
     };
   });
 }
+
+export interface UltimatumGate {
+  /** soon: flag off ("Em breve"); locked: F2 not sealed yet; open: F2 sealed. */
+  status: 'soon' | 'locked' | 'open';
+  requires: MissionRef;
+}
+
+/** Ultimato opens with F2 sealed (MISSOES-V2 §3.3); a veteran-open F2 does not count. Off behind the flag. */
+export function ultimatumGate(state: ProgressState, enabled: boolean, locale: Locale): UltimatumGate {
+  const requires = missionRef('rate-limiter', locale);
+  if (!enabled) return { status: 'soon', requires };
+  const f2 = missionTrack(state).find((m) => m.id === 'rate-limiter');
+  return { status: f2?.sealed ? 'open' : 'locked', requires };
+}

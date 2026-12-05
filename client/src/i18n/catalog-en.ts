@@ -256,6 +256,13 @@ export type UiStringKey =
   | 'board.diagnosis.cta'
   | 'board.diagnosis.notice'
   | 'board.unlocks.diagnosis'
+  | 'board.ult.title'
+  | 'board.ult.soon'
+  | 'board.ult.blurb'
+  | 'board.ult.soonWhy'
+  | 'board.ult.ready'
+  | 'board.ult.cta'
+  | 'board.unlocks.ultimatum'
   | 'budget.purse.label'
   | 'budget.purse.aria'
   | 'budget.purse.title'
@@ -1394,6 +1401,13 @@ export const CATALOG_EN: UiCatalog = {
   'board.diagnosis.cta': "Diagnose",
   'board.diagnosis.notice': "Daily diagnosis ({kind}): after a change, the system stopped meeting the goal. Find the cause with as few changes as you can.",
   'board.unlocks.diagnosis': "Sealing this one unlocks {kind} and the daily diagnosis.",
+  'board.ult.title': "Ultimatum",
+  'board.ult.soon': "Coming soon",
+  'board.ult.blurb': "A roguelike run: the system grows every round and failures pile up.",
+  'board.ult.soonWhy': "When it lands, it opens once you seal {kind}.",
+  'board.ult.ready': "You'll need caching, replicas and rate limiting. All of it came up in F1 and F2.",
+  'board.ult.cta': "Open the Ultimatum",
+  'board.unlocks.ultimatum': "Sealing this one unlocks {kind} and the Ultimatum.",
   'budget.purse.label': "Cost/month",
   'budget.purse.aria': "Cost per month at the quest load, against the cap",
   'budget.purse.title': "Cost at the quest load ({rps} RPS) against the {cap} cap. The Traffic slider does not change this number; Metrics shows the cost at the current load.",

@@ -25,6 +25,7 @@ import { loadVersions } from '../storage/versions';
 import { isProgressSynced, syncProgress } from '../progress/progress-sync';
 import { mountProfilePanel } from './profile-panel';
 import { dailyDiagnosis } from '../diagnosis/daily-diagnosis';
+import { ULTIMATUM_ENABLED } from '../landing/facts';
 import {
   archiveRows,
   boardSummary,
@@ -32,6 +33,7 @@ import {
   missionStations,
   type ArchiveRow,
   missionRef,
+  ultimatumGate,
   type MissionRef,
   type StationView,
 } from './mission-board-model';
@@ -75,6 +77,10 @@ export interface ProblemLibraryCallbacks {
   authUiOptions?: Omit<MountAuthUiOptions, 'storage' | 'onAuthChange'>;
   /** Clock for the daily diagnosis (tests). */
   now?: () => Date;
+  /** VITE_ULTIMATUM_ENABLED by default; off shows "Em breve". */
+  ultimatumEnabled?: boolean;
+  /** Opens the Ultimato once it is unlocked; without it the board shows no button. */
+  onOpenUltimatum?: () => void;
 }
 
 export interface ProblemLibraryPanel {
@@ -209,7 +215,7 @@ function injectLibraryStyles(root: HTMLElement): void {
 
     .sdq-library__side { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 24px; padding-top: 20px; border-top: 1px solid var(--g-line-iron); }
     .sdq-library__mode { display: grid; gap: 8px; align-content: start; min-width: 0; }
-    .sdq-library__mode h2 { margin: 0; font: 700 18px var(--g-font-body); display: flex; align-items: center; gap: 8px; }
+    .sdq-library__mode h2 { margin: 0; font: 700 18px var(--g-font-body); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .sdq-library__mode h2 svg { width: 18px; height: 18px; color: var(--g-ash); }
     .sdq-library__mode p { margin: 0; font-size: 15px; color: var(--g-ash); max-width: 46ch; }
     .sdq-library__mode .sdq-btn { justify-self: start; }
@@ -332,6 +338,7 @@ export function mountProblemLibrary(
   injectLibraryStyles(document.head);
 
   let currentLocale: Locale = getLocale(storage);
+  const ultimatumEnabled = callbacks.ultimatumEnabled ?? ULTIMATUM_ENABLED;
   let edgeFlags: EdgeFlags = callbacks.edgeFlags ? { ...callbacks.edgeFlags } : { ...DEFAULT_EDGE_FLAGS };
   const tl = (key: string): string => t(key, currentLocale, storage);
   const fmt = (n: number): string => new Intl.NumberFormat(currentLocale === 'en' ? 'en-US' : 'pt-BR').format(n);
@@ -509,7 +516,10 @@ export function mountProblemLibrary(
   const diagnosisBox = document.createElement('div');
   diagnosisBox.className = 'sdq-library__mode sdq-library__mode--daily';
   diagnosisBox.setAttribute('data-testid', 'library-diagnosis');
-  side.append(diagnosisBox);
+  const ultimatumBox = document.createElement('div');
+  ultimatumBox.className = 'sdq-library__mode';
+  ultimatumBox.setAttribute('data-testid', 'library-ultimatum');
+  side.append(diagnosisBox, ultimatumBox);
 
   const sandboxHero = document.createElement('div');
   sandboxHero.className = 'sdq-library__mode';
@@ -772,7 +782,8 @@ export function mountProblemLibrary(
     li.append(acts);
 
     if (s.current && s.unlocks) {
-      const template = s.tier === 'F1' ? tl('board.unlocks.diagnosis') : tl('board.unlocks');
+      const template =
+        s.tier === 'F1' ? tl('board.unlocks.diagnosis') : s.tier === 'F2' && ultimatumEnabled ? tl('board.unlocks.ultimatum') : tl('board.unlocks');
       li.append(whyLine(`problem-unlocks-${s.id}`, template, s.unlocks));
     }
     return li;
@@ -900,6 +911,36 @@ export function mountProblemLibrary(
     diagnosisBox.replaceChildren(h, box, cta);
   };
 
+  const renderUltimatum = (state: ProgressState): void => {
+    const gate = ultimatumGate(state, ultimatumEnabled, currentLocale);
+    ultimatumBox.dataset.status = gate.status;
+    const h = document.createElement('h2');
+    h.append(uiIcon('flame'), document.createTextNode(tl('board.ult.title')));
+    if (gate.status === 'soon') {
+      const tag = document.createElement('span');
+      tag.className = 'sdq-library__tag';
+      tag.setAttribute('data-testid', 'library-ultimatum-soon');
+      tag.textContent = tl('board.ult.soon');
+      h.append(tag);
+    }
+    const blurb = document.createElement('p');
+    blurb.textContent = tl('board.ult.blurb');
+    const parts: HTMLElement[] = [h, blurb];
+    if (gate.status === 'soon') parts.push(whyLine('library-ultimatum-why', tl('board.ult.soonWhy'), gate.requires));
+    if (gate.status === 'locked') parts.push(whyLine('library-ultimatum-lock', tl('board.lock'), gate.requires));
+    if (gate.status === 'open') {
+      const ready = document.createElement('p');
+      ready.setAttribute('data-testid', 'library-ultimatum-ready');
+      ready.textContent = tl('board.ult.ready');
+      parts.push(ready);
+      if (callbacks.onOpenUltimatum) {
+        const open = callbacks.onOpenUltimatum;
+        parts.push(actionButton('library-ultimatum-cta', tl('board.ult.cta'), () => (edgeFlags.maintenance ? syncEdgeBanner() : open())));
+      }
+    }
+    ultimatumBox.replaceChildren(...parts);
+  };
+
   const renderDraft = (): void => {
     const draft = callbacks.getLocalDraft?.() ?? null;
     const problem = draft ? getProblem(draft.problemId) : undefined;
@@ -941,6 +982,7 @@ export function mountProblemLibrary(
       .replace('{starsTotal}', String(summary.starsTotal));
     renderArchive(state);
     renderDiagnosis(state);
+    renderUltimatum(state);
     sandboxBtn.disabled = edgeFlags.maintenance;
     incidentBtn.disabled = edgeFlags.maintenance;
   };
