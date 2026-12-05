@@ -35,12 +35,18 @@ Cada missão tem dois nomes, com papéis diferentes. O **tipo real** diz o probl
 | # | Tipo real (PT · EN) | Nome fantasia (PT · EN) | id |
 |---|---|---|---|
 | F1 | **Encurtador de links** · URL shortener | Atalhos do Escriba · Scribe's Shortcuts | `url-shortener` |
-| F2 | **API que aguenta picos** · Spike-proof API | Portão da Cidadela · Citadel Gate | `rate-limiter` |
-| M1 | **Chat em tempo real** · Real-time chat | Correio dos Corvos · Raven Post | `chat-system` |
+| F2 | **API que aguenta picos** · Rate limiter | Portão da Cidadela · Citadel Gate | `rate-limiter` |
+| M1 | **Chat em tempo real** · Chat system | Correio dos Corvos · Raven Post | `chat-system` |
 | M2 | **Feed de publicações** · News feed | Mural do Vilarejo · Village Board | `news-feed` |
-| D1 | **App de entregas** · Delivery app | Caravanas do Reino · Kingdom Caravans | `delivery-app` |
+| D1 | **App de entregas** · Food delivery app | Caravanas do Reino · Kingdom Caravans | `delivery-app` |
 
-Nomes aprovados pelo usuário em 2026-12-05. Nos mockups eles moram num lugar só, o dicionário `MISSIONS` de `tools/missoes/build.py`; trocar lá e rodar o build atualiza trilha, cabeçalho do canvas e painel.
+Nomes aprovados pelo usuário em 2026-12-05. Os tipos EN seguem o termo que os guias de entrevista em inglês usam no título da pergunta ("Design a …"), conferido em 2026-12-05:
+
+- URL shortener: título do cap. 8 de *System Design Interview* (Alex Xu), "Design a URL Shortener" ([sumário](https://www.slideshare.net/SyeedAbrarZaoad1/system-design-257856989)), e 1º item do [top 10 da Design Gurus](https://designgurus.substack.com/p/top-10-system-design-interview-questions).
+- Rate limiter (era "Spike-proof API", que ninguém usa): cap. 4 do Alex Xu, "Design a Rate Limiter", e o curso da [Exponent](https://www.tryexponent.com/blog/rate-limiter-system-design). O tipo PT continua mais largo de propósito (§0.1); em EN fica o nome que o dev procura.
+- Chat system (era "Real-time chat"): cap. 12 do Alex Xu, "Design a Chat System" ([sumário](https://www.slideshare.net/SyeedAbrarZaoad1/system-design-257856989)).
+- News feed: cap. 11 do Alex Xu, "Design a News Feed System"; o "system" cai por ser rótulo curto.
+- Food delivery app (era "Delivery app"): "food delivery app like Uber Eats or DoorDash" na [Exponent](https://www.tryexponent.com/courses/software-engineering/system-design-interviews/design-uber-eats) e em [techinterview.org](https://www.techinterview.org/post/3233460523/system-design-food-delivery/). Nos mockups eles moram num lugar só, o dicionário `MISSIONS` de `tools/missoes/build.py`; trocar lá e rodar o build atualiza trilha, cabeçalho do canvas e painel.
 
 **Regra de apresentação.** Em todo lugar onde o nome fantasia aparece (trilha do Quadro, cabeçalho do canvas, painel e folha Missão, cartas e telas de seleção, resultado, landing se citar a missão), o tipo real aparece junto, **antes** do nome fantasia, em **negrito** e na cor `--g-kind`. O nome fantasia vem depois, em peso normal e cor neutra (`--g-ash` ou `--g-dust`). Onde só cabe um nome (aviso curto, "Sele … para abrir", Diagnóstico do dia, Ultimato), fica o tipo real.
 

@@ -16,10 +16,10 @@ frag = (HERE / 'painel.html').read_text()
 # Templates usam {{F1.kind}}, {{F1.name}}...
 MISSIONS = {
     'F1': {'kind': 'Encurtador de links', 'name': 'Atalhos do Escriba', 'kind_en': 'URL shortener', 'name_en': "Scribe's Shortcuts"},
-    'F2': {'kind': 'API que aguenta picos', 'name': 'Portão da Cidadela', 'kind_en': 'Spike-proof API', 'name_en': 'Citadel Gate'},
-    'M1': {'kind': 'Chat em tempo real', 'name': 'Correio dos Corvos', 'kind_en': 'Real-time chat', 'name_en': 'Raven Post'},
+    'F2': {'kind': 'API que aguenta picos', 'name': 'Portão da Cidadela', 'kind_en': 'Rate limiter', 'name_en': 'Citadel Gate'},
+    'M1': {'kind': 'Chat em tempo real', 'name': 'Correio dos Corvos', 'kind_en': 'Chat system', 'name_en': 'Raven Post'},
     'M2': {'kind': 'Feed de publicações', 'name': 'Mural do Vilarejo', 'kind_en': 'News feed', 'name_en': 'Village Board'},
-    'D1': {'kind': 'App de entregas', 'name': 'Caravanas do Reino', 'kind_en': 'Delivery app', 'name_en': 'Kingdom Caravans'},
+    'D1': {'kind': 'App de entregas', 'name': 'Caravanas do Reino', 'kind_en': 'Food delivery app', 'name_en': 'Kingdom Caravans'},
 }
 
 
