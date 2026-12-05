@@ -130,7 +130,7 @@ describe('problem library UI', () => {
     const panel = document.querySelector('[data-testid="profile-panel"]')!;
     expect(panel.querySelector('[data-testid="profile-ach-first_seal"]')!.getAttribute('data-locked')).toBe('false');
     expect(panel.querySelector('[data-testid="profile-ach-scribe"]')!.getAttribute('data-locked')).toBe('true');
-    expect(panel.querySelectorAll('[data-testid^="profile-ach-"]')).toHaveLength(13);
+    expect(panel.querySelectorAll('[data-testid^="profile-ach-"]')).toHaveLength(18);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(document.querySelector('[data-testid="profile-panel"]')).toBeNull();
   });

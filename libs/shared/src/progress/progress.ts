@@ -4,13 +4,28 @@ import type { Difficulty, Locale, Problem } from '../schema/problem';
 import type { ChaosEventId } from '../resilience/failure-catalog';
 import { listProblems, getProblem } from '../problems/index';
 import {
+  isArchivedProblemId,
+  isV2MissionId,
+  legacyDifficulty,
+  V2_MISSION_DIFFICULTY,
+  V2_MISSION_IDS,
+  V2_MISSION_TIER,
+  type V2MissionId,
+  type V2MissionTier,
+} from '../problems/archive';
+import {
   bestGrade,
   bestVerdict,
+  ESTIMATE_XP,
+  FOLLOW_UP_XP,
+  FOLLOW_UPS_PER_MISSION,
   gradeAtLeast,
   incidentXp,
   INCIDENT_GRADE_XP,
   POSTMORTEM_GRADE_XP,
   questXp,
+  STAR_XP,
+  STARS_PER_MISSION,
   type IncidentGrade,
   type XpLine,
 } from './xp';
@@ -28,7 +43,12 @@ export type AchievementId =
   | 'survivor'
   | 'scribe'
   | 'chaos_tamer'
-  | 'polyglot';
+  | 'polyglot'
+  | 'constellation'
+  | 'full_sky'
+  | 'unaided'
+  | 'interviewer'
+  | 'veteran';
 
 export const ACHIEVEMENT_XP: Record<AchievementId, number> = {
   first_seal: 25,
@@ -44,6 +64,11 @@ export const ACHIEVEMENT_XP: Record<AchievementId, number> = {
   scribe: 50,
   chaos_tamer: 75,
   polyglot: 25,
+  constellation: 50,
+  full_sky: 150,
+  unaided: 75,
+  interviewer: 100,
+  veteran: 25,
 };
 
 export const ACHIEVEMENT_IDS = Object.keys(ACHIEVEMENT_XP) as AchievementId[];
@@ -57,6 +82,15 @@ export interface QuestRecord {
   updatedAt: string;
   modes: GameMode[];
   locales: Locale[];
+  /** Ids of the mission bonuses (stars) earned; v2 missions only. */
+  stars?: string[];
+  /** Ids of the interviewer follow-ups answered; v2 missions only. */
+  followUps?: string[];
+  estimateOk?: boolean;
+  /** A level-3 hint was opened on this mission (blocks `unaided`). */
+  hintL3?: boolean;
+  /** Record of a mission that moved to the Archive (read-only, no new XP). */
+  legacy?: true;
 }
 
 export interface IncidentRecord {
@@ -87,7 +121,11 @@ export type ProgressEvent =
     }
   | { kind: 'compared'; at: string }
   | { kind: 'incident'; key: string; grade: IncidentGrade; postmortemGrade?: IncidentGrade; at: string }
-  | { kind: 'resilience'; eventId: ChaosEventId; verdict: string; at: string };
+  | { kind: 'resilience'; eventId: ChaosEventId; verdict: string; at: string }
+  | { kind: 'star'; problemId: string; starId: string; at: string }
+  | { kind: 'followUp'; problemId: string; followUpId: string; at: string }
+  | { kind: 'estimate'; problemId: string; at: string }
+  | { kind: 'hint'; problemId: string; level: 1 | 2 | 3; at: string };
 
 export interface ProgressOutcome {
   state: ProgressState;
@@ -116,7 +154,7 @@ function maxIso(a: string, b: string): string {
 
 function actComplete(state: ProgressState, difficulty: Difficulty): boolean {
   const ids = listProblems()
-    .filter((p) => p.difficulty === difficulty)
+    .filter((p) => p.difficulty === difficulty && !isArchivedProblemId(p.id))
     .map((p) => p.id);
   return ids.length > 0 && ids.every((id) => state.quests[id]?.bestVerdict === 'PASS');
 }
@@ -132,6 +170,13 @@ function earnedAchievements(state: ProgressState, trigger: AchievementId[]): Ach
   if (Object.values(state.quests).some((q) => q.locales.includes('en') && q.locales.includes('pt-BR'))) out.add('polyglot');
   if (state.counters.comparisons > 0) out.add('cartographer');
   if (state.counters.survivedEvents.length >= 5) out.add('chaos_tamer');
+  const quests = Object.values(state.quests);
+  if (quests.some((q) => q.bestVerdict === 'PASS' && isArchivedProblemId(q.problemId))) out.add('veteran');
+  const v2 = V2_MISSION_IDS.map((id) => state.quests[id]);
+  if (v2.some((q) => (q?.stars?.length ?? 0) >= STARS_PER_MISSION)) out.add('constellation');
+  if (v2.every((q) => (q?.stars?.length ?? 0) >= STARS_PER_MISSION)) out.add('full_sky');
+  if (v2.every((q) => (q?.followUps?.length ?? 0) >= FOLLOW_UPS_PER_MISSION)) out.add('interviewer');
+  if (v2.every((q) => q?.bestVerdict === 'PASS' && !q.hintL3)) out.add('unaided');
   return [...out];
 }
 
@@ -154,7 +199,29 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
   let questGain = 0;
   const trigger: AchievementId[] = [];
 
-  if (e.kind === 'judged') {
+  if (e.kind === 'judged' && isArchivedProblemId(e.problem.id)) {
+    return { state: s, xpGained: 0, breakdown: [], unlocked: [] };
+  }
+  if ((e.kind === 'star' || e.kind === 'followUp' || e.kind === 'estimate' || e.kind === 'hint') && !isV2MissionId(e.problemId)) {
+    return { state: s, xpGained: 0, breakdown: [], unlocked: [] };
+  }
+
+  if (e.kind === 'star' || e.kind === 'followUp' || e.kind === 'estimate' || e.kind === 'hint') {
+    const id = e.problemId as V2MissionId;
+    const prev = state.quests[id] ?? blankQuest(id, e.at);
+    const before = questBonusXp(prev);
+    let next: QuestRecord = prev;
+    if (e.kind === 'star') next = { ...prev, stars: union(prev.stars ?? [], [e.starId]).slice(0, STARS_PER_MISSION) };
+    else if (e.kind === 'followUp') next = { ...prev, followUps: union(prev.followUps ?? [], [e.followUpId]).slice(0, FOLLOW_UPS_PER_MISSION) };
+    else if (e.kind === 'estimate') next = { ...prev, estimateOk: true };
+    else if (e.level === 3) next = { ...prev, hintL3: true };
+    if (next !== prev) {
+      next = { ...next, updatedAt: maxIso(prev.updatedAt, e.at) };
+      state = { ...state, quests: { ...state.quests, [id]: next } };
+    }
+    questGain = questBonusXp(next) - before;
+    if (questGain > 0) breakdown.push({ key: e.kind as 'star' | 'followUp' | 'estimate', amount: questGain, ...(e.kind === 'star' ? { detail: e.starId } : e.kind === 'followUp' ? { detail: e.followUpId } : {}) });
+  } else if (e.kind === 'judged') {
     const budgetRatio = e.result.budget && e.result.budget.capUsd > 0 ? e.result.budget.costUsd / e.result.budget.capUsd : null;
     const speedrunElapsedMs = e.mode === 'speedrun' && e.elapsedMs != null ? e.elapsedMs : null;
     const { xp, lines } = questXp({ problem: e.problem, verdict: e.result.verdict, score: e.result.score, speedrunElapsedMs, budgetRatio });
@@ -162,6 +229,7 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
     const prevBest = prev?.bestXp ?? 0;
     const pass = e.result.verdict === 'PASS';
     const record: QuestRecord = {
+      ...v2Extras(prev ?? {}, {}),
       problemId: e.problem.id,
       bestScore: Math.max(prev?.bestScore ?? 0, e.result.score),
       bestVerdict: prev ? bestVerdict(prev.bestVerdict, e.result.verdict) : e.result.verdict,
@@ -210,17 +278,43 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
   return { state: unlocked.state, xpGained: questGain + achievementGain, breakdown, unlocked: unlocked.unlocked };
 }
 
+function blankQuest(problemId: string, at: string): QuestRecord {
+  return { problemId, bestScore: 0, bestVerdict: 'FAIL', bestXp: 0, updatedAt: at, modes: [], locales: [] };
+}
+
+/** Star, follow-up and estimate XP of a v2 mission record (MISSOES-V2 §3.1); 0 elsewhere. */
+export function questBonusXp(q: QuestRecord): number {
+  if (!isV2MissionId(q.problemId)) return 0;
+  const d = V2_MISSION_DIFFICULTY[q.problemId];
+  const stars = Math.min(q.stars?.length ?? 0, STARS_PER_MISSION);
+  const followUps = Math.min(q.followUps?.length ?? 0, FOLLOW_UPS_PER_MISSION);
+  return stars * STAR_XP[d] + followUps * FOLLOW_UP_XP[d] + (q.estimateOk ? ESTIMATE_XP : 0);
+}
+
 export function totalXp(s: ProgressState): number {
   let total = 0;
-  for (const q of Object.values(s.quests)) total += q.bestXp;
+  for (const q of Object.values(s.quests)) total += q.bestXp + questBonusXp(q);
   for (const i of Object.values(s.incidents)) total += i.xp;
   for (const id of Object.keys(s.achievements) as AchievementId[]) total += ACHIEVEMENT_XP[id] ?? 0;
   return total;
 }
 
+function v2Extras(a: Partial<QuestRecord>, b: Partial<QuestRecord>): Partial<QuestRecord> {
+  const stars = union(a.stars ?? [], b.stars ?? []);
+  const followUps = union(a.followUps ?? [], b.followUps ?? []);
+  return {
+    ...(stars.length ? { stars } : {}),
+    ...(followUps.length ? { followUps } : {}),
+    ...(a.estimateOk || b.estimateOk ? { estimateOk: true } : {}),
+    ...(a.hintL3 || b.hintL3 ? { hintL3: true } : {}),
+    ...(a.legacy || b.legacy ? { legacy: true as const } : {}),
+  };
+}
+
 function mergeQuest(a: QuestRecord, b: QuestRecord): QuestRecord {
   const firstPassAt = minIso(a.firstPassAt, b.firstPassAt);
   return {
+    ...v2Extras(a, b),
     problemId: a.problemId,
     bestScore: Math.max(a.bestScore, b.bestScore),
     bestVerdict: bestVerdict(a.bestVerdict, b.bestVerdict),
@@ -275,8 +369,9 @@ export interface V1Completion {
 export function migrateV1(v1: { completions: Record<string, V1Completion> }): ProgressState {
   const state = emptyProgress();
   for (const [id, c] of Object.entries(v1.completions ?? {})) {
-    const problem = getProblem(id);
-    if (!problem || typeof c?.score !== 'number') continue;
+    const difficulty = getProblem(id)?.difficulty ?? legacyDifficulty(id);
+    if (!difficulty || typeof c?.score !== 'number') continue;
+    const problem = { difficulty, estimatedMinutes: { study: 0, speedrun: 0 } };
     const at = c.completedAt ?? '1970-01-01T00:00:00.000Z';
     const { xp } = questXp({ problem, verdict: c.verdict, score: c.score });
     state.quests[id] = {
@@ -293,6 +388,68 @@ export function migrateV1(v1: { completions: Record<string, V1Completion> }): Pr
   const earliest = Object.values(state.quests).reduce<string | undefined>((m, q) => minIso(m, q.updatedAt), undefined);
   if (earliest) for (const id of earnedAchievements(state, [])) state.achievements[id] = earliest;
   return state;
+}
+
+/**
+ * Missions v2 migration (MISSOES-V2 §6.2), run on every load: idempotent and lossless. Records of
+ * archived missions stay as they are (so total XP never drops) and get `legacy: true`; achievements
+ * are never revoked; ones that now hold (such as `veteran`) unlock at `at`.
+ */
+export function migrateMissionsV2(s: ProgressState, at: string): { state: ProgressState; unlocked: AchievementId[] } {
+  let quests = s.quests;
+  for (const [id, q] of Object.entries(s.quests)) {
+    if (isArchivedProblemId(id) && !q.legacy) {
+      if (quests === s.quests) quests = { ...s.quests };
+      quests[id] = { ...q, legacy: true };
+    }
+  }
+  const state = quests === s.quests ? s : { ...s, quests };
+  const out = unlock(state, earnedAchievements(state, []), at);
+  return { state: out.state, unlocked: out.unlocked };
+}
+
+export interface MissionTrackEntry {
+  id: V2MissionId;
+  tier: V2MissionTier;
+  difficulty: Difficulty;
+  /** Previous mission on the linear track; null for F1. */
+  requires: V2MissionId | null;
+  open: boolean;
+  sealed: boolean;
+  /** Open only thanks to pre-v2 seals (§6.2 items 4–5), not the track. */
+  veteran: boolean;
+}
+
+const sealed = (state: ProgressState, id: string): boolean => state.quests[id]?.bestVerdict === 'PASS';
+
+/** Linear track F1 → F2 → M1 → M2 → D1 with the veteran exceptions of §6.2. */
+export function missionTrack(state: ProgressState): MissionTrackEntry[] {
+  const legacySeals = Object.values(state.quests).filter((q) => q.bestVerdict === 'PASS').map((q) => legacyDifficulty(q.problemId));
+  const veteranOpen: Record<V2MissionId, boolean> = {
+    'url-shortener': false,
+    'rate-limiter': legacySeals.includes('easy'),
+    'chat-system': legacySeals.includes('medium'),
+    'news-feed': legacySeals.includes('medium'),
+    'delivery-app': sealed(state, 'uber-ride') || sealed(state, 'doordash-delivery'),
+  };
+  return V2_MISSION_IDS.map((id, i) => {
+    const requires = i === 0 ? null : V2_MISSION_IDS[i - 1]!;
+    const byTrack = requires === null || sealed(state, requires);
+    return {
+      id,
+      tier: V2_MISSION_TIER[id],
+      difficulty: V2_MISSION_DIFFICULTY[id],
+      requires,
+      open: byTrack || veteranOpen[id],
+      sealed: sealed(state, id),
+      veteran: !byTrack && veteranOpen[id],
+    };
+  });
+}
+
+/** First open, unsealed mission of the track; null once all five are sealed. */
+export function nextMission(state: ProgressState): V2MissionId | null {
+  return missionTrack(state).find((m) => m.open && !m.sealed)?.id ?? null;
 }
 
 export const PROGRESS_LIMITS = { quests: 200, incidents: 500 } as const;
@@ -332,7 +489,14 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
     if (!Array.isArray(x.modes) || !x.modes.every((m) => MODES.has(m as string)) || x.modes.length > 3) return null;
     if (!Array.isArray(x.locales) || !x.locales.every((l) => LOCALES.has(l as string)) || x.locales.length > 2) return null;
     if (x.firstPassAt !== undefined && !(str(x.firstPassAt, 40) && ISO.test(x.firstPassAt))) return null;
+    const ids = (v: unknown, max: number) => v === undefined || (Array.isArray(v) && v.length <= max && v.every((e) => str(e, 60)));
+    if (!ids(x.stars, STARS_PER_MISSION) || !ids(x.followUps, FOLLOW_UPS_PER_MISSION)) return null;
+    for (const flag of ['estimateOk', 'hintL3', 'legacy'] as const) if (x[flag] !== undefined && typeof x[flag] !== 'boolean') return null;
     out.quests[id] = {
+      ...v2Extras(
+        { stars: x.stars as string[] | undefined, followUps: x.followUps as string[] | undefined, estimateOk: x.estimateOk === true, hintL3: x.hintL3 === true, legacy: x.legacy === true ? true : undefined },
+        {},
+      ),
       problemId: id,
       bestScore: x.bestScore,
       bestVerdict: x.bestVerdict as Verdict,

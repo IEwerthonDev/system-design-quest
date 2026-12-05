@@ -124,15 +124,23 @@ describe('progress storage', () => {
   });
 
   it('F3: recording events keeps completions and v2 fields side by side', () => {
-    const problem = getProblem('pastebin')!;
+    const problem = getProblem('url-shortener')!;
     const out = recordProgressEvent({ kind: 'judged', problem, result: { verdict: 'PASS', score: 90 }, mode: 'study', findings: [], locale: 'pt-BR', at: '2026-02-01T00:00:00.000Z' }, storage);
-    expect(out.state.quests.pastebin!.bestXp).toBe(90);
-    expect(isProblemCompleted('pastebin', storage)).toBe(true);
+    expect(out.state.quests['url-shortener']!.bestXp).toBe(90);
+    expect(isProblemCompleted('url-shortener', storage)).toBe(true);
     recordCompletion('chat-system', 'PASS', 90, storage);
     const after = loadProgressState(storage);
-    expect(after.quests.pastebin!.bestXp).toBe(90);
+    expect(after.quests['url-shortener']!.bestXp).toBe(90);
     expect(after.quests['chat-system']!.bestXp).toBe(180);
     expect(after.achievements.first_seal).toBeDefined();
+  });
+
+  it('missions v2: loading keeps an archived record with its XP, marks it legacy and grants veteran', () => {
+    storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({ completions: { pastebin: { problemId: 'pastebin', verdict: 'PASS', score: 90, completedAt: '2026-01-01T00:00:00.000Z' } } }));
+    const state = loadProgressState(storage, () => '2026-12-05T00:00:00.000Z');
+    expect(state.quests.pastebin).toMatchObject({ bestXp: 90, legacy: true });
+    expect(state.achievements.veteran).toBeDefined();
+    expect(state.achievements.first_seal).toBe('2026-01-01T00:00:00.000Z');
   });
 
   it('F3: corrupt v2 fields fall back to the completions', () => {

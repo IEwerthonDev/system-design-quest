@@ -6,6 +6,12 @@ export type IncidentGrade = 'S' | 'A' | 'B' | 'C' | 'D';
 export const BASE_XP: Record<Difficulty, number> = { easy: 100, medium: 200, hard: 350 };
 export const INCIDENT_GRADE_XP: Record<IncidentGrade, number> = { S: 120, A: 90, B: 60, C: 30, D: 10 };
 export const POSTMORTEM_GRADE_XP: Record<IncidentGrade, number> = { S: 50, A: 40, B: 25, C: 10, D: 0 };
+/** Per-star, per-question and estimate bonuses of a v2 mission (MISSOES-V2 §3.1). */
+export const STAR_XP: Record<Difficulty, number> = { easy: 15, medium: 30, hard: 52 };
+export const FOLLOW_UP_XP: Record<Difficulty, number> = { easy: 10, medium: 20, hard: 35 };
+export const ESTIMATE_XP = 5;
+export const STARS_PER_MISSION = 3;
+export const FOLLOW_UPS_PER_MISSION = 3;
 const GRADE_RANK: Record<IncidentGrade, number> = { S: 4, A: 3, B: 2, C: 1, D: 0 };
 const VERDICT_RANK: Record<Verdict, number> = { PASS: 2, PARTIAL: 1, FAIL: 0 };
 
@@ -29,7 +35,10 @@ export type XpLineKey =
   | 'alreadyEarned'
   | 'incident'
   | 'postmortem'
-  | 'achievement';
+  | 'achievement'
+  | 'star'
+  | 'followUp'
+  | 'estimate';
 
 export interface XpLine {
   key: XpLineKey;

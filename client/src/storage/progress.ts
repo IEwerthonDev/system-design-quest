@@ -2,6 +2,7 @@ import {
   applyProgressEvent,
   emptyProgress,
   mergeProgress,
+  migrateMissionsV2,
   migrateV1,
   sanitizeProgress,
   type Difficulty,
@@ -76,13 +77,13 @@ export function saveProgress(store: ProgressStore, storage?: Storage): ProgressS
  * Progression state v2 from `sdq-progress`. A store that only has v1 `completions` is migrated;
  * completions recorded after a v2 save are merged in, so nothing earned is lost.
  */
-export function loadProgressState(storage?: Storage): ProgressState {
+export function loadProgressState(storage?: Storage, now: () => string = () => new Date().toISOString()): ProgressState {
   const target = resolveStorage(storage);
   const raw = readRaw(target);
   const completions = (raw.completions && typeof raw.completions === 'object' ? raw.completions : {}) as ProgressStore['completions'];
   const fromV1 = migrateV1({ completions });
   const v2 = raw.v === 2 ? sanitizeProgress(raw) : null;
-  return v2 ? mergeProgress(v2, fromV1) : fromV1;
+  return migrateMissionsV2(v2 ? mergeProgress(v2, fromV1) : fromV1, now()).state;
 }
 
 export function saveProgressState(state: ProgressState, storage?: Storage): ProgressState {

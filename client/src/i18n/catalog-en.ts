@@ -126,6 +126,9 @@ export type UiStringKey =
   | 'xp.line.incident'
   | 'xp.line.postmortem'
   | 'xp.line.achievement'
+  | 'xp.line.star'
+  | 'xp.line.followUp'
+  | 'xp.line.estimate'
   | 'xp.achievement'
   | 'xp.total'
   | 'level.title.apprentice'
@@ -160,6 +163,16 @@ export type UiStringKey =
   | 'ach.chaos_tamer.desc'
   | 'ach.polyglot.name'
   | 'ach.polyglot.desc'
+  | 'ach.constellation.name'
+  | 'ach.constellation.desc'
+  | 'ach.full_sky.name'
+  | 'ach.full_sky.desc'
+  | 'ach.unaided.name'
+  | 'ach.unaided.desc'
+  | 'ach.interviewer.name'
+  | 'ach.interviewer.desc'
+  | 'ach.veteran.name'
+  | 'ach.veteran.desc'
   | 'profile.title'
   | 'profile.open'
   | 'profile.track'
@@ -1385,6 +1398,9 @@ export const CATALOG_EN: UiCatalog = {
   'xp.line.incident': "Incident (grade {g})",
   'xp.line.postmortem': "Postmortem (grade {g})",
   'xp.line.achievement': "Achievement: {name}",
+  'xp.line.star': "Mission star",
+  'xp.line.followUp': "Interviewer question",
+  'xp.line.estimate': "Correct estimate",
   'xp.achievement': "Achievement: {name}",
   'xp.total': "{xp} XP in total",
   'level.title.apprentice': "Apprentice",
@@ -1419,6 +1435,16 @@ export const CATALOG_EN: UiCatalog = {
   'ach.chaos_tamer.desc': "Survived 5 different failures in the resilience report.",
   'ach.polyglot.name': "Polyglot",
   'ach.polyglot.desc': "Played a quest in Portuguese and in English.",
+  'ach.constellation.name': "Constellation",
+  'ach.constellation.desc': "Earned every star of one mission.",
+  'ach.full_sky.name': "Full sky",
+  'ach.full_sky.desc': "Earned all 15 stars.",
+  'ach.unaided.name': "Unaided",
+  'ach.unaided.desc': "Passed all 5 missions without opening a level-3 hint.",
+  'ach.interviewer.name': "Interviewer",
+  'ach.interviewer.desc': "Answered all 15 interviewer questions.",
+  'ach.veteran.name': "Veteran",
+  'ach.veteran.desc': "Passed a mission that is now in the Archive.",
   'profile.title': "Profile and achievements",
   'profile.open': "Open profile: {level}, {xp} XP",
   'profile.track': "Level up at {next} XP",

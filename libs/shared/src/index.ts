@@ -196,6 +196,11 @@ export type {
 } from './validation/connection-pair';
 export {
   BASE_XP,
+  ESTIMATE_XP,
+  FOLLOW_UP_XP,
+  FOLLOW_UPS_PER_MISSION,
+  STAR_XP,
+  STARS_PER_MISSION,
   INCIDENT_GRADE_XP,
   POSTMORTEM_GRADE_XP,
   bestGrade,
@@ -215,19 +220,35 @@ export {
   applyProgressEvent,
   emptyProgress,
   mergeProgress,
+  migrateMissionsV2,
   migrateV1,
+  missionTrack,
+  nextMission,
+  questBonusXp,
   sanitizeProgress,
   totalXp,
 } from './progress/progress';
 export type {
   AchievementId,
   IncidentRecord,
+  MissionTrackEntry,
   ProgressEvent,
   ProgressOutcome,
   ProgressState,
   QuestRecord,
   V1Completion,
 } from './progress/progress';
+export {
+  ARCHIVED_PROBLEM_DIFFICULTY,
+  ARCHIVED_PROBLEM_IDS,
+  V2_MISSION_DIFFICULTY,
+  V2_MISSION_IDS,
+  V2_MISSION_TIER,
+  isArchivedProblemId,
+  isV2MissionId,
+  legacyDifficulty,
+} from './problems/archive';
+export type { ArchivedProblemId, V2MissionId, V2MissionTier } from './problems/archive';
 export { mulberry32 } from './incident/prng';
 export { diffGraphs } from './incident/diff-graphs';
 export type { GraphChange } from './incident/diff-graphs';

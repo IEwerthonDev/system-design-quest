@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getProblem, listProblems } from '../problems/index';
 import type { Problem } from '../schema/problem';
+import { ARCHIVED_PROBLEM_IDS } from '../problems/archive';
 import {
   ACHIEVEMENT_IDS,
   applyProgressEvent,
@@ -58,8 +59,8 @@ describe('XP rules (F3)', () => {
   });
 
   it('budget quest at ≤ 85% of the cap earns +10% and light_purse', () => {
-    const pastebin = getProblem('pastebin')!;
-    const out = applyProgressEvent(emptyProgress(), judged(pastebin, 'PASS', 90, { result: { verdict: 'PASS', score: 90, budget: { costUsd: 800, capUsd: 1000, status: 'under', penalty: 0 } } }));
+    const limiter = getProblem('rate-limiter')!;
+    const out = applyProgressEvent(emptyProgress(), judged(limiter, 'PASS', 90, { result: { verdict: 'PASS', score: 90, budget: { costUsd: 800, capUsd: 1000, status: 'under', penalty: 0 } } }));
     expect(out.breakdown).toContainEqual({ key: 'budget', amount: 10 });
     expect(out.unlocked).toContain('light_purse');
   });
@@ -101,9 +102,9 @@ describe('XP rules (F3)', () => {
     expect(replay.xpGained).toBe(0);
   });
 
-  it('acts unlock when every quest of a tier is PASS', () => {
+  it('acts unlock when every non-archived quest of a tier is PASS', () => {
     let s = emptyProgress();
-    for (const p of listProblems().filter((x) => x.difficulty === 'easy')) s = applyProgressEvent(s, judged(p, 'PASS', 80)).state;
+    for (const p of listProblems().filter((x) => x.difficulty === 'easy' && !ARCHIVED_PROBLEM_IDS.includes(x.id as never))) s = applyProgressEvent(s, judged(p, 'PASS', 80)).state;
     expect(s.achievements.act_1).toBeDefined();
     expect(s.achievements.act_2).toBeUndefined();
   });
