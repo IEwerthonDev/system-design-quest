@@ -49,7 +49,7 @@ export function configRows(node: ComponentNode): ConfigRow[] {
       return [
         row('config.hitRate', `${c.hitRate}%`, `${c.hitRate}% hit`),
         row('config.ttl', formatCount(c.ttlSeconds), `TTL ${formatCount(c.ttlSeconds)} s`),
-        row('config.edgeRegions', String(c.edgeRegions)),
+        row('config.edgeRegions', String(c.edgeRegions), SWITCH),
       ];
     case 'sql_db':
       return [
@@ -96,7 +96,7 @@ export function configRows(node: ComponentNode): ConfigRow[] {
       return [
         row('config.timeoutMs', `${formatCount(c.timeoutMs)} ms`, `timeout ${formatCount(c.timeoutMs)} ms`),
         row('config.authRequired', yesNo(c.authRequired), SWITCH),
-        row('config.retryMax', String(c.retryMax)),
+        row('config.retryMax', String(c.retryMax), `retry ${c.retryMax}`),
       ];
     case 'object_storage':
       return [
@@ -106,7 +106,7 @@ export function configRows(node: ComponentNode): ConfigRow[] {
     case 'search':
       return [
         row('config.shardCount', String(c.shardCount), tReplace('node.summary.shards', { n: c.shardCount })),
-        row('config.replicaCount', String(c.replicaCount)),
+        row('config.replicaCount', String(c.replicaCount), tReplace('node.replicasAria', { n: c.replicaCount })),
         row('config.refreshIntervalSec', `${c.refreshIntervalSec} s`),
       ];
     case 'auth':
@@ -122,7 +122,7 @@ export function configRows(node: ComponentNode): ConfigRow[] {
       ];
     case 'worker':
       return [
-        row('config.concurrency', String(c.concurrency)),
+        row('config.concurrency', String(c.concurrency), `${t('config.concurrency').toLowerCase()} ${c.concurrency}`),
         row('config.dlq', yesNo(c.dlq), SWITCH),
       ];
     case 'notification':

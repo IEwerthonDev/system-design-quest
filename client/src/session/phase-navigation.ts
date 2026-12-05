@@ -1087,7 +1087,12 @@ export function mountPhaseNavigation(
             const g = getGraph();
             const headroom = g.nodes.length > 0 && g.edges.length > 0 ? findHeadroom(g) : null;
             return {
-              costUsd: g.nodes.length > 0 ? evaluateSimulation(g, null).monthlyCostUsd : null,
+              costUsd:
+                g.nodes.length === 0
+                  ? null
+                  : problem.costBudget && !isSandbox
+                    ? (evaluateCostBudget(problem, g, getLocale())?.costUsd ?? null)
+                    : evaluateSimulation(g, null).monthlyCostUsd,
               capacity: headroom
                 ? capacityText(
                     {

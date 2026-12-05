@@ -1,6 +1,7 @@
 import {
   COMPONENT_PROFILES,
   evaluateSimulation,
+  formatUsd,
   getComponentMeta,
   type ArchitectureGraph,
   type ComponentConfig,
@@ -136,11 +137,7 @@ function row(label: string, value: string | HTMLElement, note?: string): HTMLEle
 }
 
 function money(usd: number): string {
-  return new Intl.NumberFormat(getLocale() === 'en' ? 'en-US' : 'pt-BR', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(usd);
+  return formatUsd(usd, getLocale());
 }
 
 /**
