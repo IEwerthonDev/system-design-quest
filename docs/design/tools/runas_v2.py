@@ -75,8 +75,8 @@ GLYPHS = {
         'nodes': [(12, 12, 1.1, 'a')],
     },
     'websocket_gateway': {
-        'd': 'M9 2.75v3.75 M15 2.75v3.75 M6.5 6.5h11v3a5.5 5.5 0 0 1-11 0Z M12 15v2.25a3 3 0 0 0 3 3h2.5 M3.6 9.5a8.5 8.5 0 0 0 1.6 5 M20.4 9.5a8.5 8.5 0 0 1-1.6 5',
-        'nodes': [(19.6, 20.25, 1.25, 'a')],
+        'd': 'M9.5 5h5a7 7 0 0 1 0 14h-5a7 7 0 0 1 0-14Z M7 9.5h10 M15 7.5l2 2-2 2 M17 14.5H7 M9 12.5l-2 2 2 2',
+        'nodes': [],
     },
     'app_server': {
         'd': 'M5.5 3.5h13a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 9.5V5a1.5 1.5 0 0 1 1.5-1.5Z M5.5 13h13a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-4.5A1.5 1.5 0 0 1 5.5 13Z M12.5 7.25h4 M12.5 16.75h4',
@@ -178,8 +178,8 @@ META = {
                      [('Lucide funnel', 'https://lucide.dev/icons/funnel'), ('game-icons funnel', 'https://game-icons.net/1x1/delapouite/funnel.html'), ('game-icons sands-of-time', 'https://game-icons.net/1x1/lorc/sands-of-time.html')]),
     'reverse_proxy': ('traffic', 'Proxy reverso', 'Reverse Proxy', 'Pilar no meio do caminho: ida e volta passam por ele.',
                       [('Lucide arrow-left-right', 'https://lucide.dev/icons/arrow-left-right'), ('Azure Application Gateway (Azure icons)', 'https://learn.microsoft.com/en-us/azure/architecture/icons/')]),
-    'websocket_gateway': ('traffic', 'Gateway WebSocket', 'WebSocket Gateway', 'Plugue ligado, com o cabo que fica conectado.',
-                          [('Lucide plug-zap', 'https://lucide.dev/icons/plug-zap'), ('Tabler plug-connected', 'https://tabler.io/icons/icon/plug-connected'), ('game-icons plug', 'https://game-icons.net/1x1/delapouite/plug.html')]),
+    'websocket_gateway': ('traffic', 'Gateway WebSocket', 'WebSocket Gateway', 'Elo de corrente com duas setas opostas dentro: o canal fica aberto e passa recado nos dois sentidos.',
+                          [('Lucide arrow-left-right', 'https://lucide.dev/icons/arrow-left-right'), ('Tabler arrows-exchange', 'https://tabler.io/icons/icon/arrows-exchange'), ('Lucide link-2', 'https://lucide.dev/icons/link-2')]),
     'app_server': ('compute', 'Servidor de aplicação', 'App Server', 'Rack de servidor: duas gavetas com luz acesa.',
                    [('Lucide server', 'https://lucide.dev/icons/server'), ('game-icons server-rack', 'https://game-icons.net/1x1/delapouite/server-rack.html'), ('AWS EC2 (Architecture Icons)', 'https://aws.amazon.com/architecture/icons/')]),
     'microservice': ('compute', 'Microsserviço', 'Microservice', 'Três cubos pequenos e independentes.',

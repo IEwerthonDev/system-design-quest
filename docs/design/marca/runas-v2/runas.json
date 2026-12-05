@@ -226,19 +226,19 @@
         "pt": "Gateway WebSocket",
         "en": "WebSocket Gateway"
       },
-      "metafora": "Plugue ligado, com o cabo que fica conectado.",
+      "metafora": "Elo de corrente com duas setas opostas dentro: o canal fica aberto e passa recado nos dois sentidos.",
       "referencias": [
         {
-          "nome": "Lucide plug-zap",
-          "url": "https://lucide.dev/icons/plug-zap"
+          "nome": "Lucide arrow-left-right",
+          "url": "https://lucide.dev/icons/arrow-left-right"
         },
         {
-          "nome": "Tabler plug-connected",
-          "url": "https://tabler.io/icons/icon/plug-connected"
+          "nome": "Tabler arrows-exchange",
+          "url": "https://tabler.io/icons/icon/arrows-exchange"
         },
         {
-          "nome": "game-icons plug",
-          "url": "https://game-icons.net/1x1/delapouite/plug.html"
+          "nome": "Lucide link-2",
+          "url": "https://lucide.dev/icons/link-2"
         }
       ],
       "arquivos": {
