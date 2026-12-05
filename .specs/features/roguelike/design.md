@@ -65,7 +65,7 @@ O log de comandos é a fonte da verdade. O estado é sempre `log.reduce(applyRun
 
 ### 2.1 Contexto e linguagem
 
-Bounded context **Ultimato**, separado de **Missões** (Problem/Judge) e de **Laboratório** (Flagelo/Incidente). Ele consome o contexto **Simulação** (ArchitectureGraph, evaluateSimulation, analyzeTopology, findHeadroom) por uma camada anticorrupção fina (`effects.ts`), e publica eventos para **Progressão** (AD-053) e **Ranking**.
+Bounded context **Ultimato**, separado de **Missões** (Problem/Judge) e de **Laboratório** (Desastre/Incidente). Ele consome o contexto **Simulação** (ArchitectureGraph, evaluateSimulation, analyzeTopology, findHeadroom) por uma camada anticorrupção fina (`effects.ts`), e publica eventos para **Progressão** (AD-053) e **Ranking**.
 
 | Termo | Significado | Rótulo na UI |
 | ----- | ----------- | ------------ |

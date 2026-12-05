@@ -11,7 +11,7 @@
 
 ## 1. Problema
 
-Hoje o SDQ ensina a desenhar (missões, juiz) e a sobreviver a uma falha por vez (Flagelo, Incidente). Falta o que acontece na vida real: o sistema **cresce** e os problemas **se acumulam**, e cada decisão de arquitetura cria a próxima classe de falha. Quem põe réplica no banco ganha o problema de lag de réplica; quem põe cache ganha o stampede. Não existe modo que treine essa sequência, nem um motivo para voltar todo dia.
+Hoje o SDQ ensina a desenhar (missões, juiz) e a sobreviver a uma falha por vez (Desastre, Incidente). Falta o que acontece na vida real: o sistema **cresce** e os problemas **se acumulam**, e cada decisão de arquitetura cria a próxima classe de falha. Quem põe réplica no banco ganha o problema de lag de réplica; quem põe cache ganha o stampede. Não existe modo que treine essa sequência, nem um motivo para voltar todo dia.
 
 ## 2. Objetivo em uma frase
 
