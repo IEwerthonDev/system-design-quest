@@ -816,6 +816,7 @@ export type UiStringKey =
   | 'availability.below'
   | 'chaos.targetLabel'
   | 'chaos.targetHint'
+  | 'inspector.next.findingsOne'
   | 'sessions.guestNotice'
   | 'sessions.guestNoticeOne'
   | 'sessions.guestLater'
@@ -1649,6 +1650,7 @@ export const CATALOG_EN: UiCatalog = {
   'availability.below': "{n} pp below",
   'chaos.targetLabel': "Target:",
   'chaos.targetHint': "Click a card to aim the failure at it.",
+  'inspector.next.findingsOne': "Check the finding and fix it before submitting.",
   'sessions.guestNotice': "You're playing as a guest. These {n} sessions live only in this browser: clearing site data deletes them.",
   'sessions.guestNoticeOne': "You're playing as a guest. This session lives only in this browser: clearing site data deletes it.",
   'sessions.guestLater': "Not now",

@@ -825,6 +825,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'availability.below': "{n} pp abaixo",
   'chaos.targetLabel': "Alvo:",
   'chaos.targetHint': "Clique num cartão pra mirar a falha nele.",
+  'inspector.next.findingsOne': "Veja o achado e resolva antes de submeter.",
   'sessions.guestNotice': "Você está como convidado. Estas {n} sessões ficam só neste navegador: limpar os dados do site apaga tudo.",
   'sessions.guestNoticeOne': "Você está como convidado. Esta sessão fica só neste navegador: limpar os dados do site apaga tudo.",
   'sessions.guestLater': "Agora não",

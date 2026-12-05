@@ -221,7 +221,9 @@ export function mountComponentPanel(cb: ComponentPanelCallbacks): ComponentPanel
         : graph.edges.length === 0
           ? t('inspector.next.connect')
           : (overview?.findings ?? 0) > 0
-            ? tReplace('inspector.next.findings', { n: overview?.findings ?? 0 })
+            ? (overview?.findings ?? 0) === 1
+              ? t('inspector.next.findingsOne')
+              : tReplace('inspector.next.findings', { n: overview?.findings ?? 0 })
             : t('inspector.next.simulate');
     next.append(nb, nt);
     wrap.append(h, p, rows, next);

@@ -1424,6 +1424,7 @@ export function mountPhaseNavigation(
   });
   setZoomReadout(canvasLayout, blueprint?.getZoom?.() ?? 1);
   refreshFindings();
+  componentPanel?.render(selectedComponent);
 
   const glossaryPanel = openGlossaryPanel(isSandbox ? URL_SHORTENER_ID : problemId, shell);
   const unbindGlossaryShortcut = bindGlossaryShortcut(glossaryPanel);
@@ -1561,7 +1562,6 @@ export function mountPhaseNavigation(
   unsubscribeGraphChanges = subscribeGraphChanges((graph) => {
     minimap?.refresh();
     diagramView.refresh();
-    if (componentPanel) componentPanel.render(selectedComponent && graph.nodes.some((n) => n.id === selectedComponent) ? selectedComponent : null);
     if (incident) {
       if (incident.isActive()) incident.graphChanged(lastIncidentGraph, graph);
       lastIncidentGraph = graph;
@@ -1572,6 +1572,7 @@ export function mountPhaseNavigation(
     loadPopover?.sync();
     workloadPanel?.sync(simulation);
     refreshFindings();
+    if (componentPanel) componentPanel.render(selectedComponent && graph.nodes.some((n) => n.id === selectedComponent) ? selectedComponent : null);
     if (guidedMode) {
       sync();
     }
