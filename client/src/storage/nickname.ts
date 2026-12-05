@@ -1,4 +1,5 @@
-export const NICKNAME_STORAGE_KEY = 'sdq-nickname';
+import { NICKNAME_STORAGE_KEY } from './keys';
+export { NICKNAME_STORAGE_KEY };
 
 function resolveStorage(storage?: Storage): Storage {
   if (storage) {

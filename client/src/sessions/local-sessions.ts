@@ -9,7 +9,8 @@ import {
   type DesignSessionUpsertInput,
 } from '@sdq/shared';
 
-export const SESSIONS_STORAGE_KEY = 'sdq-sessions';
+import { SESSIONS_STORAGE_KEY } from '../storage/keys';
+export { SESSIONS_STORAGE_KEY };
 
 export class LocalSessionsError extends Error {
   constructor(

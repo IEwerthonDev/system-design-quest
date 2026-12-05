@@ -3,7 +3,8 @@ import { isValidSharedGraph } from '../share/codec';
 import type { GameMode, GamePhase } from '../test-hook';
 import { getElapsedMs, type Session, type SessionRequirements } from './session-store';
 
-export const DRAFT_STORAGE_KEY = 'sdq-draft';
+import { DRAFT_STORAGE_KEY } from '../storage/keys';
+export { DRAFT_STORAGE_KEY };
 export const DRAFT_DEBOUNCE_MS = 800;
 
 const DRAFT_PHASES = new Set<GamePhase>(['requirements', 'canvas']);

@@ -11,7 +11,8 @@ import {
   type Verdict,
 } from '@sdq/shared';
 
-export const PROGRESS_STORAGE_KEY = 'sdq-progress';
+import { PROGRESS_STORAGE_KEY } from './keys';
+export { PROGRESS_STORAGE_KEY };
 
 export interface ProblemCompletion {
   problemId: string;

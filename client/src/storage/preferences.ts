@@ -1,6 +1,7 @@
 export type ExperienceLevel = 'beginner' | 'experienced';
 
-export const PREFERENCES_STORAGE_KEY = 'sdq-user-preferences';
+import { PREFERENCES_STORAGE_KEY } from './keys';
+export { PREFERENCES_STORAGE_KEY };
 
 export interface UserPreferences {
   onboardingCompleted: boolean;
