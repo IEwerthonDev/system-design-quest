@@ -8,7 +8,7 @@ import { uiIcon } from '../theme/runes';
  * panel column on the right that never covers nodes, and the simulation dock under the canvas.
  * ≤900px: bottom tab bar with labelled buttons and bottom sheets instead of FABs.
  */
-export type CanvasTabId = 'findings' | 'metrics' | 'mentor' | 'workload' | 'chaos';
+export type CanvasTabId = 'incident' | 'findings' | 'metrics' | 'mentor' | 'workload' | 'chaos' | 'component';
 
 export interface CanvasPanelTab {
   id: CanvasTabId;
@@ -59,6 +59,10 @@ export interface CanvasLayout {
   closeSheet(): void;
   closeMenu(): boolean;
   setBadge(id: CanvasTabId, count: number): void;
+  /** Hides a tab (and its rail button); a hidden selected tab falls back to the first visible one. */
+  setTabHidden(id: CanvasTabId, hidden: boolean): void;
+  /** Phone: a one-time badge on Painéis without opening the sheet (incident start). */
+  flagPanels(on: boolean): void;
   setCapacity(readout: CapacityReadout): void;
   setCost(monthlyUsd: number | null): void;
   /** Submeter: header corner on desktop, last tab-bar slot on phones. */
@@ -185,6 +189,9 @@ function injectStyles(): void {
     }
     .sdq-cv-tab:hover { color: var(--g-bone); }
     .sdq-cv-tab[aria-selected="true"] { color: var(--g-bone); border-bottom-color: var(--g-arcane); }
+    .sdq-cv-tab[hidden], .sdq-cv-rail button[hidden] { display: none !important; }
+    .sdq-cv-tab[data-tab="incident"] { color: var(--g-hot); }
+    .sdq-cv-tab[data-tab="incident"][aria-selected="true"] { color: var(--g-bone); border-bottom-color: var(--g-hot); }
     .sdq-cv-badge {
       min-width: 20px;
       height: 20px;
@@ -604,6 +611,8 @@ function injectStyles(): void {
 }
 
 const TAB_ICON: Record<CanvasTabId, Parameters<typeof uiIcon>[0]> = {
+  incident: 'flame',
+  component: 'grimoire',
   findings: 'eye',
   metrics: 'scales',
   mentor: 'sage',
@@ -712,6 +721,7 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     btn.className = 'sdq-cv-tab';
     btn.setAttribute('role', 'tab');
     btn.setAttribute('data-testid', `canvas-tab-${tab.id}`);
+    btn.dataset.tab = tab.id;
     btn.setAttribute('aria-controls', body.id);
     const label = document.createElement('span');
     const badge = document.createElement('span');
@@ -725,7 +735,7 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     btn.addEventListener('keydown', (ev) => {
       if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
       ev.preventDefault();
-      const ids = options.tabs.map((x) => x.id);
+      const ids = options.tabs.map((x) => x.id).filter((id) => !tabButtons.get(id)?.tab.hidden);
       const i = ids.indexOf(tab.id);
       const next = ids[(i + (ev.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length]!;
       selectTab(next);
@@ -932,6 +942,25 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
       if (id === 'findings') {
         panelsBadge.hidden = count <= 0;
         panelsBadge.textContent = String(count);
+      }
+    },
+    setTabHidden(id, hidden) {
+      const btns = tabButtons.get(id);
+      if (!btns) return;
+      btns.tab.hidden = hidden;
+      btns.railBtn.hidden = hidden;
+      if (hidden && selected === id) {
+        const fallback = options.tabs.find((x) => x.id !== id && !tabButtons.get(x.id)?.tab.hidden);
+        if (fallback) selectTab(fallback.id);
+      }
+    },
+    flagPanels(on) {
+      panelsBtn.dataset.flag = String(on);
+      if (on && panelsBadge.hidden) {
+        panelsBadge.hidden = false;
+        panelsBadge.textContent = '!';
+      } else if (!on && panelsBadge.textContent === '!') {
+        panelsBadge.hidden = true;
       }
     },
     setCapacity(readout) {

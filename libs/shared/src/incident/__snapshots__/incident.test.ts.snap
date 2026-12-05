@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`incident engine (F4) > AC1: seed 42 always gives the same event and target 1`] = `
+{
+  "eventId": "high_latency",
+  "targetNodeId": null,
+}
+`;

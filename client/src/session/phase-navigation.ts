@@ -6,6 +6,9 @@ import {
   deriveLiveMetrics,
   evaluateCostBudget,
   levelOf,
+  BUDGET_REFERENCE_GRAPHS,
+  summarizeIncident,
+  type IncidentState,
   questXpPreview,
   totalXp,
   type ProgressEvent,
@@ -83,6 +86,9 @@ import { formatClock } from '../storage/versions';
 import { recordProgressEvent } from '../storage/progress';
 import { pushProgress } from '../progress/progress-sync';
 import { renderXpBox, showLevelUpToast } from '../ui/xp-box';
+import { createIncidentController, intervalClock, type IncidentClock } from '../incident/incident-controller';
+import { mountIncidentBanner, mountIncidentPanel } from '../ui/incident-panel';
+import { mountPostmortemForm } from '../ui/postmortem-form';
 import { mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasPanelTab } from '../ui/canvas-layout';
 import { componentDisplayName } from '@sdq/shared';
 import { t } from '../i18n/t';
@@ -120,6 +126,12 @@ export interface PhaseLayerVisibility {
 }
 
 export interface MountPhaseNavigationOptions {
+  /** Free lab: load a starter design and start an incident drill right away (F4). */
+  startIncident?: boolean;
+  /** Game clock for incident drills (tests pass a manual clock). */
+  incidentClock?: IncidentClock;
+  /** Seed for incident drills (tests); defaults to the time. */
+  incidentSeed?: number;
   /** Start another quest (or the same one again) from the verdict screen. */
   onStartProblem?: (problemId: string, mode: GameMode) => void;
   problemId?: string;
@@ -726,6 +738,150 @@ export function mountPhaseNavigation(
     refreshChaosChrome();
   }
 
+  /* ── incident drill (F4, AD-054): design modes only, never Speedrun ── */
+  const incidentEnabled = chaosEnabled;
+  let lastIncidentGraph = getGraph();
+  let incidentReported = false;
+  const incidentCanStart = (): boolean => {
+    const g = getGraph();
+    return g.nodes.length > 0 && g.edges.length > 0;
+  };
+  const setCursed = (targetNodeId: string | null): void => {
+    for (const el of document.querySelectorAll<HTMLElement>('.sdq-node[data-cursed]')) el.removeAttribute('data-cursed');
+    if (targetNodeId) document.querySelector<HTMLElement>(`.sdq-node[data-node-id="${CSS.escape(targetNodeId)}"]`)?.setAttribute('data-cursed', 'true');
+  };
+  const reportIncident = (state: IncidentState, postmortemGrade?: import('@sdq/shared').IncidentGrade): void => {
+    if (incidentReported) return;
+    incidentReported = true;
+    const grade = summarizeIncident(state).grade;
+    recordProgress({
+      kind: 'incident',
+      key: `${isSandbox ? 'sandbox' : problemId}|${state.scenario.eventId}`,
+      grade,
+      ...(postmortemGrade ? { postmortemGrade } : {}),
+      at: new Date(now()).toISOString(),
+    });
+  };
+  const openPostmortem = (): void => {
+    const state = incident?.state();
+    if (!state || state.status !== 'ended') return;
+    const report = summarizeIncident(state);
+    const target = getGraph().nodes.find((n) => n.id === state.scenario.targetNodeId);
+    mountPostmortemForm({
+      state,
+      grade: { ...report, resilientByDesign: state.noImpact },
+      context: {
+        eventId: state.scenario.eventId,
+        targetLabel: state.scenario.targetLabel,
+        targetType: target?.type ?? null,
+        findingCodes: analyzeTopology(getGraph()).map((f) => f.code),
+      },
+      onReview: mentorPanel
+        ? (draft) =>
+            mentorPanel!
+              .ask({ action: 'postmortem', graph: getGraph(), findings: latestFindings, locale: getLocale(), postmortem: draft, incident: report })
+              .then((r) => r.body)
+        : undefined,
+      onGraded: (_draft, g) => reportIncident(state, g.grade),
+      onClose: () => {
+        reportIncident(state);
+        incidentLive?.root.querySelector<HTMLElement>('[data-testid="incident-postmortem"]')?.focus();
+      },
+    });
+  };
+  const renderIncident = (state: IncidentState | null): void => {
+    const paused = incident?.isPaused() ?? false;
+    incidentLive?.render(state, { paused });
+    incidentSetup?.render(null, { canStart: incidentCanStart() && !(incident?.isActive() ?? false) });
+    incidentBanner?.render(state);
+    const active = state != null && state.status !== 'ended';
+    window.__GAME_STATE__.incident = state
+      ? { status: state.status, t: state.t, eventId: state.scenario.eventId, targetNodeId: state.scenario.targetNodeId, alertAt: state.alertAt, ackAt: state.ackAt, mitigatedAt: state.mitigatedAt, timeline: state.timeline.length, seed: state.scenario.seed }
+      : null;
+    if (quickChaos) {
+      quickChaos.sync({ activeEvent: getGameState().activeChaosEvent, disabled: active || getGraph().nodes.length === 0 });
+    }
+    if (incidentLockNote) incidentLockNote.hidden = !active;
+    canvasLayoutRef.current?.setTabHidden('incident', state == null);
+  };
+  const incident = incidentEnabled
+    ? createIncidentController({
+        clock: options.incidentClock ?? intervalClock(),
+        getGraph,
+        getSlo: () => resolveSloTargets(),
+        getSpeed: () => getGraph().simulation?.speed ?? 1,
+        onUpdate: (state) => renderIncident(state),
+        onChaos: (eventId, targetNodeId) => {
+          setActiveChaos(eventId, targetNodeId);
+          setCursed(targetNodeId);
+          blueprint?.refreshPressures();
+          refreshFindings();
+          if (eventId) canvasLayoutRef.current?.flagPanels(true);
+        },
+        onEnd: (state) => {
+          setCursed(null);
+          renderIncident(state);
+        },
+      })
+    : null;
+  const startIncidentNow = (eventId?: ChaosEventId): void => {
+    if (!incident || mode === 'speedrun' || !incidentCanStart() || incident.isActive()) return;
+    if (getGameState().activeChaosEvent) clearActiveChaos();
+    incidentReported = false;
+    lastIncidentGraph = getGraph();
+    if (!(getGraph().simulation?.running ?? false)) applySimPartial({ running: true });
+    incident.start({ seed: options.incidentSeed ?? Math.floor(now() % 1_000_000), eventId });
+    canvasLayoutRef.current?.setTabHidden('incident', false);
+    canvasLayoutRef.current?.selectTab('incident');
+  };
+  const incidentCallbacks = {
+    onStart: (eventId: ChaosEventId | undefined) => startIncidentNow(eventId),
+    onAck: () => incident?.acknowledge(),
+    onHint: () => {
+      canvasLayoutRef.current?.selectTab('mentor');
+      shell.querySelector<HTMLButtonElement>('[data-testid="mentor-action-hint"]')?.click();
+    },
+    onEnd: () => {
+      incident?.end();
+      openPostmortem();
+    },
+    onPostmortem: () => openPostmortem(),
+    onTogglePause: () => {
+      if (!incident) return;
+      if (incident.isPaused()) incident.resume();
+      else incident.pause();
+      renderIncident(incident.state());
+    },
+  };
+  const incidentLive = incident ? mountIncidentPanel(incidentCallbacks) : null;
+  const incidentSetup = incident ? mountIncidentPanel(incidentCallbacks) : null;
+  let incidentLockNote: HTMLElement | null = null;
+  if (incidentSetup && chaosLabPanel) {
+    incidentSetup.root.style.marginBottom = '16px';
+    incidentSetup.root.setAttribute('data-testid', 'incident-setup');
+    const first = chaosLabPanel.root.firstElementChild;
+    if (first) first.after(incidentSetup.root);
+    else chaosLabPanel.root.prepend(incidentSetup.root);
+    incidentLockNote = document.createElement('p');
+    incidentLockNote.setAttribute('data-testid', 'incident-chaos-locked');
+    incidentLockNote.style.cssText = 'margin:0 0 8px;font-size:14px;color:var(--g-ash);';
+    incidentLockNote.textContent = t('incident.chaosLocked');
+    incidentLockNote.hidden = true;
+    chaosLabPanel.quickSlot.before(incidentLockNote);
+  }
+  const incidentBanner = incident
+    ? mountIncidentBanner(shell, () => {
+        if (isPhoneLayout()) {
+          canvasLayoutRef.current?.selectTab('incident');
+          shell.querySelector<HTMLElement>('[data-testid="tabbar-panels"]')?.click();
+        } else {
+          canvasLayoutRef.current?.setPanelOpen(true);
+          canvasLayoutRef.current?.selectTab('incident');
+        }
+      })
+    : null;
+  const isPhoneLayout = (): boolean => typeof window !== 'undefined' && window.innerWidth <= 900;
+
   const problemBtn = document.createElement('button');
   problemBtn.type = 'button';
   problemBtn.className = 'sdq-header-btn sdq-problem-btn';
@@ -804,6 +960,9 @@ export function mountPhaseNavigation(
   const historyBar = blueprintRoot?.querySelector<HTMLElement>('[data-testid="canvas-history"]') ?? null;
   const zoomBar = blueprintRoot?.querySelector<HTMLElement>('[data-testid="canvas-zoom"]') ?? null;
   const panelTabs: CanvasPanelTab[] = [];
+  if (incidentLive) {
+    panelTabs.push({ id: 'incident', labelKey: 'panel.incident', root: incidentLive.root });
+  }
   if (designChrome) {
     panelTabs.push({ id: 'findings', labelKey: 'panel.findings', root: findingsPanel.root });
   }
@@ -843,6 +1002,10 @@ export function mountPhaseNavigation(
   });
   canvasLayoutRef.current = canvasLayout;
   sessionHeader.trailingSlot.prepend(versionsBtn);
+  if (incidentLive) {
+    canvasLayout.setTabHidden('incident', true);
+    renderIncident(null);
+  }
   if (problem.costBudget && !isSandbox) budgetPurse = mountBudgetPurse(sessionHeader.statusSlot);
   const unbindZoom = blueprint?.onViewChange?.((zoom) => setZoomReadout(canvasLayout, zoom));
   setZoomReadout(canvasLayout, blueprint?.getZoom?.() ?? 1);
@@ -982,6 +1145,11 @@ export function mountPhaseNavigation(
   let unsubscribeGraphChanges: (() => void) | null = null;
 
   unsubscribeGraphChanges = subscribeGraphChanges((graph) => {
+    if (incident) {
+      if (incident.isActive()) incident.graphChanged(lastIncidentGraph, graph);
+      lastIncidentGraph = graph;
+      if (!incident.state()) incidentSetup?.render(null, { canStart: incidentCanStart() });
+    }
     const simulation = graph.simulation ?? DEFAULT_SIMULATION;
     simControls.sync(simulation);
     workloadPanel?.sync(simulation);
@@ -1170,6 +1338,12 @@ export function mountPhaseNavigation(
             ? () => saveThen(() => options.onStartProblem?.(problemId, mode))
             : undefined,
           onOpenLibrary: options.onExitToLibrary ? () => saveThen(() => options.onExitToLibrary?.()) : undefined,
+          onIncident: incident
+            ? async () => {
+                await handleResultBack();
+                startIncidentNow();
+              }
+            : undefined,
           nextQuest:
             next && options.onStartProblem
               ? {
@@ -1231,6 +1405,15 @@ export function mountPhaseNavigation(
 
   sync();
 
+  if (options.startIncident && incident && isSandbox) {
+    if (getGraph().nodes.length === 0) {
+      const starter = BUDGET_REFERENCE_GRAPHS['pastebin']!;
+      if (blueprint) blueprint.setGraph(starter);
+      else setGraph(starter);
+    }
+    startIncidentNow();
+  }
+
   return {
     root: shell,
     sync,
@@ -1254,6 +1437,10 @@ export function mountPhaseNavigation(
       budgetPurse?.destroy();
       versionsDrawer.destroy();
       versionsBtn.remove();
+      incident?.dispose();
+      incidentBanner?.destroy();
+      incidentLive?.destroy();
+      incidentSetup?.destroy();
       window.removeEventListener(LOCALE_CHANGE_EVENT, labelVersions);
       simControls.destroy();
       palette.destroy();

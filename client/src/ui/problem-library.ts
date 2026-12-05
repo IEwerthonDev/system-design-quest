@@ -43,6 +43,8 @@ export interface LibrarySelection {
   problemId: string;
   mode: GameMode;
   guided?: boolean;
+  /** Free lab with a starter design and an incident drill already running (F4). */
+  incident?: boolean;
 }
 
 export interface LocalDraftSummary {
@@ -544,7 +546,22 @@ export function mountProblemLibrary(
     }
     callbacks.onSelect({ problemId: SANDBOX_PROBLEM_ID, mode: 'sandbox' });
   });
-  sandboxHero.append(sandboxTitle, sandboxBlurb, sandboxBtn);
+  const incidentBtn = document.createElement('button');
+  incidentBtn.type = 'button';
+  incidentBtn.className = 'sdq-btn sdq-library__sandbox-btn';
+  incidentBtn.setAttribute('data-testid', 'library-incident-cta');
+  incidentBtn.append(uiIcon('flame'), document.createTextNode(''));
+  incidentBtn.addEventListener('click', () => {
+    if (edgeFlags.maintenance) {
+      syncEdgeBanner();
+      return;
+    }
+    callbacks.onSelect({ problemId: SANDBOX_PROBLEM_ID, mode: 'sandbox', incident: true });
+  });
+  const labActions = document.createElement('div');
+  labActions.className = 'sdq-library__next-actions';
+  labActions.append(sandboxBtn, incidentBtn);
+  sandboxHero.append(sandboxTitle, sandboxBlurb, labActions);
   nextWrap.append(nextCol, sandboxHero);
 
   const filters = document.createElement('div');
@@ -702,6 +719,8 @@ export function mountProblemLibrary(
     sandboxBlurb.textContent = t('library.sandbox.blurb', currentLocale, storage);
     sandboxBtn.textContent = t('library.action.sandbox', currentLocale, storage);
     sandboxBtn.disabled = edgeFlags.maintenance;
+    incidentBtn.lastChild!.textContent = t('incident.start', currentLocale, storage);
+    incidentBtn.disabled = edgeFlags.maintenance;
     introLink.textContent = t('library.introLink', currentLocale, storage);
     repoLink.textContent = t('library.repoLink', currentLocale, storage);
     brand.setAttribute('aria-label', `System Design Quest · ${t('library.introLink', currentLocale, storage)}`);

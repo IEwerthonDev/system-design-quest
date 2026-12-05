@@ -53,6 +53,7 @@ function startGame(
     problemId: selection.problemId,
     mode: selection.mode,
     guidedMode: selection.guided === true,
+    startIncident: selection.incident === true,
     experienceLevel: preferences.experienceLevel,
     storage: optionsStorage,
     onExitToLibrary: () => returnHome(container, blueprintHost, preferences),

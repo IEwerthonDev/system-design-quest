@@ -5,10 +5,71 @@ import type {
   MentorInput,
   MentorResult,
 } from '@sdq/shared';
-import { analyzeTopology, MENTOR_ACTIONS } from '@sdq/shared';
+import {
+  analyzeTopology,
+  gradePostmortem,
+  MENTOR_REQUEST_ACTIONS,
+  POSTMORTEM_MAX_ACTIONS,
+  POSTMORTEM_SECTION_MAX,
+  type ChaosEventId,
+  type IncidentSummary,
+  type PostmortemDraft,
+} from '@sdq/shared';
 
 function isMentorAction(value: unknown): value is MentorAction {
-  return typeof value === 'string' && (MENTOR_ACTIONS as readonly string[]).includes(value);
+  return typeof value === 'string' && (MENTOR_REQUEST_ACTIONS as readonly string[]).includes(value);
+}
+
+const POSTMORTEM_TEXT_FIELDS = ['summary', 'impact', 'timelineNotes', 'rootCause', 'worked', 'didNotWork', 'lessons'] as const;
+const ACTION_TYPES = new Set(['prevent', 'detect', 'mitigate']);
+const GRADES = new Set(['S', 'A', 'B', 'C', 'D']);
+
+function parsePostmortem(value: unknown): { ok: true; draft: PostmortemDraft } | { ok: false; message: string } {
+  if (!value || typeof value !== 'object') return { ok: false, message: 'postmortem must be an object' };
+  const r = value as Record<string, unknown>;
+  const draft = { actions: [] } as unknown as PostmortemDraft;
+  for (const field of POSTMORTEM_TEXT_FIELDS) {
+    const text = r[field] ?? '';
+    if (typeof text !== 'string' || text.length > POSTMORTEM_SECTION_MAX) {
+      return { ok: false, message: `postmortem.${field} must be a string up to ${POSTMORTEM_SECTION_MAX} characters` };
+    }
+    draft[field] = text;
+  }
+  if (!Array.isArray(r.actions) || r.actions.length > POSTMORTEM_MAX_ACTIONS) {
+    return { ok: false, message: `postmortem.actions must be a list of up to ${POSTMORTEM_MAX_ACTIONS} items` };
+  }
+  for (const a of r.actions) {
+    const x = (a ?? {}) as Record<string, unknown>;
+    if (!ACTION_TYPES.has(x.type as string) || typeof x.text !== 'string' || x.text.length > POSTMORTEM_SECTION_MAX) {
+      return { ok: false, message: 'each postmortem action needs type prevent|detect|mitigate and text' };
+    }
+    const owner = typeof x.owner === 'string' ? x.owner.slice(0, 200) : undefined;
+    draft.actions.push({ type: x.type as PostmortemDraft['actions'][number]['type'], text: x.text, ...(owner ? { owner } : {}) });
+  }
+  return { ok: true, draft };
+}
+
+function parseIncident(value: unknown): IncidentSummary | null {
+  if (!value || typeof value !== 'object') return null;
+  const r = value as Record<string, unknown>;
+  const num = (v: unknown) => (v === null || (typeof v === 'number' && Number.isFinite(v)) ? (v as number | null) : undefined);
+  if (typeof r.eventId !== 'string' || r.eventId.length > 60 || !GRADES.has(r.grade as string)) return null;
+  const fields = ['ttdS', 'ttaS', 'ttmS', 'minAvailability', 'peakP99'] as const;
+  const out: Record<string, unknown> = {
+    seed: typeof r.seed === 'number' ? r.seed : 0,
+    eventId: r.eventId as ChaosEventId,
+    targetLabel: typeof r.targetLabel === 'string' ? r.targetLabel.slice(0, 120) : null,
+    grade: r.grade,
+    failedRequests: typeof r.failedRequests === 'number' ? r.failedRequests : 0,
+    budgetUsedPct: typeof r.budgetUsedPct === 'number' ? r.budgetUsedPct : 0,
+    durationS: typeof r.durationS === 'number' ? r.durationS : 0,
+  };
+  for (const f of fields) {
+    const v = num(r[f]);
+    if (v === undefined) return null;
+    out[f] = v;
+  }
+  return out as unknown as IncidentSummary;
 }
 
 function parseBudget(value: unknown): MentorInput['budget'] | undefined {
@@ -34,7 +95,7 @@ export function parseMentorRequestBody(
   if (!isMentorAction(record.action)) {
     return {
       ok: false,
-      message: `action must be one of: ${MENTOR_ACTIONS.join(', ')}`,
+      message: `action must be one of: ${MENTOR_REQUEST_ACTIONS.join(', ')}`,
     };
   }
   const graph = record.graph;
@@ -50,10 +111,22 @@ export function parseMentorRequestBody(
     return { ok: false, message: 'locale must be "en" or "pt-BR" when provided' };
   }
   const budget = parseBudget(record.budget);
+  let postmortem: PostmortemDraft | undefined;
+  let incident: IncidentSummary | undefined;
+  if (record.action === 'postmortem') {
+    const pm = parsePostmortem(record.postmortem);
+    if (!pm.ok) return { ok: false, message: pm.message };
+    const inc = parseIncident(record.incident);
+    if (!inc) return { ok: false, message: 'incident must describe the drill (eventId, grade, times)' };
+    postmortem = pm.draft;
+    incident = inc;
+  }
   return {
     ok: true,
     input: {
       ...(budget ? { budget } : {}),
+      ...(postmortem ? { postmortem } : {}),
+      ...(incident ? { incident } : {}),
       action: record.action,
       graph: graph as MentorInput['graph'],
       findings: Array.isArray(record.findings)
@@ -70,7 +143,34 @@ const TITLES: Record<MentorAction, Record<Locale, string>> = {
   bottlenecks: { en: 'Bottlenecks', 'pt-BR': 'Gargalos' },
   improve: { en: 'How to improve', 'pt-BR': 'Como melhorar' },
   missing: { en: 'What might be missing', 'pt-BR': 'O que pode estar faltando' },
+  postmortem: { en: 'Postmortem review', 'pt-BR': 'Revisão do postmortem' },
 };
+
+const RUBRIC_TEXT: Record<string, Record<Locale, [string, string]>> = {
+  summary: { 'pt-BR': ['Resumo claro', 'Escreva um resumo de pelo menos duas frases: o que caiu e por quanto tempo.'], en: ['Clear summary', 'Write at least two sentences: what broke and for how long.'] },
+  impact: { 'pt-BR': ['Impacto com números', 'Cite pelo menos dois números: duração, requisições com erro, disponibilidade mínima.'], en: ['Impact with numbers', 'Quote at least two numbers: duration, failed requests, minimum availability.'] },
+  rootCause: { 'pt-BR': ['Causa raiz certa', 'Nomeie a falha e o componente atingido.'], en: ['Right root cause', 'Name the failure and the component it hit.'] },
+  actions: { 'pt-BR': ['Ações com prevenção', 'Liste pelo menos duas ações, uma delas do tipo prevenir.'], en: ['Actions with prevention', 'List at least two actions, one of them of type prevent.'] },
+  realFix: { 'pt-BR': ['Correção que resolve', 'Inclua uma ação que mude o desenho (réplica, failover, cache, workers…).'], en: ['A fix that works', 'Include an action that changes the design (replica, failover, cache, workers…).'] },
+  blameless: { 'pt-BR': ['Sem culpados', 'Fale do sistema, não de pessoas.'], en: ['Blameless', 'Talk about the system, not people.'] },
+};
+
+/** Mock postmortem review = the deterministic rubric in words (AD-054). */
+export function buildMockPostmortemReview(input: MentorInput, findingCodes: string[]): string {
+  const locale: Locale = input.locale ?? 'pt-BR';
+  if (!input.postmortem || !input.incident) return '';
+  const g = gradePostmortem(input.postmortem, {
+    eventId: input.incident.eventId,
+    targetLabel: input.incident.targetLabel,
+    findingCodes: findingCodes as never[],
+  });
+  const head = locale === 'en' ? `Rubric: ${g.score}/100 (grade ${g.grade}).` : `Rubrica: ${g.score}/100 (nota ${g.grade}).`;
+  const lines = g.items.map((i) => {
+    const [label, hint] = RUBRIC_TEXT[i.id]![locale];
+    return i.points === i.max ? `✓ ${label}` : `✗ ${label}: ${hint}`;
+  });
+  return [head, ...lines].join('\n');
+}
 
 function reason(f: ArchitectureFinding, locale: Locale): string {
   return locale === 'en' ? f.reasonEn : f.reasonPt;
@@ -81,6 +181,10 @@ export function buildMockMentorResult(input: MentorInput): MentorResult {
   const locale: Locale = input.locale ?? 'pt-BR';
   const findings = input.findings ?? analyzeTopology(input.graph);
   const title = TITLES[input.action][locale];
+
+  if (input.action === 'postmortem') {
+    return { action: 'postmortem', title, body: buildMockPostmortemReview(input, findings.map((f) => f.code)), relatedFindings: findings.map((f) => f.code) };
+  }
 
   if (input.graph.nodes.length === 0) {
     return {

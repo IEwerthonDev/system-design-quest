@@ -2,6 +2,102 @@ import type { Locale } from './locale';
 
 /** Extensible UI chrome string keys (library, sessions, result, continue, share, undo). */
 export type UiStringKey =
+  | 'panel.incident'
+  | 'incident.title'
+  | 'incident.banner'
+  | 'incident.bannerOpen'
+  | 'incident.start'
+  | 'incident.startHint'
+  | 'incident.pick'
+  | 'incident.random'
+  | 'incident.needGraph'
+  | 'incident.ack'
+  | 'incident.acked'
+  | 'incident.hint'
+  | 'incident.end'
+  | 'incident.writePostmortem'
+  | 'incident.pause'
+  | 'incident.resume'
+  | 'incident.availability'
+  | 'incident.p99'
+  | 'incident.failed'
+  | 'incident.errorBudget'
+  | 'incident.slo'
+  | 'incident.since'
+  | 'incident.calm'
+  | 'incident.status.calm'
+  | 'incident.status.active'
+  | 'incident.status.mitigated'
+  | 'incident.status.ended'
+  | 'incident.timeline'
+  | 'incident.seed'
+  | 'incident.chaosLocked'
+  | 'incident.tl.onset'
+  | 'incident.tl.onsetTarget'
+  | 'incident.tl.alertAvailability'
+  | 'incident.tl.alertLatency'
+  | 'incident.tl.ack'
+  | 'incident.tl.replicas'
+  | 'incident.tl.nodeAdded'
+  | 'incident.tl.nodeRemoved'
+  | 'incident.tl.config'
+  | 'incident.tl.edgeAdded'
+  | 'incident.tl.edgeRemoved'
+  | 'incident.tl.recover'
+  | 'incident.tl.noImpact'
+  | 'incident.tl.end'
+  | 'incident.tl.endEarly'
+  | 'incident.field.hitRate'
+  | 'incident.field.topologyRole'
+  | 'incident.field.shardCount'
+  | 'incident.field.replicationFactor'
+  | 'incident.field.partitionCount'
+  | 'incident.field.concurrency'
+  | 'incident.field.maxRpsPerReplica'
+  | 'incident.field.accessPattern'
+  | 'postmortem.title'
+  | 'postmortem.lede'
+  | 'postmortem.incidentGrade'
+  | 'postmortem.ttd'
+  | 'postmortem.tta'
+  | 'postmortem.ttm'
+  | 'postmortem.notMitigated'
+  | 'postmortem.none'
+  | 'postmortem.summary'
+  | 'postmortem.summaryPh'
+  | 'postmortem.impact'
+  | 'postmortem.impactPrefill'
+  | 'postmortem.timeline'
+  | 'postmortem.timelineNotes'
+  | 'postmortem.rootCause'
+  | 'postmortem.rootCausePh'
+  | 'postmortem.worked'
+  | 'postmortem.didNotWork'
+  | 'postmortem.actions'
+  | 'postmortem.actionPh'
+  | 'postmortem.owner'
+  | 'postmortem.type.prevent'
+  | 'postmortem.type.detect'
+  | 'postmortem.type.mitigate'
+  | 'postmortem.type'
+  | 'postmortem.addAction'
+  | 'postmortem.removeAction'
+  | 'postmortem.lessons'
+  | 'postmortem.submit'
+  | 'postmortem.grade'
+  | 'postmortem.review'
+  | 'postmortem.reviewing'
+  | 'postmortem.reviewNote'
+  | 'postmortem.reviewFailed'
+  | 'postmortem.edit'
+  | 'postmortem.close'
+  | 'postmortem.rubric.summary'
+  | 'postmortem.rubric.impact'
+  | 'postmortem.rubric.rootCause'
+  | 'postmortem.rubric.actions'
+  | 'postmortem.rubric.realFix'
+  | 'postmortem.rubric.blameless'
+  | 'result.incident'
   | 'xp.gained'
   | 'xp.details'
   | 'xp.level'
@@ -1170,6 +1266,102 @@ export const CATALOG_EN: UiCatalog = {
   'profile.synced': "Synced with your account",
   'profile.local': "Saved in this browser. Sign in to keep it in your account.",
   'profile.close': "Close profile",
+  'panel.incident': "Incident",
+  'incident.title': "Incident",
+  'incident.banner': "Incident",
+  'incident.bannerOpen': "Open the incident panel",
+  'incident.start': "Simulate incident",
+  'incident.startHint': "A failure hits 10 game seconds in. The SLO and the timeline show how you reacted; afterwards you write the postmortem.",
+  'incident.pick': "Failure",
+  'incident.random': "Random (by seed)",
+  'incident.needGraph': "Draw at least one connected path before simulating an incident.",
+  'incident.ack': "Acknowledge alert",
+  'incident.acked': "Alert acknowledged",
+  'incident.hint': "Ask for a hint",
+  'incident.end': "End and write postmortem",
+  'incident.writePostmortem': "Write postmortem",
+  'incident.pause': "Pause",
+  'incident.resume': "Resume",
+  'incident.availability': "Availability",
+  'incident.p99': "p99 latency",
+  'incident.failed': "Failed requests",
+  'incident.errorBudget': "Error budget",
+  'incident.slo': "SLO {v}",
+  'incident.since': "since T+{t}",
+  'incident.calm': "Calm: the failure hits at T+0:{s}.",
+  'incident.status.calm': "Calm",
+  'incident.status.active': "In progress",
+  'incident.status.mitigated': "Mitigated",
+  'incident.status.ended': "Ended",
+  'incident.timeline': "Timeline",
+  'incident.seed': "Seed {seed}",
+  'incident.chaosLocked': "Quick chaos is off while an incident runs: one failure at a time.",
+  'incident.tl.onset': "{event}.",
+  'incident.tl.onsetTarget': "{event} on {target}.",
+  'incident.tl.alertAvailability': "Alert: availability {availability}%, below the {target}% SLO.",
+  'incident.tl.alertLatency': "Alert: p99 at {p99} ms, above the {target} ms SLO.",
+  'incident.tl.ack': "You acknowledged the alert.",
+  'incident.tl.replicas': "{label}: replicas {from} → {to}.",
+  'incident.tl.nodeAdded': "Added {label}.",
+  'incident.tl.nodeRemoved': "Removed {label}.",
+  'incident.tl.config': "{label}: {field} {from} → {to}.",
+  'incident.tl.edgeAdded': "New connection {from} → {to}.",
+  'incident.tl.edgeRemoved': "Removed connection {from} → {to}.",
+  'incident.tl.recover': "Mitigated at T+{ttm}: SLO held for 5 seconds.",
+  'incident.tl.noImpact': "No impact: the design held the failure without any change.",
+  'incident.tl.end': "End of the drill: the failure was removed.",
+  'incident.tl.endEarly': "You ended the incident.",
+  'incident.field.hitRate': "hit rate",
+  'incident.field.topologyRole': "role",
+  'incident.field.shardCount': "shards",
+  'incident.field.replicationFactor': "replication factor",
+  'incident.field.partitionCount': "partitions",
+  'incident.field.concurrency': "concurrency",
+  'incident.field.maxRpsPerReplica': "RPS per replica",
+  'incident.field.accessPattern': "access",
+  'postmortem.title': "Postmortem",
+  'postmortem.lede': "Blameless: describe what the system did and what will change, not who made a mistake.",
+  'postmortem.incidentGrade': "Incident grade",
+  'postmortem.ttd': "Time to detect",
+  'postmortem.tta': "Time to acknowledge",
+  'postmortem.ttm': "Time to mitigate",
+  'postmortem.notMitigated': "not mitigated",
+  'postmortem.none': "—",
+  'postmortem.summary': "Summary",
+  'postmortem.summaryPh': "What happened, in two sentences",
+  'postmortem.impact': "Impact",
+  'postmortem.impactPrefill': "{d} s of incident · {failed} failed requests · minimum availability {min}% · peak p99 {p99} ms",
+  'postmortem.timeline': "Timeline",
+  'postmortem.timelineNotes': "Notes on the timeline",
+  'postmortem.rootCause': "Root cause",
+  'postmortem.rootCausePh': "Which failure, on which component, and why it hurt",
+  'postmortem.worked': "What worked",
+  'postmortem.didNotWork': "What did not",
+  'postmortem.actions': "Actions",
+  'postmortem.actionPh': "What will change",
+  'postmortem.owner': "Owner (optional)",
+  'postmortem.type.prevent': "Prevent",
+  'postmortem.type.detect': "Detect",
+  'postmortem.type.mitigate': "Mitigate",
+  'postmortem.type': "Type",
+  'postmortem.addAction': "Add action",
+  'postmortem.removeAction': "Remove action {n}",
+  'postmortem.lessons': "Lessons",
+  'postmortem.submit': "Submit and see the grade",
+  'postmortem.grade': "Postmortem grade",
+  'postmortem.review': "Ask the mentor to review",
+  'postmortem.reviewing': "Reviewing…",
+  'postmortem.reviewNote': "The mentor's comment does not change the grade.",
+  'postmortem.reviewFailed': "The review did not arrive. The grade above stands.",
+  'postmortem.edit': "Edit postmortem",
+  'postmortem.close': "Back to canvas",
+  'postmortem.rubric.summary': "Summary of at least two sentences",
+  'postmortem.rubric.impact': "Impact quotes at least two numbers",
+  'postmortem.rubric.rootCause': "Root cause names the failure or the component",
+  'postmortem.rubric.actions': "Two actions or more, one to prevent",
+  'postmortem.rubric.realFix': "An action that changes the design for this failure",
+  'postmortem.rubric.blameless': "Blameless",
+  'result.incident': "Test this design in an incident",
 };
 
 export type { Locale };

@@ -1,7 +1,9 @@
 import type { ArchitectureFinding, ArchitectureGraph, FindingCode } from './architecture-graph';
 import type { Locale } from './problem';
+import type { PostmortemDraft } from '../incident/postmortem-rubric';
+import type { IncidentSummary } from '../incident/incident';
 
-export type MentorAction = 'evaluate' | 'hint' | 'bottlenecks' | 'improve' | 'missing';
+export type MentorAction = 'evaluate' | 'hint' | 'bottlenecks' | 'improve' | 'missing' | 'postmortem';
 
 export const MENTOR_ACTIONS: readonly MentorAction[] = [
   'evaluate',
@@ -10,6 +12,9 @@ export const MENTOR_ACTIONS: readonly MentorAction[] = [
   'improve',
   'missing',
 ] as const;
+
+/** Every action the mentor route accepts; `postmortem` is reviewed from the incident screen only. */
+export const MENTOR_REQUEST_ACTIONS: readonly MentorAction[] = [...MENTOR_ACTIONS, 'postmortem'];
 
 export interface MentorInput {
   action: MentorAction;
@@ -22,6 +27,9 @@ export interface MentorInput {
   problemBrief?: string;
   /** Cost cap of the quest at its reference load (AD-051), so hints can weigh cost. */
   budget?: MentorBudget;
+  /** action 'postmortem': the player's postmortem and the drill it describes (AD-054). */
+  postmortem?: PostmortemDraft;
+  incident?: IncidentSummary;
 }
 
 export interface MentorBudget {

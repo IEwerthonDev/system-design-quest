@@ -31,7 +31,7 @@ function injectStyles(): void {
     .sdq-profile__sync[data-synced="true"] { color: var(--g-ok); }
     .sdq-profile h3 { margin: 0 0 12px; font: 700 18px var(--g-font-body); }
     .sdq-profile__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-    .sdq-profile__ach { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 10px; padding: 12px; background: var(--g-stone); border-radius: var(--g-r-panel); }
+    .sdq-profile__ach { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-content: start; gap: 2px 10px; padding: 12px; background: var(--g-stone); border-radius: var(--g-r-panel); }
     .sdq-profile__ach svg { width: 24px; height: 24px; color: var(--g-unique); grid-row: span 3; }
     .sdq-profile__ach b { font: 700 15px var(--g-font-body); color: var(--g-unique); }
     .sdq-profile__ach p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--g-ash); }
@@ -119,7 +119,7 @@ export function mountProfilePanel(state: ProgressState, opts: { synced: boolean;
     p.textContent = t(`ach.${id}.desc`);
     const small = document.createElement('small');
     small.textContent = `${t(unlockedAt ? 'profile.unlocked' : 'profile.locked')} · +${ACHIEVEMENT_XP[id]} XP`;
-    li.append(uiIcon(unlockedAt ? 'crown' : 'seal'), b, p, small);
+    li.append(uiIcon(unlockedAt ? 'crown' : 'circle'), b, p, small);
     grid.append(li);
   }
   card.append(head, lvl, total, track, next, sync, achTitle, grid);

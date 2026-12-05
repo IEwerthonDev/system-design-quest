@@ -43,6 +43,18 @@ export interface GameState {
   resilienceReport: ResilienceResult[];
   /** Sealed design versions for the current quest (F2). */
   versions?: number;
+  /** Ephemeral incident drill (AD-054); never persisted on the graph. */
+  incident?: {
+    status: 'calm' | 'active' | 'mitigated' | 'ended';
+    t: number;
+    eventId: ChaosEventId;
+    targetNodeId: string | null;
+    alertAt: number | null;
+    ackAt: number | null;
+    mitigatedAt: number | null;
+    timeline: number;
+    seed: number;
+  } | null;
 }
 
 declare global {

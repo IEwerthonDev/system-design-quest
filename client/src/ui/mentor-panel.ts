@@ -17,6 +17,8 @@ export interface MentorPanel {
   close(): void;
   isOpen(): boolean;
   setVisible(visible: boolean): void;
+  /** Same route as the action buttons: the player's own model when the vault is active (AD-042). */
+  ask(input: MentorInput): Promise<MentorResult>;
   destroy(): void;
 }
 
@@ -35,6 +37,7 @@ const ACTION_KEYS: Record<MentorAction, string> = {
   bottlenecks: 'mentor.bottlenecks',
   improve: 'mentor.improve',
   missing: 'mentor.missing',
+  postmortem: 'postmortem.review',
 };
 
 function injectStyles(): void {
@@ -434,6 +437,7 @@ export function mountMentorPanel(
     open,
     close,
     isOpen: () => !root.classList.contains('sdq-mentor--collapsed') && !root.hidden,
+    ask: (input) => run(input),
     setVisible(visible: boolean) {
       root.hidden = !visible;
       fab.hidden = !visible || !root.classList.contains('sdq-mentor--collapsed');

@@ -114,7 +114,7 @@ export type {
   JudgeBudget,
 } from './schema/judge';
 export type { MentorAction, MentorBudget, MentorInput, MentorResult } from './schema/mentor';
-export { MENTOR_ACTIONS } from './schema/mentor';
+export { MENTOR_ACTIONS, MENTOR_REQUEST_ACTIONS } from './schema/mentor';
 export { buildMentorPrompt } from './mentor/mentor-prompt';
 export { SANDBOX_PROBLEM } from './problems/index';
 export type { LeaderboardEntry, LeaderboardSubmitInput } from './schema/leaderboard';
@@ -228,3 +228,48 @@ export type {
   QuestRecord,
   V1Completion,
 } from './progress/progress';
+export { mulberry32 } from './incident/prng';
+export { diffGraphs } from './incident/diff-graphs';
+export type { GraphChange } from './incident/diff-graphs';
+export {
+  DEFAULT_LATENCY_TARGET_MS,
+  INCIDENT_DURATION_S,
+  INCIDENT_EVENT_POOL,
+  INCIDENT_ONSET_S,
+  INCIDENT_RECOVERY_TICKS,
+  acknowledgeIncident,
+  createScenario,
+  endIncident,
+  gradeIncident,
+  recordAction,
+  startIncident,
+  stepIncident,
+  summarizeIncident,
+} from './incident/incident';
+export type {
+  CreateScenarioOptions,
+  IncidentGradeReport,
+  IncidentScenario,
+  IncidentState,
+  IncidentSummary,
+  IncidentTick,
+  TimelineEntry,
+  TimelineKind,
+} from './incident/incident';
+export {
+  POSTMORTEM_MAX_ACTIONS,
+  POSTMORTEM_SECTION_MAX,
+  emptyPostmortem,
+  gradeFromScore,
+  gradePostmortem,
+  mentionsRootCause,
+} from './incident/postmortem-rubric';
+export type {
+  PostmortemAction,
+  PostmortemActionType,
+  PostmortemContext,
+  PostmortemDraft,
+  PostmortemGrade,
+  RubricItem,
+  RubricItemId,
+} from './incident/postmortem-rubric';

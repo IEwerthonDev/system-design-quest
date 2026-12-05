@@ -30,6 +30,8 @@ export interface ResultPanelOptions {
   onBackToCanvas?: () => void | Promise<void>;
   onRetry?: () => void | Promise<void>;
   onOpenLibrary?: () => void | Promise<void>;
+  /** Back to the canvas with an incident drill on this design (F4); absent in Speedrun. */
+  onIncident?: () => void | Promise<void>;
   /** Problem title shown above the verdict ("Encurtador de URL"). */
   problemTitle?: string;
 }
@@ -466,7 +468,13 @@ export function mountResultPanel(
   sessionsBtn.addEventListener('click', () => {
     void options.onOpenSessions?.();
   });
-  links.append(libraryLink, sessionsBtn);
+  const incidentLink = document.createElement('button');
+  incidentLink.type = 'button';
+  incidentLink.setAttribute('data-testid', 'result-incident');
+  incidentLink.className = libraryLink.className;
+  incidentLink.hidden = !options.onIncident;
+  incidentLink.addEventListener('click', () => void options.onIncident?.());
+  links.append(libraryLink, sessionsBtn, incidentLink);
 
   if (options.nextQuest) {
     const next = options.nextQuest;
@@ -586,6 +594,7 @@ export function mountResultPanel(
     retryBtn.textContent = t('result.nav.retry');
     libraryLink.textContent = t('result.nav.library');
     sessionsBtn.textContent = t('result.nav.sessions');
+    incidentLink.textContent = t('result.incident');
     toggleText.textContent = t('result.beginner');
     saved.textContent = t('result.saved');
     tablist.setAttribute('aria-label', t('result.title'));

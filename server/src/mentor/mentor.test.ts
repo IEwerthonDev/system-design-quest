@@ -71,3 +71,45 @@ describe('mentor', () => {
     expect(result.body).toContain('queueing');
   });
 });
+
+describe('mentor postmortem action (F4 AC9)', () => {
+  const graph = {
+    nodes: [
+      { id: 'c', type: 'client_web' as const, label: 'Web', position: { x: 0, y: 0 } },
+      { id: 'app', type: 'app_server' as const, label: 'App Server', position: { x: 1, y: 0 } },
+    ],
+    edges: [{ id: 'e', from: 'c', to: 'app', direction: 'forward' as const }],
+  };
+  const incident = { seed: 42, eventId: 'instance_crash', targetLabel: 'App Server', grade: 'B', ttdS: 0, ttaS: 4, ttmS: 52, failedRequests: 7420, budgetUsedPct: 61, minAvailability: 97.8, peakP99: 212, durationS: 120 };
+  const postmortem = {
+    summary: 'Uma réplica do App Server caiu e a disponibilidade ficou abaixo do SLO.',
+    impact: '52 segundos, 7.420 requisições com erro',
+    timelineNotes: '',
+    rootCause: 'Queda de instância no App Server',
+    worked: '',
+    didNotWork: '',
+    actions: [
+      { type: 'prevent', text: 'Três réplicas do App Server' },
+      { type: 'detect', text: 'Alerta de disponibilidade' },
+    ],
+    lessons: '',
+  };
+
+  it('no LLM key → 200 with the rubric as the mock body', async () => {
+    const res = await handleMentorRequest({ body: { action: 'postmortem', graph, locale: 'pt-BR', postmortem, incident }, ip: '10.9.9.1', env: { JUDGE_USE_MOCK: 'true' } });
+    expect(res.status).toBe(200);
+    const body = res.body as { action: string; body: string };
+    expect(body.action).toBe('postmortem');
+    expect(body.body).toContain('Rubrica: 100/100');
+    expect(body.body).toContain('✓ Causa raiz certa');
+  });
+
+  it('invalid sizes or shapes → 400', async () => {
+    const tooLong = await handleMentorRequest({ body: { action: 'postmortem', graph, postmortem: { ...postmortem, summary: 'x'.repeat(5000) }, incident }, ip: '10.9.9.2', env: { JUDGE_USE_MOCK: 'true' } });
+    expect(tooLong.status).toBe(400);
+    const tooMany = await handleMentorRequest({ body: { action: 'postmortem', graph, postmortem: { ...postmortem, actions: Array.from({ length: 13 }, () => ({ type: 'prevent', text: 'a' })) }, incident }, ip: '10.9.9.3', env: { JUDGE_USE_MOCK: 'true' } });
+    expect(tooMany.status).toBe(400);
+    const noIncident = await handleMentorRequest({ body: { action: 'postmortem', graph, postmortem }, ip: '10.9.9.4', env: { JUDGE_USE_MOCK: 'true' } });
+    expect(noIncident.status).toBe(400);
+  });
+});
