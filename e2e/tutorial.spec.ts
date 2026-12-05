@@ -49,6 +49,10 @@ test.describe('study session happy path', () => {
 
     await expect(page.getByTestId('requirements-advance')).toBeVisible();
     await page.getByTestId('requirements-advance').click();
+    // With no requirements listed, the first click shows the warning and the button becomes "Avançar mesmo assim".
+    if (await page.getByTestId('requirements-advance').isVisible()) {
+      await page.getByTestId('requirements-advance').click();
+    }
 
     await expect(page.getByTestId('component-palette')).toBeVisible();
     await expect(page.getByTestId('submit-button')).toBeVisible();
