@@ -194,3 +194,19 @@ An incident is one scripted chaos event on a game clock (1 tick = 1 simulated se
 
 ### AD-055: Canvas items left from the first pass (B2/B3b/B1b/DESIGN §B.4)
 Below 60 % zoom the blueprint root carries `sdq-blueprint--far` and cards keep only rune, name and load in large type; the edge anchors are measured again when the class flips. Selecting a node shows a **Componente** tab (replicas with 44 px buttons, Configurar opens the existing config popover, Apagar) that hides again when nothing is selected; the canvas layout gained `setTabHidden`, also used by the Incidente tab. **Carga** in the simulation dock is a popover (read/write split, concurrent users, availability target, link to the full Carga tab); it is hidden at ≤ 900 px, where the dock already has the read/write slider, so the mobile dock layout is untouched. At 1101–1279 px the Grimório is a 64 px icon column with names in the tooltip and `aria-label`. The landing's failure count and the failure names in its sentence both come from the failure catalogue.
+
+
+### AD-056: Canvas v2, "mundo em cima, mão embaixo" (docs/design/CANVAS-V2.md)
+Desktop: topo com selo, abas Desenho·Desastre·Diagrama (1/2/3), custo separado de capacidade, ⋯ e Submeter; HUD de simulação em cima do canvas (Simular, RPS, Carga sob pedido, tempo simulado, 1×/2×/5×) e linha de capacidade; trilho esquerdo Missão·Grimório·Versões (Grimório com busca `/`, Ctrl+K, sugeridos da missão, escolas recolhíveis); faixa de baixo com desfazer/refazer, atalhos, Mapa, zoom, enquadrar e trava; painel direito Inspetor·Achados·Métricas·Mentor (Falhas só no modo Desastre, Carga só sob pedido). Roda = zoom no cursor; pan com espaço+arrastar/botão do meio/pinça. Cartão do nó: tipo, ×réplicas, config parado, Entrada/Saída/Sucesso/Latência simulando; stepper e engrenagem só no selecionado; apagar fora do cartão com Desfazer. Mantém AD-048 e AD-055 (zoom semântico abaixo de 60%).
+
+### AD-057: Caos empilhado só no Ultimato (proposta, .specs/features/roguelike/design.md §3.3)
+Registrada para a leva (d); ainda não implementada.
+
+### AD-058: Ranking do Ultimato por replay (proposta, roguelike/design.md §9)
+O cliente envia só o log de comandos; o servidor reexecuta o reducer de libs/shared/src/rogue. Leva (d); ainda não implementada.
+
+### AD-059: Bênçãos (proposta, roguelike/design.md §13)
+21 Bênçãos em 7 famílias, só no fim das rodadas 3/5/7/9, nunca junto da Encruzilhada. Leva (d); ainda não implementada.
+
+### AD-060: Mobile — mão embaixo em pé, mão nas laterais deitado (docs/design/MOBILE.md)
+Faixas num módulo só (`ui/breakpoints`). Em pé: simulação embaixo e barra Componentes·Missão·Painéis·Desastre·Submeter, fluxo de cima pra baixo só na visualização. Deitado (`(orientation: landscape) and (max-height: 500px)`): trilho esquerdo Grimório·Missão·Painéis·Desastre + enquadrar/desfazer, direita Simular·RPS·Submeter, gavetas laterais sem scrim, canvas ≥ 60%. Tablet `pointer: coarse` com alvos de 44px. Rotação sem reload mantém câmera, seleção, painel e simulação. Limites 0 rolagem horizontal, 0 alvo < 44px, 0 texto < 12px garantidos por e2e/mobile.spec.ts.
