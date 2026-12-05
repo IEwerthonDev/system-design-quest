@@ -33,13 +33,13 @@ def painel(variant):
     html = swap(html, 'href="../grimoire.css"', 'href="../grimoire.css" />\n<link rel="stylesheet" href="../canvas-v2/canvas-v2.css" />\n<link rel="stylesheet" href="missoes.css"')
     html = swap(html, '<link rel="stylesheet" href="canvas-v2.css" />\n', '')
     html = swap(html, '<b title="Rate Limiter">Rate Limiter</b><small>Stripe · Fácil · Praticar</small>',
-                '<b title="Pedágio de Arkam">Pedágio de Arkam</b><small>Limitador de taxa · Fácil · Praticar</small>')
-    html = swap(html, '(1.000 RPS)" aria-valuenow', '(2.000 RPS)" aria-valuenow')
-    html = swap(html, 'value="1.000"', 'value="2.000"')
-    html = swap(html, "running ? '4.000' : '1.000'", "running ? '4.000' : '2.000'")
-    html = swap(html, 'na carga da missão (1.000 RPS) sobra 4×', 'na carga da missão (2.000 RPS) sobra 2×')
+                '<b title="Pedágio de Arkam">Pedágio de Arkam</b><small>API que aguenta picos · Fácil · Praticar</small>')
+    html = swap(html, '(1.000 RPS)" aria-valuenow', '(5.000 RPS)" aria-valuenow')
+    html = swap(html, 'value="1.000"', 'value="5.000"')
+    html = swap(html, "running ? '4.000' : '1.000'", "running ? '4.000' : '5.000'")
+    html = swap(html, 'na carga da missão (1.000 RPS) sobra 4×', '<span class="s-warn">Não aguenta a carga da missão</span> (5.000 RPS): falta 17%')
     html = swap(html, '<symbol id="x-gear"', part('symbols') + '\n    <symbol id="x-gear"')
-    html = swap(html, 'title="Missão (enunciado, requisitos, leituras)"', 'title="Missão: metas, enunciado, leituras (3 de 5 metas)"')
+    html = swap(html, 'title="Missão (enunciado, requisitos, leituras)"', 'title="Missão: metas, enunciado, leituras (3 de 6 metas)"')
     a, _, c = between(html, '<!-- Missão -->', '<!-- Versões -->')
     html = a + '<!-- Missão -->\n' + part('panel').replace('{{variant}}', variant) + '\n    <!-- Versões -->' + c
     a, _, c = between(html, '<section class="sheet sheet--missao"', '</section>')
@@ -47,9 +47,9 @@ def painel(variant):
     html = swap(html, '<span class="stat__v">0</span></div><div class="stat"><span class="stat__k">Conexões</span><span class="stat__v">0</span>',
                 '<span class="stat__v">5</span></div><div class="stat"><span class="stat__k">Conexões</span><span class="stat__v">4</span>')
     html = swap(html, 'Primeiro passo da missão: um cliente, um API Gateway e algo que guarde o contador.',
-                'Próximo passo da missão: <b style="color:var(--g-bone)">Segure o pico</b>. No pico de 5×, o App Server fica a 250 %.')
+                'Próximo passo da missão: <b style="color:var(--g-bone)">Segure o pico</b>. No pico de 4×, o App Server fica a 500 %.')
     html = swap(html, '<button data-sheet="missao" aria-expanded="false"><svg><use href="#ui-scroll"/></svg>Missão</button>',
-                '<button data-sheet="missao" aria-expanded="false"><svg><use href="#ui-scroll"/></svg>Missão<span class="g-badge mq-count">3/5</span></button>')
+                '<button data-sheet="missao" aria-expanded="false"><svg><use href="#ui-scroll"/></svg>Missão<span class="g-badge mq-count">3/6</span></button>')
     if variant == 'feito':
         html = swap(html, '<div class="empty">', part('toast') + '\n      <div class="empty">')
     return html

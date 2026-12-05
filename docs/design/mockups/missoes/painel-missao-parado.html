@@ -48,7 +48,7 @@
   <header class="bar">
     <div class="bar__l">
       <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Voltar ao Quadro de missões"><svg class="i"><use href="#ui-back"/></svg></button>
-      <div class="bar__title"><b title="Pedágio de Arkam">Pedágio de Arkam</b><small>Limitador de taxa · Fácil · Praticar</small></div>
+      <div class="bar__title"><b title="Pedágio de Arkam">Pedágio de Arkam</b><small>API que aguenta picos · Fácil · Praticar</small></div>
     </div>
     <nav class="modes bar__c" role="tablist" aria-label="Modo do canvas">
       <button role="tab" data-mode="desenho" aria-selected="true"><svg><use href="#x-draw"/></svg>Desenho <kbd>1</kbd></button>
@@ -56,7 +56,7 @@
       <button role="tab" data-mode="diagrama" aria-selected="false"><svg><use href="#x-diagram"/></svg>Diagrama <kbd>3</kbd></button>
     </nav>
     <div class="bar__r">
-      <div class="purse" role="meter" aria-label="Custo por mês na carga da missão (2.000 RPS)" aria-valuenow="1180" aria-valuemax="3550">
+      <div class="purse" role="meter" aria-label="Custo por mês na carga da missão (5.000 RPS)" aria-valuenow="1180" aria-valuemax="3550">
         <div class="purse__row"><span class="purse__label">Custo/mês</span><span class="mono"><span class="d-only">$1.180 / $3.550</span><span class="m-only">$1,2k/3,6k</span></span></div>
         <div class="g-meter g-meter--cap" style="--v:33%;--c:var(--g-ok);--cap:100%"><span></span></div>
       </div>
@@ -68,7 +68,7 @@
 
   <!-- ═══ trilho esquerdo ═══ -->
   <nav class="rail" aria-label="Painéis da esquerda">
-    <button data-left="missao" aria-pressed="false" title="Missão: metas, enunciado, leituras (3 de 5 metas)"><svg><use href="#ui-scroll"/></svg>Missão</button>
+    <button data-left="missao" aria-pressed="false" title="Missão: metas, enunciado, leituras (3 de 6 metas)"><svg><use href="#ui-scroll"/></svg>Missão</button>
     <button data-left="grimorio" aria-pressed="false" title="Grimório: componentes (/)"><svg><use href="#ui-grimoire"/></svg>Grimório</button>
     <button data-left="versoes" aria-pressed="false" title="Versões seladas"><svg><use href="#ui-versions"/></svg>Versões<span class="g-badge">3</span></button>
     <button class="rail__push" aria-label="Atalhos de teclado (?)" title="Atalhos de teclado (?)"><kbd>?</kbd>Atalhos</button>
@@ -88,16 +88,16 @@
     <!-- Missão -->
     <div class="lp lp--missao">
       <div class="left__head">
-        <h2 class="g-h3">Missão <small>3 de 5 metas</small><button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Recolher painel"><svg class="i" style="transform:rotate(90deg)"><use href="#x-chev"/></svg></button></h2>
+        <h2 class="g-h3">Missão <small>3 de 6 metas</small><button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Recolher painel"><svg class="i" style="transform:rotate(90deg)"><use href="#x-chev"/></svg></button></h2>
         <div class="ptabs" role="tablist"><button class="g-tab" role="tab" aria-selected="true">Metas</button><button class="g-tab" role="tab" aria-selected="false">Problema</button><button class="g-tab" role="tab" aria-selected="false">Aprender</button></div>
       </div>
       <div class="left__body mq">
         <section class="mq-obj" aria-labelledby="mq-obj-h">
           <h3 id="mq-obj-h" class="sr-only">Objetivo</h3>
-          <p>Aguentar <b>2.000 RPS</b> com p99 até <b>50 ms</b> e custo até <b>$3.550/mês</b>.</p>
+          <p>Aguentar <b>5.000 RPS</b> com p99 até <b>100 ms</b> e custo até <b>$3.550/mês</b>.</p>
           <dl class="gauges">
-            <div><dt>Capacidade</dt><dd class="mono">4.160 <span>/ 2.000</span></dd><div class="g-meter" style="--v:100%;--c:var(--g-ok)"><span></span></div></div>
-            <div><dt>p99</dt><dd class="mono">18 <span>/ 50 ms</span></dd><div class="g-meter" style="--v:36%;--c:var(--g-ok)"><span></span></div></div>
+            <div><dt>Capacidade</dt><dd class="mono s-warn">4.160 <span>/ 5.000</span></dd><div class="g-meter" style="--v:83%;--c:var(--g-warn)"><span></span></div></div>
+            <div><dt>p99</dt><dd class="mono">18 <span>/ 100 ms</span></dd><div class="g-meter" style="--v:18%;--c:var(--g-ok)"><span></span></div></div>
             <div><dt>Custo</dt><dd class="mono">$1,2k <span>/ 3,6k</span></dd><div class="g-meter" style="--v:33%;--c:var(--g-ok)"><span></span></div></div>
           </dl>
         </section>
@@ -110,15 +110,15 @@
             <span class="step__mark">4</span>
             <div class="step__body">
               <b>Segure o pico</b>
-              <p>Num pico de 5×, quem passou do limite recebe 429 antes de chegar ao App Server.</p>
+              <p>No pico de 4×, quem passou do limite recebe 429 antes de chegar ao App Server.</p>
               <div class="live" aria-live="polite">
-                <span class="live__k">No pico, 10.000 RPS</span>
-                <span class="live__v"><b class="mono s-hot">App Server a 250%</b>precisa ficar abaixo de 100%</span>
+                <span class="live__k">No pico, 20.000 RPS</span>
+                <span class="live__v"><b class="mono s-hot">App Server a 500%</b>precisa ficar abaixo de 100%</span>
                 <span class="live__k">Ninguém recebe 429: o Rate Limiter deixa tudo passar.</span>
               </div>
               <div class="mq-hint v-feito">
                 <span class="mq-hint__lvl">Dica 1 de 3 · uma pergunta</span>
-                <p>Num pico de 5×, quem passou do limite deveria chegar ao App Server?</p>
+                <p>No pico de 4×, quem passou do limite deveria chegar ao App Server?</p>
               </div>
               <div class="step__acts">
                 <button class="g-btn g-btn--sm v-feito">Ver dica 2 de 3</button>
@@ -128,7 +128,8 @@
 </div>
             </div>
           </li>
-          <li class="step step--next"><span class="step__mark">5</span><div><b>Dentro do teto</b><span>Aguentar a carga, p99 até 50 ms e custo até $3.550.</span></div></li>
+          <li class="step step--next"><span class="step__mark">5</span><div><b>O que pode esperar, espera</b><span>Extratos vão para uma fila e não disputam o pico.</span></div></li>
+          <li class="step step--next"><span class="step__mark">6</span><div><b>Dentro do teto</b><span>Aguentar 5.000 RPS, p99 até 100 ms e custo até $3.550.</span></div></li>
         </ol>
 
         <section class="bonus" aria-labelledby="mq-bonus-h">
@@ -136,7 +137,7 @@
           <ul>
             <li data-done="true"><svg><use href="#x-star-f"/></svg><span>Bolsa leve <small>custo até 85% do teto</small></span></li>
             <li><svg><use href="#x-star"/></svg><span>Contador sem ponto único <small>o Redis cai, a contagem segue</small></span></li>
-            <li><svg><use href="#x-star"/></svg><span>Cache instável, API de pé <small>conexão instável no Redis, 99,9% no ar</small></span></li>
+            <li><svg><use href="#x-star"/></svg><span>Sem tempestade <small>até 2 tentativas no Gateway e Redis instável sem cair</small></span></li>
           </ul>
         </section>
 
@@ -166,7 +167,7 @@
         <div class="relics" aria-label="Relíquias: 2"><span title="Relíquia (placeholder)"><svg><use href="#ui-seal"/></svg></span><span title="Relíquia (placeholder)"><svg><use href="#ui-crown"/></svg></span></div>
       </div>
       <button class="g-btn" id="runbtn"><svg class="i"><use href="#ui-play"/></svg><span>Simular</span></button>
-      <div class="rps"><label for="rpsf">Tráfego de entrada</label><span class="field"><input id="rpsf" inputmode="numeric" value="2.000" /><span>RPS</span></span><input type="range" min="0" max="100" value="22" aria-label="Tráfego (escala log, 500 a 80.000 RPS)" /></div>
+      <div class="rps"><label for="rpsf">Tráfego de entrada</label><span class="field"><input id="rpsf" inputmode="numeric" value="5.000" /><span>RPS</span></span><input type="range" min="0" max="100" value="22" aria-label="Tráfego (escala log, 500 a 80.000 RPS)" /></div>
       <button class="g-btn g-btn--sm" id="cargabtn" aria-haspopup="dialog" title="Carga: leitura/escrita, usuários simultâneos, SLO">Carga <span class="mono dust">90/10</span><svg class="i" style="width:14px;height:14px"><use href="#x-chev"/></svg></button>
       <p class="readout" aria-live="polite" id="readout"></p>
       <div class="clock hud__push" id="clock"><span>Tempo simulado</span><b>—</b></div>
@@ -268,7 +269,7 @@
           <h2 class="g-h3">Nada selecionado</h2>
           <p class="insp__desc">Clique num cartão pra ver e mudar réplicas e configuração. Aqui fica o resumo do desenho.</p>
           <div class="stats2"><div class="stat"><span class="stat__k">Componentes</span><span class="stat__v">5</span></div><div class="stat"><span class="stat__k">Conexões</span><span class="stat__v">4</span></div></div>
-          <p class="tip" style="font-size:14px;color:var(--g-ash)">Próximo passo da missão: <b style="color:var(--g-bone)">Segure o pico</b>. No pico de 5×, o App Server fica a 250 %.</p>
+          <p class="tip" style="font-size:14px;color:var(--g-ash)">Próximo passo da missão: <b style="color:var(--g-bone)">Segure o pico</b>. No pico de 4×, o App Server fica a 500 %.</p>
         </div>
         <!-- caos -->
         <div class="rp rp--caos">
@@ -316,14 +317,14 @@
   <!-- ═══ mobile: simulação + barra de abas ═══ -->
   <div class="msim m-only" aria-label="Simulação">
     <button class="g-btn g-btn--icon" id="mrun" aria-label="Simular"><svg class="i"><use href="#ui-play"/></svg></button>
-    <div class="rps"><span class="field"><input inputmode="numeric" value="2.000" aria-label="Tráfego em RPS" /><span>RPS</span></span><input type="range" min="0" max="100" value="22" aria-label="Tráfego" /></div>
+    <div class="rps"><span class="field"><input inputmode="numeric" value="5.000" aria-label="Tráfego em RPS" /><span>RPS</span></span><input type="range" min="0" max="100" value="22" aria-label="Tráfego" /></div>
     <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Desfazer"><svg class="i"><use href="#ui-undo"/></svg></button>
     <button class="g-btn g-btn--ghost g-btn--icon" aria-label="Refazer" aria-disabled="true" style="opacity:.45"><svg class="i"><use href="#ui-redo"/></svg></button>
     <p class="readout" id="mreadout"></p>
   </div>
   <nav class="tabbar m-only" aria-label="Ações">
     <button data-sheet="componentes" aria-expanded="false"><svg><use href="#ui-grimoire"/></svg>Componentes</button>
-    <button data-sheet="missao" aria-expanded="false"><svg><use href="#ui-scroll"/></svg>Missão<span class="g-badge mq-count">3/5</span></button>
+    <button data-sheet="missao" aria-expanded="false"><svg><use href="#ui-scroll"/></svg>Missão<span class="g-badge mq-count">3/6</span></button>
     <button data-sheet="inspetor" aria-expanded="false"><svg><use href="#ui-eye"/></svg>Painéis<span class="g-badge">3</span></button>
     <button data-sheet="caos" aria-expanded="false"><svg><use href="#ui-flame"/></svg>Desastre</button>
     <button class="submit"><svg><use href="#ui-scales"/></svg>Submeter</button>
@@ -337,10 +338,10 @@
     <div class="sheet__foot"><span class="dust" style="font-size:13px;align-self:center">Toque pra adicionar perto do selecionado.</span></div>
   </section>
   <section class="sheet sheet--missao" role="dialog" aria-label="Missão">
-    <div class="sheet__head"><h2 class="g-h3">Missão <small class="dust" style="font:500 13px var(--g-font-body)">3 de 5 metas · 1 estrela</small></h2><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></div>
+    <div class="sheet__head"><h2 class="g-h3">Missão <small class="dust" style="font:500 13px var(--g-font-body)">3 de 6 metas · 1 estrela</small></h2><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></div>
     <div class="ptabs" role="tablist" style="margin:0 16px"><button class="g-tab" role="tab" aria-selected="true">Metas</button><button class="g-tab" role="tab" aria-selected="false">Problema</button><button class="g-tab" role="tab" aria-selected="false">Aprender</button></div>
     <div class="sheet__body mq" style="padding-top:12px">
-      <p class="mq-obj__m">Aguentar <b>2.000 RPS</b>, p99 até <b>50 ms</b>, custo até <b>$3.550</b>. <span class="s-ok">Hoje: aguenta 4.160, p99 18 ms, $1,2k.</span></p>
+      <p class="mq-obj__m">Aguentar <b>5.000 RPS</b>, p99 até <b>100 ms</b>, custo até <b>$3.550</b>. <span class="s-warn">Hoje: aguenta 4.160, p99 18 ms, $1,2k.</span></p>
       <ol class="steps steps--m" aria-label="Metas da missão">
         <li class="step" data-done="true"><span class="step__mark"><svg><use href="#x-check"/></svg></span><div><b>Porta de entrada</b></div></li>
         <li class="step" data-done="true"><span class="step__mark"><svg><use href="#x-check"/></svg></span><div><b>Contar antes de gastar</b></div></li>
@@ -349,9 +350,9 @@
           <span class="step__mark">4</span>
           <div class="step__body">
             <b>Segure o pico</b>
-            <p>Num pico de 5×, o excesso recebe 429 antes do App Server.</p>
-            <div class="live"><span class="live__v"><b class="mono s-hot">App Server a 250% no pico</b>precisa ficar abaixo de 100%</span></div>
-            <div class="mq-hint v-feito"><span class="mq-hint__lvl">Dica 1 de 3 · uma pergunta</span><p>Num pico de 5×, quem passou do limite deveria chegar ao App Server?</p></div>
+            <p>No pico de 4×, o excesso recebe 429 antes do App Server.</p>
+            <div class="live"><span class="live__v"><b class="mono s-hot">App Server a 500% no pico</b>precisa ficar abaixo de 100%</span></div>
+            <div class="mq-hint v-feito"><span class="mq-hint__lvl">Dica 1 de 3 · uma pergunta</span><p>No pico de 4×, quem passou do limite deveria chegar ao App Server?</p></div>
             <div class="step__acts">
               <button class="g-btn g-btn--sm v-feito">Ver dica 2 de 3</button>
               <button class="g-btn g-btn--sm v-parado nudge">Pedir dica <span class="mono dust">1 de 3</span></button>
@@ -360,7 +361,8 @@
 </div>
           </div>
         </li>
-        <li class="step step--next"><span class="step__mark">5</span><div><b>Dentro do teto</b></div></li>
+        <li class="step step--next"><span class="step__mark">5</span><div><b>O que pode esperar, espera</b></div></li>
+        <li class="step step--next"><span class="step__mark">6</span><div><b>Dentro do teto</b></div></li>
       </ol>
     </div>
   </section>
@@ -466,7 +468,7 @@ document.getElementById('rfoot').innerHTML = {
 
 /* ── HUD ── */
 const running = has('sim');
-const rps = has('rogue') ? '6.000' : running ? '4.000' : '2.000';
+const rps = has('rogue') ? '6.000' : running ? '4.000' : '5.000';
 document.querySelectorAll('#rpsf, .msim .field input').forEach((i) => i.value = rps);
 document.querySelectorAll('.rps input[type=range]').forEach((r) => r.value = running ? 62 : 22);
 const runbtn = document.getElementById('runbtn');
@@ -476,7 +478,7 @@ document.getElementById('clock').innerHTML = running ? `<span>Tempo simulado</sp
 const ro = has('empty') ? 'Ligue um cliente a algo que responda pra medir a capacidade.'
   : has('chaos') ? '<span class="s-hot">Sob falha.</span> Aguenta até <b class="mono">3.300 RPS</b>; gargalo: <b>Redis</b> · disponibilidade <b class="mono s-hot">99,88%</b> (SLO 99,90%) · p99 <b class="mono">41 ms</b>'
   : running ? '<span class="s-warn">Perto do limite.</span> Aguenta até <b class="mono">4.160 RPS</b>; gargalo: <b>App Server</b> (96%) · p99 <b class="mono">42 ms</b> · 4% recebe 429'
-  : 'Aguenta até <b class="mono">4.160 RPS</b>; gargalo: <b>App Server</b> · na carga da missão (2.000 RPS) sobra 2×';
+  : 'Aguenta até <b class="mono">4.160 RPS</b>; gargalo: <b>App Server</b> · <span class="s-warn">Não aguenta a carga da missão</span> (5.000 RPS): falta 17%';
 const mro = has('empty') ? 'Ligue um cliente a algo que responda.'
   : has('chaos') ? '<span class="s-hot">Sob falha.</span> Aguenta até <b class="mono">3.300</b>; gargalo: <b>Redis</b>'
   : running ? '<span class="s-warn">Perto do limite.</span> Aguenta até <b class="mono">4.160</b>; gargalo: <b>App Server</b>'
