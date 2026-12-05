@@ -14,7 +14,7 @@ import { resolveChaosEffects } from '../resilience/chaos-modifiers';
 import { profileOf, SECONDS_PER_MONTH } from './component-profiles';
 import { massOf, meanOf, mixture, percentileOf, type LatencyDistribution } from './latency-distribution';
 import { createPathEvaluator, nodeOwnMeanMs } from './request-paths';
-import { forwardEdges, hitRateOf, legitServedFraction, propagate, roleOf, type FlowContext, type NodeFlow } from './traffic-flow';
+import { forwardEdges, hitRateOf, legitServedFraction, propagate, roleOf, shedsExcessPerKey, type FlowContext, type NodeFlow } from './traffic-flow';
 
 export type { PressureLevel };
 export type { ChaosContext };
@@ -51,6 +51,8 @@ export interface SimulationEvaluation {
   monthlyCostUsd: number;
   /** Requests per second flowing through each connection. */
   edgeRps: Record<string, number>;
+  /** Excess traffic answered 429 by per-key rate limiters; outside the availability SLI. */
+  excessRejectedRps: number;
 }
 
 const BACKLOG_WINDOW_SECONDS = 60;
@@ -316,6 +318,9 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     servedRps: Math.round(servedAtSources * Math.max(0, success)),
     monthlyCostUsd: monthlyCost(normalized, flows),
     edgeRps: Object.fromEntries(Object.entries(edgeRps).map(([id, rps]) => [id, Math.round(rps)])),
+    excessRejectedRps: Math.round(
+      normalized.nodes.reduce((sum, n) => sum + (shedsExcessPerKey(n) ? flows[n.id]!.excessOffered - flows[n.id]!.excessServed : 0), 0),
+    ),
   };
 }
 

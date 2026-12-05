@@ -128,6 +128,11 @@ export function cacheFronting(ctx: FlowContext, computeId: string): Map<string, 
   return fronted;
 }
 
+/** True when a cache sits in front of a store (reads go through it). */
+export function fronts(ctx: FlowContext, cacheId: string): boolean {
+  return forwardEdges(ctx, cacheId).some((e) => isStore(ctx.nodes.get(e.to)) || roleOf(ctx.nodes.get(e.to)!) === 'store');
+}
+
 export function asideCache(ctx: FlowContext, computeId: string): ComponentNode | undefined {
   for (const e of forwardEdges(ctx, computeId)) {
     const n = ctx.nodes.get(e.to);
@@ -164,12 +169,14 @@ export function emit(ctx: FlowContext, node: ComponentNode, served: Rw): EdgeLoa
     case 'edge_cache':
       split(rest, served.r * (1 - hitRateOf(node)), served.w);
       break;
-    case 'cache':
+    case 'cache': {
+      const hit = ctx.down.has(node.id) ? 0 : hitRateOf(node);
       for (const edge of rest) {
         const t = target(edge);
-        loads.push({ edge, load: isStore(t) || roleOf(t) === 'store' ? { r: served.r * (1 - hitRateOf(node)), w: 0 } : { r: 0, w: 0 } });
+        loads.push({ edge, load: isStore(t) || roleOf(t) === 'store' ? { r: served.r * (1 - hit), w: 0 } : { r: 0, w: 0 } });
       }
       break;
+    }
     case 'store':
       for (const edge of rest) loads.push({ edge, load: { r: 0, w: served.w } });
       break;
@@ -220,6 +227,7 @@ function emitCompute(ctx: FlowContext, node: ComponentNode, served: Rw, edges: C
     switch (t.type) {
       case 'cache_redis':
         if (!ctx.down.has(t.id)) loads.push({ edge, load: { r: served.r, w: served.w } });
+        else if (fronts(ctx, t.id)) loads.push({ edge, load: { r: served.r, w: 0 } });
         break;
       case 'search_engine':
         loads.push({ edge, load: { r: served.r, w: 0 } });
@@ -290,7 +298,8 @@ export function propagate(
     const excessIn = Math.min(total, excess[id]! * amp);
     const shed = shedsExcessPerKey(node) && excessIn > 0;
     const kept = shed ? total - excessIn : total;
-    const rho = Number.isFinite(capacity) ? kept / Math.max(capacity, 1e-9) : 0;
+    const passThrough = roleOf(node) === 'cache' && ctx.down.has(id);
+    const rho = passThrough || !Number.isFinite(capacity) ? 0 : kept / Math.max(capacity, 1e-9);
     const servedFrac = (shed ? kept / Math.max(total, 1e-9) : 1) * (rho > 1 ? 1 / rho : 1);
     const served = { r: off.r * servedFrac, w: off.w * servedFrac };
     const servedTotal = served.r + served.w;
