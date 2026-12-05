@@ -298,10 +298,12 @@ def ornament(x, y, ang):
     leaf = []
     for s in (1, -1):
         leaf.append(f'M3 {f(-1.2*s)}C5 {f(-1.6*s)} 7.2 {f(-1.2*s)} 8.6 {f(-2.8*s)}C6.6 {f(-3.4*s)} 4.4 {f(-2.9*s)} 3 {f(-1.2*s)}Z')
-    g = f'<g transform="translate({f(x)} {f(y)}) rotate({f(ang)}) scale(1.2)">'
+    beads = ''.join(f'<circle cx="3.6" cy="{f(-5.4*s)}" r=".85"/>' for s in (1, -1))
+    g = f'<g transform="translate({f(x)} {f(y)}) rotate({f(ang)}) scale(1.32)">'
     g += f'<path d="{spear} {" ".join(leaf)}" fill="url(#rv2-gold)" stroke="{INK}" stroke-width=".7" stroke-linejoin="round"/>'
-    g += f'<path d="{" ".join(curl)}" fill="none" stroke="{INK}" stroke-width="2.3" stroke-linecap="round"/>'
-    g += f'<path d="{" ".join(curl)}" fill="none" stroke="url(#rv2-gold)" stroke-width="1" stroke-linecap="round"/>'
+    g += f'<path d="{" ".join(curl)}" fill="none" stroke="{INK}" stroke-width="2.6" stroke-linecap="round"/>'
+    g += f'<path d="{" ".join(curl)}" fill="none" stroke="url(#rv2-gold)" stroke-width="1.2" stroke-linecap="round"/>'
+    g += f'<g fill="url(#rv2-gold)" stroke="{INK}" stroke-width=".45">{beads}</g>'
     g += '</g>'
     return g
 
@@ -345,6 +347,7 @@ def detailed_body(cat, g):
     parts.append(f'<path d="{fr["d"]}" fill="url(#rv2-plate)" stroke="{INK}" stroke-width="4.2" stroke-linejoin="round"/>')
     parts.append(f'<path d="{fr["d"]}" fill="none" stroke="url(#rv2-goldg)" stroke-width="1.9" stroke-linejoin="round"/>')
     parts.append(f'<path d="{fr["d"]}" fill="none" stroke="url(#rv2-goldg)" stroke-width=".7" stroke-linejoin="round" opacity=".7" transform="{inner}" vector-effect="non-scaling-stroke"/>')
+    parts.append(f'<path d="{fr["d"]}" fill="none" stroke="url(#rv2-goldg)" stroke-width="1.7" stroke-linecap="round" pathLength="112" stroke-dasharray="0 4" opacity=".9" transform="{inner}"/>')
     parts.append(f'<circle cx="{f(cx)}" cy="{f(cy)}" r="27" fill="url(#rv2-aura)"/>')
     parts.append(glyph_detail(g, cx, cy, s))
     gx, gy = fr['gem']
