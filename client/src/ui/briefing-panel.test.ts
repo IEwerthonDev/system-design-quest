@@ -123,7 +123,7 @@ describe('briefing panel', () => {
     expect(onStart).toHaveBeenCalledTimes(1);
   });
 
-  it('advances session to requirements phase when Começar advances phase', () => {
+  it('advances session to the estimate phase when Começar advances phase', () => {
     createSession('url-shortener', 'study');
     expect(getSession()?.phase).toBe('briefing');
 
@@ -136,7 +136,7 @@ describe('briefing panel', () => {
 
     container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
 
-    expect(getSession()?.phase).toBe('requirements');
-    expect(window.__GAME_STATE__.phase).toBe('requirements');
+    expect(getSession()?.phase).toBe('estimate');
+    expect(window.__GAME_STATE__.phase).toBe('estimate');
   });
 });

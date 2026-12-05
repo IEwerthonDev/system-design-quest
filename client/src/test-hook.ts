@@ -7,7 +7,7 @@ import type {
 } from '@sdq/shared';
 import type { ExperienceLevel } from './storage/preferences';
 
-export type GamePhase = 'briefing' | 'requirements' | 'canvas' | 'result';
+export type GamePhase = 'briefing' | 'estimate' | 'requirements' | 'canvas' | 'result';
 export type GameMode = 'study' | 'speedrun' | 'sandbox';
 export type JudgingStep = 'analyzing' | 'rigorous' | 'pragmatic' | 'consensus';
 

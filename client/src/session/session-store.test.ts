@@ -52,8 +52,9 @@ describe('session store', () => {
     expect(session.startedAt).toBeGreaterThan(0);
   });
 
-  it('advancePhase walks briefing → requirements → canvas → result', () => {
+  it('advancePhase walks briefing → estimate → requirements → canvas → result', () => {
     createSession('url-shortener', 'study');
+    expect(advancePhase().phase).toBe('estimate');
 
     expect(advancePhase().phase).toBe('requirements');
     expect(advancePhase().phase).toBe('canvas');
@@ -92,6 +93,7 @@ describe('session store', () => {
   it('exposes session state via window.__GAME_STATE__', () => {
     createSession('url-shortener', 'speedrun');
     setGraph(sampleGraph);
+    advancePhase();
     advancePhase();
 
     expect(window.__GAME_STATE__).toMatchObject({

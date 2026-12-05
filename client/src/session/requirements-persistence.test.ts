@@ -41,6 +41,7 @@ describe('requirements session persistence', () => {
   it('keeps requirements in __GAME_STATE__ when advancing to canvas', () => {
     createSession('url-shortener', 'study');
     advancePhase();
+    advancePhase();
     setRequirements(sampleRequirements);
     advancePhase();
 
@@ -50,6 +51,7 @@ describe('requirements session persistence', () => {
 
   it('preserves requirements in session and __GAME_STATE__ when navigating back', () => {
     createSession('url-shortener', 'study');
+    advancePhase();
     advancePhase();
     setRequirements(sampleRequirements);
     advancePhase();
@@ -77,6 +79,8 @@ describe('requirements session persistence', () => {
       mountPhaseNavigation(container, { onExitToLibrary });
 
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
+
+      container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
       container.querySelector<HTMLButtonElement>('[data-testid="suggestion-card-functional-0"]')!.click();
       container.querySelector<HTMLButtonElement>('[data-testid="suggestion-card-functional-1"]')!.click();
       container.querySelector<HTMLButtonElement>('[data-testid="suggestion-card-nonFunctional-0"]')!.click();

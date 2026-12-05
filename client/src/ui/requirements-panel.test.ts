@@ -199,6 +199,7 @@ describe('requirements panel', () => {
   it('advances session to canvas phase when wired to advancePhase', () => {
     createSession('url-shortener', 'study');
     advancePhase();
+    advancePhase();
     expect(getSession()?.phase).toBe('requirements');
 
     mountRequirementsPanel(container, {

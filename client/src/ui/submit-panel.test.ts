@@ -78,6 +78,7 @@ describe('submit panel', () => {
     createSession('url-shortener', 'study');
     advancePhase();
     advancePhase();
+    advancePhase();
 
     const panel = mountSubmitPanel(container, {
       getGraph: () => ({ nodes: [], edges: [] }),
@@ -102,6 +103,7 @@ describe('submit panel', () => {
 
   it('shows progress, calls judge API, and invokes onJudgeSuccess on valid submit', async () => {
     createSession('url-shortener', 'study');
+    advancePhase();
     advancePhase();
     advancePhase();
 
@@ -137,6 +139,7 @@ describe('submit panel', () => {
 
   it('shows retry on judge error and stays on canvas', async () => {
     createSession('url-shortener', 'study');
+    advancePhase();
     advancePhase();
     advancePhase();
 

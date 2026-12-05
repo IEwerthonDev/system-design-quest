@@ -16,6 +16,7 @@ import {
   evaluateSimulation,
   findHeadroom,
   getChaosEvent,
+  getMission,
   getProblem,
   listProblems,
   localizeProblem,
@@ -56,6 +57,7 @@ import {
   setLiveMetrics,
 } from '../test-hook';
 import { mountBriefingPanel } from '../ui/briefing-panel';
+import { mountEstimatePanel } from '../ui/estimate-panel';
 import { showAppNotice } from '../ui/app-notice';
 import { setCanvasInteractive } from '../ui/canvas-interactivity';
 import { sessionsErrorMessage } from '../ui/sessions-dashboard';
@@ -418,6 +420,24 @@ export function mountPhaseNavigation(
     },
   });
   briefingPanel.render(localizeProblem(problem, getLocale()));
+
+  const mission = isSandbox ? undefined : getMission(problemId);
+  const estimatePanel =
+    mission && mission.estimate.length > 0
+      ? mountEstimatePanel(shell, {
+          prefill: guidedMode,
+          onDone: ({ skipped, allOk }) => {
+            if (!skipped && allOk) recordProgress({ kind: 'estimate', problemId, at: new Date(now()).toISOString() });
+            advancePhase();
+            sync();
+          },
+        })
+      : null;
+  const renderEstimate = (): void => {
+    if (estimatePanel && mission) estimatePanel.render(mission);
+  };
+  renderEstimate();
+  if (estimatePanel) estimatePanel.root.hidden = true;
 
   const requirementsPanel = mountRequirementsPanel(
     shell,
@@ -1743,6 +1763,11 @@ export function mountPhaseNavigation(
     }
 
     briefingPanel.root.hidden = !visibility.briefing || isSandbox;
+    if (estimatePanel) {
+      const showEstimate = phase === 'estimate';
+      if (showEstimate && estimatePanel.root.hidden) renderEstimate();
+      estimatePanel.root.hidden = !showEstimate;
+    }
     requirementsPanel.root.hidden = !visibility.requirements || isSandbox;
     palette.setVisible(visibility.palette);
     if (submitPanel) {
@@ -1969,6 +1994,7 @@ export function mountPhaseNavigation(
       settingsPanel.root.remove();
       sessionHeader.destroy();
       problemDrawer?.destroy();
+      estimatePanel?.destroy();
       findingsPanel.destroy();
       workloadPanel?.destroy();
       mentorPanel?.destroy();

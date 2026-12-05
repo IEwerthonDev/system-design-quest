@@ -248,6 +248,8 @@ describe('guided overlay integration', () => {
     });
 
     container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
+
+    container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
     clickAdvanceRequirements(container);
 
     const overlay = container.querySelector('[data-testid="guided-overlay"]');

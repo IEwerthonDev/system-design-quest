@@ -45,6 +45,7 @@ describe('simulation workload controls drive the engine', () => {
     });
     if (mode === 'study') {
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
+      container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
       clickAdvanceRequirements(container);
     }
     blueprint.setGraph(twoTier(getGraph()));

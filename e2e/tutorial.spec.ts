@@ -46,6 +46,7 @@ test.describe('study session happy path', () => {
 
     await expect(page.getByTestId('briefing-panel')).toBeVisible();
     await page.getByTestId('briefing-start').click();
+    if (await page.getByTestId('estimate-skip').isVisible()) await page.getByTestId('estimate-skip').click();
 
     await expect(page.getByTestId('requirements-advance')).toBeVisible();
     await page.getByTestId('requirements-advance').click();

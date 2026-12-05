@@ -75,6 +75,7 @@ describe('session draft', () => {
     createSession('url-shortener', 'speedrun', {}, now);
     const autosave = bind();
     advancePhase();
+    advancePhase();
     setRequirements({ functional: ['Encurtar uma URL longa'], nonFunctional: [] });
     advancePhase();
     clock += 42_000;
@@ -99,6 +100,7 @@ describe('session draft', () => {
     createSession('url-shortener', 'study', {}, now);
     const autosave = bind();
     advancePhase();
+    advancePhase();
     vi.advanceTimersByTime(1000);
     expect(loadDraft(storage)).toBeNull();
     autosave.dispose();
@@ -107,6 +109,7 @@ describe('session draft', () => {
   it('resumes a draft at the saved phase with the saved time', () => {
     createSession('url-shortener', 'speedrun', {}, now);
     const autosave = bind();
+    advancePhase();
     advancePhase();
     advancePhase();
     clock += 30_000;
@@ -129,6 +132,7 @@ describe('session draft', () => {
     const autosave = bind();
     advancePhase();
     advancePhase();
+    advancePhase();
     setGraph({ nodes: [appNode], edges: [] });
     autosave.flush();
     expect(loadDraft(storage)).not.toBeNull();
@@ -145,6 +149,7 @@ describe('session draft', () => {
     target.dispatchEvent(blank);
     expect(blank.defaultPrevented).toBe(false);
 
+    advancePhase();
     advancePhase();
     advancePhase();
     setGraph({ nodes: [appNode], edges: [] });
@@ -170,6 +175,7 @@ describe('session draft', () => {
     let active = true;
     bind(() => active);
     active = false;
+    advancePhase();
     advancePhase();
     advancePhase();
     setGraph({ nodes: [appNode], edges: [] });

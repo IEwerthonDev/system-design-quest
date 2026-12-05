@@ -1,5 +1,5 @@
 import type { ArchitectureGraph, DesignSessionRecord, JudgeResult } from '@sdq/shared';
-import { DEFAULT_SIMULATION, SANDBOX_PROBLEM_ID } from '@sdq/shared';
+import { DEFAULT_SIMULATION, getMission, SANDBOX_PROBLEM_ID } from '@sdq/shared';
 import type { ExperienceLevel } from '../storage/preferences';
 import type { GameMode, GamePhase } from '../test-hook';
 import { initGameState } from '../test-hook';
@@ -36,6 +36,11 @@ export interface Session {
 }
 
 let activeSession: Session | null = null;
+
+/** Only v2 missions carry a napkin estimate (MISSOES-V2 §2.1). */
+export function hasEstimate(problemId: string): boolean {
+  return (getMission(problemId)?.estimate.length ?? 0) > 0;
+}
 
 function cloneGraph(graph: ArchitectureGraph): ArchitectureGraph {
   return {
@@ -226,7 +231,7 @@ export function advancePhase(): Session {
 
   activeSession = {
     ...activeSession,
-    phase: computeNextPhase(activeSession.phase),
+    phase: computeNextPhase(activeSession.phase, { hasEstimate: hasEstimate(activeSession.problemId) }),
   };
   syncToGameState(activeSession);
   return activeSession;
@@ -239,7 +244,7 @@ export function goBackPhase(): Session {
 
   activeSession = {
     ...activeSession,
-    phase: computePreviousPhase(activeSession.phase),
+    phase: computePreviousPhase(activeSession.phase, { hasEstimate: hasEstimate(activeSession.problemId) }),
   };
   syncToGameState(activeSession);
   return activeSession;
