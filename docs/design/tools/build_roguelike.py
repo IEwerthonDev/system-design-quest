@@ -1,7 +1,7 @@
 """Gera docs/design/mockups/roguelike/*.html a partir de tools/pages/roguelike/*.html.
 
 Mesmo esquema do build.py: troca {{sprite}} pelo sprite de runas/ícones e acrescenta
-os dois ícones que só a Provação usa (cadeado e escudo de integridade).
+os dois ícones que só o Ultimato usa (cadeado e escudo de integridade).
 """
 import pathlib
 
