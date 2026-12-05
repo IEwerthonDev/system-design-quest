@@ -85,6 +85,23 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     layout.setBadge('findings', 3);
     expect(shell.querySelector('[data-testid="canvas-tab-findings"] .sdq-cv-badge')?.textContent).toBe('3');
   });
+  it('phone dock (≤900px) undoes the 110px slider basis of the narrow-dock container rule: full-width sliders, 44px touch', () => {
+    setup();
+    const css = document.getElementById('sdq-canvas-layout-styles')?.textContent ?? '';
+    const containerRule = css.indexOf('@container cvdock (max-width: 820px)');
+    const phone = css.indexOf('@media (max-width: 900px)');
+    expect(containerRule).toBeGreaterThan(-1);
+    // same specificity, so the phone block must come later to win the cascade
+    expect(phone).toBeGreaterThan(containerRule);
+    const phoneCss = css.slice(phone);
+    expect(phoneCss).toMatch(
+      /\.sdq-cv-dock \.sdq-sim-controls__field \{[^}]*min-width:\s*0;[^}]*flex-basis:\s*calc\(100% - 100px\)/,
+    );
+    expect(phoneCss).toMatch(/\.sdq-cv-dock \.sdq-sim-controls__field:last-of-type \{[^}]*flex-basis:\s*100%/);
+    expect(phoneCss).toMatch(/\.sdq-cv-dock \.sdq-sim-controls input\[type="range"\] \{[^}]*min-height:\s*var\(--g-touch\)/);
+    // no stray divider before "Aguenta até…" when the readout wraps to its own row
+    expect(phoneCss).toMatch(/\.sdq-cv-capacity \{[^}]*border-left:\s*0/);
+  });
 });
 
 describe('capacityText', () => {

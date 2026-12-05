@@ -464,7 +464,7 @@ function injectStyles(): void {
         --cv-top: calc(52px + env(safe-area-inset-top, 0px));
         --cv-left: 0px;
         --cv-right: 0px;
-        --cv-dock: 140px;
+        --cv-dock: 156px;
         --cv-tabbar: calc(64px + env(safe-area-inset-bottom, 0px));
       }
       html.sdq-palette-is-collapsed, html.${CANVAS_PANEL_CLOSED_CLASS} { --cv-left: 0px; --cv-right: 0px; }
@@ -535,7 +535,12 @@ function injectStyles(): void {
         padding: 6px 10px;
       }
       .sdq-cv-dock > .sdq-sim-controls { flex: 1 1 100%; }
-      .sdq-cv-capacity { flex: 1 1 auto; font-size: 13px; }
+      /* telefone: desfaz o tamanho fixo do @container cvdock (max-width: 820px) dos 1280px —
+         cada slider ocupa a largura útil na própria linha, com alvo de toque de 44px */
+      .sdq-cv-dock .sdq-sim-controls__field { min-width: 0; flex-basis: calc(100% - 100px); }
+      .sdq-cv-dock .sdq-sim-controls__field:last-of-type { flex-basis: 100%; }
+      .sdq-cv-dock .sdq-sim-controls input[type="range"] { min-height: var(--g-touch); }
+      .sdq-cv-capacity { flex: 1 1 0; min-width: 0; font-size: 13px; padding-left: 0; border-left: 0; }
       .sdq-cv-dock .sdq-blueprint-zoom button { min-width: var(--g-touch); height: var(--g-touch); }
       .sdq-cv-dock .sdq-blueprint-zoom [data-testid="canvas-zoom-in"],
       .sdq-cv-dock .sdq-blueprint-zoom [data-testid="canvas-zoom-out"],
