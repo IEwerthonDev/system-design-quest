@@ -1,5 +1,5 @@
 import type { SimulationSettings } from '@sdq/shared';
-import { resolveEffectiveWorkload } from '@sdq/shared';
+import { MAX_INGRESS_RPS, resolveEffectiveWorkload } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
 
@@ -35,9 +35,9 @@ type FieldKey =
   | 'dailyDataGb';
 
 const FIELDS: { key: FieldKey; labelKey: string; min: number; max: number; step: number }[] = [
-  { key: 'rps', labelKey: 'workload.rps', min: 0, max: 1_000_000, step: 100 },
-  { key: 'readRps', labelKey: 'workload.readRps', min: 0, max: 1_000_000, step: 100 },
-  { key: 'writeRps', labelKey: 'workload.writeRps', min: 0, max: 1_000_000, step: 50 },
+  { key: 'rps', labelKey: 'workload.rps', min: 0, max: MAX_INGRESS_RPS, step: 100 },
+  { key: 'readRps', labelKey: 'workload.readRps', min: 0, max: MAX_INGRESS_RPS, step: 100 },
+  { key: 'writeRps', labelKey: 'workload.writeRps', min: 0, max: MAX_INGRESS_RPS, step: 50 },
   { key: 'concurrentUsers', labelKey: 'workload.concurrentUsers', min: 0, max: 10_000_000, step: 100 },
   { key: 'avgObjectKb', labelKey: 'workload.avgObjectKb', min: 0, max: 100_000, step: 1 },
   { key: 'avgResponseKb', labelKey: 'workload.avgResponseKb', min: 0, max: 100_000, step: 1 },

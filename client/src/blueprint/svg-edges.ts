@@ -1,4 +1,5 @@
-import type { ConnectionEdge, ConnectionPairStatus } from '@sdq/shared';
+import { formatMillions, type ConnectionEdge, type ConnectionPairStatus, type Locale } from '@sdq/shared';
+import { getLocale } from '../i18n/locale';
 import { SDQ_COLORS } from '../theme/tokens';
 import { boxesIntersect, type Box } from './layout';
 
@@ -204,7 +205,8 @@ export function strokeForPairStatus(
   return SDQ_COLORS.edgeStroke;
 }
 
-export function formatEdgeRps(rps: number): string {
+export function formatEdgeRps(rps: number, locale: Locale = getLocale()): string {
+  if (rps >= 1_000_000) return `${formatMillions(rps, locale)}/s`;
   if (rps >= 10_000) return `${Math.round(rps / 1000)}k/s`;
   if (rps >= 1000) return `${(rps / 1000).toFixed(1)}k/s`;
   return `${Math.round(rps)}/s`;

@@ -5,6 +5,7 @@ import {
   evaluateSimulation,
   getComponentMeta,
   getChaosEvent,
+  MAX_REPLICAS,
   normalizeGraph,
   resolveChaosEffects,
   type ArchitectureGraph,
@@ -1547,7 +1548,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     },
     getSelectedNodeId: () => selectedNodeId,
     setNodeReplicas(id, replicas) {
-      updateNode(id, (n) => ({ ...n, replicas: Math.max(1, Math.min(64, Math.round(replicas))) }));
+      updateNode(id, (n) => ({ ...n, replicas: Math.max(1, Math.min(MAX_REPLICAS, Math.round(replicas))) }));
     },
     deleteNode: (id) => {
       if (!locked) deleteNodeById(id);

@@ -63,6 +63,19 @@ export type { EffectiveWorkload, ResolvedWorkload } from './schema/normalize-gra
 export { evaluateSimulation } from './simulation/evaluate-simulation';
 export type { SimulationEvaluation, ChaosContext, NodeRuntime, PathLatency } from './simulation/evaluate-simulation';
 export { COMPONENT_PROFILES, TRAFFIC_TIER_RPS } from './simulation/component-profiles';
+export {
+  formatMillions,
+  MAX_CONFIG_RATE,
+  MAX_INGRESS_RPS,
+  MAX_REPLICAS,
+  rpsToTrafficPosition,
+  stepTrafficMark,
+  TRAFFIC_MARKS_RPS,
+  TRAFFIC_MAX_RPS,
+  TRAFFIC_MIN_RPS,
+  TRAFFIC_SLIDER_STEPS,
+  trafficPositionToRps,
+} from './simulation/traffic-scale';
 export { findHeadroom } from './simulation/headroom';
 export type { Headroom } from './simulation/headroom';
 export { analyzeTopology } from './simulation/analyze-topology';

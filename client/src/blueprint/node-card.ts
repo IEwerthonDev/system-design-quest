@@ -447,10 +447,10 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
     root.style.top = `${n.position.y}px`;
     labelEl.textContent = n.label;
     labelEl.title = n.label;
-    repsBadge.textContent = `×${reps}`;
+    repsBadge.textContent = `×${formatCount(reps)}`;
     repsBadge.setAttribute('aria-label', tReplace('node.replicasAria', { n: reps }));
     typeEl.textContent = nodeTypeLine(n);
-    repsLabel.textContent = `×${reps}`;
+    repsLabel.textContent = `×${formatCount(reps)}`;
     minus.disabled = reps <= 1;
     const tags = cardTags(n);
     tagsEl.replaceChildren(

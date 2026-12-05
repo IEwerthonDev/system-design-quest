@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SIMULATION, resolveIngressRps, type SimulationSettings, applySimulationChange } from '@sdq/shared';
 import { setLocale } from '../i18n/locale';
-import { formatSimClock, mountSimControls, parseRpsInput, stepRpsTier, type SimTicker } from './sim-controls';
+import { formatRps, formatSimClock, mountSimControls, parseRpsInput, stepRpsTier, type SimTicker } from './sim-controls';
 
 function setup(initial: Partial<SimulationSettings> = {}) {
   let settings: SimulationSettings = { ...DEFAULT_SIMULATION, ...initial };
@@ -42,20 +42,45 @@ describe('HUD da simulação (CANVAS-V2 §1.4)', () => {
     expect(resolveIngressRps(get())).toBe(306000);
   });
 
-  it('↑/↓ no campo pulam entre as faixas de tráfego', () => {
+  it('↑/↓ no campo pulam entre as marcas 1k · 10k · 100k · 1M', () => {
     const { host, get } = setup({ rps: 1000 });
     const input = host.querySelector<HTMLInputElement>('[data-testid="sim-rps"]')!;
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
-    expect(resolveIngressRps(get())).toBe(2000);
+    expect(resolveIngressRps(get())).toBe(10_000);
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
-    expect(resolveIngressRps(get())).toBe(500);
+    expect(resolveIngressRps(get())).toBe(100);
   });
 
   it('texto sem número não muda o tráfego', () => {
     expect(parseRpsInput('abc')).toBeNull();
     expect(parseRpsInput('4,000')).toBe(4000);
-    expect(stepRpsTier(80_000, 1)).toBe(80_000);
+    expect(stepRpsTier(1_000_000, 1)).toBe(1_000_000);
+    expect(stepRpsTier(306_000, 1)).toBe(1_000_000);
+    expect(stepRpsTier(306_000, -1)).toBe(100_000);
+  });
+
+  it('slider logarítmico vai de 100 a 1.000.000 RPS com marcas e mostra "1 mi RPS"', () => {
+    const { host, get } = setup({ rps: 1000 });
+    const slider = host.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!;
+    expect(slider.value).toBe('250');
+    const marks = [...document.getElementById(slider.getAttribute('list')!)!.querySelectorAll('option')];
+    expect(marks.map((o) => o.label)).toEqual(['1k', '10k', '100k', '1 mi']);
+    slider.value = '1000';
+    slider.dispatchEvent(new Event('input'));
+    expect(resolveIngressRps(get())).toBe(1_000_000);
+    expect(host.textContent).toContain('1 mi RPS');
+    expect(slider.getAttribute('aria-valuetext')).toBe('1 mi RPS');
+    slider.value = '0';
+    slider.dispatchEvent(new Event('input'));
+    expect(resolveIngressRps(get())).toBe(100);
+  });
+
+  it('em inglês 1.000.000 vira "1M RPS"', () => {
+    setLocale('en');
+    expect(formatRps(1_000_000)).toBe('1M RPS');
+    expect(formatRps(6_000_000, 'pt-BR')).toBe('6 mi RPS');
+    expect(formatRps(80_000)).toBe('80k RPS');
   });
 
   it('velocidade é um segmentado 1× 2× 5× ligado ao tempo simulado', () => {

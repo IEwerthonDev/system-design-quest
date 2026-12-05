@@ -25,11 +25,11 @@ describe('sim controls', () => {
     expect(host.querySelector('[data-testid="sim-read-ratio"]')).toBeTruthy();
 
     const traffic = host.querySelector('[data-testid="sim-traffic"]') as HTMLInputElement;
-    expect(traffic.max).toBe('5');
+    expect(traffic.max).toBe('1000');
 
-    traffic.value = '5';
+    traffic.value = '1000';
     traffic.dispatchEvent(new Event('input', { bubbles: true }));
-    expect(settings.traffic).toBe(5);
+    expect(settings.rps).toBe(1_000_000);
 
     (host.querySelector('[data-testid="sim-speed-5"]') as HTMLButtonElement).click();
     expect(settings.speed).toBe(5);

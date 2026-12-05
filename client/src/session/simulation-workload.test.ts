@@ -71,19 +71,19 @@ describe('simulation workload controls drive the engine', () => {
     it(`header traffic slider changes totalRps and edge traffic (${mode})`, () => {
       mount(mode);
       const slider = container.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!;
-      slider.value = '3';
+      slider.value = '500';
       slider.dispatchEvent(new Event('input'));
 
-      expect(getGameState().liveMetrics?.totalRps).toBe(8_000);
-      expect(edgeTraffic()).toBe('8.0k/s');
+      expect(getGameState().liveMetrics?.totalRps).toBe(10_000);
+      expect(edgeTraffic()).toBe('10k/s');
       expect(container.querySelector<HTMLInputElement>('[data-testid="workload-rps"]')!.value).toBe(
-        '8000',
+        '10000',
       );
 
-      slider.value = '5';
+      slider.value = '1000';
       slider.dispatchEvent(new Event('input'));
-      expect(getGameState().liveMetrics?.totalRps).toBe(80_000);
-      expect(edgeTraffic()).toBe('80k/s');
+      expect(getGameState().liveMetrics?.totalRps).toBe(1_000_000);
+      expect(edgeTraffic()).toBe('1 mi/s');
     });
 
     it(`workload RPS field changes totalRps, edge traffic and the slider (${mode})`, () => {
@@ -94,7 +94,7 @@ describe('simulation workload controls drive the engine', () => {
 
       expect(getGameState().liveMetrics?.totalRps).toBe(25_000);
       expect(edgeTraffic()).toBe('25k/s');
-      expect(container.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!.value).toBe('4');
+      expect(container.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!.value).toBe('599');
       expect(container.querySelector<HTMLInputElement>('[data-testid="workload-readRps"]')!.value).toBe(
         '20000',
       );
@@ -134,7 +134,7 @@ describe('simulation controls follow a loaded graph', () => {
     });
 
     expect(container.querySelector('[data-testid="sim-start"]')?.textContent).toBe(t('sim.stop'));
-    expect(container.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!.value).toBe('4');
+    expect(container.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!.value).toBe('599');
     expect(container.querySelector<HTMLInputElement>('[data-testid="sim-read-ratio"]')!.value).toBe('70');
     expect(container.querySelector<HTMLInputElement>('[data-testid="workload-rps"]')!.value).toBe('25000');
 

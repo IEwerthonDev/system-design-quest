@@ -6,10 +6,14 @@ import { t, tReplace } from '../i18n/t';
 import { uiIcon } from '../theme/runes';
 import {
   DEFAULT_SIMULATION,
-  hasAbsoluteWorkload,
+  formatMillions,
   resolveIngressRps,
-  TRAFFIC_TIER_RPS,
-  trafficTierForRps,
+  rpsToTrafficPosition,
+  stepTrafficMark,
+  TRAFFIC_MARKS_RPS,
+  TRAFFIC_SLIDER_STEPS,
+  trafficPositionToRps,
+  type Locale,
 } from '@sdq/shared';
 
 export interface SimControls {
@@ -30,7 +34,6 @@ export interface MountSimControlsOptions {
 }
 
 export const SPEED_STEPS = [1, 2, 5] as const;
-const TIER_STEPS = Object.values(TRAFFIC_TIER_RPS).sort((a, b) => a - b);
 
 export function formatSimClock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
@@ -47,10 +50,9 @@ export function parseRpsInput(raw: string): number | null {
   return n > 0 ? n : null;
 }
 
-/** ↑/↓ in the RPS field: the next traffic tier above/below the current value. */
+/** ↑/↓ in the RPS field: the next mark (1k · 10k · 100k · 1M) above/below the current value. */
 export function stepRpsTier(current: number, direction: 1 | -1): number {
-  if (direction > 0) return TIER_STEPS.find((v) => v > current) ?? TIER_STEPS[TIER_STEPS.length - 1]!;
-  return [...TIER_STEPS].reverse().find((v) => v < current) ?? TIER_STEPS[0]!;
+  return stepTrafficMark(current, direction);
 }
 
 const defaultTicker: SimTicker = (onTick) => {
@@ -214,7 +216,8 @@ function injectStyles(): void {
   document.head.append(style);
 }
 
-export function formatRps(rps: number): string {
+export function formatRps(rps: number, locale: Locale = getLocale()): string {
+  if (rps >= 1_000_000) return `${formatMillions(rps, locale)} RPS`;
   if (rps >= 1000) {
     const k = rps / 1000;
     return `${Number.isInteger(k) ? k : k.toFixed(1)}k RPS`;
@@ -263,7 +266,7 @@ export function mountSimControls(
     input.setAttribute('data-testid', testId);
     input.addEventListener('input', () => {
       const v = Number(input.value);
-      options.onChange({ [key]: v });
+      options.onChange(key === 'traffic' ? { rps: trafficPositionToRps(v) } : { [key]: v });
       sync(options.getSettings());
     });
     field.append(lab, input);
@@ -348,7 +351,17 @@ export function mountSimControls(
   });
   speedGroup.append(...speedButtons);
 
-  const traffic = makeSlider('traffic', 'sim.traffic', 1, 5, 'sim-traffic');
+  const traffic = makeSlider('traffic', 'sim.traffic', 0, TRAFFIC_SLIDER_STEPS, 'sim-traffic');
+  const marks = document.createElement('datalist');
+  marks.id = `sdq-sim-traffic-marks-${Math.random().toString(36).slice(2, 8)}`;
+  for (const mark of TRAFFIC_MARKS_RPS) {
+    const option = document.createElement('option');
+    option.value = String(rpsToTrafficPosition(mark));
+    option.dataset.rps = String(mark);
+    marks.append(option);
+  }
+  traffic.input.setAttribute('list', marks.id);
+  traffic.field.append(marks);
   const rw = makeSlider('readRatio', 'sim.readRatio', 0, 100, 'sim-read-ratio');
   const hint = document.createElement('div');
   hint.className = 'sdq-sim-controls__hint';
@@ -416,8 +429,10 @@ export function mountSimControls(
     if (document.activeElement !== rpsInput) {
       rpsInput.value = new Intl.NumberFormat(getLocale() === 'en' ? 'en-US' : 'pt-BR').format(Math.round(ingress));
     }
-    traffic.input.value = String(hasAbsoluteWorkload(s) ? trafficTierForRps(ingress) : s.traffic);
+    traffic.input.value = String(rpsToTrafficPosition(ingress));
     traffic.valueEl.textContent = formatRps(ingress);
+    traffic.input.setAttribute('aria-valuetext', traffic.valueEl.textContent);
+    for (const option of marks.options) option.label = formatRps(Number(option.dataset.rps)).replace(' RPS', '');
     rw.input.value = String(s.readRatio);
     rw.valueEl.textContent = tReplace('sim.readPct', { n: s.readRatio, w: 100 - s.readRatio });
     rw.input.setAttribute('aria-valuetext', rw.valueEl.textContent);

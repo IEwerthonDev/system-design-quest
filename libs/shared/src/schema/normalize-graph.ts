@@ -1,4 +1,5 @@
 import { DEFAULT_CLIENT_RTT_MS, profileOf, TRAFFIC_TIER_RPS } from '../simulation/component-profiles';
+import { MAX_CONFIG_RATE, MAX_INGRESS_RPS, MAX_REPLICAS } from '../simulation/traffic-scale';
 import type { ComponentType } from './component-types';
 import type {
   AccessPattern,
@@ -439,7 +440,7 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
     const r = asRecord(raw);
     return {
       kind: 'ws',
-      fanOutLimit: clamp(Math.round(raw.fanOutLimit), 1, 1_000_000),
+      fanOutLimit: clamp(Math.round(raw.fanOutLimit), 1, MAX_CONFIG_RATE),
       stickySessions: typeof r.stickySessions === 'boolean' ? r.stickySessions : true,
     };
   }
@@ -457,7 +458,7 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
     return {
       kind: 'rate_limiter',
       algorithm: pick(raw.algorithm, RATE_ALGOS, 'token_bucket'),
-      limitPerSec: clamp(Math.round(raw.limitPerSec), 1, 1_000_000),
+      limitPerSec: clamp(Math.round(raw.limitPerSec), 1, MAX_CONFIG_RATE),
       scope: pick(raw.scope, RATE_SCOPES, 'user'),
     };
   }
@@ -531,7 +532,7 @@ export function normalizeNode(node: ComponentNode): ComponentNode {
     id: node.id,
     type: node.type,
     label: node.label,
-    replicas: clamp(Math.round(node.replicas ?? 1), 1, 10_000),
+    replicas: clamp(Math.round(node.replicas ?? 1), 1, MAX_REPLICAS),
     position: {
       x: node.position.x,
       y: node.position.y,
@@ -563,9 +564,9 @@ function optionalPositive(value: unknown, max: number): number | undefined {
 export function normalizeSimulation(
   simulation?: Partial<SimulationSettings> | null,
 ): SimulationSettings {
-  const readRpsIn = optionalPositive(simulation?.readRps, 10_000_000);
-  const writeRpsIn = optionalPositive(simulation?.writeRps, 10_000_000);
-  const rpsIn = optionalPositive(simulation?.rps, 10_000_000);
+  const readRpsIn = optionalPositive(simulation?.readRps, MAX_INGRESS_RPS);
+  const writeRpsIn = optionalPositive(simulation?.writeRps, MAX_INGRESS_RPS);
+  const rpsIn = optionalPositive(simulation?.rps, MAX_INGRESS_RPS);
   let readRatio = clamp(simulation?.readRatio ?? DEFAULT_SIMULATION.readRatio, 0, 100);
   const split = (readRpsIn ?? 0) + (writeRpsIn ?? 0);
   const splitMatchesTotal =

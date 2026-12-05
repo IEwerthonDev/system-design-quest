@@ -285,7 +285,7 @@ export function mountComponentPanel(cb: ComponentPanelCallbacks): ComponentPanel
     minus.disabled = replicas <= 1;
     const out = document.createElement('output');
     out.setAttribute('data-testid', 'component-replicas');
-    out.textContent = String(replicas);
+    out.textContent = formatCount(replicas);
     const plus = document.createElement('button');
     plus.type = 'button';
     plus.textContent = '+';

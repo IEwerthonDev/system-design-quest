@@ -3,6 +3,7 @@ import {
   labelCollides,
   createSvgEdgeLayer,
   curvePath,
+  formatEdgeRps,
   edgeLabelCenter,
   pointOnEdgeCurve,
   placePill,
@@ -445,5 +446,13 @@ describe('edge pill placement (CANVAS-V2 §5)', () => {
     expect(spot!.x).toBe(100);
     expect(Math.abs(spot!.y)).toBeGreaterThan(0);
     expect(placePill({ x: 100, y: 0 }, from, to, size, [{ x: 60, y: -60, w: 80, h: 120 }])).toBeNull();
+  });
+});
+
+describe('edge traffic with millions (MISSOES-V2 §M2)', () => {
+  it('6.000.000 on an edge reads "6M/s" in English and "6 mi/s" in Portuguese', () => {
+    expect(formatEdgeRps(6_000_000, 'en')).toBe('6M/s');
+    expect(formatEdgeRps(6_000_000, 'pt-BR')).toBe('6 mi/s');
+    expect(formatEdgeRps(600_000, 'en')).toBe('600k/s');
   });
 });

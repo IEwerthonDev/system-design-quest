@@ -1,6 +1,7 @@
 import type { ArchitectureGraph, SimulationSettings } from '../schema/architecture-graph';
 import { normalizeGraph, resolveIngressRps } from '../schema/normalize-graph';
 import { evaluateSimulation, type SimulationEvaluation } from './evaluate-simulation';
+import { MAX_INGRESS_RPS } from './traffic-scale';
 
 export interface Headroom {
   /** Highest ingress the design serves without any node above capacity. */
@@ -14,7 +15,7 @@ export interface Headroom {
 }
 
 const SEARCH_STEPS = 28;
-const CEILING_RPS = 5_000_000;
+const CEILING_RPS = MAX_INGRESS_RPS;
 
 function withIngress(graph: ArchitectureGraph, rps: number): ArchitectureGraph {
   const sim = graph.simulation as SimulationSettings;
@@ -48,12 +49,12 @@ export function findHeadroom(graph: ArchitectureGraph): Headroom | null {
 
   let low = 0;
   let high = 1;
-  while (high < CEILING_RPS && !saturated(evaluateSimulation(withIngress(normalized, high)))) {
+  while (!saturated(evaluateSimulation(withIngress(normalized, high)))) {
+    if (high >= CEILING_RPS) {
+      return { maxRps: CEILING_RPS, currentRps, factor: CEILING_RPS / Math.max(currentRps, 1), bottleneckId: null, bottleneckLabel: null };
+    }
     low = high;
-    high *= 4;
-  }
-  if (high >= CEILING_RPS && !saturated(evaluateSimulation(withIngress(normalized, CEILING_RPS)))) {
-    return { maxRps: CEILING_RPS, currentRps, factor: CEILING_RPS / Math.max(currentRps, 1), bottleneckId: null, bottleneckLabel: null };
+    high = Math.min(high * 4, CEILING_RPS);
   }
   for (let i = 0; i < SEARCH_STEPS && high - low > 1; i++) {
     const mid = (low + high) / 2;
