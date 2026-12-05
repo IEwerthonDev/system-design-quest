@@ -18,6 +18,5 @@ bundle_api server/src/vercel/api-auth.ts api/auth.js
 bundle_api server/src/vercel/api-mentor.ts api/mentor.js
 bundle_api server/src/vercel/api-progress.ts api/progress.js
 npx nx run client:build
-# A Vercel serve arquivo antes de rewrite: sem index.html na raiz, `/` cai nos rewrites
-# (`/?lang=en` → index.en.html, o resto → index.pt.html; ver vercel.json).
-rm -f dist/client/index.html
+# `/` precisa de index.html: sem ele a Vercel resolve `/` para outro index.*.html (servia o EN).
+cp dist/client/index.pt.html dist/client/index.html
