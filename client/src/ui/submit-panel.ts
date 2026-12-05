@@ -175,6 +175,12 @@ export function mountSubmitPanel(
       callbacks.onJudgeSuccess(result);
       return { success: true, graph: validation.graph };
     } catch (error) {
+      if (error instanceof JudgeApiError && error.code === 'archived_problem') {
+        progress.hide();
+        setJudgingState(false);
+        showError(error.message);
+        return { success: false, error: error.message };
+      }
       const message =
         error instanceof JudgeApiError
           ? error.message

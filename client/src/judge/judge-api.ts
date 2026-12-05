@@ -2,6 +2,7 @@ import type { JudgeInput, JudgeResult } from '@sdq/shared';
 import type { JudgingStep } from '../test-hook';
 import { setJudgingStep } from '../test-hook';
 import { JUDGING_STEP_ORDER } from './judging-progress';
+import { t } from '../i18n/t';
 
 export const JUDGE_API_URL = '/api/judge';
 export const DEFAULT_JUDGE_TIMEOUT_MS = 60_000;
@@ -13,6 +14,7 @@ export type JudgeApiErrorCode =
   | 'server_error'
   | 'network'
   | 'client_error'
+  | 'archived_problem'
   | 'no_cached_payload';
 
 export class JudgeApiError extends Error {
@@ -148,6 +150,9 @@ export async function submitForJudging(
 
     if (!response.ok) {
       const body = await parseErrorBody(response);
+      if (body.code === 'ARCHIVED_PROBLEM') {
+        throw new JudgeApiError(t('judge.archived'), 'archived_problem');
+      }
       const message =
         typeof body.message === 'string'
           ? body.message
