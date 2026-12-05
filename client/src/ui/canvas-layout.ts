@@ -167,12 +167,19 @@ function injectStyles(): void {
     }
     .sdq-cv-panel__tabs {
       display: flex;
-      gap: 2px;
+      flex-direction: column;
       flex: 1;
       min-width: 0;
-      overflow-x: auto;
-      scrollbar-width: none;
     }
+    /* Contextual tabs (Incidente, Componente) get their own row so the five fixed tabs never scroll. */
+    .sdq-cv-panel__tabrow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      min-width: 0;
+    }
+    .sdq-cv-panel__tabrow[hidden] { display: none; }
+    .sdq-cv-panel__tabrow--context { border-bottom: 1px solid var(--g-line-iron); }
     .sdq-cv-tab {
       flex: none;
       min-height: var(--g-touch);
@@ -631,6 +638,9 @@ const TAB_ICON: Record<CanvasTabId, Parameters<typeof uiIcon>[0]> = {
   chaos: 'flame',
 };
 
+/** Tabs that only exist while something is going on (a drill, a selected node). */
+const CONTEXT_TABS: ReadonlySet<CanvasTabId> = new Set(['incident', 'component']);
+
 export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayoutOptions): CanvasLayout {
   injectStyles();
   const isPhone =
@@ -648,6 +658,15 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
   const tablist = document.createElement('div');
   tablist.className = 'sdq-cv-panel__tabs';
   tablist.setAttribute('role', 'tablist');
+  const contextRow = document.createElement('div');
+  contextRow.className = 'sdq-cv-panel__tabrow sdq-cv-panel__tabrow--context';
+  contextRow.setAttribute('role', 'presentation');
+  contextRow.setAttribute('data-testid', 'canvas-tabs-context');
+  const mainRow = document.createElement('div');
+  mainRow.className = 'sdq-cv-panel__tabrow';
+  mainRow.setAttribute('role', 'presentation');
+  mainRow.setAttribute('data-testid', 'canvas-tabs-main');
+  tablist.append(contextRow, mainRow);
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'sdq-cv-iconbtn';
@@ -752,7 +771,7 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
       selectTab(next);
       tabButtons.get(next)?.tab.focus();
     });
-    tablist.append(btn);
+    (CONTEXT_TABS.has(tab.id) ? contextRow : mainRow).append(btn);
 
     const railBtn = document.createElement('button');
     railBtn.type = 'button';
@@ -766,6 +785,11 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     rail.append(railBtn);
     tabButtons.set(tab.id, { tab: btn, badge, label, railBtn, railLabel });
   }
+
+  const syncContextRow = (): void => {
+    contextRow.hidden = ![...contextRow.children].some((el) => !(el as HTMLElement).hidden);
+  };
+  syncContextRow();
 
   closeBtn.addEventListener('click', () => {
     if (isPhone()) setSheet(false);
@@ -960,6 +984,7 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
       if (!btns) return;
       btns.tab.hidden = hidden;
       btns.railBtn.hidden = hidden;
+      syncContextRow();
       if (hidden && selected === id) {
         const fallback = options.tabs.find((x) => x.id !== id && !tabButtons.get(x.id)?.tab.hidden);
         if (fallback) selectTab(fallback.id);

@@ -3,7 +3,7 @@ import { setLocale } from '../i18n/locale';
 import { mountSessionHeader } from './session-header';
 import { capacityText, mountCanvasLayout, CANVAS_LAYOUT_CLASS, CANVAS_PANEL_CLOSED_CLASS } from './canvas-layout';
 
-function setup() {
+function setup(ids: readonly string[] = ['findings', 'metrics', 'mentor', 'workload', 'chaos']) {
   const shell = document.createElement('div');
   document.body.append(shell);
   const header = mountSessionHeader(shell, 'Encurtador de URL');
@@ -13,8 +13,8 @@ function setup() {
     root.textContent = id;
     return root;
   };
-  const tabs = (['findings', 'metrics', 'mentor', 'workload', 'chaos'] as const).map((id) => ({
-    id,
+  const tabs = ids.map((id) => ({
+    id: id as 'findings',
     labelKey: `panel.${id}`,
     root: mk(id),
     open: () => opened.push(id),
@@ -46,6 +46,25 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     const tabs = [...shell.querySelectorAll('[role="tab"]')].map((el) => el.textContent?.trim());
     expect(tabs).toEqual(['Achados', 'Métricas', 'Mentor', 'Carga', 'Caos']);
     expect(document.documentElement.classList.contains(CANVAS_LAYOUT_CLASS)).toBe(true);
+  });
+
+  it('contextual tabs (Incidente, Componente) sit in their own row, so the fixed row never scrolls sideways', () => {
+    const { shell, layout } = setup(['incident', 'component', 'findings', 'metrics', 'mentor', 'workload', 'chaos']);
+    layout.setActive(true);
+    const ctx = shell.querySelector<HTMLElement>('[data-testid="canvas-tabs-context"]')!;
+    const main = shell.querySelector<HTMLElement>('[data-testid="canvas-tabs-main"]')!;
+    const labels = (row: HTMLElement) => [...row.querySelectorAll('[role="tab"]:not([hidden])')].map((el) => el.textContent?.trim());
+    expect(labels(main)).toEqual(['Achados', 'Métricas', 'Mentor', 'Carga', 'Caos']);
+    layout.setTabHidden('incident', true);
+    layout.setTabHidden('component', true);
+    expect(ctx.hidden).toBe(true);
+    layout.setTabHidden('component', false);
+    expect(ctx.hidden).toBe(false);
+    expect(labels(ctx)).toEqual(['Componente']);
+    const css = document.getElementById('sdq-canvas-layout-styles')?.textContent ?? '';
+    const tabsRule = css.match(/\.sdq-cv-panel__tabs \{[^}]*\}/)?.[0] ?? '';
+    expect(tabsRule).not.toMatch(/overflow-x/);
+    expect(css).toMatch(/\.sdq-cv-panel__tabrow \{[^}]*flex-wrap:\s*wrap/);
   });
 
   it('selecting a tab shows only that panel and opens it', () => {
