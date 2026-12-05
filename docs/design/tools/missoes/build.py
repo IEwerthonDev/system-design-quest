@@ -11,6 +11,25 @@ sprite = (DESIGN / 'mockups' / '_sprite.html').read_text()
 page = (DESIGN / 'tools' / 'canvas-v2' / 'page.html').read_text()
 frag = (HERE / 'painel.html').read_text()
 
+# Único lugar dos nomes das missões nos mockups. kind = tipo real (sempre antes, negrito, --g-kind);
+# name = nome fantasia (aprovado pelo usuário em 2026-12-05); *_en = textos EN (MISSOES-V2 §0.2).
+# Templates usam {{F1.kind}}, {{F1.name}}...
+MISSIONS = {
+    'F1': {'kind': 'Encurtador de links', 'name': 'Atalhos do Escriba', 'kind_en': 'URL shortener', 'name_en': "Scribe's Shortcuts"},
+    'F2': {'kind': 'API que aguenta picos', 'name': 'Portão da Cidadela', 'kind_en': 'Spike-proof API', 'name_en': 'Citadel Gate'},
+    'M1': {'kind': 'Chat em tempo real', 'name': 'Correio dos Corvos', 'kind_en': 'Real-time chat', 'name_en': 'Raven Post'},
+    'M2': {'kind': 'Feed de publicações', 'name': 'Mural do Vilarejo', 'kind_en': 'News feed', 'name_en': 'Village Board'},
+    'D1': {'kind': 'App de entregas', 'name': 'Caravanas do Reino', 'kind_en': 'Delivery app', 'name_en': 'Kingdom Caravans'},
+}
+
+
+def names(html):
+    for tier, m in MISSIONS.items():
+        for field, value in m.items():
+            html = html.replace('{{' + tier + '.' + field + '}}', value)
+    assert '{{F' not in html and '{{M' not in html and '{{D' not in html, 'placeholder de nome sem valor'
+    return html
+
 
 def part(name):
     start = frag.index(f'<!-- @{name} -->') + len(f'<!-- @{name} -->')
@@ -33,7 +52,7 @@ def painel(variant):
     html = swap(html, 'href="../grimoire.css"', 'href="../grimoire.css" />\n<link rel="stylesheet" href="../canvas-v2/canvas-v2.css" />\n<link rel="stylesheet" href="missoes.css"')
     html = swap(html, '<link rel="stylesheet" href="canvas-v2.css" />\n', '')
     html = swap(html, '<b title="Rate Limiter">Rate Limiter</b><small>Stripe · Fácil · Praticar</small>',
-                '<b title="Pedágio de Arkam">Pedágio de Arkam</b><small>API que aguenta picos · Fácil · Praticar</small>')
+                '<b class="mq-kind" title="{{F2.kind}} · {{F2.name}}">{{F2.kind}}</b><small>{{F2.name}} · Fácil · Praticar</small>')
     html = swap(html, '(1.000 RPS)" aria-valuenow', '(5.000 RPS)" aria-valuenow')
     html = swap(html, 'value="1.000"', 'value="5.000"')
     html = swap(html, "running ? '4.000' : '1.000'", "running ? '4.000' : '5.000'")
@@ -65,6 +84,6 @@ for name, (title, variant, attrs) in VARIANTS.items():
     body = ' '.join(f'data-{k}="{v}"' for k, v in attrs.items()) + f' data-mq="{variant}"'
     html = painel(variant).replace('{{sprite}}', sprite).replace('{{body}}', body).replace('{{title}}', title)
     html = html.replace('SDQ · Canvas v2 · ', 'SDQ · Missões v2 · ')
-    (OUT / f'{name}.html').write_text(html)
-(OUT / 'trilha.html').write_text((HERE / 'trilha.html').read_text().replace('{{sprite}}', sprite))
+    (OUT / f'{name}.html').write_text(names(html))
+(OUT / 'trilha.html').write_text(names((HERE / 'trilha.html').read_text().replace('{{sprite}}', sprite)))
 print('built', len(VARIANTS) + 1, 'pages in', OUT)

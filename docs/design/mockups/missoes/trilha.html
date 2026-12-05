@@ -28,8 +28,10 @@
   .st { position: relative; z-index: 1; display: grid; gap: 6px; padding: 14px 16px; background: var(--g-crypt); border: 1px solid var(--g-line-iron); border-radius: var(--g-r-panel); color: var(--g-bone); }
   .st__tier { font: 600 12px var(--g-font-mono); color: var(--g-dust); display: flex; gap: 8px; align-items: center; }
   .st__tier .pip { width: 7px; height: 7px; transform: rotate(45deg); display: inline-block; background: currentColor; }
-  .st__name { font: 700 19px/1.15 var(--g-font-body); }
-  .st__what { font-size: 14px; color: var(--g-ash); margin-top: -4px; }
+  .st__name { display: grid; gap: 2px; font-weight: 400; }
+  .mq-kind { color: var(--g-kind); font-weight: 700; }
+  .st__name .mq-kind { font: 700 19px/1.15 var(--g-font-body); }
+  .st__fant { font: 500 14px/1.25 var(--g-font-body); color: var(--g-ash); }
   .st__teach { font-size: 14px; color: var(--g-ash); line-height: 1.35; }
   .st__foot { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; color: var(--g-dust); }
   .reward { display: inline-flex; align-items: center; gap: 4px; color: var(--g-arcane-hi); font: 600 13px var(--g-font-mono); }
@@ -42,8 +44,8 @@
 
   .st--done { grid-column: 1; grid-row: 1 / span 2; }
   .st--now { grid-column: 2; grid-row: 1 / span 2; padding: 20px; gap: 10px; border-color: var(--g-line-rune); background: var(--g-stone); }
-  .st--now .st__name { font-size: 26px; }
-  .st--now .st__what { font-size: 16px; }
+  .st--now .st__name .mq-kind { font-size: 26px; }
+  .st--now .st__fant { font-size: 16px; }
   .st--now .progress { display: grid; gap: 6px; }
   .st--now .progress span { font-size: 14px; color: var(--g-ash); }
   .st--now .progress b { color: var(--g-bone); }
@@ -52,7 +54,6 @@
   .st--m2 { grid-column: 3; grid-row: 2; }
   .st--d1 { grid-column: 4; grid-row: 1 / span 2; }
   .st--locked { background: var(--g-abyss); border-style: dashed; border-color: var(--g-line-rune); }
-  .st--locked .st__name { color: var(--g-ash); }
   .why { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; color: var(--g-ash); }
   .why svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--g-dust); }
   .rec { font: 600 12px var(--g-font-body); color: var(--g-bone); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); padding: 0 5px; }
@@ -92,9 +93,9 @@
     /* vertical: a linha corre à esquerda, uma missão por degrau */
     .trail { grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 14px; padding-left: 22px; }
     .st--done, .st--now, .st--m1, .st--m2, .st--d1 { grid-column: 1 / span 2; grid-row: auto; }
-    .st--now { padding: 16px; } .st--now .st__name { font-size: 22px; }
+    .st--now { padding: 16px; } .st--now .st__name .mq-kind { font-size: 22px; }
     .st--now .acts .g-btn--primary { flex: 1; }
-    .st--locked { padding: 12px 14px; } .st--locked .st__name { font-size: 17px; }
+    .st--locked { padding: 12px 14px; } .st--locked .st__name .mq-kind { font-size: 17px; }
     .side { grid-template-columns: 1fr; gap: 20px; margin-top: 32px; }
   }
 </style>
@@ -135,8 +136,7 @@
 
     <article class="st st--done" id="f1">
       <span class="st__tier"><span class="pip r-normal"></span>F1 · Fácil · Tutorial</span>
-      <h2 class="st__name">Cartório dos Atalhos</h2>
-      <span class="st__what">encurtador de links</span>
+      <h2 class="st__name"><span class="mq-kind">Encurtador de links</span><span class="st__fant">Atalhos do Escriba</span></h2>
       <p class="st__teach">Cache numa carga de leitura pesada.</p>
       <div class="st__foot"><span class="seal"><svg><use href="#ui-seal"/></svg>88</span><span class="stars" aria-label="2 de 3 estrelas"><svg><use href="#x-star-f"/></svg><svg><use href="#x-star-f"/></svg><svg class="off"><use href="#x-star"/></svg></span></div>
       <div class="st__foot"><a class="g-link" href="#">Rever</a><a class="g-link" href="#">3 perguntas do entrevistador</a></div>
@@ -144,52 +144,48 @@
 
     <article class="st st--now" id="f2" aria-current="step">
       <span class="st__tier"><span class="pip r-normal"></span>F2 · Fácil · em andamento</span>
-      <h2 class="st__name">Pedágio de Arkam</h2>
-      <span class="st__what">API que aguenta picos</span>
-      <p class="st__teach">Na abertura da feira o tráfego da Tesouraria quadruplica em segundos, e parte dele são robôs. Quem abusa recebe "volte depois"; quem usa direito nem percebe.</p>
+      <h2 class="st__name"><span class="mq-kind">API que aguenta picos</span><span class="st__fant">Portão da Cidadela</span></h2>
+      <p class="st__teach">Na abertura da feira a multidão no portão quadruplica em segundos, e parte dela são robôs. Quem abusa recebe "volte depois"; quem usa direito nem percebe.</p>
       <div class="progress">
         <span><b>3 de 6 metas</b> · próxima: Segure o pico</span>
         <div class="g-meter" style="--v:50%;--c:var(--g-ok)"><span></span></div>
       </div>
       <div class="st__foot"><span class="mono">~20 min</span><span class="reward"><svg><use href="#ui-spiral"/></svg>+100 XP</span><span class="stars" aria-label="1 de 3 estrelas"><svg><use href="#x-star-f"/></svg><svg class="off"><use href="#x-star"/></svg><svg class="off"><use href="#x-star"/></svg></span></div>
       <div class="acts"><a class="g-btn g-btn--primary g-btn--lg" href="#">Continuar</a><a class="g-btn" href="#"><svg class="i"><use href="#ui-hourglass"/></svg>Speedrun</a></div>
-      <p class="why"><svg><use href="#x-lock"/></svg><span>Selar esta abre o Correio dos Corvos e o modo <b style="color:var(--g-bone)">Ultimato</b>.</span></p>
+      <p class="why"><svg><use href="#x-lock"/></svg><span>Selar esta abre o <b class="mq-kind">Chat em tempo real</b> e o modo <b style="color:var(--g-bone)">Ultimato</b>.</span></p>
     </article>
 
     <article class="st st--locked st--m1" id="m1">
       <span class="st__tier"><span class="pip r-rare"></span>M1 · Médio</span>
-      <h2 class="st__name">Correio dos Corvos</h2>
-      <span class="st__what">chat em tempo real</span>
+      <h2 class="st__name"><span class="mq-kind">Chat em tempo real</span><span class="st__fant">Correio dos Corvos</span></h2>
       <p class="st__teach">Conexão aberta, entrega e quem está online.</p>
-      <p class="why"><svg><use href="#x-lock"/></svg>Sele o Pedágio de Arkam para abrir.</p>
+      <p class="why"><svg><use href="#x-lock"/></svg><span>Sele a <b class="mq-kind">API que aguenta picos</b> para abrir.</span></p>
     </article>
 
     <article class="st st--locked st--m2" id="m2">
       <span class="st__tier"><span class="pip r-rare"></span>M2 · Médio</span>
-      <h2 class="st__name">Mural da Cidade</h2>
-      <span class="st__what">feed de publicações</span>
+      <h2 class="st__name"><span class="mq-kind">Feed de publicações</span><span class="st__fant">Mural do Vilarejo</span></h2>
       <p class="st__teach">Espalhar na escrita ou montar na leitura.</p>
-      <p class="why"><svg><use href="#x-lock"/></svg>Sele o Correio dos Corvos para abrir.</p>
+      <p class="why"><svg><use href="#x-lock"/></svg><span>Sele o <b class="mq-kind">Chat em tempo real</b> para abrir.</span></p>
     </article>
 
     <article class="st st--locked st--d1" id="d1">
       <span class="st__tier"><span class="pip s-hot"></span>D1 · Difícil</span>
-      <h2 class="st__name">Carroças do Reino</h2>
-      <span class="st__what">app de entregas</span>
-      <p class="st__teach">Posição ao vivo, a carroça livre mais perto, pedido que não vai para duas carroças e cobrança uma vez só, na hora do almoço.</p>
-      <p class="why"><svg><use href="#x-lock"/></svg>Sele o Mural da Cidade para abrir.</p>
+      <h2 class="st__name"><span class="mq-kind">App de entregas</span><span class="st__fant">Caravanas do Reino</span></h2>
+      <p class="st__teach">Posição ao vivo, a caravana livre mais perto, pedido que não vai para duas caravanas e cobrança uma vez só, na hora do almoço.</p>
+      <p class="why"><svg><use href="#x-lock"/></svg><span>Sele o <b class="mq-kind">Feed de publicações</b> para abrir.</span></p>
     </article>
   </section>
 
   <section class="side" aria-label="Fora da trilha">
     <div class="mode mode--daily">
       <h2><svg><use href="#x-search"/></svg>Diagnóstico do dia</h2>
-      <div class="today"><small>5 de dezembro · do Cartório dos Atalhos</small>O encurtador ficou lento depois de uma mudança. p99 em 420 ms. Ache a causa mudando o mínimo possível.</div>
+      <div class="today"><small>5 de dezembro · do <b class="mq-kind">Encurtador de links</b></small>O encurtador ficou lento depois de uma mudança. p99 em 420 ms. Ache a causa mudando o mínimo possível.</div>
       <a class="g-btn" href="#">Diagnosticar</a>
     </div>
     <div class="mode mode--locked">
       <h2><svg><use href="#ui-flame"/></svg>Ultimato</h2>
-      <p>O sistema cresce a cada rodada e as falhas se acumulam. Abre quando você selar o Pedágio de Arkam.</p>
+      <p>O sistema cresce a cada rodada e as falhas se acumulam. Abre quando você selar a <b class="mq-kind">API que aguenta picos</b>.</p>
     </div>
     <div class="mode">
       <h2><svg><use href="#ui-grimoire"/></svg>Laboratório livre</h2>

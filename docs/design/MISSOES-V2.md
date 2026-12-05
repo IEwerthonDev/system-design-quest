@@ -6,7 +6,7 @@ Mockups: `mockups/missoes/painel-missao.html` (painel Missão, desktop e mobile)
 
 **Números.** As escalas de entrevista vêm de `ENTREVISTAS.md` §7 e as contas e medições de `BALANCEAMENTO.md` §8, com os custos propostos em BALANCEAMENTO §10 (DNS $0/milhão, LB $0,05/milhão + $20, CDN $0,10/milhão, serverless $0,40/milhão) e duas regras novas do motor que as missões **pressupõem**: Cache indisponível vira miss (§10 item 9) e 429 de excedente fica fora do SLI (§10 item 10). Capacidades: as de `component-profiles.ts` (App Server 2.000 RPS por réplica, SQL 5.000 leituras e 1.200 escritas, Worker 400, WebSocket Gateway 10.000 RPS, Cache 100.000). O que ainda não foi medido (metas de p99 por missão, tetos de custo das 5, XP de estrela e de pergunta) está marcado **(prov.)** e entra na medição da task M-08.
 
-Nomes: modo roguelike = **Ultimato**; a aba de injeção de falhas = **Desastre**. Missões têm **nome descritivo + cliente fictício do Grimório**; nenhuma marca real no nome, no pedido nem no enunciado. No texto pode aparecer "como os apps de mensagem que você usa".
+Nomes: modo roguelike = **Ultimato**; a aba de injeção de falhas = **Desastre**. Missões têm **tipo real + nome fantasia** (§0.2): o tipo ("Encurtador de links") vem sempre primeiro e em destaque; o nome fantasia ("Atalhos do Escriba") dá o tema. Nenhuma marca real no nome, no pedido nem no enunciado. No texto pode aparecer "como os apps de mensagem que você usa".
 
 ---
 
@@ -20,13 +20,36 @@ Três listas públicas de preparação para entrevista, consultadas em 2026-12-0
 
 | # | Missão | Dif. | Conceito principal | Conceitos de apoio | Não repete |
 |---|---|---|---|---|---|
-| F1 | **Cartório dos Atalhos** · encurtador de links | fácil (tutorial) | cache numa carga de leitura pesada | balanceador, ID curto, banco | — |
-| F2 | **Pedágio de Arkam** · API que aguenta picos | fácil | descarte de carga: limitar (429) em vez de cair | contador compartilhado, fila que absorve pico, retentativa com espera, SLO | cache volta como **contador**, não como acelerador |
-| M1 | **Correio dos Corvos** · chat em tempo real | médio | conexão persistente e entrega | pub/sub entre gateways, presença, fila offline, histórico particionado | primeira vez com estado de conexão e fila |
-| M2 | **Mural da Cidade** · feed de publicações | médio | fan-out na escrita × na leitura | timeline em cache, ranking, conta gigante | fila volta como **multiplicador de escrita**, cache como **resultado pronto** |
-| D1 | **Carroças do Reino** · app de entregas | difícil | posição volátil + pedido consistente + atribuição sem duplicidade | índice geográfico, idempotência, fila entre serviços, Multi-AZ | junta tudo, e acrescenta consistência forte e geo |
+| F1 | **Encurtador de links** · Atalhos do Escriba | fácil (tutorial) | cache numa carga de leitura pesada | balanceador, ID curto, banco | — |
+| F2 | **API que aguenta picos** · Portão da Cidadela | fácil | descarte de carga: limitar (429) em vez de cair | contador compartilhado, fila que absorve pico, retentativa com espera, SLO | cache volta como **contador**, não como acelerador |
+| M1 | **Chat em tempo real** · Correio dos Corvos | médio | conexão persistente e entrega | pub/sub entre gateways, presença, fila offline, histórico particionado | primeira vez com estado de conexão e fila |
+| M2 | **Feed de publicações** · Mural do Vilarejo | médio | fan-out na escrita × na leitura | timeline em cache, ranking, conta gigante | fila volta como **multiplicador de escrita**, cache como **resultado pronto** |
+| D1 | **App de entregas** · Caravanas do Reino | difícil | posição volátil + pedido consistente + atribuição sem duplicidade | índice geográfico, idempotência, fila entre serviços, Multi-AZ | junta tudo, e acrescenta consistência forte e geo |
 
 Juntas, cobrem o que mais cai: estimativa, cache, balanceamento, limite, tempo real, fila, fan-out, particionamento, consistência, idempotência e resiliência a pico.
+
+### 0.2 Nomes e apresentação
+
+Cada missão tem dois nomes, com papéis diferentes. O **tipo real** diz o problema de entrevista e é o que o jogador precisa entender à primeira vista. O **nome fantasia** dá o tema do Grimório e é secundário. Os ids internos não mudam.
+
+| # | Tipo real (PT · EN) | Nome fantasia (PT · EN) | id |
+|---|---|---|---|
+| F1 | **Encurtador de links** · URL shortener | Atalhos do Escriba · Scribe's Shortcuts | `url-shortener` |
+| F2 | **API que aguenta picos** · Spike-proof API | Portão da Cidadela · Citadel Gate | `rate-limiter` |
+| M1 | **Chat em tempo real** · Real-time chat | Correio dos Corvos · Raven Post | `chat-system` |
+| M2 | **Feed de publicações** · News feed | Mural do Vilarejo · Village Board | `news-feed` |
+| D1 | **App de entregas** · Delivery app | Caravanas do Reino · Kingdom Caravans | `delivery-app` |
+
+Nomes aprovados pelo usuário em 2026-12-05. Nos mockups eles moram num lugar só, o dicionário `MISSIONS` de `tools/missoes/build.py`; trocar lá e rodar o build atualiza trilha, cabeçalho do canvas e painel.
+
+**Regra de apresentação.** Em todo lugar onde o nome fantasia aparece (trilha do Quadro, cabeçalho do canvas, painel e folha Missão, cartas e telas de seleção, resultado, landing se citar a missão), o tipo real aparece junto, **antes** do nome fantasia, em **negrito** e na cor `--g-kind`. O nome fantasia vem depois, em peso normal e cor neutra (`--g-ash` ou `--g-dust`). Onde só cabe um nome (aviso curto, "Sele … para abrir", Diagnóstico do dia, Ultimato), fica o tipo real.
+
+- Token: **`--g-kind: #e3c27a`** (osso dourado), em `mockups/grimoire.css`. Contraste: 11,6:1 em `--g-abyss`, 11,1:1 em `--g-crypt`, 10,4:1 em `--g-stone`, 9,6:1 em `--g-stone-hi` (AA e AAA para texto de qualquer tamanho).
+- Não é o roxo ametista (reservado a seleção, foco, link e XP) nem o `--g-unique` das estrelas (#c8a15a, mais escuro e apagado): o tipo lê como rótulo, não como recompensa.
+- Classe nos mockups: `.mq-kind`. No client, `mission.kind` (texto PT/EN, §7) com o mesmo token.
+- Leitor de tela: a ordem do DOM é a mesma da tela (tipo, depois nome), então o anúncio começa pelo problema real.
+
+**Tom.** Leve, de reino e grimório (escriba, cidadela, corvos, vilarejo, caravanas), nada sombrio. O pedido continua falando de um problema concreto em até 280 caracteres (§2.2); a ambientação entra numa frase, o resto é o requisito.
 
 ---
 
@@ -144,7 +167,8 @@ A Estimativa pode ser pulada ("Usar os números prontos"); pular só tira a estr
 ### 3.2 Trilha
 
 ```
- F1 Cartório dos Atalhos ──► F2 Pedágio de Arkam ──► M1 Correio dos Corvos ──► M2 Mural da Cidade ──► D1 Carroças do Reino
+ F1 Encurtador de links ──► F2 API que aguenta picos ──► M1 Chat em tempo real ──► M2 Feed de publicações ──► D1 App de entregas
+    Atalhos do Escriba         Portão da Cidadela           Correio dos Corvos        Mural do Vilarejo          Caravanas do Reino
    (tutorial guiado)
 ```
 
@@ -157,7 +181,7 @@ A Estimativa pode ser pulada ("Usar os números prontos"); pular só tira a estr
 | D1 | M2 selada | conquista `act_3`; Perguntas do entrevistador "modo maratona" (as 15 em sequência) |
 
 - Trilha linear, como ENTREVISTAS §7 recomenda: o chat introduz conexão longa e fila, e o feed reusa as duas para o fan-out. Uma trilha só também é o jeito mais simples de o jogador nunca perguntar "qual eu faço agora?".
-- Missão bloqueada mostra o que falta ("Sele o Pedágio de Arkam para abrir") e o que ela ensina, nunca um cadeado mudo.
+- Missão bloqueada mostra o que falta ("Sele a **API que aguenta picos** para abrir") e o que ela ensina, nunca um cadeado mudo.
 - O **Laboratório livre** (`__sandbox__`) fica sempre aberto.
 - "Próxima missão" no resultado sempre aponta para uma missão aberta e não selada; depois da D1, aponta para as Perguntas do entrevistador pendentes ou para o Ultimato.
 
@@ -197,11 +221,11 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 ---
 
-### F1 · Cartório dos Atalhos — encurtador de links
+### F1 · Encurtador de links — Atalhos do Escriba
 
 `url-shortener` (id mantido) · fácil · **tutorial guiado** · 15–20 min (prov.)
 
-**Pedido.** "Somos o Cartório dos Atalhos. Os endereços dos pergaminhos do reino são enormes e ninguém consegue repassá-los. Queremos um código curto que leve ao endereço original, e rápido, mesmo quando um link é espalhado pela cidade inteira."
+**Pedido.** "Sou o Escriba do reino. Os endereços dos pergaminhos são enormes e ninguém consegue repassá-los. Quero transformar cada um num selo curto que leve ao endereço original, e rápido, mesmo quando um link corre o reino inteiro."
 
 **Ensina.** Cache numa carga de leitura pesada · apoio: balanceador na frente, ID curto, onde guardar o link.
 
@@ -253,7 +277,7 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 **Desastres da missão.**
 - **Link espalhado**: `traffic_surge` (5× na leitura).
-- **Cartório esquece tudo**: `cache_stampede @ cache_redis` (o cache esfria e toda leitura vai ao banco).
+- **O escriba esquece tudo**: `cache_stampede @ cache_redis` (o cache esfria e toda leitura vai ao banco).
 - **Servidor reinicia**: `instance_crash @ app_server`.
 - Diagnóstico do dia planta: cache fora do caminho · App Server com 1 réplica · acerto do cache em 20 %.
 
@@ -272,11 +296,11 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 ---
 
-### F2 · Pedágio de Arkam — API que aguenta picos
+### F2 · API que aguenta picos — Portão da Cidadela
 
 `rate-limiter` (id mantido) · fácil · 25 min (prov.)
 
-**Pedido.** "A Tesouraria de Arkam abriu sua API para os mercadores. Na abertura da feira o tráfego quadruplica em segundos, e parte dele são robôs. Queremos que a API continue de pé: quem abusa recebe 'volte depois', quem usa direito nem percebe."
+**Pedido.** "A API da Cidadela fica atrás de um portão só. Na abertura da feira a multidão quadruplica em segundos, e parte dela são robôs. Queremos o portão de pé: quem abusa recebe 'volte depois', quem usa direito nem percebe."
 
 **Ensina.** Descarte de carga: limitar (429) em vez de cair (5xx) · apoio: contador compartilhado entre servidores, fila que absorve o pico, retentativa com espera crescente, SLO e orçamento de erro.
 
@@ -349,7 +373,7 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 
 ---
 
-### M1 · Correio dos Corvos — chat em tempo real
+### M1 · Chat em tempo real — Correio dos Corvos
 
 `chat-system` (id mantido) · médio · 30–40 min (prov.)
 
@@ -424,11 +448,11 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 
 ---
 
-### M2 · Mural da Cidade — feed de publicações
+### M2 · Feed de publicações — Mural do Vilarejo
 
 `news-feed` (id mantido) · médio · 30–40 min (prov.)
 
-**Pedido.** "O Mural da Cidade é onde todo mundo posta e acompanha quem segue. Ao abrir, cada pessoa quer ver as publicações mais interessantes de quem ela segue, na hora. O problema: o Bardo Real tem 10 milhões de seguidores."
+**Pedido.** "O Mural do Vilarejo é onde todo mundo posta e acompanha quem segue. Ao abrir, cada pessoa quer ver as publicações mais interessantes de quem ela segue, na hora. O problema: o Bardo Real tem 10 milhões de seguidores."
 
 **Ensina.** Fan-out na escrita × na leitura (e o híbrido) · apoio: timeline pronta em cache, ranking fora do caminho, conta gigante.
 
@@ -443,6 +467,23 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 
 **Carga da missão** (escala de jogo, 1/10 do enunciado, porque 300 mil passa do slider): **30.000 leituras/s + 600 publicações/s, fan-out de 100×**. As proporções, que são o que a missão ensina, não mudam.
 
+> **Proposta em aberto (decisão do usuário): M2 na escala real.** O controle de tráfego do HUD vira logarítmico até **1.000.000 RPS** (marcas 1k · 10k · 100k · 1M; o campo numérico continua aceitando o valor exato, `CANVAS-V2.md` §HUD). Com isso a M2 roda no número do enunciado em vez de 1/10:
+> - Carga: **306.000 RPS** (300.000 leituras de timeline + 6.000 publicações/s), fan-out 100× = **600.000 escritas de timeline/s** na aresta Fila → Worker.
+> - Objetivo: p99 de leitura ≤ 150 ms e fila escoando em 5 s continuam; o teto de custo sai de $9.000 e passa a ser medido na escala cheia (BALANCEAMENTO §8 mediu o push com cache e Kafka em ~$71 mil/mês; teto ≈ 1,25× = **~$89 mil (prov.)**, M-08). A estrela "Híbrido" muda de $7.500 para ~83 % do teto novo (prov.).
+> - `celebrity_post` usa a amplificação real (10.000.000×), sem a versão de jogo de 1.000.000×.
+> - A pergunta do entrevistador 1 ("E se for a escala cheia?") perde o sentido; vira **"E se 10×?"** a 3.060.000 RPS em segundo plano (acima do slider, como a F1 já faz).
+> - O jogador vê no HUD o mesmo número que leu no pedido e fez na Estimativa, que é o ponto da proposta.
+>
+> **O motor aguenta?** Verificado em `libs/shared/src/simulation` em 2026-12-05: a simulação é **analítica**. `propagate` (`traffic-flow.ts`) faz uma passada em ordem topológica, O(nós + arestas); a latência é uma distribuição de no máximo 48 faixas (`latency-distribution.ts`); a fila é a fórmula fechada de M/M/c (`queueing.ts`). Nada itera por requisição, então o custo de avaliar **não cresce com o RPS**. `findHeadroom` cresce ×4 a partir de 1 e depois faz 28 bissecções: ~10 avaliações de crescimento a 1M contra ~9 a 80 mil, diferença desprezível. O que precisa mudar ou ser checado com RPS alto:
+> 1. `TRAFFIC_TIER_RPS` (`component-profiles.ts`, máximo 80.000) e o slider de 5 posições de `client/src/ui/sim-controls.ts`: é o próprio controle que a proposta troca; `trafficTierForRps` passa a ser só legado de grafos antigos.
+> 2. `CEILING_RPS = 5_000_000` em `headroom.ts`: com 1M no HUD, "sobra N×" para em 5× e o pico de 5× fica no limite. Subir para 20.000.000 (o custo é 1 avaliação a mais).
+> 3. `formatRps` (`sim-controls.ts`) e `formatEdgeRps` (`svg-edges.ts`) não têm "M": 1.000.000 vira "1000k RPS" e 6.000.000 na aresta vira "6000k/s". Precisa de "1M RPS" / "6M/s" (e "1 mi" em PT).
+> 4. `normalizeSimulation` corta `rps`, `readRps` e `writeRps` em 10.000.000: cabe 1M e o pico de 5× (5M); a pergunta "E se 10×?" da M2 (3,06M) também cabe.
+> 5. Réplicas por nó vão até 10.000 (`normalize-graph.ts`). Worker a 400/s por réplica precisa de ~2.150 réplicas para 600 mil/s a 70 % (cabe), e a pergunta 10× (6 milhões/s) só fecha com `concurrency` alta (até 8×, 3.200/s por réplica, ~1.900 réplicas). Vale um número de réplicas legível no Inspetor ("×2.150").
+> 6. `rate_limiter.limitPerSec` e `fanOutLimit` são cortados em 1.000.000: com o HUD em 1M, um limite global acima disso não é configurável. Não afeta a F2 (5.000 de base), só o laboratório livre.
+> 7. Custos ficam na casa de dezenas de milhares por mês. `formatUsd` (`judge/evaluate-cost-budget.ts`) escreve o número inteiro ("$89.000 / $71.400" na bolsa do teto): cabe, mas a bolsa e o medidor de Custo do painel ficam mais largos; abreviar ("$71 mil") só se a revisão visual pedir.
+> 8. `landing/stage-graph.ts` tem `STAGE_MAX_RPS = 80_000`: é só a cena da landing, não precisa acompanhar.
+
 **Objetivo.** Aguentar **30.600 RPS com p99 de leitura ≤ 150 ms, fila de fan-out escoando em até 5 s e custo ≤ $9.000/mês** (prov.; BALANCEAMENTO §8 mediu push + cache + Kafka 3,6× mais barato que pull, ~$71 mil contra ~$258 mil na escala cheia).
 
 Para o fan-out existir no motor, a carga da missão leva um **fator de amplificação** na aresta Fila → Worker (campo novo: `workload.fanOut`, também usado pela D1; é o "rótulo de fluxo por aresta" de BALANCEAMENTO §10 item 12).
@@ -455,7 +496,7 @@ Para o fan-out existir no motor, a carga da missão leva um **fator de amplifica
 | 2 | **Timeline pronta** | `has(cache_redis)` no caminho de leitura (`via(client_* ⇒ nosql_db\|sql_db : cache_redis)` para leitura) e `cfg(cache_redis.hitRate ≥ 85)` | "Abrir a timeline faz 100 consultas ao banco" |
 | 3 | **Espalhar sem travar quem posta** ⚑ | `via(app_server ⇒ worker : message_queue\|kafka)` e `edge(worker → cache_redis)` | "Quem posta espera 100 escritas antes de ver 'publicado'" |
 | 4 | **A conta gigante** | `sob(celebrity_post){ m(lag[message_queue\|kafka] ≤ 5 s) }` (Desastre novo, abaixo) | "Publicação do Bardo: fila com 6 min de atraso" |
-| 5 | **Aguentar a cidade** | `m(cap ≥ 1)` e `m(p99r ≤ 150)` e `no(QUEUE_BACKLOG)` e `m(custo ≤ 9000)` | "Workers a 140 % · fila crescendo" |
+| 5 | **Aguentar o vilarejo** | `m(cap ≥ 1)` e `m(p99r ≤ 150)` e `no(QUEUE_BACKLOG)` e `m(custo ≤ 9000)` | "Workers a 140 % · fila crescendo" |
 
 A meta 4 é cumprida de dois jeitos que o motor reconhece: (a) mais Workers e partições até a fila escoar em 5 s (caro), ou (b) o **híbrido**: um caminho de leitura direto `reach(app_server ⇒ nosql_db)` marcado "contas gigantes" (aresta com rótulo `celebrity`, campo novo de intenção na aresta) que tira essas contas do fan-out. O caminho (b) custa menos e dá a estrela 2.
 
@@ -467,7 +508,7 @@ A meta 4 é cumprida de dois jeitos que o motor reconhece: (a) mais Workers e pa
 | 2 | "Montar a timeline juntando 100 pessoas na hora de abrir: quantas consultas são?" | "Escola Dados: algo que guarde a timeline de cada pessoa já pronta." | "Uma lista de IDs por pessoa num Cache; abrir a timeline lê uma lista só." |
 | 3 ⚑ | "Quando alguém publica, quem precisa saber? Isso tem que acontecer antes de responder 'publicado'?" | "Escola Mensageria + um Worker: trabalho de fundo." | "Publicar grava e põe na fila; Workers copiam o ID para a timeline de cada seguidor no Cache." |
 | 4 | "Copiar uma publicação para 10 milhões de timelines é sempre a melhor ideia?" | "Ligue **Publicação de conta gigante** no Desastre e veja a fila." | "Contas gigantes ficam fora do fan-out: suas publicações são buscadas na hora de ler e misturadas à timeline pronta." |
-| 5 | "O que cresce mais rápido quando a cidade inteira posta: leitura ou escrita?" | "Métricas: atraso da fila e uso dos Workers." | "Workers e partições para o fan-out normal; o híbrido para os gigantes; cache para a leitura." |
+| 5 | "O que cresce mais rápido quando o vilarejo inteiro posta: leitura ou escrita?" | "Métricas: atraso da fila e uso dos Workers." | "Workers e partições para o fan-out normal; o híbrido para os gigantes; cache para a leitura." |
 
 **Bônus.**
 - ★ **Leitura de raio**: `m(p99r ≤ 80)` e `cfg(cache_redis.hitRate ≥ 95)`.
@@ -503,20 +544,20 @@ A meta 4 é cumprida de dois jeitos que o motor reconhece: (a) mais Workers e pa
 
 ---
 
-### D1 · Carroças do Reino — app de entregas
+### D1 · App de entregas — Caravanas do Reino
 
 `delivery-app` (id novo) · difícil · 45–60 min (prov.)
 
-**Pedido.** "As Carroças do Reino entregam comida e encomendas pela capital. O cliente faz o pedido, a cozinha aceita, a carroça livre mais próxima é chamada, todo mundo acompanha no mapa e o pagamento fecha no fim. Na hora do almoço tudo acontece junto. Ninguém pode pagar duas vezes, e um pedido não pode ir para duas carroças."
+**Pedido.** "As Caravanas do Reino entregam comida e encomendas pela capital. O cliente faz o pedido, a cozinha aceita, a caravana livre mais próxima é chamada, todo mundo acompanha no mapa e o pagamento fecha no fim. Na hora do almoço tudo acontece junto. Ninguém pode pagar duas vezes, e um pedido não pode ir para duas caravanas."
 
 **Ensina.** Posição em alta frequência fora do banco relacional + pedido com consistência forte + atribuição sem duplicidade · apoio: índice geográfico em memória, idempotência, fila entre serviços, Multi-AZ.
 
 **Requisitos.**
-- Funcionais: carroceiro envia posição a cada 4 s · cliente vê carroças e o pedido no mapa · pedido passa por estados (feito, aceito pela cozinha, carroça chamada, a caminho, entregue, cancelado) · atribuir a carroça livre mais próxima · cobrar no fim.
-- Não funcionais: 100 mil carroceiros online no pico · ~300 pedidos por segundo no almoço · achar carroça com p99 ≤ 300 ms · um pedido nunca vai para duas carroças · cobrança exatamente uma vez · disponibilidade ≥ 99,95 % no caminho do pedido (prov.).
+- Funcionais: caravaneiro envia posição a cada 4 s · cliente vê caravanas e o pedido no mapa · pedido passa por estados (feito, aceito pela cozinha, caravana chamada, a caminho, entregue, cancelado) · atribuir a caravana livre mais próxima · cobrar no fim.
+- Não funcionais: 100 mil caravaneiros online no pico · ~300 pedidos por segundo no almoço · achar caravana com p99 ≤ 300 ms · um pedido nunca vai para duas caravanas · cobrança exatamente uma vez · disponibilidade ≥ 99,95 % no caminho do pedido (prov.).
 
 **Estimativa.**
-1. "100 mil carroceiros mandam a posição a cada 4 segundos. Quantas **posições por segundo**?" → **25.000/s**.
+1. "100 mil caravaneiros mandam a posição a cada 4 segundos. Quantas **posições por segundo**?" → **25.000/s**.
 2. "Um primário SQL do jogo aguenta ~1.200 escritas/s. Quantos primários para as posições?" → **~20** (o motor pede 25 partições). Comentário: "contra um Cache só. A posição de 4 s atrás já não vale nada: não precisa de banco relacional".
 3. "300 pedidos por segundo, cada um com ~6 mudanças de estado. Quantos **eventos de pedido por segundo**?" → **~1.800/s**. Comentário: "pouco perto das posições, mas cada um mexe com dinheiro e não pode errar". **Carga da missão: ~28.000 RPS (25.000 posições + 3.000 leituras de mapa e pedidos), dois fluxos com regras diferentes.**
 
@@ -529,8 +570,8 @@ Depende de **fluxo nomeado por aresta** (BALANCEAMENTO §10 item 12: posição �
 | # | Meta | Predicado | Valor ao vivo |
 |---|---|---|---|
 | 1 | **Posição ao vivo** | `edge(client_* → websocket_gateway)` e `reach(websocket_gateway ⇒ cache_redis)` no fluxo `posição` e `não reach(websocket_gateway ⇒ sql_db)` no fluxo `posição` | "25.000 posições/s indo ao SQL (capacidade 1.200)" |
-| 2 | **Achar por perto** ⚑ | `reach(app_server\|microservice ⇒ cache_redis)` com `cfg(cache_redis.geoIndex = true)` (campo novo) | "Busca por proximidade varre as 100 mil carroças" |
-| 3 | **Um pedido, uma carroça** | `reach(app_server ⇒ microservice)` (atribuição) e `reach(microservice ⇒ sql_db)` com `cfg(sql_db.consistency = strong)` | "Atribuição grava em lugar eventual: duas carroças no mesmo pedido" |
+| 2 | **Achar por perto** ⚑ | `reach(app_server\|microservice ⇒ cache_redis)` com `cfg(cache_redis.geoIndex = true)` (campo novo) | "Busca por proximidade varre as 100 mil caravanas" |
+| 3 | **Um pedido, uma caravana** | `reach(app_server ⇒ microservice)` (atribuição) e `reach(microservice ⇒ sql_db)` com `cfg(sql_db.consistency = strong)` | "Atribuição grava em lugar eventual: duas caravanas no mesmo pedido" |
 | 4 | **Estados do pedido em eventos** | `reach(microservice\|app_server ⇒ kafka\|message_queue)` e `edge(kafka\|message_queue → worker)` e `reach(worker ⇒ notification)` | "Mudanças de estado só no banco: cozinha e cliente não são avisados" |
 | 5 | **Cobrar uma vez só** | um `sql_db` de pagamentos distinto do de pedidos (`distinct(sql_db ≥ 2)`) e `reach(worker ⇒ sql_db)` e `cfg(worker.dlq = true)` | "Pagamento sem fila de erro: cobrança falhada some" |
 | 6 | **Hora do almoço** | `sob(traffic_surge){ m(disp ≥ 99,9) e m(lag[kafka\|message_queue] ≤ 10 s) }` e `m(cap ≥ 1)` | "No almoço: WebSocket a 230 %" |
@@ -539,9 +580,9 @@ Depende de **fluxo nomeado por aresta** (BALANCEAMENTO §10 item 12: posição �
 
 | Meta | 1 · pergunta | 2 · onde olhar | 3 · a forma |
 |---|---|---|---|
-| 1 | "Uma posição de 4 segundos atrás ainda vale alguma coisa? Precisa durar para sempre?" | "O SQL está recebendo todas as posições: veja o uso dele." | "Posições chegam por conexão aberta e vão para um Cache, que guarda só a última de cada carroça." |
-| 2 ⚑ | "Para achar as carroças a 2 km, precisa medir a distância até todas as 100 mil?" | "Configurar no Cache: índice geográfico." | "Divida o mapa em células (geohash ou hexágonos); busque só nas células vizinhas e meça a distância desse punhado." |
-| 3 | "Dois pedidos saem ao mesmo tempo e a mesma carroça é a mais próxima dos dois. Quem fica com ela?" | "Um serviço só para a atribuição, e no banco dele, Configurar: consistência." | "A atribuição reserva a carroça numa transação forte; o segundo pedido recebe a próxima carroça livre." |
+| 1 | "Uma posição de 4 segundos atrás ainda vale alguma coisa? Precisa durar para sempre?" | "O SQL está recebendo todas as posições: veja o uso dele." | "Posições chegam por conexão aberta e vão para um Cache, que guarda só a última de cada caravana." |
+| 2 ⚑ | "Para achar as caravanas a 2 km, precisa medir a distância até todas as 100 mil?" | "Configurar no Cache: índice geográfico." | "Divida o mapa em células (geohash ou hexágonos); busque só nas células vizinhas e meça a distância desse punhado." |
+| 3 | "Dois pedidos saem ao mesmo tempo e a mesma caravana é a mais próxima dos dois. Quem fica com ela?" | "Um serviço só para a atribuição, e no banco dele, Configurar: consistência." | "A atribuição reserva a caravana numa transação forte; o segundo pedido recebe a próxima caravana livre." |
 | 4 | "'Aceito', 'a caminho', 'entregue': quem precisa saber de cada um?" | "Escola Mensageria: cada mudança vira um evento." | "Quem muda o estado publica o evento; cozinha, notificação, mapa e pagamento consomem do mesmo fluxo." |
 | 5 | "A rede caiu depois de cobrar e antes de responder. O app tenta de novo. Quantas vezes o cliente paga?" | "Worker de pagamento: fila de erro. E um livro de pagamentos só dele." | "Cada cobrança leva o ID do pedido; o Worker confere no livro antes de cobrar, e o que falhar vai para a fila de erro em vez de sumir." |
 | 6 | "No almoço, o que cresce: posições, pedidos ou os dois?" | "Ligue Pico de tráfego no Desastre e veja quem fica vermelho." | "Réplicas onde a posição entra (gateway, cache) e fila na frente do que é lento; o pagamento não precisa ser instantâneo, só certo." |
@@ -559,7 +600,7 @@ Depende de **fluxo nomeado por aresta** (BALANCEAMENTO §10 item 12: posição �
 | Ok | Cliente → WebSocket → Cache (posições) ; Cliente → LB → App Server → SQL forte (pedidos e pagamento juntos) ; App → Fila → Worker | Posição resolvida. Mas busca sem índice geográfico, atribuição e pagamento no mesmo banco, sem fila de erro. Cumpre 1, 4, 6; falha 2, 3 e 5. |
 | Ótimo | Cliente → WebSocket → Kafka → Workers → Cache geo (réplica) ; Cliente → Gateway → App Server → Atribuição (microservice ×2) → SQL forte com réplica em outra zona ; transições → Kafka → Workers (cozinha, notificação, mapa, pagamento) ; pagamento → SQL próprio com réplica, Worker com fila de erro e ID do pedido | ~$8.800/mês, p99 ~45 ms. Cada dado no lugar que combina com ele: posição volátil em memória, pedido em transação forte, dinheiro num livro separado e idempotente. Pico absorvido pela fila. |
 
-**Armadilhas.** Guardar posição no banco relacional · buscar proximidade com `distância(...) < 2 km` na tabela inteira · atribuição sem trava (duas carroças no mesmo pedido) · cobrar direto na chamada do app, sem ID e sem fila de erro · um banco só para tudo · esquecer o cancelamento e o que acontece se o carroceiro some no meio da entrega.
+**Armadilhas.** Guardar posição no banco relacional · buscar proximidade com `distância(...) < 2 km` na tabela inteira · atribuição sem trava (duas caravanas no mesmo pedido) · cobrar direto na chamada do app, sem ID e sem fila de erro · um banco só para tudo · esquecer o cancelamento e o que acontece se o caravaneiro some no meio da entrega.
 
 **Desastres.**
 - **Hora do almoço**: `traffic_surge` (×4).
@@ -569,7 +610,7 @@ Depende de **fluxo nomeado por aresta** (BALANCEAMENTO §10 item 12: posição �
 
 **Perguntas do entrevistador.**
 1. **"E se a zona do banco de pedidos cair no almoço?"** — `az_failure` + `traffic_surge`; passa com `m(disp ≥ 99,9)` e `reps(sql_db ≥ 2)` em zonas distintas. Ensina Multi-AZ e failover.
-2. **"E se o carroceiro sumir no meio da entrega?"** — exige um Worker que vigie o prazo do estado "a caminho": `has(worker, 2)` lendo o fluxo de pedidos. Ensina prazo por estado e reatribuição.
+2. **"E se o caravaneiro sumir no meio da entrega?"** — exige um Worker que vigie o prazo do estado "a caminho": `has(worker, 2)` lendo o fluxo de pedidos. Ensina prazo por estado e reatribuição.
 3. **"E se o pagamento externo ficar fora por 10 minutos?"** — `instance_crash @ worker` de pagamento por 10 min simulados; passa sem pedido perdido depois da volta (`m(err) = 0` no fluxo `pedido`). Ensina fila + retentativa + idempotência.
 
 **Juízes.**
@@ -587,6 +628,7 @@ O painel Missão do canvas v2 (`CANVAS-V2.md`, trilho esquerdo) ganha a aba **Me
 
 ### 5.1 Aba Metas, de cima para baixo
 
+0. **Identidade**: o tipo real em negrito na cor `--g-kind` e o nome fantasia ao lado, em cinza ("**API que aguenta picos** · Portão da Cidadela"), regra de §0.2. A mesma linha abre a folha Missão no mobile.
 1. **Objetivo** em uma frase e três medidores pequenos (Capacidade · p99 · Custo), cada um com o valor ao vivo e a meta: "4.160 / 2.000 RPS". Medidor cumprido fica com o traço verde; nunca roxo (roxo é só seleção/foco/link/XP).
 2. **Progresso**: "3 de 5 metas" + estrelas ganhas (☆☆★).
 3. **Checklist**:
@@ -621,11 +663,11 @@ Descrita em §2.4. Visual: o botão Pedir dica ganha uma borda clara que pulsa u
 
 | Fica (v2) | id | Antes |
 |---|---|---|
-| F1 Cartório dos Atalhos | `url-shortener` | mesmo id, nova ficha |
-| F2 Pedágio de Arkam | `rate-limiter` | mesmo id, nova ficha (API que aguenta picos), teto re-medido |
-| M1 Correio dos Corvos | `chat-system` | mesmo id, nova ficha |
-| M2 Mural da Cidade | `news-feed` | mesmo id, nova ficha |
-| D1 Carroças do Reino | `delivery-app` | **novo**; herda o tema de `doordash-delivery` (e a parte geo de `uber-ride`) |
+| F1 Encurtador de links · Atalhos do Escriba | `url-shortener` | mesmo id, nova ficha |
+| F2 API que aguenta picos · Portão da Cidadela | `rate-limiter` | mesmo id, nova ficha, teto re-medido |
+| M1 Chat em tempo real · Correio dos Corvos | `chat-system` | mesmo id, nova ficha |
+| M2 Feed de publicações · Mural do Vilarejo | `news-feed` | mesmo id, nova ficha |
+| D1 App de entregas · Caravanas do Reino | `delivery-app` | **novo**; herda o tema de `doordash-delivery` (e a parte geo de `uber-ride`) |
 
 Saem para o **Arquivo** as outras 23: `pastebin`, `unique-id-gen`, `distributed-cache`, `notification-system`, `key-value-store`, `search-autocomplete`, `instagram`, `google-drive`, `yelp-nearby`, `hotel-booking`, `youtube`, `uber-ride`, `tiktok-feed`, `netflix-streaming`, `ticketmaster`, `google-maps`, `google-docs`, `stripe-payments`, `zoom-conference`, `doordash-delivery`, `distributed-kafka`, `s3-storage`, `distributed-lock`.
 
@@ -770,6 +812,9 @@ export interface Mission {
   id: MissionId;
   tier: MissionTier;
   client: Text;
+  /** Tipo real ("Encurtador de links"), mostrado antes do nome e em destaque (§0.2). */
+  kind: Text;
+  /** Nome fantasia ("Atalhos do Escriba"). */
   name: Text;
   request: Text;
   teaches: { main: Text; support: Text[] };
@@ -857,7 +902,7 @@ Cada task é um commit atômico com teste (AGENTS.md). Ordem sugerida. **Pré-re
 
 ## 9. Riscos e perguntas em aberto
 
-- **Números**: escalas e medições vêm de ENTREVISTAS e BALANCEAMENTO; falta medir p99 e tetos por missão (M-08). O risco maior é a M2: sem o fator de fan-out (M-02) a meta 4 não existe. A M2 roda a 1/10 da escala do enunciado porque 300 mil RPS passa do slider.
+- **Números**: escalas e medições vêm de ENTREVISTAS e BALANCEAMENTO; falta medir p99 e tetos por missão (M-08). O risco maior é a M2: sem o fator de fan-out (M-02) a meta 4 não existe. A M2 roda a 1/10 da escala do enunciado porque 300 mil RPS passa do slider; a proposta de §M2 (controle log até 1M) tira essa redução, aguardando decisão do usuário.
 - **Campos novos** (`geoIndex`, rótulo de aresta, `celebrity_post`): se não entrarem, a meta 2 da D1 cai para o caminho alternativo (`search_engine`) e a meta 4 da M2 vira "aguenta `traffic_surge` na escrita", mais fraca.
 - **Cinco é pouco para quem já terminou?** As perguntas do entrevistador (15), as estrelas (15), o Diagnóstico do dia e o Ultimato são o conteúdo de volta. Se faltar, a próxima missão nasce já neste formato, nunca no antigo.
 - **Ranking das 4 missões de id mantido**: quebrar em "v2" é mais justo, mas some com o topo antigo da vista principal. Decisão do dono.
