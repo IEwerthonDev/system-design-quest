@@ -1,0 +1,95 @@
+/* Missões v2: aba Metas do painel Missão, celebração e empurrão de dica.
+   Só tokens do Grimório. Roxo só em foco/seleção; meta cumprida = verde, meta atual = laranja de aviso. */
+
+body[data-mq='feito'] .v-parado, body[data-mq='parado'] .v-feito { display: none !important; }
+
+.tabbar .mq-count { background: var(--g-stone-hi); color: var(--g-bone); border: 1px solid var(--g-line-rune); font-size: 10px; min-width: 26px; }
+
+/* objetivo */
+.mq-obj { display: grid; gap: 10px; padding: 12px; background: var(--g-abyss); border: 1px solid var(--g-line-iron); border-radius: var(--g-r-panel); }
+.mq-obj p { font-size: 15px; line-height: 1.35; color: var(--g-ash); }
+.mq-obj p b { color: var(--g-bone); font-weight: 700; }
+.gauges { display: grid; gap: 6px; }
+.gauges > div { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; align-items: baseline; }
+.gauges .g-meter { grid-column: 1 / -1; }
+.gauges dt { font-size: 12px; color: var(--g-dust); }
+.gauges dd { font-size: 13px; color: var(--g-bone); white-space: nowrap; }
+.gauges dd span { color: var(--g-dust); }
+.gauges .g-meter { height: 4px; }
+
+/* checklist */
+.steps { list-style: none; display: grid; gap: 2px; counter-reset: none; }
+.step { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 8px 6px; border-radius: var(--g-r-panel); }
+.step__mark { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); font: 600 12px var(--g-font-mono); color: var(--g-ash); background: var(--g-crypt); }
+.step__mark svg { width: 16px; height: 16px; }
+.step b { display: block; font: 700 15px/1.25 var(--g-font-body); color: var(--g-bone); }
+.step b em { font: 600 11px var(--g-font-mono); font-style: normal; color: var(--g-ok); margin-left: 6px; white-space: nowrap; vertical-align: 1px; }
+.step > div > span { display: block; font-size: 13px; line-height: 1.35; color: var(--g-dust); margin-top: 1px; }
+.step[data-done='true'] .step__mark { border-color: color-mix(in srgb, var(--g-ok) 60%, transparent); color: var(--g-ok); background: color-mix(in srgb, var(--g-ok) 10%, var(--g-crypt)); }
+.step[data-done='true'] b { color: var(--g-ash); font-weight: 600; }
+.step[data-done='true']:not([data-fresh]) > div > span { display: none; }
+.step[data-done='true']:not([data-fresh]) { padding-block: 5px; }
+.step[data-fresh='true'] b { display: flex; align-items: baseline; }
+.step[data-fresh='true'] b em { margin-left: auto; }
+.step[data-fresh='true'] { background: color-mix(in srgb, var(--g-ok) 7%, transparent); }
+body[data-mq='parado'] .step[data-done='true']:not([data-fresh]) > div > span { display: none; }
+.step[data-done='true']:not([data-fresh]) { padding-block: 5px; }
+.step[data-fresh='true'] b { display: flex; align-items: baseline; }
+.step[data-fresh='true'] b em { margin-left: auto; }
+.step[data-fresh='true'] { background: none; }
+
+.step--now { margin: 6px 0; padding: 12px 10px 12px 6px; background: var(--g-stone); border: 1px solid var(--g-line-rune); }
+.step--now .step__mark { border-color: var(--g-warn); color: var(--g-ink); background: var(--g-warn); }
+.step--now b { font-size: 16px; }
+.step__body { display: grid; gap: 10px; }
+.step__body > p { font-size: 14px; line-height: 1.4; color: var(--g-ash); }
+.live { display: grid; gap: 2px; padding: 8px 10px; background: var(--g-abyss); border-radius: var(--g-r-ctl); }
+.live__k { font-size: 12px; color: var(--g-dust); }
+.live__v { font-size: 13px; color: var(--g-ash); line-height: 1.35; }
+.step .live__v b { display: block; font: 600 14px/1.3 var(--g-font-mono); color: var(--g-hot); }
+.live__v .mono { font-size: 14px; }
+.mq-hint { display: grid; gap: 4px; padding: 10px; border: 1px dashed var(--g-line-rune); border-radius: var(--g-r-ctl); }
+.mq-hint__lvl { font: 600 12px var(--g-font-body); color: var(--g-dust); }
+.mq-hint p { font: italic 400 15px/1.4 var(--g-font-body); color: var(--g-bone); }
+.step__acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.step--next b { color: var(--g-ash); font-weight: 600; }
+.step--next .step__mark { color: var(--g-dust); border-color: var(--g-line-iron); }
+
+/* empurrão quando parado: uma borda clara que pulsa uma vez, e a frase em cinza */
+.nudge { border-color: var(--g-bone); animation: mq-nudge 800ms var(--g-ease) 1; }
+@keyframes mq-nudge { 0% { box-shadow: 0 0 0 0 rgba(237, 232, 241, .5); } 100% { box-shadow: 0 0 0 8px rgba(237, 232, 241, 0); } }
+.nudge__text { flex-basis: 100%; order: 1; font-size: 13px; color: var(--g-dust); }
+.step__acts .g-btn--ghost { order: 2; }
+
+/* bônus */
+.bonus { display: grid; gap: 6px; padding-top: 4px; }
+.bonus h3 small { font: 500 13px var(--g-font-body); color: var(--g-dust); margin-left: 6px; }
+.bonus ul { list-style: none; display: grid; gap: 6px; }
+.bonus li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; font-size: 14px; color: var(--g-ash); }
+.bonus li svg { width: 17px; height: 17px; margin-top: 1px; color: var(--g-dust); }
+.bonus li[data-done='true'] svg { color: var(--g-unique); }
+.bonus li[data-done='true'] > span { color: var(--g-bone); }
+.bonus li small { display: block; font-size: 12px; color: var(--g-dust); }
+
+/* celebração: aviso no topo do palco */
+.mq-toast { position: absolute; z-index: 6; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 10px 16px 10px 10px; background: var(--g-crypt); border: 1px solid color-mix(in srgb, var(--g-ok) 55%, var(--g-line-iron)); border-radius: var(--g-r-panel); box-shadow: var(--g-float); animation: mq-in 300ms var(--g-ease) both; }
+.mq-toast__mark { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--g-r-ctl); background: var(--g-ok); color: var(--g-ink); flex: none; }
+.mq-toast__mark svg { width: 20px; height: 20px; stroke-dasharray: 24; stroke-dashoffset: 0; animation: mq-draw 300ms var(--g-ease) both; }
+.mq-toast b { display: block; font: 700 15px var(--g-font-body); color: var(--g-bone); white-space: nowrap; }
+.mq-toast div span { font-size: 13px; color: var(--g-ash); white-space: nowrap; }
+@keyframes mq-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes mq-draw { from { stroke-dashoffset: 24; } }
+@media (prefers-reduced-motion: reduce) { .mq-toast, .mq-toast__mark svg, .nudge { animation: none; } }
+
+/* mobile: a folha Missão */
+.mq-obj__m { font-size: 14px; line-height: 1.4; color: var(--g-ash); }
+.mq-obj__m b { color: var(--g-bone); }
+.steps--m .step { padding: 6px 4px; }
+.steps--m .step--now { padding: 12px 10px 12px 6px; }
+@media (max-width: 900px) {
+  .mq-toast { top: 10px; left: 12px; right: 12px; transform: none; z-index: 30; }
+  @keyframes mq-in { from { opacity: 0; transform: translateY(-8px); } }
+  body[data-sheet='missao'] .mq-toast { position: fixed; top: 60px; }
+  .mq-toast b, .mq-toast div span { white-space: normal; }
+  .step__acts .g-btn { flex: 1 1 auto; }
+}

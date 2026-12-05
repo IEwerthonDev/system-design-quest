@@ -1,0 +1,104 @@
+<!-- Fragmentos que build.py injeta no template do canvas v2. Elementos .v-feito e .v-parado aparecem só na variante correspondente (body[data-mq]). -->
+
+<!-- @symbols -->
+    <symbol id="x-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m12 3.2 2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7Z"/></symbol>
+    <symbol id="x-star-f" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m12 3.2 2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7Z"/></symbol>
+    <symbol id="x-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></symbol>
+<!-- /@symbols -->
+
+<!-- @panel -->
+    <div class="lp lp--missao">
+      <div class="left__head">
+        <h2 class="g-h3">Missão <small>3 de 6 metas</small><button class="g-btn g-btn--ghost g-btn--icon g-btn--sm" aria-label="Recolher painel"><svg class="i" style="transform:rotate(90deg)"><use href="#x-chev"/></svg></button></h2>
+        <div class="ptabs" role="tablist"><button class="g-tab" role="tab" aria-selected="true">Metas</button><button class="g-tab" role="tab" aria-selected="false">Problema</button><button class="g-tab" role="tab" aria-selected="false">Aprender</button></div>
+      </div>
+      <div class="left__body mq">
+        <section class="mq-obj" aria-labelledby="mq-obj-h">
+          <h3 id="mq-obj-h" class="sr-only">Objetivo</h3>
+          <p>Aguentar <b>5.000 RPS</b> com p99 até <b>100 ms</b> e custo até <b>$3.550/mês</b>.</p>
+          <dl class="gauges">
+            <div><dt>Capacidade</dt><dd class="mono s-warn">4.160 <span>/ 5.000</span></dd><div class="g-meter" style="--v:83%;--c:var(--g-warn)"><span></span></div></div>
+            <div><dt>p99</dt><dd class="mono">18 <span>/ 100 ms</span></dd><div class="g-meter" style="--v:18%;--c:var(--g-ok)"><span></span></div></div>
+            <div><dt>Custo</dt><dd class="mono">$1,2k <span>/ 3,6k</span></dd><div class="g-meter" style="--v:33%;--c:var(--g-ok)"><span></span></div></div>
+          </dl>
+        </section>
+
+        <ol class="steps" aria-label="Metas da missão">
+          <li class="step" data-done="true"><span class="step__mark"><svg><use href="#x-check"/></svg></span><div><b>Porta de entrada</b><span>Web Client entra pelo API Gateway.</span></div></li>
+          <li class="step" data-done="true"><span class="step__mark"><svg><use href="#x-check"/></svg></span><div><b>Contar antes de gastar</b><span>Todo caminho até o App Server passa pelo Rate Limiter.</span></div></li>
+          <li class="step" data-done="true" data-fresh="true"><span class="step__mark"><svg><use href="#x-check"/></svg></span><div><b>Contador compartilhado <em class="v-feito">agora</em></b><span>Os 2 limitadores incrementam o mesmo Redis.</span></div></li>
+          <li class="step step--now" aria-current="step">
+            <span class="step__mark">4</span>
+            <div class="step__body">
+              <b>Segure o pico</b>
+              <p>No pico de 4×, quem passou do limite recebe 429 antes de chegar ao App Server.</p>
+              <div class="live" aria-live="polite">
+                <span class="live__k">No pico, 20.000 RPS</span>
+                <span class="live__v"><b class="mono s-hot">App Server a 500%</b>precisa ficar abaixo de 100%</span>
+                <span class="live__k">Ninguém recebe 429: o Rate Limiter deixa tudo passar.</span>
+              </div>
+              <div class="mq-hint v-feito">
+                <span class="mq-hint__lvl">Dica 1 de 3 · uma pergunta</span>
+                <p>No pico de 4×, quem passou do limite deveria chegar ao App Server?</p>
+              </div>
+              <div class="step__acts">
+                <button class="g-btn g-btn--sm v-feito">Ver dica 2 de 3</button>
+                <button class="g-btn g-btn--sm v-parado nudge">Pedir dica <span class="mono dust">1 de 3</span></button>
+                <button class="g-btn g-btn--sm g-btn--ghost">Ligar o pico no Desastre</button>
+<p class="nudge__text v-parado">Travou? A primeira dica é só uma pergunta.</p>
+</div>
+            </div>
+          </li>
+          <li class="step step--next"><span class="step__mark">5</span><div><b>O que pode esperar, espera</b><span>Extratos vão para uma fila e não disputam o pico.</span></div></li>
+          <li class="step step--next"><span class="step__mark">6</span><div><b>Dentro do teto</b><span>Aguentar 5.000 RPS, p99 até 100 ms e custo até $3.550.</span></div></li>
+        </ol>
+
+        <section class="bonus" aria-labelledby="mq-bonus-h">
+          <h3 id="mq-bonus-h" class="g-h3">Bônus <small>1 de 3 estrelas</small></h3>
+          <ul>
+            <li data-done="true"><svg><use href="#x-star-f"/></svg><span>Bolsa leve <small>custo até 85% do teto</small></span></li>
+            <li><svg><use href="#x-star"/></svg><span>Contador sem ponto único <small>o Redis cai, a contagem segue</small></span></li>
+            <li><svg><use href="#x-star"/></svg><span>Sem tempestade <small>até 2 tentativas no Gateway e Redis instável sem cair</small></span></li>
+          </ul>
+        </section>
+
+        <div class="locked"><svg class="ghostmap" viewBox="0 0 240 72" aria-hidden="true"><g fill="none" stroke="#3a3046" stroke-width="1.5"><rect x="6" y="28" width="36" height="16" rx="2"/><rect x="70" y="28" width="36" height="16" rx="2"/><rect x="134" y="8" width="36" height="16" rx="2"/><rect x="134" y="48" width="36" height="16" rx="2"/><rect x="198" y="8" width="36" height="16" rx="2"/><path d="M42 36h28M106 36c14 0 14-20 28-20M106 36c14 0 14 20 28 20M170 16h28"/></g></svg><p><svg class="i" style="width:16px;height:16px;vertical-align:-3px"><use href="#x-lock"/></svg> Três desenhos de referência (ruim, ok, ótimo) liberam depois da sua primeira submissão.</p></div>
+      </div>
+    </div>
+<!-- /@panel -->
+
+<!-- @sheet -->
+<section class="sheet sheet--missao" role="dialog" aria-label="Missão">
+    <div class="sheet__head"><h2 class="g-h3">Missão <small class="dust" style="font:500 13px var(--g-font-body)">3 de 6 metas · 1 estrela</small></h2><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></div>
+    <div class="ptabs" role="tablist" style="margin:0 16px"><button class="g-tab" role="tab" aria-selected="true">Metas</button><button class="g-tab" role="tab" aria-selected="false">Problema</button><button class="g-tab" role="tab" aria-selected="false">Aprender</button></div>
+    <div class="sheet__body mq" style="padding-top:12px">
+      <p class="mq-obj__m">Aguentar <b>5.000 RPS</b>, p99 até <b>100 ms</b>, custo até <b>$3.550</b>. <span class="s-warn">Hoje: aguenta 4.160, p99 18 ms, $1,2k.</span></p>
+      <ol class="steps steps--m" aria-label="Metas da missão">
+        <li class="step" data-done="true"><span class="step__mark"><svg><use href="#x-check"/></svg></span><div><b>Porta de entrada</b></div></li>
+        <li class="step" data-done="true"><span class="step__mark"><svg><use href="#x-check"/></svg></span><div><b>Contar antes de gastar</b></div></li>
+        <li class="step" data-done="true" data-fresh="true"><span class="step__mark"><svg><use href="#x-check"/></svg></span><div><b>Contador compartilhado <em class="v-feito">agora</em></b></div></li>
+        <li class="step step--now" aria-current="step">
+          <span class="step__mark">4</span>
+          <div class="step__body">
+            <b>Segure o pico</b>
+            <p>No pico de 4×, o excesso recebe 429 antes do App Server.</p>
+            <div class="live"><span class="live__v"><b class="mono s-hot">App Server a 500% no pico</b>precisa ficar abaixo de 100%</span></div>
+            <div class="mq-hint v-feito"><span class="mq-hint__lvl">Dica 1 de 3 · uma pergunta</span><p>No pico de 4×, quem passou do limite deveria chegar ao App Server?</p></div>
+            <div class="step__acts">
+              <button class="g-btn g-btn--sm v-feito">Ver dica 2 de 3</button>
+              <button class="g-btn g-btn--sm v-parado nudge">Pedir dica <span class="mono dust">1 de 3</span></button>
+              <button class="g-btn g-btn--sm g-btn--ghost">Ligar o pico</button>
+<p class="nudge__text v-parado">Travou? A primeira dica é só uma pergunta.</p>
+</div>
+          </div>
+        </li>
+        <li class="step step--next"><span class="step__mark">5</span><div><b>O que pode esperar, espera</b></div></li>
+        <li class="step step--next"><span class="step__mark">6</span><div><b>Dentro do teto</b></div></li>
+      </ol>
+    </div>
+  </section>
+<!-- /@sheet -->
+
+<!-- @toast -->
+      <div class="mq-toast v-feito" role="status"><span class="mq-toast__mark"><svg><use href="#x-check"/></svg></span><div><b>Meta cumprida: Contador compartilhado</b><span>Próxima: 4 de 6, Segure o pico</span></div></div>
+<!-- /@toast -->
