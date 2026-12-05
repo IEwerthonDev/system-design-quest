@@ -377,8 +377,8 @@ export function analyzeTopology(
         'OVERPROVISION',
         'minor',
         expensive.map((n) => n.id),
-        'Carga baixa com CDN + Search + Kafka — possível over-engineering / custo alto.',
-        'Low load with CDN + Search + Kafka — possible over-engineering / high cost.',
+        'Carga baixa com CDN + Search + Event Log — possível over-engineering / custo alto.',
+        'Low load with CDN + Search + Event Log — possible over-engineering / high cost.',
       ),
     );
   }

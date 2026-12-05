@@ -119,8 +119,18 @@ describe('component catalog — Tier 2', () => {
 
   it('getComponentMeta returns metadata for Tier 2-only types', () => {
     const meta = getComponentMeta('kafka');
-    expect(meta.label).toBe('Kafka');
+    expect(meta.label).toBe('Event Log');
     expect(meta.whenToUse.length).toBeGreaterThan(0);
+  });
+
+  it('shows no real product names in the Grimório (generic names only; type ids may stay)', () => {
+    const brands = /\b(Kafka|Redis|Memcached|Postgres(QL)?|MySQL|Mongo(DB)?|Cassandra|DynamoDB|S3|RabbitMQ|Elastic(search)?|Nginx|CloudFront|Cloudflare|Lambda|SQS|SNS)\b/;
+    for (const meta of getComponentsByCategory(2).values()) {
+      for (const m of meta) {
+        expect(m.label).not.toMatch(brands);
+        expect(m.description).not.toMatch(brands);
+      }
+    }
   });
 
   it('getComponentsByCategory(2) groups all 26 types', () => {

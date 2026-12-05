@@ -1057,7 +1057,7 @@ export const CATALOG_EN: UiCatalog = {
   'config.tokenTtlSec': 'Token TTL (sec)',
   'config.sessionStore': 'Session store',
   'config.sessionStore.jwt': 'JWT',
-  'config.sessionStore.redis': 'Redis',
+  'config.sessionStore.redis': 'In-memory cache',
   'config.sessionStore.sticky': 'Sticky',
   'config.mfa': 'Multi-factor auth',
   'config.stateless': 'Stateless',

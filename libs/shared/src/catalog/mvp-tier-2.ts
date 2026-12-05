@@ -32,7 +32,7 @@ export const TIER_2_ADDITIONS = [
   },
   {
     type: 'kafka',
-    label: 'Kafka',
+    label: 'Event Log',
     category: 'messaging',
     description: 'Log distribuído de alta vazão para streaming de eventos entre serviços.',
     whenToUse: 'Event streaming, pipelines',

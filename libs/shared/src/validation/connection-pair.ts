@@ -94,8 +94,8 @@ export function assessConnectionPair(
   if (CLIENTS.has(fromType) && toType === 'cache_redis') {
     return assess(
       'warn',
-      'Client → Redis direto é raro; cache costuma ficar atrás de app/CDN.',
-      'Client → Redis is uncommon; cache usually sits behind app/CDN.',
+      'Client → Cache direto é raro; cache costuma ficar atrás de app/CDN.',
+      'Client → Cache is uncommon; cache usually sits behind app/CDN.',
     );
   }
 
