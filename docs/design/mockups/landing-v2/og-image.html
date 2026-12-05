@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=1200" />
-<title>SDQ · OG image 1200×630</title>
+<title>Systems Grimoire · OG image 1200×630</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
@@ -15,10 +15,9 @@
   .card { position: relative; width: 1200px; height: 630px; overflow: hidden; }
   .floor { position: absolute; inset: 0; background-image: linear-gradient(rgba(125,106,146,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(125,106,146,.08) 1px, transparent 1px); background-size: 32px 32px; -webkit-mask-image: linear-gradient(90deg, transparent 28%, #000 60%); mask-image: linear-gradient(90deg, transparent 28%, #000 60%); }
   svg.layer { position: absolute; inset: 0; width: 1200px; height: 630px; }
-  .brand { position: absolute; left: 56px; top: 44px; display: flex; align-items: center; gap: 10px; }
-  .brand svg { width: 30px; height: 30px; color: var(--g-arcane); }
-  .brand b { font: 700 26px/1 var(--g-font-display); }
-  h1 { position: absolute; left: 56px; top: 104px; font: 700 100px/.9 var(--g-font-display); color: var(--g-bone); text-shadow: 0 0 24px #050408; }
+  .brand { position: absolute; left: 52px; top: 30px; }
+  .brand img { display: block; height: 96px; width: auto; }
+  h1 { position: absolute; left: 56px; top: 156px; font: 700 92px/.9 var(--g-font-display); color: var(--g-bone); text-shadow: 0 0 24px #050408; }
   h1 span { display: block; }
   .tag { position: absolute; left: 56px; bottom: 48px; display: grid; gap: 8px; }
   .tag p { font: 500 24px/1.2 var(--g-font-body); color: var(--g-ash); }
@@ -47,7 +46,7 @@
 <div class="card" id="card">
   <div class="floor"></div>
   <svg class="layer" id="back"></svg>
-  <div class="brand"><svg aria-hidden="true"><use href="#ui-spiral"/></svg><b>System Design Quest</b></div>
+  <div class="brand"><img src="../../marca/logo-horizontal.svg" alt="Systems Grimoire" /></div>
   <div class="rps"><span data-en="Traffic">Tráfego</span><b id="rpsv">8.000 RPS</b></div>
   <h1><span data-en="Build the system.">Monte o sistema.</span><span data-en="Survive the horde.">Aguente a horda.</span></h1>
   <div class="tag">

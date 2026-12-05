@@ -1,9 +1,9 @@
-"""Marca do Systems Grimoire: sigilo, logos, ícones de app e runas do Grimório.
+"""Runas do Grimório e utilitários de SVG/wordmark usados por logo.py.
 
-Uso: python3 -I docs/design/tools/marca.py <GrenzeGotisch-700.ttf>
-Gera docs/design/marca/** (SVG) e as páginas docs/design/mockups/marca/*.html.
-Os PNGs saem de docs/design/tools/marca_png.sh (rsvg-convert + ImageMagick).
-Geometria original; o wordmark vira contorno (Grenze Gotisch, SIL OFL 1.1).
+Uso: python3 -I docs/design/tools/marca.py
+Gera docs/design/marca/runas/** e a folha docs/design/mockups/marca/runas.html.
+O logo (livro, selo, favicon, ícones, lockups) sai de tools/logo.py.
+O wordmark vira contorno (Grenze Gotisch, SIL OFL 1.1).
 """
 import json
 import math
@@ -20,82 +20,13 @@ OUT = DESIGN / 'marca'
 RUNAS = OUT / 'runas'
 PAGES = DESIGN / 'mockups' / 'marca'
 
-COR = {
-    'abyss': '#0a0810',
-    'crypt': '#120e18',
-    'bone': '#ede8f1',
-    'arcane': '#c493ea',
-    'arcane_fill': '#6a2c8c',
-    'night': '#3a1d4a',
-    'gold': '#c8a15a',
-    'gold_ink': '#6b4f1d',
-    'parchment': '#ede8f1',
-    'lilac': '#e2c9f7',
-}
-
-NOME = 'Systems Grimoire'
-
-ESCURO = {'ring': COR['gold'], 'edge': COR['arcane'], 'node': COR['arcane_fill'], 'node_line': COR['arcane'], 'spark': COR['gold'], 'text': COR['bone']}
-CLARO = {'ring': COR['gold_ink'], 'edge': COR['arcane_fill'], 'node': COR['lilac'], 'node_line': COR['arcane_fill'], 'spark': COR['gold_ink'], 'text': COR['abyss']}
-MONO = {k: 'currentColor' for k in ESCURO}
-
 
 def f(n):
     s = f'{n:.2f}'.rstrip('0').rstrip('.')
     return '0' if s in ('-0', '') else s
 
 
-def polar(r, deg, c=32):
-    a = math.radians(deg)
-    return c + r * math.cos(a), c + r * math.sin(a)
-
-
 NODE_ANGLES = (-90, 30, 150)
-
-
-def triangle(radius):
-    return [polar(radius, a) for a in NODE_ANGLES]
-
-
-def sigil(p, mono=False):
-    """Sigilo completo, grade 64: anel de runas + três nós em triângulo + centelha."""
-    out = [
-        f'<circle cx="32" cy="32" r="29" fill="none" stroke="{p["ring"]}" stroke-width="2.6"/>',
-        f'<circle cx="32" cy="32" r="24.5" fill="none" stroke="{p["ring"]}" stroke-width="1" opacity=".55"/>',
-    ]
-    ticks = []
-    for a in range(-90, 270, 30):
-        if a in NODE_ANGLES or a - 360 in NODE_ANGLES:
-            continue
-        x1, y1 = polar(25.6, a)
-        x2, y2 = polar(27.9, a)
-        ticks.append(f'M{f(x1)} {f(y1)}L{f(x2)} {f(y2)}')
-    out.append(f'<path d="{"".join(ticks)}" stroke="{p["ring"]}" stroke-width="1.4" stroke-linecap="round"/>')
-    for a in NODE_ANGLES:
-        cx, cy = polar(26.75, a)
-        d = 1.7
-        out.append(f'<path d="M{f(cx)} {f(cy - d)}L{f(cx + d)} {f(cy)}L{f(cx)} {f(cy + d)}L{f(cx - d)} {f(cy)}Z" fill="{p["ring"]}" transform="rotate({a + 90} {f(cx)} {f(cy)})"/>')
-    pts = triangle(15)
-    edges = ''.join(f'M{f(pts[i][0])} {f(pts[i][1])}L{f(pts[(i + 1) % 3][0])} {f(pts[(i + 1) % 3][1])}' for i in range(3))
-    out.append(f'<path d="{edges}" stroke="{p["edge"]}" stroke-width="3" stroke-linecap="round"/>')
-    node_fill = p['node'] if not mono else 'currentColor'
-    for x, y in pts:
-        out.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="4.8" fill="{node_fill}" stroke="{p["node_line"]}" stroke-width="2.6"/>')
-    out.append(f'<path d="M32 28.2 34.4 32 32 35.8 29.6 32Z" fill="{p["spark"]}"/>')
-    return ''.join(out)
-
-
-def sigil_small(p, mono=False):
-    """Versão para 16-32 px: sem marcas finas, anel e traço grossos, nós cheios."""
-    pts = triangle(15.5)
-    edges = ''.join(f'M{f(pts[i][0])} {f(pts[i][1])}L{f(pts[(i + 1) % 3][0])} {f(pts[(i + 1) % 3][1])}' for i in range(3))
-    node = p['edge'] if not mono else 'currentColor'
-    out = [
-        f'<circle cx="32" cy="32" r="27" fill="none" stroke="{p["ring"]}" stroke-width="4"/>',
-        f'<path d="{edges}" stroke="{p["edge"]}" stroke-width="4.5" stroke-linejoin="round"/>',
-    ]
-    out += [f'<circle cx="{f(x)}" cy="{f(y)}" r="6.2" fill="{node}"/>' for x, y in pts]
-    return ''.join(out)
 
 
 def svg(w, h, body, title=None, extra=''):
@@ -173,54 +104,6 @@ class Wordmark:
 
 def round_path(d):
     return re.sub(r'-?\d+\.\d+', lambda m: f(float(m.group())), d)
-
-
-def logos(wm):
-    files = {}
-    size = 40
-    cap = wm.cap * size / wm.upm
-    text = 'Systems Grimoire'
-    tw = wm.width(text, size)
-    gap, h = 18, 64
-    w = h + gap + tw + 4
-    baseline = 32 + cap / 2
-    for nome, p, mono in (('logo-horizontal', ESCURO, False), ('logo-horizontal-claro', CLARO, False), ('logo-horizontal-mono', MONO, True)):
-        d, _ = wm.run(text, size, h + gap, baseline)
-        body = f'<g>{sigil(p, mono)}</g><path d="{round_path(d)}" fill="{p["text"]}"/>'
-        extra = ' color="#0a0810"' if mono else ''
-        files[f'{nome}.svg'] = svg(w, h, body, NOME, extra)
-
-    l1, l2 = 'Systems', 'Grimoire'
-    w1, w2 = wm.width(l1, size), wm.width(l2, size)
-    sw = max(w1, w2) + 8
-    sh = 96 + 20 + cap * 2 + 22 + size * 0.3
-    sx = 96 / 64
-    for nome, p, mono in (('logo-empilhado', ESCURO, False), ('logo-empilhado-claro', CLARO, False), ('logo-empilhado-mono', MONO, True)):
-        b1 = 96 + 20 + cap
-        b2 = b1 + cap + 22
-        d1, _ = wm.run(l1, size, (sw - w1) / 2, b1)
-        d2, _ = wm.run(l2, size, (sw - w2) / 2, b2)
-        body = (f'<g transform="translate({f((sw - 96) / 2)} 0) scale({f(sx)})">{sigil(p, mono)}</g>'
-                f'<path d="{round_path(d1 + d2)}" fill="{p["text"]}"/>')
-        extra = ' color="#0a0810"' if mono else ''
-        files[f'{nome}.svg'] = svg(sw, sh, body, NOME, extra)
-    return files
-
-
-def icons():
-    files = {}
-    files['sigilo.svg'] = svg(64, 64, sigil(ESCURO), NOME)
-    files['sigilo-claro.svg'] = svg(64, 64, sigil(CLARO), NOME)
-    files['sigilo-mono.svg'] = svg(64, 64, sigil(MONO, True), NOME, ' color="#0a0810"')
-    tile = f'<rect width="64" height="64" rx="13" fill="{COR["abyss"]}"/>'
-    files['favicon.svg'] = svg(64, 64, tile + sigil_small(ESCURO), NOME)
-    files['favicon-mono.svg'] = svg(64, 64, sigil_small(MONO, True), NOME, ' color="#0a0810"')
-    full = f'<rect width="64" height="64" fill="{COR["abyss"]}"/>'
-    files['apple-touch-icon.svg'] = svg(64, 64, full + f'<g transform="translate(6.4 6.4) scale(.8)">{sigil(ESCURO)}</g>')
-    files['icon.svg'] = svg(64, 64, f'<rect width="64" height="64" rx="12" fill="{COR["abyss"]}"/>' + f'<g transform="translate(5.12 5.12) scale(.84)">{sigil(ESCURO)}</g>')
-    k = 0.72
-    files['icon-maskable.svg'] = svg(64, 64, full + f'<g transform="translate({f(32 - 32 * k)} {f(32 - 32 * k)}) scale({k})">{sigil(ESCURO)}</g>')
-    return files
 
 
 FRAMES = {
@@ -319,18 +202,12 @@ def write(files, base):
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit('uso: marca.py <GrenzeGotisch-700.ttf>')
-    wm = Wordmark(sys.argv[1])
-    files = {**icons(), **logos(wm)}
-    rfiles, sprite = runas()
-    files.update(rfiles)
+    files, sprite = runas()
     write(files, OUT)
     sys.path.insert(0, str(pathlib.Path(__file__).parent))
     import marca_pages
     PAGES.mkdir(parents=True, exist_ok=True)
     (PAGES / 'runas.html').write_text(marca_pages.runas_page(sprite, MARKS, ESCOLA, old_runes(), RUNE_ATTRS))
-    (PAGES / 'marca.html').write_text(marca_pages.marca_page(files, sprite, MARKS, COR))
     print(f'{len(files)} arquivos em {OUT.relative_to(DESIGN.parent.parent)}')
 
 
