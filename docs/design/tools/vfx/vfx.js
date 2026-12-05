@@ -181,7 +181,7 @@ const BASE_EDGES = [['client', 'lb', 4], ['lb', 'appA', 3], ['lb', 'appB', 3], [
 
 function nodeHTML(id, d, extra) {
   return `<div class="rn${extra ? ' extra' : ''}" data-id="${id}" data-rarity="${d.rarity}" data-heat="cool">
-  <div class="rn__head"><span class="rn__sock"><svg aria-hidden="true"><use href="#runa-${d.type}"/></svg></span><div><div class="rn__name">${d.name}</div><div class="rn__type">${d.sub}</div></div></div>
+  <div class="rn__head"><span class="rn__sock"><svg aria-hidden="true"><use href="#rv2-${d.type}"/></svg></span><div><div class="rn__name">${d.name}</div><div class="rn__type">${d.sub}</div></div></div>
   <div class="rn__load"><div class="g-meter"><span></span></div><span class="mono">0%</span></div>
   <svg class="rn__cracks" viewBox="0 0 176 86" preserveAspectRatio="none" aria-hidden="true"></svg>
   <span class="rn__flag" hidden></span><div class="rn__queue" aria-hidden="true"></div></div>`;
@@ -463,7 +463,7 @@ async function fxSummon(type = 'cache_redis', at = null, fromBtn = null) {
   n.el.style.opacity = 0;
   if (fromBtn) {
     const b = elS(fromBtn);
-    const g = fxEl(`<div class="ghost" style="--rc:${color};left:0;top:0"><svg><use href="#runa-${type}"/></svg></div>`);
+    const g = fxEl(`<div class="ghost" style="--rc:${color};left:0;top:0"><svg><use href="#rv2-${type}-d"/></svg></div>`);
     await anim(g, arcKeys([b.cx, b.cy], [r.cx, r.cy], 60, 12, 0, [1, 0.8]), { duration: 420, easing: EASE_OUT });
     g.remove();
   }
@@ -487,22 +487,24 @@ function summonCircle(cx, cy, R0, color, school, still) {
   svg.style.left = cx - box / 2 + 'px'; svg.style.top = cy - box / 2 + 'px'; svg.style.color = color;
   const outer = sv('g'), inner = sv('g');
   outer.append(sv('circle', { r: R0, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, pathLength: 1 }));
-  outer.append(sv('circle', { r: R0 * 0.88, fill: 'none', stroke: 'currentColor', 'stroke-width': 0.8, opacity: 0.5, pathLength: 1 }));
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2 - Math.PI / 2, big = i % 4 === 0;
-    if (big) outer.append(sv('path', { d: `M0,-4.6 4.6,0 0,4.6 -4.6,0Z`, fill: 'currentColor', transform: `translate(${Math.cos(a) * R0},${Math.sin(a) * R0}) rotate(${(a * 180) / Math.PI + 90})`, class: 'tick' }));
-    else outer.append(sv('line', { x1: Math.cos(a) * (R0 - 5), y1: Math.sin(a) * (R0 - 5), x2: Math.cos(a) * (R0 + 5), y2: Math.sin(a) * (R0 + 5), stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', class: 'tick' }));
+  outer.append(sv('circle', { r: R0 * 0.86, fill: 'none', stroke: 'currentColor', 'stroke-width': 0.8, opacity: 0.5, pathLength: 1 }));
+  outer.append(sv('circle', { r: R0 * 1.06, fill: 'none', stroke: 'currentColor', 'stroke-width': 0.6, opacity: 0.35, pathLength: 1 }));
+  const runes = window.SG_SEAL_RUNES, nR = 18;
+  for (let i = 0; i < nR; i++) {
+    const a = (i / nR) * Math.PI * 2 - Math.PI / 2;
+    outer.append(sv('path', { d: runes[i % runes.length], fill: 'none', stroke: 'currentColor', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: `translate(${Math.cos(a) * R0 * 0.94},${Math.sin(a) * R0 * 0.94}) rotate(${(a * 180) / Math.PI + 90}) scale(${(R0 / 118).toFixed(3)})`, class: 'tick' }));
   }
-  const k = (R0 * 1.25) / 24;
-  const fr = sv('g', { transform: `scale(${k}) translate(-12,-12)` }); fr.innerHTML = (window.SG_FRAMES[school] || window.SG_FRAMES.client);
-  for (const p of fr.children) { p.setAttribute('pathLength', 1); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', (1.4 / k).toFixed(3)); }
+  outer.append(sv('path', { d: 'M0,-5.2 5.2,0 0,5.2 -5.2,0Z', fill: 'currentColor', transform: `translate(0,${-R0})`, class: 'tick' }));
+  const k = (R0 * 1.42) / 96;
+  const fr = sv('g', { transform: `scale(${k}) translate(-48,-48)` });
+  fr.append(sv('path', { d: window.SG_FRAMES[school] || window.SG_FRAMES.client, pathLength: 1, fill: 'none', stroke: 'currentColor', 'stroke-width': (1.5 / k).toFixed(3), 'stroke-linejoin': 'round' }));
   inner.append(fr);
   svg.append(outer, inner); fxl.appendChild(svg);
   if (still) { svg.style.opacity = 0.6; return svg; }
   const draw = [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }];
   $$('circle', outer).forEach((c) => c.animate(draw, { duration: 360, easing: EASE_OUT }));
   [...fr.children].forEach((c) => c.animate([{ strokeDasharray: '1 1', strokeDashoffset: -1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 360, easing: EASE_OUT }));
-  $$('.tick', outer).forEach((t, i) => t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: 120 + i * 18, fill: 'backwards' }));
+  $$('.tick', outer).forEach((t, i) => t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: 100 + i * 14, fill: 'backwards' }));
   outer.animate([{ transform: 'rotate(-40deg)' }, { transform: 'rotate(0deg)' }], { duration: 900, easing: EASE_OUT });
   inner.animate([{ transform: 'rotate(40deg)' }, { transform: 'rotate(0deg)' }], { duration: 900, easing: EASE_OUT });
   return svg;
@@ -776,8 +778,8 @@ async function fxDefeat() {
   const wasSim = S.sim;
   S.grayed = true;
   const targets = [vp, $('#gl')];
-  const end = fxEl(`<div class="end" id="end"><div class="sealbox"><div class="half h1" style="color:var(--g-dust)">${window.SG_SIGIL_MONO}</div><div class="half h2" style="color:var(--g-dust)">${window.SG_SIGIL_MONO}</div></div><h2>Corrida quebrada</h2><p>Você fica com 25% do espólio: <span class="mono">1.240</span></p><button class="g-btn g-btn--sm" type="button" data-reset>Recomeçar</button></div>`);
-  $$('.half svg', end).forEach((s) => { s.setAttribute('width', 128); s.setAttribute('height', 128); });
+  const end = fxEl(`<div class="end" id="end"><div class="sealbox"><div class="half h1" style="color:var(--g-dust)">${window.SG_SEAL_MONO}</div><div class="half h2" style="color:var(--g-dust)">${window.SG_SEAL_MONO}</div></div><h2>Corrida quebrada</h2><p>Você fica com 25% do espólio: <span class="mono">1.240</span></p><button class="g-btn g-btn--sm" type="button" data-reset>Recomeçar</button></div>`);
+  $$('.half svg', end).forEach((s) => { s.setAttribute('width', 150); s.setAttribute('height', 150); });
   const [h1, h2] = $$('.half', end);
   h1.style.clipPath = 'polygon(0 0, 53% 0, 47% 28%, 55% 50%, 45% 72%, 51% 100%, 0 100%)';
   h2.style.clipPath = 'polygon(53% 0, 100% 0, 100% 100%, 51% 100%, 45% 72%, 55% 50%, 47% 28%)';
@@ -802,15 +804,15 @@ async function fxDefeat() {
 async function fxVictory() {
   setStatus('<b>Vitória</b>: as 8 rodadas aguentaram. Espólio × 1,5 = 6.210.');
   clearEnd();
-  const end = fxEl(`<div class="end" id="end"><div class="sealbox g-frame g-frame--gold"><span class="g-corners"><i></i><i></i><i></i><i></i></span><div class="rays"></div>${window.SG_SIGIL}</div><h2>Vitória</h2><p>Espólio × 1,5: <span class="mono">4.140</span></p><button class="g-btn g-btn--sm" type="button" data-reset>Recomeçar</button></div>`);
-  const sig = $('.sealbox > svg', end); sig.setAttribute('width', 120); sig.setAttribute('height', 120);
-  const spark = sig.lastElementChild; spark.style.transformBox = 'fill-box'; spark.style.transformOrigin = 'center';
+  const end = fxEl(`<div class="end" id="end"><div class="sealbox g-frame g-frame--gold"><span class="g-corners"><i></i><i></i><i></i><i></i></span><div class="rays"></div>${window.SG_SEAL}</div><h2>Vitória</h2><p>Espólio × 1,5: <span class="mono">4.140</span></p><button class="g-btn g-btn--sm" type="button" data-reset>Recomeçar</button></div>`);
+  const sig = $('.sealbox > svg', end); sig.setAttribute('width', 150); sig.setAttribute('height', 150);
+  const lit = $$('circle[fill="#fbf5ff"][r="10"]', sig); lit.forEach((c) => { c.style.transformBox = 'fill-box'; c.style.transformOrigin = 'center'; });
   const sb = $('.sealbox', end), rays = $('.rays', end), num = $('p .mono', end);
   if (S.reduced) { dimTo(0.5, 0); num.textContent = '6.210'; return; }
   dimTo(0.5, 400);
-  spark.style.opacity = 0;
+  lit.forEach((c) => (c.style.opacity = 0.15));
   await anim(sb, [{ transform: 'scale(1.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: EASE_STAMP });
-  anim(spark, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.5)', offset: 0.5 }, { opacity: 1, transform: 'none' }], { duration: 360, easing: EASE_OUT, fill: 'forwards' });
+  lit.forEach((c, i) => anim(c, [{ opacity: 0.15, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1.4)', offset: 0.5 }, { opacity: 1, transform: 'none' }], { duration: 360, delay: i * 70, easing: EASE_OUT, fill: 'forwards' }).then(() => (c.style.opacity = 1)));
   const r = elS(sb);
   flash(r.cx, r.cy, 260, C.gold, 0.45);
   rays.animate([{ transform: 'rotate(0deg)', opacity: 0 }, { transform: 'rotate(15deg)', opacity: 1, offset: 0.04 }, { transform: 'rotate(360deg)', opacity: 1 }], { duration: 24000, iterations: Infinity });
@@ -977,8 +979,8 @@ async function fxXP() {
 
 async function fxAch() {
   $('.ach', fxl)?.remove();
-  const sym = $('#runa-cache_redis');
-  const t = fxEl(`<div class="ach" role="status"><span class="ins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${sym.innerHTML}</svg></span><b>Conquista: Sacou a tempo</b><span>+40 XP · cache antes do primeiro pico</span></div>`);
+  const sym = $('#rv2-cache_redis');
+  const t = fxEl(`<div class="ach" role="status"><span class="ins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${sym.innerHTML.replace(/<title>.*?<\/title>/, '')}</svg></span><b>Conquista: Sacou a tempo</b><span>+40 XP · cache antes do primeiro pico</span></div>`);
   setStatus('Conquista: <b>Sacou a tempo</b> · +40 XP.');
   const strokes = $$('.ins svg path, .ins svg rect, .ins svg g > *', t).filter((e) => e.getAttribute('fill') !== 'currentColor');
   const dots = $$('.ins svg [fill="currentColor"]', t);
@@ -1088,7 +1090,7 @@ function setupDrag() {
       e.preventDefault();
       const type = btn.dataset.type, col = getComputedStyle(btn).getPropertyValue('--rc');
       const sr = stage.getBoundingClientRect();
-      const ghost = fxEl(`<div class="ghost" style="--rc:${col};left:${e.clientX - sr.left}px;top:${e.clientY - sr.top}px"><svg><use href="#runa-${type}"/></svg></div>`);
+      const ghost = fxEl(`<div class="ghost" style="--rc:${col};left:${e.clientX - sr.left}px;top:${e.clientY - sr.top}px"><svg><use href="#rv2-${type}-d"/></svg></div>`);
       const ring = fxEl(`<div class="drop-ring" style="--rc:${col};display:none"></div>`);
       let moved = false;
       const mv = (ev) => {

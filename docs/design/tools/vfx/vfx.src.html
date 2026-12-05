@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="../grimoire.css">
 <style>
 :root {
+  --rune-node: #9b6bff;
   --fx-quick: 160ms; --fx-base: 320ms; --fx-slow: 700ms;
   --fx-ease-out: cubic-bezier(.22,1,.36,1); --fx-ease-in: cubic-bezier(.55,0,1,.45); --fx-ease-stamp: cubic-bezier(.34,1.4,.64,1);
 }
@@ -130,12 +131,12 @@ body { min-height: 100vh; }
 /* grimório (trilho de runas) */
 .grim { position: absolute; left: 0; top: 52px; bottom: 52px; width: 64px; z-index: 6; background: var(--g-crypt); border-right: 1px solid var(--g-line-iron); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; }
 .grim h3 { font: 600 11px var(--g-font-body); color: var(--g-dust); margin-bottom: 4px; }
-.rune-btn { width: 52px; min-height: 56px; display: grid; place-items: center; align-content: center; gap: 2px; background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl); color: var(--rc, var(--g-ash)); cursor: grab; touch-action: none; }
-.rune-btn svg { width: 26px; height: 26px; }
+.rune-btn { width: 52px; min-height: 60px; display: grid; place-items: center; align-content: center; gap: 2px; background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl); color: var(--rc, var(--g-ash)); cursor: grab; touch-action: none; }
+.rune-btn svg { width: 36px; height: 36px; }
 .rune-btn span { font: 500 11px/1.1 var(--g-font-body); color: var(--g-ash); }
 .rune-btn:hover { background: var(--g-stone); border-color: var(--g-line-iron); }
-.ghost { position: absolute; z-index: 9; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; display: grid; place-items: center; background: var(--g-abyss); border: 1px solid var(--rc); color: var(--rc); pointer-events: none; }
-.ghost svg { width: 26px; height: 26px; }
+.ghost { position: absolute; z-index: 9; width: 48px; height: 48px; margin: -24px 0 0 -24px; display: grid; place-items: center; color: var(--rc); pointer-events: none; filter: drop-shadow(0 6px 14px rgba(0,0,0,.7)); }
+.ghost svg { width: 40px; height: 40px; }
 .drop-ring { position: absolute; z-index: 8; pointer-events: none; border-radius: 50%; border: 1px solid var(--rc); opacity: .3; }
 
 /* faixa de missão e XP */
@@ -185,7 +186,7 @@ body { min-height: 100vh; }
 .sweep { position: absolute; top: 0; bottom: 0; width: 34%; z-index: 4; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(226,201,247,.16) 60%, rgba(255,240,210,.22) 80%, transparent); }
 .shard { position: absolute; left: 0; top: 0; transform-origin: 0 0; margin: 0 !important; }
 .end { position: absolute; inset: 0; z-index: 8; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; pointer-events: none; padding: 16px; }
-.end .sealbox { position: relative; width: 168px; height: 168px; display: grid; place-items: center; }
+.end .sealbox { position: relative; width: 176px; height: 176px; display: grid; place-items: center; }
 .end .sealbox.g-frame { background: var(--g-crypt); }
 .end .rays { position: absolute; left: 50%; top: 50%; width: 560px; height: 560px; margin: -280px 0 0 -280px; border-radius: 50%; z-index: -1;
   background: repeating-conic-gradient(from 0deg, rgba(200,161,90,.16) 0deg 5deg, transparent 5deg 18deg);
@@ -291,7 +292,7 @@ body { min-height: 100vh; }
 </svg>
 
 <header class="top">
-  <a class="brand" href="../marca/marca.html"><img src="../../marca/logo-horizontal.svg" alt="Systems Grimoire" width="200" height="28"></a>
+  <a class="brand" href="../marca/marca.html"><img src="../../marca/logo-horizontal-compacto.svg" alt="Systems Grimoire" width="126" height="28"></a>
   <h1>Efeitos</h1>
   <div class="ctl">
     <label class="sw"><input type="checkbox" id="reduced"><span>Reduzir movimento</span></label>
@@ -359,10 +360,10 @@ body { min-height: 100vh; }
       </div>
       <aside class="grim" aria-label="Grimório: arraste uma runa para o canvas">
         <h3>Grimório</h3>
-        <button class="rune-btn" data-type="cache_redis" style="--rc: var(--g-magic)"><svg><use href="#runa-cache_redis"/></svg><span>Cache</span></button>
-        <button class="rune-btn" data-type="worker" style="--rc: var(--g-rare)"><svg><use href="#runa-worker"/></svg><span>Worker</span></button>
-        <button class="rune-btn" data-type="cdn" style="--rc: var(--g-magic)"><svg><use href="#runa-cdn"/></svg><span>CDN</span></button>
-        <button class="rune-btn" data-type="message_queue" style="--rc: var(--g-rare)"><svg><use href="#runa-message_queue"/></svg><span>Fila</span></button>
+        <button class="rune-btn" data-type="cache_redis" style="--rc: var(--g-magic)"><svg aria-hidden="true"><use href="#rv2-cache_redis-d"/></svg><span>Cache</span></button>
+        <button class="rune-btn" data-type="worker" style="--rc: var(--g-rare)"><svg aria-hidden="true"><use href="#rv2-worker-d"/></svg><span>Worker</span></button>
+        <button class="rune-btn" data-type="cdn" style="--rc: var(--g-magic)"><svg aria-hidden="true"><use href="#rv2-cdn-d"/></svg><span>CDN</span></button>
+        <button class="rune-btn" data-type="message_queue" style="--rc: var(--g-rare)"><svg aria-hidden="true"><use href="#rv2-message_queue-d"/></svg><span>Fila</span></button>
       </aside>
       <div class="vp" id="vp"><div class="world" id="world"><svg class="edges" id="edges"></svg></div></div>
       <div class="dim" id="dim"></div>
@@ -399,8 +400,9 @@ body { min-height: 100vh; }
 
 <script>
 window.SG_FRAMES = /*@FRAMES*/;
-window.SG_SIGIL = /*@SIGIL*/;
-window.SG_SIGIL_MONO = /*@SIGILMONO*/;
+window.SG_SEAL_RUNES = /*@SEALRUNES*/;
+window.SG_SEAL = /*@SEAL*/;
+window.SG_SEAL_MONO = /*@SEALMONO*/;
 </script>
 <script type="module">
 /*@SCRIPT*/

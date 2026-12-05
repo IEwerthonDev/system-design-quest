@@ -1,5 +1,5 @@
 // Prints e vídeos de mockups/vfx/vfx.html.
-// Uso: node docs/design/tools/vfx/shoot.cjs <pasta-de-saida> [prints|videos|tudo] [caminho-do-playwright-core]
+// Uso: node docs/design/tools/vfx/shoot.cjs <pasta-de-saida> [prints|videos|tudo] [caminho-do-playwright-core] [vídeos separados por vírgula]
 const path = require('path');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
@@ -89,7 +89,8 @@ async function prints(browser) {
 async function videos(browser) {
   const tmp = path.join(out, '_webm');
   fs.mkdirSync(tmp, { recursive: true });
-  const runs = VIDEOS.map((v) => [...v, 'desktop', DESK, false]).concat([['mobile-tour', [['summon', null, 1300], ['edge', null, 900], ['heat', null, 4200], ['down', null, 2200], ['clear', null, 2400], ['victory', null, 3200]], 'mobile', MOB, true]]);
+  const only = process.argv[5] ? process.argv[5].split(',') : null;
+  const runs = VIDEOS.filter((v) => !only || only.includes(v[0])).map((v) => [...v, 'desktop', DESK, false]).concat([['mobile-tour', [['summon', null, 1300], ['edge', null, 900], ['heat', null, 4200], ['down', null, 2200], ['clear', null, 2400], ['victory', null, 3200]], 'mobile', MOB, true]]).filter((r) => !only || only.includes(r[0]));
   for (const [name, list, tag, viewport, mobile] of runs) {
     const ctx = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 1, ignoreHTTPSErrors: true, recordVideo: { dir: tmp, size: viewport } });
     const page = await open(ctx);
