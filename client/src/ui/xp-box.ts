@@ -27,9 +27,14 @@ function injectStyles(): void {
     .sdq-xp__ach svg { width: 26px; height: 26px; color: var(--g-unique); grid-row: span 2; }
     .sdq-xp__ach b { font: 700 15px var(--g-font-body); color: var(--g-unique); }
     .sdq-xp__ach span { font-size: 14px; color: var(--g-ash); line-height: 1.45; }
-    .sdq-xp__toast { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); z-index: 70; padding: 10px 16px; border: 1px solid var(--g-unique); border-radius: var(--g-r-panel); background: var(--g-crypt); color: var(--g-bone); font: 700 15px var(--g-font-body); box-shadow: 0 0 0 0 rgba(200, 161, 90, 0.6); animation: sdq-xp-glow 600ms var(--g-ease) 1; }
+    .sdq-xp__levelup { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border: 1px solid var(--g-unique); border-radius: var(--g-r-panel); background: var(--g-stone); color: var(--g-bone); font: 700 15px var(--g-font-body); animation: sdq-xp-glow 600ms var(--g-ease) 1; }
+    .sdq-xp__levelup svg { width: 20px; height: 20px; flex: none; color: var(--g-unique); }
+    .sdq-xp__levelup span { flex: 1; min-width: 0; }
+    .sdq-xp__levelup button { flex: none; width: var(--g-touch); height: var(--g-touch); display: inline-grid; place-items: center; background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl); color: var(--g-ash); cursor: pointer; }
+    .sdq-xp__levelup button:hover { color: var(--g-bone); border-color: var(--g-line-iron); background: var(--g-stone-hi); }
+    .sdq-xp__levelup button svg { color: currentColor; }
     @keyframes sdq-xp-glow { from { box-shadow: 0 0 0 8px rgba(200, 161, 90, 0.35); } to { box-shadow: 0 0 0 0 rgba(200, 161, 90, 0); } }
-    @media (prefers-reduced-motion: reduce) { .sdq-xp__toast { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .sdq-xp__levelup { animation: none; } }
   `;
   document.head.append(style);
 }
@@ -157,17 +162,44 @@ export function renderXpBox(
   return box;
 }
 
-/** One-time "level up" status message; the glow is skipped with reduced motion. */
-export function showLevelUpToast(host: HTMLElement, totalXp: number): HTMLElement {
+/**
+ * "Level up" notice, inline in the verdict card (it never floats over a control). It stays until
+ * the player closes it with the button or Esc; the glow runs once and is skipped with reduced motion.
+ */
+export function showLevelUpNotice(host: HTMLElement, totalXp: number, onDismiss?: () => void): HTMLElement {
   injectStyles();
-  host.querySelector('.sdq-xp__toast')?.remove();
-  const toast = document.createElement('div');
-  toast.className = 'sdq-xp__toast';
-  toast.setAttribute('role', 'status');
-  toast.setAttribute('data-testid', 'level-up-toast');
+  host.querySelector('.sdq-xp__levelup')?.remove();
+  const notice = document.createElement('div');
+  notice.className = 'sdq-xp__levelup';
+  notice.setAttribute('role', 'status');
+  notice.setAttribute('aria-live', 'polite');
+  notice.setAttribute('data-testid', 'level-up-notice');
   const l = levelOf(totalXp);
-  toast.textContent = t('xp.levelUp').replace('{n}', String(l.level)).replace('{title}', t(`level.title.${l.title}`));
-  host.append(toast);
-  window.setTimeout(() => toast.remove(), 4000);
-  return toast;
+  const text = document.createElement('span');
+  text.textContent = t('xp.levelUp').replace('{n}', String(l.level)).replace('{title}', t(`level.title.${l.title}`));
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.setAttribute('data-testid', 'level-up-close');
+  close.setAttribute('aria-label', t('notice.close'));
+  close.title = t('notice.close');
+  close.append(uiIcon('close'));
+  const onKey = (ev: KeyboardEvent): void => {
+    if (!notice.isConnected) {
+      document.removeEventListener('keydown', onKey);
+      return;
+    }
+    if (ev.key !== 'Escape') return;
+    if (document.querySelector('[role="dialog"]:not([hidden])')) return;
+    dismiss();
+  };
+  const dismiss = (): void => {
+    document.removeEventListener('keydown', onKey);
+    notice.remove();
+    onDismiss?.();
+  };
+  close.addEventListener('click', dismiss);
+  document.addEventListener('keydown', onKey);
+  notice.append(uiIcon('crown'), text, close);
+  host.append(notice);
+  return notice;
 }

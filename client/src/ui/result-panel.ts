@@ -48,6 +48,8 @@ export interface ResultPanel {
   saveSlot: HTMLElement;
   /** Progression box (F3); empty until the host fills it. */
   xpSlot: HTMLElement;
+  /** Right under the verdict header: one-off notices such as "level up". */
+  noticeSlot: HTMLElement;
   /** Shows "Salvo nas suas Crônicas." after a successful save. */
   setSaved(saved: boolean): void;
   selectTab(tab: ResultTab): void;
@@ -142,6 +144,8 @@ function injectResultStyles(root: HTMLElement): void {
     .sdq-result__saved { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--g-ok); font-size: 14px; }
     .sdq-result__saved[hidden] { display: none; }
     .sdq-result__feature-slot:empty { display: none; }
+    .sdq-result__notice-slot:empty { display: none; }
+    .sdq-result__notice-slot { margin-top: 16px; }
     .sdq-result__feature-slot { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--g-line-iron); }
     .sdq-result__budget { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
     .sdq-result__budget svg { width: 18px; height: 18px; color: var(--g-unique); }
@@ -514,7 +518,9 @@ export function mountResultPanel(
   budgetSlot.className = 'sdq-result__feature-slot';
   budgetSlot.setAttribute('data-testid', 'result-budget');
 
-  card.append(corners, header, summary, quoteBy, saved, saveSlot, nav, controls, xpSlot, budgetSlot);
+  const noticeSlot = document.createElement('div');
+  noticeSlot.className = 'sdq-result__notice-slot';
+  card.append(corners, header, noticeSlot, summary, quoteBy, saved, saveSlot, nav, controls, xpSlot, budgetSlot);
 
   const main = document.createElement('section');
   main.className = 'sdq-result__main';
@@ -743,6 +749,7 @@ export function mountResultPanel(
     root: panel,
     saveSlot,
     xpSlot,
+    noticeSlot,
     render(nextResult: JudgeResult) {
       currentResult = nextResult;
       renderHeader();

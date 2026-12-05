@@ -85,7 +85,7 @@ import { mountVersionsDrawer } from '../ui/versions-drawer';
 import { formatClock } from '../storage/versions';
 import { recordProgressEvent } from '../storage/progress';
 import { pushProgress } from '../progress/progress-sync';
-import { renderXpBox, showLevelUpToast } from '../ui/xp-box';
+import { renderXpBox, showLevelUpNotice } from '../ui/xp-box';
 import { createIncidentController, intervalClock, type IncidentClock } from '../incident/incident-controller';
 import { mountIncidentBanner, mountIncidentPanel } from '../ui/incident-panel';
 import { mountPostmortemForm } from '../ui/postmortem-form';
@@ -262,7 +262,7 @@ export function mountPhaseNavigation(
   let latestFindings: ArchitectureFinding[] = [];
   const canvasLayoutRef: { current: CanvasLayout | null } = { current: null };
   let budgetPurse: BudgetPurse | null = null;
-  let lastProgress: { result: unknown; outcome: ProgressOutcome; total: number } | null = null;
+  let lastProgress: { result: unknown; outcome: ProgressOutcome; total: number; levelUp: boolean } | null = null;
   const recordProgress = (event: ProgressEvent): ProgressOutcome | null => {
     try {
       const outcome = recordProgressEvent(event, options.storage);
@@ -1346,10 +1346,8 @@ export function mountPhaseNavigation(
         });
         if (outcome) {
           const total = totalXp(outcome.state);
-          lastProgress = { result: judgeResult, outcome, total };
-          if (outcome.xpGained > 0 && levelOf(total).level > levelOf(total - outcome.xpGained).level) {
-            showLevelUpToast(shell, total);
-          }
+          const levelUp = outcome.xpGained > 0 && levelOf(total).level > levelOf(total - outcome.xpGained).level;
+          lastProgress = { result: judgeResult, outcome, total, levelUp };
         }
       }
       if (isQualifyingCompletion(judgeResult.verdict, judgeResult.score)) {
@@ -1406,6 +1404,12 @@ export function mountPhaseNavigation(
       resultHost.hidden = false;
       if (resultPanel && lastProgress && lastProgress.result === judgeResult) {
         renderXpBox(resultPanel.xpSlot, lastProgress.outcome, lastProgress.total, { problem, score: judgeResult.score });
+        const progress = lastProgress;
+        if (progress.levelUp && !resultPanel.noticeSlot.querySelector('[data-testid="level-up-notice"]')) {
+          showLevelUpNotice(resultPanel.noticeSlot, progress.total, () => {
+            progress.levelUp = false;
+          });
+        }
       }
       if (mode === 'speedrun') {
         findingsPanel.root.classList.add('sdq-findings--inline');
