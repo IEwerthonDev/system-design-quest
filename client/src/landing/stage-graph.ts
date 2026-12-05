@@ -3,13 +3,13 @@ import type { ArchitectureGraph, ComponentType, PressureLevel } from '@sdq/share
 import { evaluateSimulation } from '@sdq/shared/simulation/evaluate-simulation';
 import { normalizeGraph } from '@sdq/shared/schema/normalize-graph';
 
-/** The tutorial graph (URL shortener): Web → LB → App ×3 → Redis / Postgres / Fila. */
+/** The tutorial graph (URL shortener): Web → LB → App ×3 → Cache / Banco SQL / Fila. */
 export const STAGE_NODES: ReadonlyArray<{ id: string; type: ComponentType; label: string; replicas?: number }> = [
   { id: 'web', type: 'client_web', label: 'Web' },
   { id: 'lb', type: 'load_balancer', label: 'Load Balancer' },
   { id: 'app', type: 'app_server', label: 'App Server', replicas: 3 },
-  { id: 'redis', type: 'cache_redis', label: 'Redis' },
-  { id: 'db', type: 'sql_db', label: 'Postgres' },
+  { id: 'redis', type: 'cache_redis', label: 'Cache' },
+  { id: 'db', type: 'sql_db', label: 'Banco SQL' },
   { id: 'mq', type: 'message_queue', label: 'Fila' },
 ];
 

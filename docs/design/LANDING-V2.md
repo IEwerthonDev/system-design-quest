@@ -20,13 +20,13 @@ Substitui: a landing v1 (`BRIEF-LANDING.md`, `DESIGN.md` §B.0), que só apareci
 
 | Onde | Dado | Fonte |
 |---|---|---|
-| Hero | Grafo do tutorial (Web → LB → App ×3 → Redis / Postgres / Fila) e os números a 500, 2k, 8k, 25k e 80k RPS: a 8.000 RPS App Server 133% · 204,7 ms, Postgres 110% · 400 ms, Fila quente, LB 16% · 0,6 ms; arestas 8.000 / 6.000 READ / 1.680 WRITE / 1.200 ASYNC | `evaluateStage()` de `client/src/landing/stage-graph.ts` (motor real `evaluateSimulation`) rodado em 2026-12-05 |
+| Hero | Grafo do tutorial (Web → LB → App ×3 → Cache / Banco SQL / Fila) e os números a 500, 2k, 8k, 25k e 80k RPS: a 8.000 RPS App Server 133% · 204,7 ms, Banco SQL 110% · 400 ms, Fila quente, LB 16% · 0,6 ms; arestas 8.000 / 6.000 READ / 1.680 WRITE / 1.200 ASYNC | `evaluateStage()` de `client/src/landing/stage-graph.ts` (motor real `evaluateSimulation`) rodado em 2026-12-05 |
 | Hero | 500 a 80.000 RPS, escala log | `STAGE_MIN_RPS` / `STAGE_MAX_RPS` |
 | Incidente | falha entra aos 10 s; SLO de latência padrão 200 ms; nomes das falhas; frases da linha do tempo; nota S–D; incidente nota A = +90 XP | `libs/shared/src/incident/incident.ts`, `failure-catalog.ts`, catálogo i18n `incident.tl.*`, `INCIDENT_GRADE_XP` |
 | Incidente | 18 falhas | `listChaosEvents()` (o `BRIEF-LANDING.md` dizia 19; o catálogo hoje tem 18) |
 | Juízes | "Aprovado 85/100" e a frase do consenso | veredito real do brief v1 |
 | XP | 100 / 200 / 350 XP por dificuldade; títulos e limiares 0 / 200 / 500 / 1.300 / 3.400 / 8.900 (Fibonacci ×100) | `BASE_XP`, `titleOf`, `levelThreshold` em `progress/xp.ts` |
-| XP | nomes e descrições das conquistas; 13 no total | `ACHIEVEMENT_XP`, catálogo `ach.*` |
+| XP | nomes e descrições das conquistas; 18 no total | `ACHIEVEMENT_XP`, catálogo `ach.*` |
 | Fatos | 5 missões, 26 componentes, 18 falhas, 18 conquistas, PT/EN, MIT | `problems/*`, `mockups/runes.json`, `failure-catalog.ts`, `progress.ts`, `package.json` |
 
 **Exemplo de partida, não métrica:** os valores do painel de incidente (96,2%, 612 ms, T+0:31, réplicas 3 → 5) e as frases dos dois juízes são uma partida ilustrativa, montada com as frases e regras reais do jogo. Na implementação, troque por um replay gravado de uma partida de verdade (seed fixa) ou mantenha como exemplo com `aria-label="Exemplo de painel de incidente"` (como está no mockup).
@@ -42,9 +42,9 @@ DESKTOP 1440
 ┌────────────────────────────────────────────────────────────────────────────┐
 │ (espiral) System Design Quest                     [EN|PT]  Entrar com Google│
 │                                                                            │
-│ MONTE O SISTEMA.              (Grenze ~108px)        ┌Redis┐               │
+│ MONTE O SISTEMA.              (Grenze ~108px)        ┌Cache┐               │
 │ AGUENTE A HORDA.                                     └─────┘               │
-│ apoio (26em)                     [Web]──[LB]──[App×3 ✷]──[Postgres ✷]      │
+│ apoio (26em)                     [Web]──[LB]──[App×3 ✷]──[Banco SQL ✷]      │
 │ [▶ Jogar agora, sem login] [Entrar com Google]  ⋰⋰    ↘ rachaduras          │
 │ linha fina                                    ⋰⋰⋰ horda      └[Fila ✷]┘     │
 │                                             ⋰⋰⋰⋰   ┌ Tráfego ●──── 8.000 ┐ │
@@ -73,7 +73,7 @@ DESKTOP 1440
 
 MOBILE 390: topo (marca + EN|PT) → h1 em 4 linhas → apoio → [Jogar agora] largura toda → [Entrar com Google]
 → linha fina (tudo isso no 1º viewport de 844) → palco vertical: horda caindo de cima no Web, LB, App, e
-Redis · Postgres · Fila lado a lado (nó compacto de 120px; nada corta à direita) → controle de tráfego →
+Cache · Banco SQL · Fila lado a lado (nó compacto de 120px; nada corta à direita) → controle de tráfego →
 incidente → Ultimato (cartas empilhadas) → selo → juízes → XP (trilha em 2 linhas) → fatos 2×3 → fechamento.
 ```
 
@@ -99,12 +99,12 @@ Regras: caixa de frase, verbo + objeto nos botões, jargão técnico em inglês 
 | CTA principal | Jogar agora, sem login | Play now, no sign-up |
 | CTA secundário | Entrar com Google | Sign in with Google |
 | linha fina | Grátis e de código aberto. Não precisa saber programar: a primeira missão te guia. Sem login, o progresso fica neste navegador. | Free and open source. You don't need to code: the first quest walks you through it. Without an account your progress stays in this browser. |
-| controle | Tráfego · "**App Server é o gargalo**: carga acima da capacidade deste nó (133% de uso). Também quente: Postgres, Fila." · sem gargalo extra: "Arraste pra ver o resto quebrar." | Traffic · "**App Server is the bottleneck**: load above this node's capacity (133% used). Also hot: Postgres, Queue." · "Drag to watch the rest break." |
+| controle | Tráfego · "**App Server é o gargalo**: carga acima da capacidade deste nó (133% de uso). Também quente: Banco SQL, Fila." · sem gargalo extra: "Arraste pra ver o resto quebrar." | Traffic · "**App Server is the bottleneck**: load above this node's capacity (133% used). Also hot: Banco SQL, Queue." · "Drag to watch the rest break." |
 | h2 incidente | Aí vem o incidente. | Then the incident hits. |
 | texto | Dez segundos depois do início, alguma coisa falha sozinha: uma instância cai, a rede parte, o cache desaba. O relógio corre, o SLO avisa quando você está perdendo, e você conserta ao vivo. No fim, escreve o postmortem. | Ten seconds in, something fails on its own: an instance dies, the network splits, the cache stampedes. The clock runs, the SLO tells you when you're losing, and you fix it live. Then you write the postmortem. |
 | h2 Ultimato | Ultimato · tag "Modo novo" | Ultimatum · tag "New mode" |
 | texto | Uma corrida roguelike. A cada rodada o jogo lê o **seu** canvas e oferece três maldições feitas pra ele. Você escolhe uma, aguenta a rodada e leva uma relíquia. Quanto mais longe, pior fica. | A roguelike run. Each round the game reads **your** canvas and offers three curses made for it. Pick one, survive the round, keep a relic. The further you go, the worse it gets. |
-| cartas | Avalanche (acerta o seu Redis: TTL de 60% das chaves expira no mesmo segundo; todo miss cai no Postgres · relíquia Aquecimento de cache) · Primário partido (acerta o seu Postgres: o primário cai por 40 s; sem réplica, toda escrita falha · relíquia Réplica de leitura grátis) · Black Friday (acerta o seu Load Balancer: tráfego ×3 a rodada inteira, 80% leitura · relíquia Rate limiter) | Stampede · Severed primary · Black Friday (mesma estrutura) |
+| cartas | Avalanche (acerta o seu Cache: TTL de 60% das chaves expira no mesmo segundo; todo miss cai no Banco SQL · relíquia Aquecimento de cache) · Primário partido (acerta o seu Banco SQL: o primário cai por 40 s; sem réplica, toda escrita falha · relíquia Réplica de leitura grátis) · Black Friday (acerta o seu Load Balancer: tráfego ×3 a rodada inteira, 80% leitura · relíquia Rate limiter) | Stampede · Severed primary · Black Friday (mesma estrutura) |
 | rodapé da seção | As maldições só miram peças que existem no seu canvas: sem cache, sem avalanche. As relíquias ficam até o fim da corrida. | Curses only target pieces that exist on your canvas: no cache, no stampede. Relics stay for the whole run. |
 | h2 juízes | Dois juízes leem o seu desenho. | Two judges read your design. |
 | texto | Os dois são IA. Um é rigoroso com escala, o outro com trade-offs. Eles discutem, fecham uma nota e dizem **o que faltou e por quê**. | Both are AI. One is strict about scale, the other about trade-offs. They argue, agree on a score, and tell you **what's missing and why**. |
@@ -180,7 +180,7 @@ Meta: LCP < 1,8 s em 4G móvel, CLS < 0,05, JS da landing ≤ 35 KB gz.
 - Conteúdo da landing em HTML (o h1, o apoio e os h2 renderizados pelo servidor ou prerender no build do Vite), não só depois do JS.
 - JSON-LD `VideoGame` com `name`, `url`, `inLanguage`, `isAccessibleForFree: true`, `applicationCategory: "Game"`. Sem `aggregateRating`.
 
-**OG image** (`mockups/landing-v2/og-image.html`, PNG em `/home/claude/out/landing/og.png`): mesma composição do hero em 1200×630. Marca no topo, h1 em duas linhas a 100px (legível em miniatura do feed), horda subindo até o Web, App Server/Postgres/Fila em gargalo com rachaduras, "Tráfego 8.000 RPS" no canto, e embaixo "Jogo de system design no navegador. Grátis, sem login." + URL em mono. Zona segura de 40px nas bordas. Gerar no build com Playwright a partir do HTML (os números vêm do mesmo motor) em PT e EN.
+**OG image** (`mockups/landing-v2/og-image.html`, PNG em `/home/claude/out/landing/og.png`): mesma composição do hero em 1200×630. Marca no topo, h1 em duas linhas a 100px (legível em miniatura do feed), horda subindo até o Web, App Server/Banco SQL/Fila em gargalo com rachaduras, "Tráfego 8.000 RPS" no canto, e embaixo "Jogo de system design no navegador. Grátis, sem login." + URL em mono. Zona segura de 40px nas bordas. Gerar no build com Playwright a partir do HTML (os números vêm do mesmo motor) em PT e EN.
 
 ## 10. Acessibilidade
 

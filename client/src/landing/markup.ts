@@ -10,8 +10,8 @@ export const LANDING_STAGE_NODES = [
   { id: 'web', type: 'client_web', name: 'Web', rarity: 'normal' },
   { id: 'lb', type: 'load_balancer', name: 'Load Balancer', rarity: 'magic' },
   { id: 'app', type: 'app_server', name: 'App Server', rarity: 'rare', replicas: 3 },
-  { id: 'redis', type: 'cache_redis', name: 'Redis', rarity: 'unique' },
-  { id: 'db', type: 'sql_db', name: 'Postgres', rarity: 'unique' },
+  { id: 'redis', type: 'cache_redis', name: 'Cache', rarity: 'unique' },
+  { id: 'db', type: 'sql_db', name: 'Banco SQL', rarity: 'unique' },
   { id: 'mq', type: 'message_queue', name: 'Fila', rarity: 'rare' },
 ] as const;
 
@@ -33,7 +33,7 @@ export function renderLandingMarkup({ locale, ultimatumEnabled }: LandingMarkupO
 
   const node = (n: (typeof LANDING_STAGE_NODES)[number]): string => {
     const reps = 'replicas' in n ? ` <span class="lp-node__reps">×${n.replicas}</span>` : '';
-    const name = n.id === 'mq' ? k('stage.queue') : n.id === 'lb' ? '<span class="lp-lb-long">Load Balancer</span><span class="lp-lb-short">LB</span>' : n.name;
+    const name = n.id === 'mq' ? k('stage.queue') : n.id === 'db' ? k('stage.db') : n.id === 'lb' ? '<span class="lp-lb-long">Load Balancer</span><span class="lp-lb-short">LB</span>' : n.name;
     const vigor = n.id === 'web' ? '' : '<div class="lp-node__vigor"><div class="lp-meter"><span></span></div><span class="lp-node__num"></span></div>';
     return `<div class="lp-node" data-id="${n.id}" data-rarity="${n.rarity}" data-testid="landing-node-${n.id}">
 <span class="lp-node__flag" hidden>${icon('ui-flame')}${k('stage.flag')}</span>
