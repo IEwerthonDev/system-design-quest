@@ -465,6 +465,23 @@ Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de 
 
 **Carga da missão** (escala de jogo, 1/10 do enunciado, porque 300 mil passa do slider): **30.000 leituras/s + 600 publicações/s, fan-out de 100×**. As proporções, que são o que a missão ensina, não mudam.
 
+> **Proposta em aberto (decisão do usuário): M2 na escala real.** O controle de tráfego do HUD vira logarítmico até **1.000.000 RPS** (marcas 1k · 10k · 100k · 1M; o campo numérico continua aceitando o valor exato, `CANVAS-V2.md` §HUD). Com isso a M2 roda no número do enunciado em vez de 1/10:
+> - Carga: **306.000 RPS** (300.000 leituras de timeline + 6.000 publicações/s), fan-out 100× = **600.000 escritas de timeline/s** na aresta Fila → Worker.
+> - Objetivo: p99 de leitura ≤ 150 ms e fila escoando em 5 s continuam; o teto de custo sai de $9.000 e passa a ser medido na escala cheia (BALANCEAMENTO §8 mediu o push com cache e Kafka em ~$71 mil/mês; teto ≈ 1,25× = **~$89 mil (prov.)**, M-08). A estrela "Híbrido" muda de $7.500 para ~83 % do teto novo (prov.).
+> - `celebrity_post` usa a amplificação real (10.000.000×), sem a versão de jogo de 1.000.000×.
+> - A pergunta do entrevistador 1 ("E se for a escala cheia?") perde o sentido; vira **"E se 10×?"** a 3.060.000 RPS em segundo plano (acima do slider, como a F1 já faz).
+> - O jogador vê no HUD o mesmo número que leu no pedido e fez na Estimativa, que é o ponto da proposta.
+>
+> **O motor aguenta?** Verificado em `libs/shared/src/simulation` em 2026-12-05: a simulação é **analítica**. `propagate` (`traffic-flow.ts`) faz uma passada em ordem topológica, O(nós + arestas); a latência é uma distribuição de no máximo 48 faixas (`latency-distribution.ts`); a fila é a fórmula fechada de M/M/c (`queueing.ts`). Nada itera por requisição, então o custo de avaliar **não cresce com o RPS**. `findHeadroom` cresce ×4 a partir de 1 e depois faz 28 bissecções: ~10 avaliações de crescimento a 1M contra ~9 a 80 mil, diferença desprezível. O que precisa mudar ou ser checado com RPS alto:
+> 1. `TRAFFIC_TIER_RPS` (`component-profiles.ts`, máximo 80.000) e o slider de 5 posições de `client/src/ui/sim-controls.ts`: é o próprio controle que a proposta troca; `trafficTierForRps` passa a ser só legado de grafos antigos.
+> 2. `CEILING_RPS = 5_000_000` em `headroom.ts`: com 1M no HUD, "sobra N×" para em 5× e o pico de 5× fica no limite. Subir para 20.000.000 (o custo é 1 avaliação a mais).
+> 3. `formatRps` (`sim-controls.ts`) e `formatEdgeRps` (`svg-edges.ts`) não têm "M": 1.000.000 vira "1000k RPS" e 6.000.000 na aresta vira "6000k/s". Precisa de "1M RPS" / "6M/s" (e "1 mi" em PT).
+> 4. `normalizeSimulation` corta `rps`, `readRps` e `writeRps` em 10.000.000: cabe 1M e o pico de 5× (5M); a pergunta "E se 10×?" da M2 (3,06M) também cabe.
+> 5. Réplicas por nó vão até 10.000 (`normalize-graph.ts`). Worker a 400/s por réplica precisa de ~2.150 réplicas para 600 mil/s a 70 % (cabe), e a pergunta 10× (6 milhões/s) só fecha com `concurrency` alta (até 8×, 3.200/s por réplica, ~1.900 réplicas). Vale um número de réplicas legível no Inspetor ("×2.150").
+> 6. `rate_limiter.limitPerSec` e `fanOutLimit` são cortados em 1.000.000: com o HUD em 1M, um limite global acima disso não é configurável. Não afeta a F2 (5.000 de base), só o laboratório livre.
+> 7. Custos ficam na casa de dezenas de milhares por mês: o medidor de Custo e o "Custo/mês" do HUD precisam abreviar ("$71 mil") sem quebrar a largura. Não conferi o formato atual do HUD para valores com 5 dígitos.
+> 8. `landing/stage-graph.ts` tem `STAGE_MAX_RPS = 80_000`: é só a cena da landing, não precisa acompanhar.
+
 **Objetivo.** Aguentar **30.600 RPS com p99 de leitura ≤ 150 ms, fila de fan-out escoando em até 5 s e custo ≤ $9.000/mês** (prov.; BALANCEAMENTO §8 mediu push + cache + Kafka 3,6× mais barato que pull, ~$71 mil contra ~$258 mil na escala cheia).
 
 Para o fan-out existir no motor, a carga da missão leva um **fator de amplificação** na aresta Fila → Worker (campo novo: `workload.fanOut`, também usado pela D1; é o "rótulo de fluxo por aresta" de BALANCEAMENTO §10 item 12).
@@ -883,7 +900,7 @@ Cada task é um commit atômico com teste (AGENTS.md). Ordem sugerida. **Pré-re
 
 ## 9. Riscos e perguntas em aberto
 
-- **Números**: escalas e medições vêm de ENTREVISTAS e BALANCEAMENTO; falta medir p99 e tetos por missão (M-08). O risco maior é a M2: sem o fator de fan-out (M-02) a meta 4 não existe. A M2 roda a 1/10 da escala do enunciado porque 300 mil RPS passa do slider.
+- **Números**: escalas e medições vêm de ENTREVISTAS e BALANCEAMENTO; falta medir p99 e tetos por missão (M-08). O risco maior é a M2: sem o fator de fan-out (M-02) a meta 4 não existe. A M2 roda a 1/10 da escala do enunciado porque 300 mil RPS passa do slider; a proposta de §M2 (controle log até 1M) tira essa redução, aguardando decisão do usuário.
 - **Campos novos** (`geoIndex`, rótulo de aresta, `celebrity_post`): se não entrarem, a meta 2 da D1 cai para o caminho alternativo (`search_engine`) e a meta 4 da M2 vira "aguenta `traffic_surge` na escrita", mais fraca.
 - **Cinco é pouco para quem já terminou?** As perguntas do entrevistador (15), as estrelas (15), o Diagnóstico do dia e o Ultimato são o conteúdo de volta. Se faltar, a próxima missão nasce já neste formato, nunca no antigo.
 - **Ranking das 4 missões de id mantido**: quebrar em "v2" é mais justo, mas some com o topo antigo da vista principal. Decisão do dono.
