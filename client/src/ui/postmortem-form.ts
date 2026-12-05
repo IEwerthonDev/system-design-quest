@@ -14,6 +14,7 @@ import {
 import { t } from '../i18n/t';
 import { getLocale } from '../i18n/locale';
 import { uiIcon } from '../theme/runes';
+import { renderLightMarkdown } from './light-markdown';
 import { formatGameTime, timelineText } from './incident-panel';
 
 export interface PostmortemFormOptions {
@@ -322,7 +323,7 @@ export function mountPostmortemForm(opts: PostmortemFormOptions): PostmortemForm
         void opts
           .onReview!(structuredClone(draft))
           .then((text) => {
-            review.textContent = text;
+            renderLightMarkdown(review, text);
           })
           .catch(() => {
             review.textContent = t('postmortem.reviewFailed');

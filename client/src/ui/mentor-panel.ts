@@ -7,6 +7,7 @@ import { t } from '../i18n/t';
 import { askMentor } from '../mentor/mentor-api';
 import { askOwnModel } from '../mentor/byok/own-model-mentor';
 import { mountVault } from '../mentor/byok/vault-client';
+import { renderLightMarkdown } from './light-markdown';
 import { getGraph } from '../session/session-store';
 
 export interface MentorPanel {
@@ -274,7 +275,7 @@ export function mountMentorPanel(
     resultTitle.hidden = false;
     resultBody.hidden = false;
     resultTitle.textContent = result.title;
-    resultBody.textContent = result.body;
+    renderLightMarkdown(resultBody, result.body);
   };
 
   for (const action of MENTOR_ACTIONS) {
