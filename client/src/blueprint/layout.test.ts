@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NODE_BOX, boxesIntersect, edgeAnchors, findFreePosition, fitTransform, type Box } from './layout';
+import { NODE_BOX, ROW_GAP, boxesIntersect, edgeAnchors, findFreePosition, fitTransform, traySide, type Box } from './layout';
 
 const box = (x: number, y: number): Box => ({ x, y, w: NODE_BOX.w, h: NODE_BOX.h });
 
@@ -76,5 +76,34 @@ describe('edgeAnchors (edges never loop behind a card)', () => {
   });
   it('target above: top → bottom', () => {
     expect(edgeAnchors(a, { x: 380, y: -200, w: 200, h: 120 }).sides).toEqual({ from: 'top', to: 'bottom' });
+  });
+});
+
+describe('auto-placement rows and the selected card tray (CANVAS-V2 §5)', () => {
+  it('a card placed under another keeps at least 64px of vertical gap', () => {
+    const occupied = [box(100, 100)];
+    const desired = { x: 100, y: 100 + NODE_BOX.h + 10 };
+    const p = findFreePosition(occupied, desired);
+    expect(p).not.toEqual(desired);
+    const overlapsX = p.x < 100 + NODE_BOX.w && p.x + NODE_BOX.w > 100;
+    const verticalGap = Math.abs(p.y - 100) - NODE_BOX.h;
+    expect(!overlapsX || verticalGap >= ROW_GAP).toBe(true);
+  });
+
+  it('the tray goes below when free, above when a neighbour is below, right when both are taken', () => {
+    const card = { x: 0, y: 200, w: 200, h: 120 };
+    const tray = { w: 0, h: 48, gap: 9 };
+    expect(traySide(card, [], tray)).toBe('below');
+    const below = { x: 0, y: 340, w: 200, h: 120 };
+    expect(traySide(card, [below], tray)).toBe('above');
+    const above = { x: 0, y: 40, w: 200, h: 120 };
+    expect(traySide(card, [below, above], tray)).toBe('right');
+  });
+
+  it('vertical flow: a node below leaves from the bottom and enters on top even when it is also to the right', () => {
+    const a = { x: 0, y: 0, w: 160, h: 80 };
+    const b = { x: 300, y: 200, w: 160, h: 80 };
+    expect(edgeAnchors(a, b).sides).toBeUndefined();
+    expect(edgeAnchors(a, b, { vertical: true }).sides).toEqual({ from: 'bottom', to: 'top' });
   });
 });
