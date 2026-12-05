@@ -1,24 +1,39 @@
 /// <reference types='vitest' />
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { readFile, writeFile } from 'node:fs/promises';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { extractCriticalCss, inlineCriticalCss } from './src/landing/critical-css';
-import { renderLandingMarkup } from './src/landing/markup';
+import { LANDING_FILES, prerenderIndexHtml } from './src/landing/prerender';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
-/** Landing no HTML antes do JS (h1, apoio, h2 e o resto da página em PT; LANDING-V2 §9). */
+/**
+ * Landing no HTML antes do JS (LANDING-V2 §9): PT no index.html e, no build, a mesma página em EN
+ * (`index.en.html`, servida em `/?lang=en` pelo vercel.json) e a cópia PT `index.pt.html`.
+ */
 function prerenderLanding(ultimatumEnabled: boolean): Plugin {
+  let outDir = '';
   return {
     name: 'prerender-landing',
+    configResolved(config) {
+      if (config.command === 'build') outDir = path.resolve(config.root, config.build.outDir);
+    },
     transformIndexHtml: {
       order: 'pre',
       handler(html, ctx) {
         if (!ctx.filename.endsWith(`${path.sep}index.html`) || !html.includes('<!--landing-->')) return html;
-        return html.replace('<!--landing-->', renderLandingMarkup({ locale: 'pt-BR', ultimatumEnabled }));
+        return prerenderIndexHtml(html, { locale: 'pt-BR', ultimatumEnabled });
       },
+    },
+    async closeBundle() {
+      if (!outDir) return;
+      const pt = await readFile(path.join(outDir, 'index.html'), 'utf8').catch(() => '');
+      if (!pt.includes('<!--landing:start-->')) return;
+      await writeFile(path.join(outDir, LANDING_FILES['pt-BR']), pt);
+      await writeFile(path.join(outDir, LANDING_FILES.en), prerenderIndexHtml(pt, { locale: 'en', ultimatumEnabled }));
     },
   };
 }
