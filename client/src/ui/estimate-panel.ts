@@ -119,6 +119,9 @@ function injectStyles(): void {
     .sdq-estimate__score { color: var(--g-dust); font-size: 14px; }
     .sdq-estimate__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
     .sdq-estimate__note { margin: -8px 0 16px; color: var(--g-dust); font-size: 14px; }
+    @media (max-width: 900px) {
+      .sdq-estimate { padding-top: calc(68px + env(safe-area-inset-top, 0px)); }
+    }
     @media (max-width: 600px) {
       .sdq-estimate__card { padding: 20px 16px; }
       .sdq-estimate__title { font-size: 28px; }

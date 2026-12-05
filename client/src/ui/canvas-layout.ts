@@ -1043,7 +1043,7 @@ function injectStyles(): void {
       }
       html.${CANVAS_LAYOUT_CLASS} .sdq-session-header .sdq-cv-iconbtn { width: var(--g-touch); height: var(--g-touch); }
       .sdq-cv-dock, .sdq-cv-tabbar { display: none !important; }
-      .sdq-cv-land, .sdq-cv-rhand, .sdq-cv-lstat { display: flex !important; }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-cv-land, html.${CANVAS_LAYOUT_CLASS} .sdq-cv-rhand, html.${CANVAS_LAYOUT_CLASS} .sdq-cv-lstat { display: flex !important; }
       .sdq-cv-land {
         position: fixed;
         top: 0;

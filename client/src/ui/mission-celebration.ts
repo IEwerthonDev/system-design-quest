@@ -51,8 +51,9 @@ function injectStyles(): void {
     .sdq-goal-toast small { font: 500 13px var(--g-font-body); color: var(--g-ash); }
     @keyframes sdq-goal-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
     @media (max-width: 900px) and (orientation: portrait) {
-      .sdq-goal-toast { top: auto; bottom: calc(var(--cv-tabbar, 0px) + var(--cv-dock, 0px) + 8px); }
+      .sdq-goal-toast { top: calc(var(--cv-top, 52px) + 8px); left: 12px; right: 12px; max-width: none; transform: none; animation-name: sdq-goal-in-band; }
     }
+    @keyframes sdq-goal-in-band { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { .sdq-goal-toast { animation: none; } }
     .sdq-submit-glow { animation: sdq-submit-glow 1.2s ease-out 1; }
     @keyframes sdq-submit-glow {
