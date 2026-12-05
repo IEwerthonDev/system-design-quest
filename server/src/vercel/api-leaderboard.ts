@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getProblem, LEADERBOARD_DEFAULT_LIMIT } from '@sdq/shared';
+import { LEADERBOARD_DEFAULT_LIMIT } from '@sdq/shared';
+import { resolveLeaderboardBoard } from '../leaderboard/season';
 import { parseLeaderboardSubmitBody } from '../routes/leaderboard';
 import { createKvLeaderboardStore } from '../leaderboard/kv-store';
 import {
@@ -118,10 +119,9 @@ export async function handleLeaderboardRequest(
     if (!parsed.ok) {
       return {
         status: 400,
-        body: {
-          error: 'Invalid request',
-          message: parsed.message,
-        },
+        body: parsed.code
+          ? { error: 'Archived problem', code: parsed.code, message: parsed.message }
+          : { error: 'Invalid request', message: parsed.message },
       };
     }
 
@@ -154,7 +154,8 @@ export async function handleLeaderboardRequest(
       return {
         status: 400,
         body: {
-          error: 'Invalid request',
+          error: result.code === 'ARCHIVED_PROBLEM' ? 'Archived problem' : 'Invalid request',
+          ...(result.code === 'ARCHIVED_PROBLEM' ? { code: result.code } : {}),
           message: result.message,
         },
       };
@@ -174,12 +175,13 @@ export async function handleLeaderboardRequest(
         },
       };
     }
-    if (!getProblem(problemId)) {
+    const board = resolveLeaderboardBoard(problemId, firstQueryValue(query.season));
+    if (!board.ok) {
       return {
         status: 400,
         body: {
           error: 'Invalid request',
-          message: `Unknown problemId: ${problemId}`,
+          message: board.message,
         },
       };
     }
@@ -202,7 +204,7 @@ export async function handleLeaderboardRequest(
 
     let entries;
     try {
-      entries = await service.list(problemId, limit);
+      entries = await service.list(problemId, limit, board.season);
     } catch (err) {
       logRouteError(route, err);
       return {
@@ -215,7 +217,7 @@ export async function handleLeaderboardRequest(
     }
     return {
       status: 200,
-      body: { problemId, entries },
+      body: { problemId, season: board.season, frozen: board.frozen, entries },
     };
   }
 

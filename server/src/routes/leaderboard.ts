@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { getProblem, LEADERBOARD_DEFAULT_LIMIT, type LeaderboardSubmitInput } from '@sdq/shared';
+import { getProblem, isArchivedProblemId, LEADERBOARD_DEFAULT_LIMIT, type LeaderboardSubmitInput } from '@sdq/shared';
+import { resolveLeaderboardBoard } from '../leaderboard/season';
 import { createLeaderboardService, type LeaderboardService } from '../leaderboard/service';
 import { InMemoryLeaderboardStore, type LeaderboardStore } from '../leaderboard/store';
 
@@ -10,7 +11,7 @@ export interface LeaderboardRouteOptions {
 
 type ParseSubmitResult =
   | { ok: true; input: LeaderboardSubmitInput }
-  | { ok: false; message: string };
+  | { ok: false; message: string; code?: 'ARCHIVED_PROBLEM' };
 
 export function parseLeaderboardSubmitBody(body: unknown): ParseSubmitResult {
   if (!body || typeof body !== 'object') {
@@ -26,6 +27,10 @@ export function parseLeaderboardSubmitBody(body: unknown): ParseSubmitResult {
 
   if (typeof problemId !== 'string' || problemId.trim() === '') {
     return { ok: false, message: 'problemId must be a non-empty string' };
+  }
+
+  if (isArchivedProblemId(problemId)) {
+    return { ok: false, code: 'ARCHIVED_PROBLEM', message: `Mission ${problemId} is in the Archive; its ranking is frozen` };
   }
 
   if (!getProblem(problemId)) {
@@ -70,10 +75,11 @@ export async function registerLeaderboardRoutes(
   app.post('/api/leaderboard', async (request: FastifyRequest, reply: FastifyReply) => {
     const parsed = parseLeaderboardSubmitBody(request.body);
     if (!parsed.ok) {
-      return reply.code(400).send({
-        error: 'Invalid request',
-        message: parsed.message,
-      });
+      return reply.code(400).send(
+        parsed.code
+          ? { error: 'Archived problem', code: parsed.code, message: parsed.message }
+          : { error: 'Invalid request', message: parsed.message },
+      );
     }
 
     const result = await service.submit(parsed.input);
@@ -97,14 +103,15 @@ export async function registerLeaderboardRoutes(
   app.get(
     '/api/leaderboard/:problemId',
     async (
-      request: FastifyRequest<{ Params: { problemId: string }; Querystring: { limit?: string } }>,
+      request: FastifyRequest<{ Params: { problemId: string }; Querystring: { limit?: string; season?: string } }>,
       reply: FastifyReply,
     ) => {
       const { problemId } = request.params;
-      if (!getProblem(problemId)) {
+      const board = resolveLeaderboardBoard(problemId, request.query.season);
+      if (!board.ok) {
         return reply.code(400).send({
           error: 'Invalid request',
-          message: `Unknown problemId: ${problemId}`,
+          message: board.message,
         });
       }
 
@@ -121,8 +128,8 @@ export async function registerLeaderboardRoutes(
         limit = Math.min(Math.floor(parsedLimit), LEADERBOARD_DEFAULT_LIMIT);
       }
 
-      const entries = await service.list(problemId, limit);
-      return reply.code(200).send({ problemId, entries });
+      const entries = await service.list(problemId, limit, board.season);
+      return reply.code(200).send({ problemId, season: board.season, frozen: board.frozen, entries });
     },
   );
 

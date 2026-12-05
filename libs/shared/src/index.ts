@@ -117,7 +117,7 @@ export type { MentorAction, MentorBudget, MentorInput, MentorResult } from './sc
 export { MENTOR_ACTIONS, MENTOR_REQUEST_ACTIONS } from './schema/mentor';
 export { buildMentorPrompt } from './mentor/mentor-prompt';
 export { SANDBOX_PROBLEM } from './problems/index';
-export type { LeaderboardEntry, LeaderboardSubmitInput } from './schema/leaderboard';
+export type { LeaderboardEntry, LeaderboardSeason, LeaderboardSubmitInput } from './schema/leaderboard';
 export {
   isQualifyingForLeaderboard,
   isValidNickname,

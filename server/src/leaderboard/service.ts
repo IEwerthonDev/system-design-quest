@@ -1,8 +1,10 @@
 import {
+  isArchivedProblemId,
   isQualifyingForLeaderboard,
   LEADERBOARD_DEFAULT_LIMIT,
   normalizeNickname,
   type LeaderboardEntry,
+  type LeaderboardSeason,
   type LeaderboardSubmitInput,
   type Verdict,
 } from '@sdq/shared';
@@ -26,7 +28,7 @@ export interface SubmitLeaderboardResult {
 
 export interface SubmitLeaderboardError {
   ok: false;
-  code: 'NOT_QUALIFYING' | 'INVALID_NICKNAME' | 'INVALID_ELAPSED';
+  code: 'NOT_QUALIFYING' | 'INVALID_NICKNAME' | 'INVALID_ELAPSED' | 'ARCHIVED_PROBLEM';
   message: string;
 }
 
@@ -34,12 +36,20 @@ export type SubmitLeaderboardOutcome = SubmitLeaderboardResult | SubmitLeaderboa
 
 export interface LeaderboardService {
   submit(input: LeaderboardSubmitInput, now?: () => string): Promise<SubmitLeaderboardOutcome>;
-  list(problemId: string, limit?: number): Promise<LeaderboardEntry[]>;
+  /** `season` defaults to `v2`; archived missions are always read from their frozen legacy board. */
+  list(problemId: string, limit?: number, season?: LeaderboardSeason): Promise<LeaderboardEntry[]>;
 }
 
 export function createLeaderboardService(store: LeaderboardStore): LeaderboardService {
   return {
     async submit(input, now = () => new Date().toISOString()) {
+      if (isArchivedProblemId(input.problemId)) {
+        return {
+          ok: false,
+          code: 'ARCHIVED_PROBLEM',
+          message: `Mission ${input.problemId} is in the Archive; its ranking is frozen`,
+        };
+      }
       const nickname = normalizeNickname(input.playerNickname);
       if (!/^[a-zA-Z0-9_-]{3,20}$/.test(nickname)) {
         return {
@@ -74,14 +84,17 @@ export function createLeaderboardService(store: LeaderboardStore): LeaderboardSe
         score: input.score,
         verdict,
         createdAt: now(),
+        season: 'v2',
       };
 
-      await store.add(entry);
+      await store.add(entry, 'v2');
       return { ok: true, entry };
     },
 
-    async list(problemId, limit = LEADERBOARD_DEFAULT_LIMIT) {
-      return store.listByProblem(problemId, limit);
+    async list(problemId, limit = LEADERBOARD_DEFAULT_LIMIT, season = 'v2') {
+      const board: LeaderboardSeason = isArchivedProblemId(problemId) ? 'legacy' : season;
+      const entries = await store.listByProblem(problemId, limit, board);
+      return entries.map((entry) => ({ ...entry, season: board }));
     },
   };
 }

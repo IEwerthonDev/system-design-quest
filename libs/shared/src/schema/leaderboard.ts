@@ -1,5 +1,8 @@
 import type { Verdict } from './judge';
 
+/** v2 = boards since the five-mission catalogue; legacy = frozen boards from before it. */
+export type LeaderboardSeason = 'v2' | 'legacy';
+
 export interface LeaderboardEntry {
   id: string;
   problemId: string;
@@ -8,6 +11,7 @@ export interface LeaderboardEntry {
   score: number;
   verdict: 'PASS' | 'PARTIAL';
   createdAt: string;
+  season?: LeaderboardSeason;
 }
 
 export interface LeaderboardSubmitInput {

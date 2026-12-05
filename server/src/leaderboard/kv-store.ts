@@ -1,5 +1,5 @@
 import { createClient } from '@vercel/kv';
-import type { LeaderboardEntry } from '@sdq/shared';
+import type { LeaderboardEntry, LeaderboardSeason } from '@sdq/shared';
 import type { LeaderboardStore } from './store';
 
 /** Minimal KV surface for leaderboard persistence (mockable in unit tests). */
@@ -9,8 +9,9 @@ export interface KvLeaderboardClient {
   del(...keys: string[]): Promise<number>;
 }
 
-function leaderboardKey(problemId: string): string {
-  return `lb:${problemId}`;
+/** Pre-v2 boards keep `lb:<id>` and are frozen; v2 boards start empty under `lb:v2:<id>`. */
+export function leaderboardKey(problemId: string, season: LeaderboardSeason = 'legacy'): string {
+  return season === 'v2' ? `lb:v2:${problemId}` : `lb:${problemId}`;
 }
 
 /** True when `candidate` should replace `current` for the same nickname. */
@@ -34,12 +35,12 @@ function sortSpeedrun(entries: LeaderboardEntry[]): LeaderboardEntry[] {
 }
 
 export class KvLeaderboardStore implements LeaderboardStore {
-  private readonly trackedProblemIds = new Set<string>();
+  private readonly trackedKeys = new Set<string>();
 
   constructor(private readonly kv: KvLeaderboardClient) {}
 
-  async add(entry: LeaderboardEntry): Promise<void> {
-    const key = leaderboardKey(entry.problemId);
+  async add(entry: LeaderboardEntry, season: LeaderboardSeason = 'legacy'): Promise<void> {
+    const key = leaderboardKey(entry.problemId, season);
     const existing = (await this.kv.get<LeaderboardEntry[]>(key)) ?? [];
     const copy = { ...entry };
     const idx = existing.findIndex(
@@ -56,21 +57,21 @@ export class KvLeaderboardStore implements LeaderboardStore {
     }
 
     await this.kv.set(key, existing);
-    this.trackedProblemIds.add(entry.problemId);
+    this.trackedKeys.add(key);
   }
 
-  async listByProblem(problemId: string, limit: number): Promise<LeaderboardEntry[]> {
-    const existing = (await this.kv.get<LeaderboardEntry[]>(leaderboardKey(problemId))) ?? [];
+  async listByProblem(problemId: string, limit: number, season: LeaderboardSeason = 'legacy'): Promise<LeaderboardEntry[]> {
+    const existing = (await this.kv.get<LeaderboardEntry[]>(leaderboardKey(problemId, season))) ?? [];
     return sortSpeedrun(existing)
       .slice(0, limit)
       .map((item) => ({ ...item }));
   }
 
   async reset(): Promise<void> {
-    for (const problemId of this.trackedProblemIds) {
-      await this.kv.del(leaderboardKey(problemId));
+    for (const key of this.trackedKeys) {
+      await this.kv.del(key);
     }
-    this.trackedProblemIds.clear();
+    this.trackedKeys.clear();
   }
 }
 
