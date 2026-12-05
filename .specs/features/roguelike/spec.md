@@ -83,15 +83,15 @@ Enquanto uma maldição está ativa, a **âncora** do pré-requisito dela tem de
 - Onda Limpa regenera +5 (até o máximo).
 
 ### 5.8 Bênçãos
-Detalhe, catálogo e justificativas em design.md §13. Números marcados (P) são provisórios até `docs/design/BALANCEAMENTO.md`.
+Detalhe, catálogo e justificativas em design.md §13. Os limites seguem `docs/design/BALANCEAMENTO.md` §8; números marcados (P) continuam provisórios até os bots do T27.
 - **Quando:** só no fim das rodadas 3, 5, 7 e 9 (rodadas sem Encruzilhada), depois da onda. Nunca na mesma rodada da Encruzilhada.
 - **Chance (P):** 35 %, ou 55 % se a onda que acabou foi Ferida. Garantida na rodada 5 se nenhuma veio antes. No máximo 3 por corrida.
 - **Mão:** de 1 a 3 Bênçãos de famílias diferentes, no máximo 1 lendária (lendárias só a partir da rodada 5). Cada uma tem o pré-requisito satisfeito no desenho selado e na corrida, e mostra ganho medido na próxima onda (ou o efeito próprio, para as que não mexem na onda). Sem nenhuma útil, não há oferta.
 - **Escolha opcional:** "Seguir sem bênção" soma `10 × r` pontos ao Espólio.
 - **Duração:** instantânea, N ondas (as próximas N) ou corrida inteira (só Economia).
-- **Limites (P):** a mesma Bênção não fica ativa duas vezes; no máximo 2 Bênçãos de efeito com duração ao mesmo tempo; capacidade das Bênçãos ≤ ×1,45 por nó; carga ≥ ×0,80; nenhuma Bênção passa de +45 % de ganho no nó mais carregado da onda prevista (acima disso a intensidade cai para 75 % ou 50 %).
+- **Limites:** a mesma Bênção não fica ativa duas vezes; no máximo 2 Bênçãos de efeito com duração ao mesmo tempo (P); capacidade das Bênçãos ≤ ×1,45 por nó e ≤ ×1,20 quando vale para vários nós; carga ≥ ×0,80; Integridade curada ou dano evitado ≤ 25; nenhuma imunidade a maldição de perigo ≥ 3; nenhuma Bênção passa de +45 % de ganho no nó mais carregado da onda prevista (acima disso a intensidade cai para 75 % ou 50 %).
 - **Nunca** liberam âncora do Juramento, apagam maldição ou alteram o desenho do jogador.
-- **Pontuação:** não entram em `M` (exceto o grau efetivo do Post-mortem sem culpa); o custo com Bênçãos vale para `E`; Rollback zera o dano mas a onda continua Ferida (`Q = 0,5`).
+- **Pontuação:** não entram em `M` (exceto o grau efetivo do Post-mortem sem culpa); o custo com Bênçãos vale para `E`; Rollback tira até 25 do dano, mas a onda continua Ferida (`Q = 0,5`).
 
 ### 5.7 Semente
 - `seed` é um uint32. Corridas livres: aleatória ou colada. Ultimato do dia: `hash32("sdq-daily:" + AAAA-MM-DD UTC)`.
@@ -189,7 +189,7 @@ Detalhe, catálogo e justificativas em design.md §13. Números marcados (P) sã
 7. A carta mostra o impacto previsto igual ao `runWave` da próxima rodada com a candidata (mesmo teste do RG-04/T9).
 
 ### RG-15 · Bênção: efeito, duração e escolha
-1. Cada Bênção do catálogo tem um teste do efeito descrito no design.md §13.3 (ex.: Feature flag multiplica a carga de todos os trechos por 0,87; Runbook encurta golpes para 12 s; Rollback zera o dano da primeira onda Ferida e mantém `Q = 0,5`).
+1. Cada Bênção do catálogo tem um teste do efeito descrito no design.md §13.3 (ex.: Feature flag multiplica a carga de todos os trechos por 0,87; Runbook encurta golpes para 12 s; Rollback tira até 25 do dano da primeira onda Ferida e mantém `Q = 0,5`).
 2. Uma Bênção de 2 ondas escolhida no fim da rodada 5 vale nas ondas 6 e 7 e expira ao fim da 7 (`BoonExpired`).
 3. `bless` com `index: null` soma `10 × r` ao Espólio e volta a `building`.
 4. `bless` com `offered` diferente da mão recalculada → `BOON_MISMATCH`; fora de `blessing` → `NOT_AT_BLESSING`.
