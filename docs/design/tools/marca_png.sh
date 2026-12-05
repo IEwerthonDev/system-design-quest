@@ -22,3 +22,5 @@ for n in logo-horizontal-mono logo-empilhado-mono selo-mono logo-livro-mono; do
   sed 's/color="#0a0810"/color="#ffffff"/' "$M/$n.svg" | rsvg-convert -h 256 -o "$M/$n-branco.png"
   rsvg-convert -h 256 "$M/$n.svg" -o "$M/$n-preto.png"
 done
+for v in a b c; do r favicon-variantes/favicon-32-$v.svg 32 favicon-variantes/favicon-32-$v.png; done
+for v in a b; do r favicon-variantes/favicon-16-$v.svg 16 favicon-variantes/favicon-16-$v.png; done

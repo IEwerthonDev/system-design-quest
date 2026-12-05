@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from marca import Wordmark, f, round_path, svg  # noqa: E402
+import favicon  # noqa: E402
 
 DESIGN = pathlib.Path(__file__).resolve().parents[1]
 OUT = DESIGN / 'marca'
@@ -281,35 +282,12 @@ def selo_svg(p, uid, extra=''):
 SELO_CLARO = pal(seal_faint='#c9b6d6', seal_gold='#8a6428', edge='#6a2c8c', node_ring='#6a2c8c', node_core='#ffffff', node_bg='#ede8f1', glow='#b06cf0')
 
 
-def fav32():
-    """Grade 32 alinhada ao pixel: silhueta do livro, cantos dourados, selo = 1 anel + 4 nós."""
-    gold = COR['gold']
-    body = [
-        f'<path d="M4 7Q4 3 8 3H12V30H8Q4 30 4 26Z" fill="{COR["spine_hi"]}"/>',
-        f'<path d="M10 2h17v4H10Z" fill="{COR["pages"]}"/>',
-        f'<path d="M9 5h20v26H9Z" fill="{COR["spine_hi"]}"/>',
-        f'<path d="M10 6h18v24H10Z" fill="{COR["cover"]}"/>',
-        f'<path d="M10 6h6l-6 6ZM28 6h-6l6 6ZM10 30h6l-6-6ZM28 30h-6l6-6Z" fill="{gold}"/>',
-        f'<path d="M19 11.5 25.5 18 19 24.5 12.5 18Z" fill="none" stroke="{COR["edge"]}" stroke-width="1"/>',
-        f'<circle cx="19" cy="18" r="3.5" fill="none" stroke="{gold}" stroke-width="1.6"/>',
-    ]
-    for x, y in ((19, 11.5), (25.5, 18), (19, 24.5), (12.5, 18)):
-        body.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="1.8" fill="{COR["node_core"]}"/>')
-    return svg(32, 32, ''.join(body), NOME)
+def fav32(v=None, uid=''):
+    return favicon.fav32(COR, v or favicon.ESCOLHA_32, NOME, uid)
 
 
-def fav16():
-    """Grade 16 alinhada ao pixel: anel vira quadrado de 4 px, nós são blocos claros de 2 px."""
-    gold = COR['gold']
-    body = [
-        f'<path d="M1 3h1V2h4v14H2v-1H1Z" fill="{COR["spine_hi"]}"/>',
-        f'<path d="M5 1h10v1H5Z" fill="{COR["pages"]}"/>',
-        f'<path d="M4 2h12v14H4Z" fill="{COR["cover"]}"/>',
-        f'<path d="M4 2h3v1H5v2H4ZM16 2h-3v1h2v2h1ZM4 16h3v-1H5v-2H4ZM16 16h-3v-1h2v-2h1Z" fill="{gold}"/>',
-        f'<path d="M8 7h4v4H8Zm1 1v2h2V8Z" fill="{gold}" fill-rule="evenodd"/>',
-        f'<path d="M9 3h2v2H9ZM9 13h2v2H9ZM5 8h2v2H5ZM13 8h2v2h-2Z" fill="{COR["node_core"]}"/>',
-    ]
-    return svg(16, 16, ''.join(body), NOME, ' shape-rendering="crispEdges"')
+def fav16(v=None):
+    return favicon.fav16(COR, v or favicon.ESCOLHA_16, NOME)
 
 
 def icon_tile(scale, full, rx=0):
@@ -341,9 +319,9 @@ def lockups(wm):
         d, _ = wm.run(text, size, bw + gap, base)
         body = f'<g transform="scale({f(k)}) translate(0 -6)">{book(p, "h" + suf)}</g><path d="{round_path(d)}" fill="{tc}"/>'
         files[f'logo-horizontal{suf}.svg'] = svg(w, h, body, NOME, extra)
-    simple = fav32().split('</title>', 1)[1].rsplit('</svg>', 1)[0]
     ks = h / 32
     for suf, tc in (('', COR['bone']), ('-claro', COR['abyss'])):
+        simple = fav32(uid='hc' + suf.strip('-')).split('</title>', 1)[1].rsplit('</svg>', 1)[0]
         d, _ = wm.run(text, size, h + gap * .6, base)
         cw = h + gap * .6 + tw + 8
         files[f'logo-horizontal-compacto{suf}.svg'] = svg(cw, h, f'<g transform="scale({f(ks)})">{simple}</g><path d="{round_path(d)}" fill="{tc}"/>', NOME)
@@ -375,9 +353,11 @@ def build(ttf):
         'selo-mono.svg': selo_svg(MONO, 'sm', ' color="#0a0810"'),
         'favicon.svg': fav32(),
         'favicon-16.svg': fav16(),
+        **{f'favicon-variantes/favicon-32-{v}.svg': fav32(v, 'v') for v in 'abc'},
+        **{f'favicon-variantes/favicon-16-{v}.svg': fav16(v) for v in 'ab'},
         'apple-touch-icon.svg': icon_tile(.86, True),
         'icon.svg': icon_tile(.84, True, 96),
-        'icon-maskable.svg': icon_tile(.6, True),
+        'icon-maskable.svg': icon_tile(.63, True),
     }
     files.update(lockups(Wordmark(ttf)))
     return files
@@ -390,6 +370,7 @@ def main():
     if len(sys.argv) != 2:
         sys.exit('uso: logo.py <GrenzeGotisch-700.ttf>')
     files = build(sys.argv[1])
+    (OUT / 'favicon-variantes').mkdir(exist_ok=True)
     for name, content in files.items():
         (OUT / name).write_text(content)
     for name in OLD:
