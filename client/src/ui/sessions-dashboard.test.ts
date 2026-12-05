@@ -145,7 +145,10 @@ describe('sessions dashboard (PP-07)', () => {
     container.querySelector<HTMLButtonElement>('[data-testid="sessions-tab-approved"]')!.click();
     const approvedCard = container.querySelector('[data-testid="session-card-s-approved"]');
     expect(approvedCard?.textContent).toContain('90');
-    expect(approvedCard?.textContent).toMatch(/PASS|Aprovad/i);
+    expect(approvedCard?.textContent).toMatch(/Aprovad/i);
+    // status already says it in words; no raw engine verdict or English "Score" in PT
+    expect(approvedCard?.textContent).toContain('Nota 90');
+    expect(approvedCard?.textContent).not.toMatch(/PASS|Score/);
   });
 
   it('F2: "Comparar" opens a read-only comparison of two sessions of the same quest', async () => {

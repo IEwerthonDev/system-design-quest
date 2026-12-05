@@ -3,7 +3,7 @@ import type { UiCatalog } from './catalog-en';
 export const CATALOG_PT_BR: UiCatalog = {
   'notFound.title': 'Página não encontrada',
   'notFound.body': 'Este endereço não existe no System Design Quest.',
-  'notFound.home': 'Ir para a biblioteca de problemas',
+  'notFound.home': 'Ir para o Quadro de missões',
   'share.copyFailed': 'Não foi possível copiar automaticamente. Copie o link abaixo:',
   'share.linkLabel': 'Link para compartilhar',
   'palette.addAria': 'Adicionar {name} ao canvas',
@@ -133,7 +133,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'draft.discard': 'Descartar rascunho',
   'share.cta': 'Compartilhar',
   'share.copied': 'Link copiado',
-  'share.invalid': 'Este link compartilhado está quebrado ou usa componentes desconhecidos. Abrindo a biblioteca de problemas.',
+  'share.invalid': 'Este link compartilhado está quebrado ou usa componentes desconhecidos. Abrindo o Quadro de missões.',
   'notice.close': 'Fechar',
   'share.oversized':
     'O design é grande demais para compartilhar via URL. Exporte JSON em vez disso.',
@@ -420,6 +420,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'library.next.title': "Continue de onde parou",
   'library.next.why': "É a próxima da trilha: você já concluiu {n} missões.",
   'library.next.whyOne': "É a próxima da trilha: você já concluiu 1 missão.",
+  'sessions.score': "Nota {n}",
   'chaos.report.survived': "Sobreviveu",
   'chaos.report.failed': "Falhou",
   'library.next.first': "Primeira vez? Comece por aqui, com o passo a passo ligado.",

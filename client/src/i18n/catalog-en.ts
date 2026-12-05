@@ -634,6 +634,7 @@ export type UiStringKey =
   | 'library.next.title'
   | 'library.next.why'
   | 'library.next.whyOne'
+  | 'sessions.score'
   | 'chaos.report.survived'
   | 'chaos.report.failed'
   | 'library.next.first'
@@ -699,7 +700,7 @@ export type UiCatalog = Record<UiStringKey, string>;
 export const CATALOG_EN: UiCatalog = {
   'notFound.title': 'Page not found',
   'notFound.body': 'This address does not exist in System Design Quest.',
-  'notFound.home': 'Go to the problem library',
+  'notFound.home': 'Go to the quest board',
   'share.copyFailed': 'Could not copy automatically. Copy the link below:',
   'share.linkLabel': 'Share link',
   'palette.addAria': 'Add {name} to the canvas',
@@ -1114,6 +1115,7 @@ export const CATALOG_EN: UiCatalog = {
   'library.next.title': "Pick up where you left off",
   'library.next.why': "Next on the track: you have {n} quests done.",
   'library.next.whyOne': "Next on the track: you have 1 quest done.",
+  'sessions.score': "Score {n}",
   'chaos.report.survived': "Survived",
   'chaos.report.failed': "Failed",
   'library.next.first': "First time? Start here, with the walkthrough on.",

@@ -1,5 +1,5 @@
 import { getLocale } from '../i18n/locale';
-import { t } from '../i18n/t';
+import { t, tReplace } from '../i18n/t';
 import {
   compareDesigns,
   getProblem,
@@ -325,10 +325,7 @@ export function mountSessionsDashboard(
         formatUpdatedAt(session.updatedAt),
       ];
       if (session.score !== undefined) {
-        parts.push(`Score ${session.score}`);
-      }
-      if (session.verdict) {
-        parts.push(session.verdict);
+        parts.push(tReplace('sessions.score', { n: session.score }));
       }
       meta.textContent = parts.join(' · ');
 
