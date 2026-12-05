@@ -452,7 +452,7 @@ function injectStyles(): void {
     .sdq-cv-hud .sdq-sim-controls__field--traffic label { display: none; }
     .sdq-cv-hud .sdq-sim-controls__field--rw { display: none; }
     .sdq-cv-hud .sdq-load { order: 4; }
-    .sdq-cv-hud .sdq-load__btn { min-height: 40px; }
+    .sdq-cv-hud .sdq-load__btn { min-height: 40px; align-items: center; }
     .sdq-cv-hud .sdq-load__pop { bottom: auto; top: calc(100% + 10px); }
     .sdq-cv-hud .sdq-sim-controls__clock { order: 6; margin-left: auto; }
     .sdq-cv-hud .sdq-sim-controls__speed { order: 7; }

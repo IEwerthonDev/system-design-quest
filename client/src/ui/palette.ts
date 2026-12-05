@@ -257,8 +257,12 @@ function injectPaletteStyles(root: HTMLElement): void {
       height: 100%;
       padding: 0;
       background: none;
-      border: 0;
+      border: 0 !important;
+      border-radius: 0;
       outline: none;
+      box-shadow: none !important;
+      background: transparent !important;
+      appearance: none;
       color: var(--g-bone);
       font: 500 15px var(--g-font-body);
     }
@@ -470,7 +474,8 @@ export function mountPalette(
   const search = document.createElement('div');
   search.className = 'sdq-palette__search';
   const searchInput = document.createElement('input');
-  searchInput.type = 'search';
+  searchInput.type = 'text';
+  searchInput.setAttribute('role', 'searchbox');
   searchInput.autocomplete = 'off';
   searchInput.spellcheck = false;
   searchInput.setAttribute('data-testid', 'palette-search');
@@ -814,10 +819,13 @@ export function mountPalette(
       return;
     }
     if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      if (query) setQuery('');
-      else searchInput.blur();
+      if (query) {
+        event.preventDefault();
+        event.stopPropagation();
+        setQuery('');
+      } else {
+        searchInput.blur();
+      }
     }
   });
   clearBtn.addEventListener('click', () => {
