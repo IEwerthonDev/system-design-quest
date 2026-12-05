@@ -89,8 +89,8 @@ function injectStyles(): void {
     .sdq-estimate__sub { margin: 0 0 20px; color: var(--g-ash); max-width: 60ch; }
     .sdq-estimate__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
     .sdq-estimate__q { padding: 14px 16px; border-radius: var(--g-r-panel); background: var(--g-stone); }
-    .sdq-estimate__q[data-state="ok"] { box-shadow: inset 3px 0 0 var(--g-ok); }
-    .sdq-estimate__q[data-state="off"] { box-shadow: inset 3px 0 0 var(--g-warn); }
+    .sdq-estimate__q[data-state="ok"] .sdq-estimate__feedback b { color: var(--g-ok); }
+    .sdq-estimate__q[data-state="off"] .sdq-estimate__feedback b { color: var(--g-warn); }
     .sdq-estimate__n { display: block; font: 600 13px var(--g-font-body); color: var(--g-dust); margin-bottom: 2px; }
     .sdq-estimate__prompt { margin: 0 0 10px; font-weight: 600; }
     .sdq-estimate__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

@@ -14,6 +14,8 @@ import {
 } from '@sdq/shared';
 import { getLocale } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
+import { uiIcon } from '../theme/runes';
+import { starIcon } from './mission-panel';
 
 export interface ResultMissionOptions {
   mission: Mission;
@@ -78,18 +80,21 @@ function injectStyles(): void {
     .sdq-rmission h3 { margin: 0; font: 700 16px var(--g-font-body); }
     .sdq-rmission p { margin: 0; }
     .sdq-rmission__seal { padding: 8px 12px; border-radius: var(--g-r-ctl, 4px); background: var(--g-stone); color: var(--g-ash); font-size: 14px; }
-    .sdq-rmission__seal[data-sealed="true"] { color: var(--g-bone); box-shadow: inset 3px 0 0 var(--g-ok); }
-    .sdq-rmission__seal[data-pending="true"] { box-shadow: inset 3px 0 0 var(--g-warn); }
+    .sdq-rmission__seal { display: flex; gap: 8px; align-items: flex-start; }
+    .sdq-rmission__seal svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--g-dust); }
+    .sdq-rmission__seal[data-sealed="true"] { color: var(--g-bone); }
+    .sdq-rmission__seal[data-sealed="true"] svg { color: var(--g-ok); }
+    .sdq-rmission__seal[data-pending="true"] svg { color: var(--g-warn); }
     .sdq-rmission__stars { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
     .sdq-rmission__stars li { display: flex; gap: 8px; align-items: baseline; color: var(--g-ash); font-size: 14px; }
     .sdq-rmission__stars li[data-done="true"] { color: var(--g-bone); }
-    .sdq-rmission__stars li > span:first-child { width: 16px; flex: none; color: var(--g-dust); }
+    .sdq-rmission__stars li > span:first-child { width: 16px; flex: none; color: var(--g-dust); align-self: center; }
     .sdq-rmission__stars li[data-done="true"] > span:first-child { color: var(--g-rare, #f0d264); }
     .sdq-rmission__xp { margin-left: auto; font: 600 13px var(--g-font-mono); color: var(--g-arcane); white-space: nowrap; }
     .sdq-rmission__qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .sdq-rmission__q { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--g-r-ctl, 4px); background: var(--g-stone); }
-    .sdq-rmission__q[data-state="pass"] { box-shadow: inset 3px 0 0 var(--g-ok); }
-    .sdq-rmission__q[data-state="fail"] { box-shadow: inset 3px 0 0 var(--g-warn); }
+    .sdq-rmission__q[data-state="pass"] .sdq-rmission__answer strong { color: var(--g-ok); }
+    .sdq-rmission__q[data-state="fail"] .sdq-rmission__answer strong { color: var(--g-warn); }
     .sdq-rmission__q b { font-size: 15px; }
     .sdq-rmission__setup { font: 500 13px var(--g-font-mono); color: var(--g-dust); }
     .sdq-rmission__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -121,11 +126,13 @@ export function renderResultMission(slot: HTMLElement, options: ResultMissionOpt
   seal.setAttribute('data-testid', 'result-seal');
   seal.dataset.sealed = String(status.sealed);
   seal.dataset.pending = String(status.approvedPending);
-  if (status.sealed) seal.textContent = t('interviewer.sealed');
+  const sealText = document.createElement('span');
+  if (status.sealed) sealText.textContent = t('interviewer.sealed');
   else if (status.approvedPending) {
     const names = status.openSteps.map((id) => mission.steps.find((s) => s.id === id)?.title[loc] ?? id).join(', ');
-    seal.textContent = tReplace('interviewer.pending', { goals: names });
-  } else seal.textContent = t('interviewer.noSeal');
+    sealText.textContent = tReplace('interviewer.pending', { goals: names });
+  } else sealText.textContent = t('interviewer.noSeal');
+  seal.append(uiIcon(status.sealed ? 'seal' : 'circle'), sealText);
   root.append(seal);
 
   const starsTitle = document.createElement('h3');
@@ -139,8 +146,7 @@ export function renderResultMission(slot: HTMLElement, options: ResultMissionOpt
     li.dataset.done = String(done);
     li.setAttribute('data-testid', `result-star-${b.id}`);
     const mark = document.createElement('span');
-    mark.textContent = done ? '★' : '☆';
-    mark.setAttribute('aria-hidden', 'true');
+    mark.append(starIcon(done));
     const text = document.createElement('span');
     text.textContent = b.title[loc];
     li.append(mark, text);

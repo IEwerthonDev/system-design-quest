@@ -35,6 +35,25 @@ export interface MissionPanel {
   destroy(): void;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** Five-point star drawn as SVG (filled = earned), so it inherits colour and never renders as emoji. */
+export function starIcon(filled: boolean): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'sdq-star');
+  svg.dataset.filled = String(filled);
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', 'M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6.1L12 16.8l-5.4 3 1.2-6.1-4.5-4.2 6.1-.7z');
+  path.setAttribute('fill', filled ? 'currentColor' : 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '1.6');
+  path.setAttribute('stroke-linejoin', 'round');
+  svg.append(path);
+  return svg;
+}
+
 /** MISSOES-V2 §2.4: 90 s with no change to the drawing. */
 export const NUDGE_MS = 90_000;
 
@@ -65,7 +84,8 @@ function injectStyles(): void {
     .sdq-goals__gauge b { display: block; font: 600 14px/1.3 var(--g-font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .sdq-goals__gauge small { font: 500 12px var(--g-font-mono); color: var(--g-dust); }
     .sdq-goals__progress { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; color: var(--g-ash); }
-    .sdq-goals__stars { color: var(--g-rare, #f0d264); letter-spacing: 2px; font-size: 16px; }
+    .sdq-goals__stars { display: inline-flex; gap: 3px; color: var(--g-rare, #f0d264); }
+    .sdq-star { width: 16px; height: 16px; flex: none; display: block; }
     .sdq-goals__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     .sdq-goals__step { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 8px; align-items: start; }
     .sdq-goals__mark { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font: 600 12px var(--g-font-mono); color: var(--g-dust); border: 1px solid var(--g-line-iron); box-sizing: border-box; }
@@ -91,7 +111,7 @@ function injectStyles(): void {
     .sdq-goals__bonus { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
     .sdq-goals__bonus li { display: flex; gap: 8px; align-items: baseline; color: var(--g-ash); }
     .sdq-goals__bonus li[data-done="true"] { color: var(--g-bone); }
-    .sdq-goals__bonus li span:first-child { color: var(--g-dust); width: 16px; flex: none; }
+    .sdq-goals__bonus li span:first-child { color: var(--g-dust); width: 16px; flex: none; align-self: center; }
     .sdq-goals__bonus li[data-done="true"] span:first-child { color: var(--g-rare, #f0d264); }
     .sdq-goals__ref p { margin: 0 0 6px; font-size: 14px; color: var(--g-ash); }
     .sdq-goals__ref b { color: var(--g-bone); }
@@ -278,7 +298,7 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
     const stars = document.createElement('span');
     stars.className = 'sdq-goals__stars';
     stars.setAttribute('aria-label', tReplace('goals.starsAria', { n: starCount, m: ev.bonuses.length }));
-    stars.textContent = ev.bonuses.map((b) => (b.done ? '★' : '☆')).join('');
+    stars.append(...ev.bonuses.map((b) => starIcon(b.done)));
     progress.append(count, stars);
     parts.push(progress);
 
@@ -375,8 +395,7 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
       const li = document.createElement('li');
       li.dataset.done = String(done);
       const star = document.createElement('span');
-      star.textContent = done ? '★' : '☆';
-      star.setAttribute('aria-hidden', 'true');
+      star.append(starIcon(done));
       const text = document.createElement('span');
       text.textContent = b.title[loc];
       const sr = document.createElement('span');
