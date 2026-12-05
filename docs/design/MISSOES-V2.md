@@ -4,7 +4,7 @@ Status: **proposta · 2026-12-05**. Nada disto foi implementado. Lê junto com `
 
 Mockups: `mockups/missoes/painel-missao.html` (painel Missão, desktop e mobile) e `mockups/missoes/trilha.html` (as cinco missões no Quadro). Gerados por `python3 docs/design/tools/missoes/build.py`, que reaproveita o template do canvas v2 (`tools/canvas-v2/page.html`) e troca só o painel e a folha Missão.
 
-**Todo número de carga, latência, custo, XP e tempo daqui é provisório: balancear com `BALANCEAMENTO.md`.** Onde aparece "(prov.)", vale a mesma regra. As capacidades citadas nos desenhos de referência saem de `component-profiles.ts` como está hoje (App Server 2.000 RPS por réplica, SQL 5.000 leituras e 1.200 escritas, Worker 400, WebSocket Gateway 10.000, Cache 100.000).
+**Números.** As escalas de entrevista vêm de `ENTREVISTAS.md` §7 e as contas e medições de `BALANCEAMENTO.md` §8, com os custos propostos em BALANCEAMENTO §10 (DNS $0/milhão, LB $0,05/milhão + $20, CDN $0,10/milhão, serverless $0,40/milhão) e duas regras novas do motor que as missões **pressupõem**: Cache indisponível vira miss (§10 item 9) e 429 de excedente fica fora do SLI (§10 item 10). Capacidades: as de `component-profiles.ts` (App Server 2.000 RPS por réplica, SQL 5.000 leituras e 1.200 escritas, Worker 400, WebSocket Gateway 10.000 RPS, Cache 100.000). O que ainda não foi medido (metas de p99 por missão, tetos de custo das 5, XP de estrela e de pergunta) está marcado **(prov.)** e entra na medição da task M-08.
 
 Nomes: modo roguelike = **Ultimato**; a aba de injeção de falhas = **Desastre**. Missões têm **nome descritivo + cliente fictício do Grimório**; nenhuma marca real no nome, no pedido nem no enunciado. No texto pode aparecer "como os apps de mensagem que você usa".
 
@@ -16,7 +16,7 @@ O jogo passa de 27 missões para **5**: duas fáceis, duas médias, uma difícil
 
 ### 0.1 Por que estas cinco
 
-Três listas públicas de preparação para entrevista, consultadas em 2026-12-05, concordam no núcleo: encurtador de links e limitador de taxa abrem quase toda lista como as perguntas mais universais e de escopo mais fechado; chat e feed aparecem como as médias clássicas; corridas por aplicativo fecha a lista como a mais difícil das comuns (uma delas classifica "muito difícil"; outra põe o feed como médio e corridas como difícil). Fontes: [Design Gurus, 30 perguntas por dificuldade](https://designgurus.substack.com/p/30-system-design-interview-questions), [Design Gurus, top 10 de 2025](https://designgurus.substack.com/p/top-10-system-design-interview-questions), [Hello Interview, lista por dificuldade](https://www.hellointerview.com/learn/system-design/in-a-hurry/how-to-prepare). A pesquisa completa está em `docs/design/ENTREVISTAS.md` (branch `design/balanceamento`) e confirma a proposta com dois ajustes, já aplicados aqui: **F2 vira "API que aguenta picos" com o limitador dentro** (o limitador sozinho é pequeno para o canvas, e assim a missão ensina também fila, cache e a diferença entre recusar o abuso com 429 e cair) e **D1 vira "app de entregas"** (pedido com estado, dinheiro e atribuição sem duplicidade; posições continuam no centro). A ordem é linear, F1 → F2 → M1 → M2 → D1: o chat introduz conexão longa e fila, que o feed reusa. Os números de escala de cada ficha são os de ENTREVISTAS §7 e BALANCEAMENTO §8, e as medições de custo citadas nos desenhos de referência vêm de BALANCEAMENTO §8 (custos propostos, desenho dimensionado até 70 % de uso).
+Três listas públicas de preparação para entrevista, consultadas em 2026-12-05, concordam no núcleo: encurtador de links e limitador de taxa abrem quase toda lista como as perguntas mais universais e de escopo mais fechado; chat e feed aparecem como as médias clássicas; corridas e entregas por aplicativo fecham a lista como as mais difíceis das comuns (uma delas classifica "muito difícil"; outra põe o feed como médio e corridas como difícil). Fontes: [Design Gurus, 30 perguntas por dificuldade](https://designgurus.substack.com/p/30-system-design-interview-questions), [Design Gurus, top 10 de 2025](https://designgurus.substack.com/p/top-10-system-design-interview-questions), [Hello Interview, lista por dificuldade](https://www.hellointerview.com/learn/system-design/in-a-hurry/how-to-prepare). A pesquisa completa está em `docs/design/ENTREVISTAS.md` e confirma a proposta com dois ajustes, já aplicados aqui: **F2 vira "API que aguenta picos" com o limitador dentro** (o limitador sozinho é pequeno para o canvas, e assim a missão ensina também fila, cache e a diferença entre recusar o abuso com 429 e cair) e **D1 vira "app de entregas"** (pedido com estado, dinheiro e atribuição sem duplicidade; posições continuam no centro). A ordem é linear, F1 → F2 → M1 → M2 → D1: o chat introduz conexão longa e fila, que o feed reusa. Os números de escala de cada ficha são os de ENTREVISTAS §7 e BALANCEAMENTO §8, e as medições de custo citadas nos desenhos de referência vêm de BALANCEAMENTO §8 (custos propostos, desenho dimensionado até 70 % de uso).
 
 | # | Missão | Dif. | Conceito principal | Conceitos de apoio | Não repete |
 |---|---|---|---|---|---|
@@ -144,19 +144,19 @@ A Estimativa pode ser pulada ("Usar os números prontos"); pular só tira a estr
 ### 3.2 Trilha
 
 ```
- F1 Cartório dos Atalhos ──► F2 Pedágio de Arkam ──┬──► M1 Correio dos Corvos ──┬──► D1 Carroças do Reino
-   (tutorial guiado)                                └──► M2 Mural da Cidade ─────┘
+ F1 Cartório dos Atalhos ──► F2 Pedágio de Arkam ──► M1 Correio dos Corvos ──► M2 Mural da Cidade ──► D1 Carroças do Reino
+   (tutorial guiado)
 ```
 
 | Missão | Abre quando | Libera ao selar |
 |---|---|---|
 | F1 | sempre | F2 · **Diagnóstico do dia** · Desastre fora das missões (no laboratório) |
-| F2 | F1 selada | M1 e M2 · **Ultimato** |
-| M1 | F2 selada | (com M2) D1 |
-| M2 | F2 selada | (com M1) D1 |
-| D1 | M1 **e** M2 seladas | conquista `act_3`; Perguntas do entrevistador "modo maratona" (as 15 em sequência) |
+| F2 | F1 selada | M1 · **Ultimato** |
+| M1 | F2 selada | M2 |
+| M2 | M1 selada | D1 |
+| D1 | M2 selada | conquista `act_3`; Perguntas do entrevistador "modo maratona" (as 15 em sequência) |
 
-- M1 e M2 podem ser feitas em qualquer ordem; o Quadro marca **M1 como recomendada** (chat ensina a fila de um jeito mais simples antes do fan-out).
+- Trilha linear, como ENTREVISTAS §7 recomenda: o chat introduz conexão longa e fila, e o feed reusa as duas para o fan-out. Uma trilha só também é o jeito mais simples de o jogador nunca perguntar "qual eu faço agora?".
 - Missão bloqueada mostra o que falta ("Sele o Pedágio de Arkam para abrir") e o que ela ensina, nunca um cadeado mudo.
 - O **Laboratório livre** (`__sandbox__`) fica sempre aberto.
 - "Próxima missão" no resultado sempre aponta para uma missão aberta e não selada; depois da D1, aponta para as Perguntas do entrevistador pendentes ou para o Ultimato.
@@ -272,24 +272,26 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 ---
 
-### F2 · Pedágio de Arkam — limitador de taxa
+### F2 · Pedágio de Arkam — API que aguenta picos
 
-`rate-limiter` (id mantido) · fácil · 20–25 min (prov.)
+`rate-limiter` (id mantido) · fácil · 25 min (prov.)
 
-**Pedido.** "A Tesouraria de Arkam abriu sua API para os mercadores. Um script mal feito está esgotando tudo. Queremos limitar cada chave sem punir quem usa direito e sem contar em dobro quando houver vários servidores."
+**Pedido.** "A Tesouraria de Arkam abriu sua API para os mercadores. Na abertura da feira o tráfego quadruplica em segundos, e parte dele são robôs. Queremos que a API continue de pé: quem abusa recebe 'volte depois', quem usa direito nem percebe."
 
-**Ensina.** Contador compartilhado e descarte do excesso (HTTP 429) · apoio: gateway na borda, pico de tráfego, falhar aberto ou fechado.
+**Ensina.** Descarte de carga: limitar (429) em vez de cair (5xx) · apoio: contador compartilhado entre servidores, fila que absorve o pico, retentativa com espera crescente, SLO e orçamento de erro.
 
 **Requisitos.**
-- Funcionais: limitar requisições por chave de API numa janela · responder 429 com `Retry-After` acima do limite · regras configuráveis por plano.
-- Não funcionais: 10 milhões de usuários por dia · verificação do limite com p99 ≤ 10 ms · nunca contar em dobro entre servidores · custo ≤ $3.550/mês (teto atual, AD-051).
+- Funcionais: limitar requisições por chave de API numa janela · responder 429 com `Retry-After` acima do limite · pedidos que podem esperar (relatórios, extratos) entram numa fila em vez de serem recusados · regras por plano.
+- Não funcionais: 5.000 req/s de base e picos de 4× em segundos · parte do tráfego vem de robôs · verificação do limite com p99 ≤ 10 ms · nunca contar em dobro entre servidores · disponibilidade ≥ 99,9 % **para o tráfego legítimo** (429 de excedente não conta como erro) · custo dentro do teto (AD-051, re-medido).
 
 **Estimativa.**
-1. "10 milhões de usuários ativos, ~17 chamadas por dia cada. Quantas **requisições por segundo, em média**?" → 170 mi ÷ 86.400 ≈ **2.000/s**. **Carga da missão: 2.000 RPS, 90 % leitura.**
-2. "No pior minuto do dia o tráfego é 5× a média. Quanto é o **pico**?" → **10.000/s**. É o que a meta 4 testa.
-3. "Um contador por chave, ~50 bytes cada, 10 milhões de chaves. Quanta **memória**?" → **~500 MB**. Comentário: "cabe com folga em um Cache só; o problema não é memória, é todo servidor ver o mesmo número".
+1. "A base é 5.000 req/s e o pico é 4×. Quanto é o **pico**?" → **20.000/s**. **Carga da missão: 5.000 RPS de base (90 % leitura); a meta 4 testa o pico de 20.000.**
+2. "Um App Server atende ~2.000/s. Quantas **réplicas** na base e no pico?" → **3 e 10**. Comentário: "ou você paga 10 réplicas o tempo todo para usar 3, ou limita o abuso e põe na fila o que pode esperar".
+3. "Um contador por chave, ~50 bytes, 10 milhões de chaves. Quanta **memória**?" → **~500 MB**. Comentário: "cabe com folga num Cache só; o difícil não é memória, é todo servidor ver o mesmo número".
 
-**Objetivo.** Aguentar **2.000 RPS (90 % leitura) com p99 ≤ 50 ms, disponibilidade ≥ 99,9 % e custo ≤ $3.550/mês** (prov., teto do AD-051).
+**Objetivo.** Na base, **5.000 RPS com p99 ≤ 100 ms**; no pico de 4×, **disponibilidade ≥ 99,9 % para o legítimo** e o App Server abaixo de 100 %; custo dentro do teto (prov., teto re-medido com os custos de BALANCEAMENTO §10).
+
+Depende de duas mudanças do motor (BALANCEAMENTO §10, itens 9 e 10): **429 de excedente fica fora do SLI** (sem isso, limitar derruba a disponibilidade no motor e a missão não tem solução vencedora) e **Cache indisponível vira miss** (sem isso, pôr cache reduz a disponibilidade). A carga da missão separa tráfego legítimo (80 %) de excedente (20 %, robôs) (prov.).
 
 **Metas.**
 
@@ -297,9 +299,10 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 |---|---|---|---|
 | 1 | **Porta de entrada** | `edge(client_* → api_gateway)` | ✓ / "Cliente fala direto com o App Server" |
 | 2 | **Contar antes de gastar** | `via(client_* ⇒ app_server : rate_limiter)` | "1 caminho pula o Rate Limiter: {seta}" |
-| 3 | **Contador compartilhado** ⚑ | `edge(rate_limiter → cache_redis)` e (`reps(rate_limiter ≥ 2)` ou `reps(api_gateway ≥ 2)`) | "2 limitadores, cada um contando sozinho" |
-| 4 | **Segure o pico** | `sob(traffic_surge){ m(util[app_server] < 1) e m(drop[rate_limiter] > 0) }` | "No pico: App Server a 250 % · nada recebe 429" |
-| 5 | **Dentro do teto** | `m(cap ≥ 1)` e `m(custo ≤ 3550)` e `m(p99 ≤ 50)` | "$4.100 / $3.550" |
+| 3 | **Contador compartilhado** ⚑ | `edge(rate_limiter → cache_redis)` e (`reps(rate_limiter ≥ 2)` ou `reps(api_gateway ≥ 2)`) e `cfg(rate_limiter.scope = user)` | "2 limitadores, cada um contando sozinho" |
+| 4 | **Segure o pico** | `sob(traffic_surge ×4){ m(util[app_server] < 1) e m(drop[rate_limiter] > 0) e m(disp ≥ 99,9) }` | "No pico: App Server a 250 % · ninguém recebe 429" |
+| 5 | **O que pode esperar, espera** | `via(app_server ⇒ worker : message_queue)` para escritas e `sob(traffic_surge ×4){ m(lag[message_queue] ≤ 30 s) }` | "No pico, extratos competem com pagamentos no App Server" |
+| 6 | **Dentro do teto** | `m(cap ≥ 1)` e `m(p99 ≤ 100)` e `m(custo ≤ teto)` | "$9.800 / $8.000" |
 
 **Dicas.**
 
@@ -307,41 +310,42 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 |---|---|---|---|
 | 1 | "Por onde a requisição de um mercador entra no seu sistema?" | "Escola Tráfego: quem fica na borda e confere a chave." | "Cliente → API Gateway; o resto fica atrás dele." |
 | 2 | "Existe algum jeito de chegar ao App Server sem ser contado?" | "Veja a seta {seta que fura}: ela pula o Rate Limiter." | "Rate Limiter entre o Gateway e o App Server, sem ligação direta por fora." |
-| 3 ⚑ | "Com dois limitadores, cada um contando sozinho, quantas requisições uma chave consegue fazer?" | "Escola Dados: algo rápido que os dois possam incrementar ao mesmo tempo." | "Todos os limitadores incrementam o mesmo contador num Cache; o número é um só." |
-| 4 | "No pico de 5×, quem passou do limite deveria chegar ao App Server?" | "Configurar no Rate Limiter: limite por segundo e escopo." | "O limite total tem que caber no que as réplicas do App Server atendem; o que passar vira 429 antes de chegar nelas." |
-| 5 | "O que está caro e quase parado?" | "O Inspetor mostra réplicas abaixo de 30 % de uso: {nós}." | "Tire réplicas ociosas; o limite já protege o App Server, ele não precisa aguentar o pico inteiro." |
+| 3 ⚑ | "Com dois limitadores, cada um contando sozinho, quantas requisições uma chave consegue fazer?" | "Escola Dados: algo rápido que os dois possam incrementar ao mesmo tempo. E em Configurar, o limite é por quem?" | "Todos os limitadores incrementam o mesmo contador por chave num Cache; o número é um só." |
+| 4 | "No pico de 4×, quem passou do limite deveria chegar ao App Server?" | "Configurar no Rate Limiter: limite por segundo." | "O limite total tem que caber no que as réplicas do App Server atendem; o que passar vira 429 antes de chegar nelas." |
+| 5 | "Um extrato pedido agora precisa ficar pronto agora?" | "Escola Mensageria + um Worker." | "Pedidos que podem esperar vão para uma fila; Workers consomem no ritmo que dá, e o pico vira atraso de segundos, não erro." |
+| 6 | "O que está caro e quase parado na base?" | "O Inspetor mostra réplicas abaixo de 30 % de uso: {nós}." | "Dimensione para a base com folga; limite e fila protegem o pico, você não precisa pagar o pico inteiro." |
 
 **Bônus.**
 - ★ **Bolsa leve**: custo ≤ 85 % do teto (já dá +10 % de XP pelo AD-053).
 - ★ **Contador sem ponto único**: `no(SPOF @ cache_redis)`.
-- ★ **Cache instável, API de pé**: `sob(connection_flap @ cache_redis){ m(disp ≥ 99,9) }`.
+- ★ **Sem tempestade**: `cfg(api_gateway.retryMax ≤ 2)` e `sob(connection_flap @ cache_redis){ m(disp ≥ 99,9) }`.
 
 **Referências.**
 
 | Nível | Desenho | Por quê |
 |---|---|---|
-| Ruim | Cliente → App Server ×4 com o limite "dentro" de cada servidor | Cada servidor conta sozinho: a chave faz 4× o limite. No pico, as 4 réplicas saturam (8.000 de 10.000). Custo alto para proteger nada. |
-| Ok | Cliente → Gateway → Rate Limiter → App Server ×2 → SQL; Rate Limiter → Cache | Conta certo. Mas Cache único: se ele cai, ou tudo passa ou tudo é negado. Cumpre metas 1–5, perde a estrela 2 e a 3. |
-| Ótimo | Cliente → Gateway ×2 → Rate Limiter ×2 → App Server ×2; limitadores → Cache com réplica; limite ~3.600/s global | Um número só; no pico o excesso vira 429 e o App Server fica a ~90 %. Com réplica do Cache, uma queda não abre a porteira. Custo ~$1.200 (prov.). |
+| Ruim | Cliente → LB → App Server ×15 → SQL em 7 partições | Aguenta o pico pagando por ele o dia inteiro: ~$7.500/mês (BALANCEAMENTO §8, "sem limite"). Robôs são atendidos como clientes. |
+| Ok | Cliente → Gateway → Rate Limiter ×2 → App Server ×4 → SQL; limitadores → Cache | Conta certo e limita o pico. Mas tudo é síncrono: no pico o extrato disputa o App Server com o pagamento, e o Cache único derruba a contagem se cair. Cumpre 1–4 e 6, falha a 5. |
+| Ótimo | Cliente → Gateway ×2 → Rate Limiter ×2 (limite global ~8.000/s, por chave) → App Server ×4; limitadores → Cache com réplica; escritas adiáveis → Fila → Worker ×2 | No pico, robôs recebem 429, extratos atrasam alguns segundos e o resto passa. Uma réplica do Cache impede que uma queda abra a porteira. |
 
-**Armadilhas.** Limite por servidor em vez de global · ler e depois escrever o contador (duas idas, corrida entre servidores; o certo é incremento atômico) · não dizer o que fazer quando o Cache cai (falhar aberto deixa o abuso passar; fechado derruba os honestos) · janela fixa e a rajada na virada do minuto · confundir limitar com enfileirar.
+**Armadilhas.** Limite por servidor em vez de global · ler e depois escrever o contador (corrida; o certo é incremento atômico) · não dizer o que fazer quando o Cache cai (falhar aberto deixa o abuso passar, fechado derruba os honestos) · janela fixa e a rajada na virada do minuto · responder 500 em vez de 429 (o cliente tenta de novo na hora e piora) · retentativa sem espera nem limite.
 
 **Desastres.**
-- **Script descontrolado**: `traffic_surge` (5×).
+- **Abertura da feira**: `traffic_surge` (×4).
+- **Enxame de robôs**: `traffic_surge` concentrado em 1 % das chaves (parâmetro novo do evento): só passa quem limita por chave.
 - **Cofre do contador oscila**: `connection_flap @ cache_redis`.
-- **Gateway cai**: `instance_crash @ api_gateway`.
-- Diagnóstico planta: seta que pula o limitador · limite acima da capacidade do App Server · dois Caches separados (um por limitador).
+- Diagnóstico planta: seta que pula o limitador · limite acima da capacidade do App Server · dois Caches separados · Gateway com 5 tentativas.
 
 **Perguntas do entrevistador.**
-1. **"E se 10×?"** — 20.000 RPS normal, pico de 100.000. Passa com `sob(traffic_surge){ m(util[app_server] < 1) }` e `m(custo ≤ 3550 × 3)`. Ensina que o limitador escala barato; quem custa é o que está atrás dele.
-2. **"E se o Cache cair de vez?"** — `instance_crash @ cache_redis`; passa com `m(disp ≥ 99)`. Ensina a decidir falhar aberto ou fechado (o juiz LLM avalia a justificativa nas notas).
-3. **"E se os planos tiverem limites diferentes?"** — exige um banco de regras lido pelo limitador com cache: `reach(rate_limiter ⇒ sql_db|nosql_db)` e `has(cache_redis)` no caminho. Ensina separar a regra (muda pouco) do contador (muda sempre).
+1. **"E se os clientes tentarem de novo na hora?"** (tempestade de retries) — liga `instance_slow @ app_server` com `api_gateway.retryMax` do jogador; passa com `m(disp ≥ 99,5)`. Ensina espera crescente com variação aleatória e limite de tentativas.
+2. **"E se o Cache cair de vez?"** — `instance_crash @ cache_redis`; passa com `m(disp ≥ 99)`. Ensina falhar aberto ou fechado (o juiz LLM avalia a justificativa nas notas).
+3. **"E se 10×?"** — 50.000 de base, 200.000 no pico (em segundo plano). Passa com `sob(traffic_surge ×4){ m(util[app_server] < 1) }`. Ensina que o limitador escala barato; quem custa é o que está atrás dele.
 
 **Juízes.**
-- Rubrica: esperados `api_gateway`, `rate_limiter`, `cache_redis`, `app_server`. Anti-padrão: caminho que pula o limitador (major). Teto soft do AD-051 mantido.
-- LLM: algoritmo (balde de fichas × janela deslizante) e por quê · incremento atômico · cabeçalhos `Retry-After`/`X-RateLimit-*` · comportamento com o Cache fora.
+- Rubrica: esperados `api_gateway`, `rate_limiter`, `cache_redis`, `app_server`. Anti-padrões: caminho que pula o limitador (major); limitador sem contador compartilhado com 2+ réplicas (major). Teto soft do AD-051 mantido, re-medido.
+- LLM: balde de fichas × janela deslizante · limite por chave × global · incremento atômico · 429 × 5xx e cabeçalhos `Retry-After` · retentativa com espera · comportamento com o Cache fora.
 
-**Recompensa.** Selo + 100 XP · estrelas 15 XP · libera M1, M2 e o **Ultimato** · `act_1` (com F1).
+**Recompensa.** Selo + 100 XP · estrelas 15 XP · libera M1 e o **Ultimato** · `act_1` (com F1).
 
 ---
 
@@ -355,36 +359,36 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 **Requisitos.**
 - Funcionais: mensagem 1:1 e em grupo (até 100 pessoas) · entrega para quem está offline ao reconectar · status online/visto por último · histórico da conversa.
-- Não funcionais: 10 milhões de usuários por dia · entrega com p99 ≤ 200 ms para quem está online · nenhuma mensagem perdida · ordem preservada dentro da conversa (prov.).
+- Não funcionais: 50 milhões de usuários por dia · entrega com p99 ≤ 200 ms para quem está online · nenhuma mensagem perdida · ordem preservada dentro da conversa (prov.).
 
 **Estimativa.**
-1. "10 milhões de usuários, 50 mensagens por dia cada. Quantas **mensagens por segundo**?" → 500 mi ÷ 86.400 ≈ **5.800/s** (arredonda para 6.000). **Carga da missão: 6.000 RPS, 50/50 (enviar e ler).**
-2. "1 em cada 10 usuários está conectado ao mesmo tempo. Quantas **conexões abertas**?" → **1 milhão**. Comentário: "se cada gateway segura ~100 mil conexões, são ~10 gateways só para manter as portas abertas" (o motor usa `fanOutLimit` para isso; prov.).
-3. "Cada mensagem tem ~200 bytes. Quanto **histórico por dia**?" → 500 mi × 200 B ≈ **100 GB/dia**. Comentário: "em um ano, 36 TB: não cabe num banco só, precisa particionar".
+1. "50 milhões de usuários, 40 mensagens por dia cada. Quantas **mensagens por segundo**?" → 2 bilhões ÷ 86.400 ≈ **23.000/s**. **Carga da missão: 23.000 RPS, 50/50 (enviar e entregar).**
+2. "De 10 % a 20 % estão conectados ao mesmo tempo. Quantas **conexões abertas**?" → **5 a 10 milhões**. Comentário: "aqui o gargalo é conexão, não RPS: com 100 a 500 mil conexões por gateway, são de 10 a 100 gateways só para manter as portas abertas" (depende de conexões por réplica no WebSocket, BALANCEAMENTO §10 item 13).
+3. "Cada mensagem tem ~200 bytes. Quanto **histórico por dia**?" → 2 bi × 200 B ≈ **400 GB/dia**. Comentário: "em um ano, ~150 TB: precisa particionar, e por conversa, para a ordem ficar junta".
 
-**Objetivo.** Aguentar **6.000 RPS (50/50) com p99 ≤ 200 ms, disponibilidade ≥ 99,9 % e nenhuma fila crescendo** (prov.).
+**Objetivo.** Aguentar **23.000 RPS (50/50) e 5 milhões de conexões com p99 ≤ 200 ms, disponibilidade ≥ 99,9 % e nenhuma fila crescendo** (prov.).
 
 **Metas.**
 
 | # | Meta | Predicado | Valor ao vivo |
 |---|---|---|---|
-| 1 | **Porta sempre aberta** | `edge(client_* → websocket_gateway)` e `reps(websocket_gateway ≥ 2)` | "Cliente pergunta de tempos em tempos (sem conexão aberta)" |
+| 1 | **Porta sempre aberta** | `edge(client_* → websocket_gateway)` e `m(util[websocket_gateway] < 1)` contando conexões | "5 mi de conexões, gateways aguentam 1 mi" |
 | 2 | **Achar o destinatário** ⚑ | `reach(app_server ⇒ pub_sub)` e `reach(pub_sub ⇒ websocket_gateway)` | "Gateway A não tem como avisar o Gateway B" |
 | 3 | **Quem está online** | `reach(app_server\|websocket_gateway ⇒ cache_redis)` | "Presença guardada em lugar nenhum" |
 | 4 | **Quem está offline recebe depois** | `reach(app_server ⇒ message_queue)` e `edge(message_queue → worker)` e `reach(worker ⇒ notification)` | "Mensagem para offline se perde" |
-| 5 | **Histórico que cresce** | `reach(app_server ⇒ nosql_db)` e `cfg(nosql_db.shardCount ≥ 4)` | "1 partição recebe 3.000 escritas/s" |
-| 6 | **Aguentar a conversa** | `m(cap ≥ 1)` e `m(p99 ≤ 200)` e `no(QUEUE_BACKLOG)` | "Aguenta 4.200 de 6.000 · gargalo: NoSQL" |
+| 5 | **Histórico que cresce** | `reach(app_server ⇒ nosql_db)` e `cfg(nosql_db.model = wide_column)` e `m(util[nosql_db] < 1)` | "1 partição recebe 11.500 escritas/s" |
+| 6 | **Aguentar a conversa** | `m(cap ≥ 1)` e `m(p99 ≤ 200)` e `no(QUEUE_BACKLOG)` | "Aguenta 14.000 de 23.000 · gargalo: Worker" |
 
 **Dicas.**
 
 | Meta | 1 · pergunta | 2 · onde olhar | 3 · a forma |
 |---|---|---|---|
-| 1 | "Se o celular tiver que perguntar 'tem mensagem nova?' a cada segundo, quantas perguntas inúteis são?" | "Escola Tráfego tem quem mantenha uma conexão aberta com cada cliente." | "Cliente → WebSocket Gateway, com mais de uma réplica." |
+| 1 | "Se o celular tiver que perguntar 'tem mensagem nova?' a cada segundo, quantas perguntas inúteis são?" | "Escola Tráfego tem quem mantenha uma conexão aberta com cada cliente. Veja quantas conexões cada réplica segura." | "Cliente → WebSocket Gateway, com réplicas suficientes para as conexões abertas." |
 | 2 ⚑ | "Ana está ligada no gateway 1 e Bia no gateway 2. Como a mensagem de Ana chega a Bia?" | "Escola Mensageria: algo que entrega a mesma mensagem a quem estiver inscrito." | "O App Server publica num Pub/Sub por conversa; cada gateway assina as conversas de quem está ligado nele." |
 | 3 | "Como o app sabe que alguém sumiu se a pessoa só fechou o celular?" | "Escola Dados: algo rápido onde cada conexão renova um registro com prazo." | "Cada gateway renova 'online' num Cache com prazo curto; quem não renova vira 'visto por último'." |
 | 4 | "Se Bia está desconectada, onde a mensagem espera?" | "Escola Mensageria + um Worker que cuide de quem está fora." | "Mensagem para offline vai a uma fila; um Worker manda o aviso por push e o histórico entrega o resto quando ela volta." |
-| 5 | "100 GB por dia num banco só: quanto tempo até encher?" | "Configurar no NoSQL: número de partições." | "Particione o histórico pela conversa; tudo de uma conversa fica junto e em ordem." |
-| 6 | "Qual peça satura primeiro com 6.000 mensagens por segundo?" | "Linha de status: {gargalo}." | "Dê fôlego a {gargalo} (réplicas ou partições), ou tire trabalho dele." |
+| 5 | "400 GB por dia num banco só: quanto tempo até encher?" | "Configurar no NoSQL: modelo e número de partições." | "Coluna larga, particionado pela conversa: tudo de uma conversa fica junto e em ordem." |
+| 6 | "Qual peça satura primeiro com 23.000 mensagens por segundo?" | "Linha de status: {gargalo}." | "Dê fôlego a {gargalo} (réplicas ou partições), ou tire trabalho dele." |
 
 **Bônus.**
 - ★ **Sem ponto único** em gateway, pub/sub e presença: `no(SPOF @ websocket_gateway, pub_sub, cache_redis)`.
@@ -395,9 +399,9 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 | Nível | Desenho | Por quê |
 |---|---|---|
-| Ruim | Cliente → LB → App Server ×3 → SQL; o cliente pergunta a cada segundo | Cada usuário online gera uma requisição por segundo mesmo sem mensagem. O SQL recebe 3.000 escritas/s de 1.200. Ninguém avisa ninguém: a mensagem espera a próxima pergunta. |
-| Ok | Cliente → WebSocket ×2 → App Server ×3 → NoSQL (4 partições); offline: App → Fila → Worker → Notificação | Entrega em tempo real **se** os dois estiverem no mesmo gateway. Sem pub/sub, o gateway 1 não acha quem está no 2. Cumpre 1, 4, 5, 6; falha 2 e 3. |
-| Ótimo | Cliente → LB → WebSocket ×3 → App Server ×3 → Pub/Sub → gateways; presença no Cache com prazo; histórico no NoSQL particionado por conversa; offline: Fila → Worker ×2 → Notificação | A mensagem acha o destinatário em qualquer gateway; presença expira sozinha; histórico escala por partição; push só para quem está fora. |
+| Ruim | Cliente → LB → App Server → SQL; o cliente pergunta a cada segundo | Cada usuário online gera uma requisição por segundo mesmo sem mensagem: milhões de perguntas inúteis. O SQL recebe 11.500 escritas/s de 1.200. A mensagem espera a próxima pergunta. |
+| Ok | Cliente → WebSocket → App Server → NoSQL; presença no banco; offline: Fila → Worker → Notificação | Entrega em tempo real **se** os dois estiverem no mesmo gateway; sem pub/sub, o gateway 1 não acha quem está no 2. Presença no banco custa ~$30.200/mês (BALANCEAMENTO §8, "sem cache de presença"). Cumpre 1, 4, 5, 6; falha 2 e 3. |
+| Ótimo | Cliente → LB → WebSocket (réplicas pelas conexões) → App Server → Pub/Sub → gateways; presença no Cache com prazo; histórico em NoSQL de coluna larga por conversa; offline: Fila → Workers → Notificação | ~$23.700/mês; a mensagem acha o destinatário em qualquer gateway, presença expira sozinha. O próximo gargalo é o Worker de offline (BALANCEAMENTO mediu 42 réplicas): bom gancho para a pergunta 1. |
 
 **Armadilhas.** Perguntar de tempos em tempos (polling) em vez de conexão aberta · esquecer que os usuários estão em gateways diferentes · guardar presença no banco principal (milhões de escritas inúteis) · prometer "exatamente uma vez" sem dizer como (o certo é pelo menos uma vez + ID da mensagem para descartar repetida) · ordem global em vez de ordem por conversa · grupo grande enviado como N mensagens 1:1 sem limite.
 
@@ -408,7 +412,7 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 - Diagnóstico planta: sem pub/sub · presença no SQL · NoSQL com 1 partição · fila sem consumidor.
 
 **Perguntas do entrevistador.**
-1. **"E se 10×?"** — 60.000 RPS. Passa com `m(cap ≥ 1)` e `m(p99 ≤ 250)`. Ensina que gateway e partições escalam horizontalmente; pub/sub vira o próximo gargalo.
+1. **"E se um gateway cair e 1 milhão de pessoas reconectar ao mesmo tempo?"** (tempestade de reconexões) — `instance_crash @ websocket_gateway` seguido de `traffic_surge` só em conexões; passa com `m(disp ≥ 99,5)`. Ensina reconexão com espera aleatória e folga de gateways.
 2. **"E se um grupo tiver 5.000 pessoas?"** — liga `traffic_surge` só na leitura do pub/sub (prov., parâmetro novo do Desastre); passa com `m(lag[pub_sub] ≤ 5 s)`. Ensina que grupo grande é fan-out e prepara a M2.
 3. **"E se a pessoa usar celular e computador ao mesmo tempo?"** — exige que o registro de presença seja por aparelho e o histórico seja a fonte de verdade: `reach(websocket_gateway ⇒ nosql_db)` para sincronizar. O juiz LLM avalia como o "lido" é sincronizado.
 
@@ -416,7 +420,7 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 - Rubrica: esperados `websocket_gateway`, `app_server`, `pub_sub|message_queue|kafka`, `nosql_db`, `cache_redis`. Anti-padrões: cliente sem conexão persistente (major); presença em `sql_db` (minor); histórico em banco sem partição (major).
 - LLM: como a mensagem acha o gateway do destinatário · garantia de entrega e descarte de repetida · ordem por conversa · presença com prazo · o que acontece quando um gateway cai.
 
-**Recompensa.** Selo + 200 XP · estrelas 30 XP · com M2, libera D1.
+**Recompensa.** Selo + 200 XP · estrelas 30 XP · libera M2.
 
 ---
 
@@ -424,32 +428,34 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 `news-feed` (id mantido) · médio · 30–40 min (prov.)
 
-**Pedido.** "O Mural da Cidade é onde todo mundo posta e acompanha quem segue. Ao abrir, cada pessoa quer ver as publicações mais interessantes de quem ela segue, na hora. O problema: o Bardo Real tem 3 milhões de seguidores."
+**Pedido.** "O Mural da Cidade é onde todo mundo posta e acompanha quem segue. Ao abrir, cada pessoa quer ver as publicações mais interessantes de quem ela segue, na hora. O problema: o Bardo Real tem 10 milhões de seguidores."
 
 **Ensina.** Fan-out na escrita × na leitura (e o híbrido) · apoio: timeline pronta em cache, ranking fora do caminho, conta gigante.
 
 **Requisitos.**
 - Funcionais: publicar texto (e imagem) · ver a timeline com as publicações de quem segue · ordem por relevância, com as recentes primeiro · seguir e deixar de seguir.
-- Não funcionais: 20 milhões de usuários por dia · abrir a timeline com p99 ≤ 150 ms · uma publicação aparece para os seguidores em até 5 s · contas com milhões de seguidores não podem travar o sistema (prov.).
+- Não funcionais: ~300 mil leituras de timeline por segundo contra ~6 mil publicações por segundo · abrir a timeline com p99 ≤ 150 ms · uma publicação aparece para os seguidores em até 5 s · contas com milhões de seguidores não podem travar o sistema (prov.).
 
 **Estimativa.**
-1. "20 milhões de usuários abrem a timeline 20 vezes por dia. Quantas **leituras por segundo**, no horário de pico (≈ 1,7× a média)?" → 400 mi ÷ 86.400 ≈ 4.600 × 1,7 ≈ **8.000/s**. **Carga da missão: 8.000 RPS, 95 % leitura.**
-2. "Cada pessoa publica 1 vez a cada 2 dias. Quantas **publicações por segundo**?" → 10 mi ÷ 86.400 ≈ **115/s**.
-3. "Cada um tem, em média, 200 seguidores. Se cada publicação for escrita na timeline de cada seguidor, quantas **escritas de timeline por segundo**?" → 115 × 200 ≈ **23.000/s**. Comentário: "a escrita parecia pequena; o fan-out multiplica por 200. E o Bardo, sozinho, geraria 3 milhões de escritas numa publicação." É o gancho da meta 4.
+1. "São ~300 mil leituras de timeline por segundo e ~6 mil publicações por segundo. Qual a **proporção**?" → **50:1**. Comentário: "montar a timeline na hora de ler (pull) multiplica o custo da leitura, que é a operação mais comum".
+2. "Cada pessoa tem, em média, 100 seguidores. Se cada publicação for copiada para a timeline de cada seguidor (push), quantas **escritas de timeline por segundo**?" → 6.000 × 100 = **600.000/s**. Comentário: "a escrita parecia pequena; o fan-out multiplica por 100".
+3. "O Bardo tem 10 milhões de seguidores. Quantas escritas gera **uma** publicação dele?" → **10 milhões**. É o gancho da meta 4.
 
-**Objetivo.** Aguentar **8.000 RPS (95 % leitura) com p99 de leitura ≤ 150 ms, fila de fan-out sem crescer e custo ≤ $6.000/mês** (prov.).
+**Carga da missão** (escala de jogo, 1/10 do enunciado, porque 300 mil passa do slider): **30.000 leituras/s + 600 publicações/s, fan-out de 100×**. As proporções, que são o que a missão ensina, não mudam.
 
-Para o fan-out existir no motor, a carga da missão leva um **fator de amplificação** na aresta Fila → Worker (200× sobre as publicações) (campo novo: `workload.fanOut`, só para esta missão e para a D1).
+**Objetivo.** Aguentar **30.600 RPS com p99 de leitura ≤ 150 ms, fila de fan-out escoando em até 5 s e custo ≤ $9.000/mês** (prov.; BALANCEAMENTO §8 mediu push + cache + Kafka 3,6× mais barato que pull, ~$71 mil contra ~$258 mil na escala cheia).
+
+Para o fan-out existir no motor, a carga da missão leva um **fator de amplificação** na aresta Fila → Worker (campo novo: `workload.fanOut`, também usado pela D1; é o "rótulo de fluxo por aresta" de BALANCEAMENTO §10 item 12).
 
 **Metas.**
 
 | # | Meta | Predicado | Valor ao vivo |
 |---|---|---|---|
 | 1 | **Guardar o que foi postado** | `reach(app_server ⇒ nosql_db\|sql_db)` | "Publicação não é guardada em lugar nenhum" |
-| 2 | **Timeline pronta** | `has(cache_redis)` no caminho de leitura (`via(client_* ⇒ nosql_db\|sql_db : cache_redis)` para leitura) e `cfg(cache_redis.hitRate ≥ 85)` | "Abrir a timeline faz 200 consultas ao banco" |
-| 3 | **Espalhar sem travar quem posta** ⚑ | `via(app_server ⇒ worker : message_queue\|kafka)` e `edge(worker → cache_redis)` | "Quem posta espera 23.000 escritas" |
+| 2 | **Timeline pronta** | `has(cache_redis)` no caminho de leitura (`via(client_* ⇒ nosql_db\|sql_db : cache_redis)` para leitura) e `cfg(cache_redis.hitRate ≥ 85)` | "Abrir a timeline faz 100 consultas ao banco" |
+| 3 | **Espalhar sem travar quem posta** ⚑ | `via(app_server ⇒ worker : message_queue\|kafka)` e `edge(worker → cache_redis)` | "Quem posta espera 100 escritas antes de ver 'publicado'" |
 | 4 | **A conta gigante** | `sob(celebrity_post){ m(lag[message_queue\|kafka] ≤ 5 s) }` (Desastre novo, abaixo) | "Publicação do Bardo: fila com 6 min de atraso" |
-| 5 | **Aguentar a cidade** | `m(cap ≥ 1)` e `m(p99r ≤ 150)` e `no(QUEUE_BACKLOG)` e `m(custo ≤ 6000)` | "Workers a 140 % · fila crescendo" |
+| 5 | **Aguentar a cidade** | `m(cap ≥ 1)` e `m(p99r ≤ 150)` e `no(QUEUE_BACKLOG)` e `m(custo ≤ 9000)` | "Workers a 140 % · fila crescendo" |
 
 A meta 4 é cumprida de dois jeitos que o motor reconhece: (a) mais Workers e partições até a fila escoar em 5 s (caro), ou (b) o **híbrido**: um caminho de leitura direto `reach(app_server ⇒ nosql_db)` marcado "contas gigantes" (aresta com rótulo `celebrity`, campo novo de intenção na aresta) que tira essas contas do fan-out. O caminho (b) custa menos e dá a estrela 2.
 
@@ -458,34 +464,34 @@ A meta 4 é cumprida de dois jeitos que o motor reconhece: (a) mais Workers e pa
 | Meta | 1 · pergunta | 2 · onde olhar | 3 · a forma |
 |---|---|---|---|
 | 1 | "Quando alguém publica, onde aquilo fica guardado de vez?" | "Escola Dados: um banco que aguente muita escrita pequena." | "App Server → um banco para as publicações." |
-| 2 | "Montar a timeline juntando 200 pessoas na hora de abrir: quantas consultas são?" | "Escola Dados: algo que guarde a timeline de cada pessoa já pronta." | "Uma lista de IDs por pessoa num Cache; abrir a timeline lê uma lista só." |
+| 2 | "Montar a timeline juntando 100 pessoas na hora de abrir: quantas consultas são?" | "Escola Dados: algo que guarde a timeline de cada pessoa já pronta." | "Uma lista de IDs por pessoa num Cache; abrir a timeline lê uma lista só." |
 | 3 ⚑ | "Quando alguém publica, quem precisa saber? Isso tem que acontecer antes de responder 'publicado'?" | "Escola Mensageria + um Worker: trabalho de fundo." | "Publicar grava e põe na fila; Workers copiam o ID para a timeline de cada seguidor no Cache." |
-| 4 | "Copiar uma publicação para 3 milhões de timelines é sempre a melhor ideia?" | "Ligue **Publicação de conta gigante** no Desastre e veja a fila." | "Contas gigantes ficam fora do fan-out: suas publicações são buscadas na hora de ler e misturadas à timeline pronta." |
+| 4 | "Copiar uma publicação para 10 milhões de timelines é sempre a melhor ideia?" | "Ligue **Publicação de conta gigante** no Desastre e veja a fila." | "Contas gigantes ficam fora do fan-out: suas publicações são buscadas na hora de ler e misturadas à timeline pronta." |
 | 5 | "O que cresce mais rápido quando a cidade inteira posta: leitura ou escrita?" | "Métricas: atraso da fila e uso dos Workers." | "Workers e partições para o fan-out normal; o híbrido para os gigantes; cache para a leitura." |
 
 **Bônus.**
 - ★ **Leitura de raio**: `m(p99r ≤ 80)` e `cfg(cache_redis.hitRate ≥ 95)`.
-- ★ **Híbrido**: meta 4 cumprida pelo caminho (b), com `m(custo ≤ 4500)` (prov.).
+- ★ **Híbrido**: meta 4 cumprida pelo caminho (b), com `m(custo ≤ 7500)` (prov.).
 - ★ **Ranking fora do caminho**: `has(microservice)` alimentado por fila ou Worker, sem estar em `via(client_* ⇒ cache_redis)` (o ranking calcula antes; quem lê só lê).
 
 **Referências.**
 
 | Nível | Desenho | Por quê |
 |---|---|---|
-| Ruim | Cliente → LB → App Server ×4 → SQL; timeline montada com uma consulta por pessoa seguida | 8.000 leituras viram 1,6 milhão de consultas. O SQL não chega perto. Publicação rápida, leitura impossível (fan-out só na leitura). |
-| Ok | Cliente → LB → App Server ×4 → Cache de timeline → NoSQL; publicar → Fila → Worker ×10 → Cache | Leitura rápida. Mas a conta gigante entope a fila: 3 milhões de escritas atrasam todo mundo minutos (fan-out só na escrita). Cumpre 1, 2, 3; falha 4. |
+| Ruim | Cliente → LB → App Server → NoSQL; timeline montada com uma consulta por pessoa seguida (pull) | Cada leitura vira 100 consultas. Para aguentar, BALANCEAMENTO mediu 219 App Servers e 45 partições de NoSQL (~$258 mil/mês na escala cheia). Publicação rápida, leitura caríssima. |
+| Ok | Cliente → LB → App Server → Cache de timeline (95 %) → NoSQL; publicar → Kafka → Workers → Cache (push) | 3,6× mais barato e p99 ~61 ms. Mas a conta gigante entope a fila: 10 milhões de escritas atrasam todo mundo minutos. Cumpre 1, 2, 3; falha 4. |
 | Ótimo | O "ok" + Kafka particionado + Workers dimensionados para a média + caminho de leitura para contas gigantes + serviço de ranking que reordena a lista pronta | Escrita barata para quase todos, leitura direta para poucos; a fila escoa em segundos; ranking não pesa na leitura. |
 
 **Armadilhas.** Escolher só fan-out na escrita ou só na leitura sem citar a conta gigante · guardar a publicação inteira em cada timeline (guarde o ID) · ranking calculado na hora de abrir · esquecer de tirar da timeline quando alguém deixa de seguir · paginação por número de página (use cursor).
 
 **Desastres.**
-- **Publicação de conta gigante** (novo, `celebrity_post`): uma escrita com amplificação 3.000.000× na aresta de fan-out, por 60 s simulados. Implementação: variação de `traffic_surge` só na aresta Fila → Worker.
+- **Publicação de conta gigante** (novo, `celebrity_post`): uma escrita com amplificação 10.000.000× (1.000.000× na escala de jogo) na aresta de fan-out, por 60 s simulados. Implementação: variação de `traffic_surge` só na aresta Fila → Worker.
 - **Cache de timeline esfria**: `cache_stampede @ cache_redis`.
 - **Noite de festa**: `traffic_surge` (5×).
 - Diagnóstico planta: fan-out síncrono no App Server · cache fora do caminho de leitura · Worker único.
 
 **Perguntas do entrevistador.**
-1. **"E se 10×?"** — 80.000 RPS. Passa com `m(cap ≥ 1)` e `no(QUEUE_BACKLOG)`. Ensina que o fan-out cresce junto com a leitura.
+1. **"E se for a escala cheia?"** — 306.000 RPS em segundo plano (10× a carga da missão). Passa com `m(cap ≥ 1)` e `no(QUEUE_BACKLOG)`. Ensina que o fan-out cresce junto com a leitura e que o custo do push se paga.
 2. **"E se metade das publicações tiver imagem?"** — exige `reach(app_server ⇒ object_storage)` e `via(client_* ⇒ object_storage : cdn)`. Ensina mídia fora do banco, servida pela borda.
 3. **"E se a timeline tiver que ser em ordem de relevância, não de tempo?"** — exige o serviço de ranking alimentado fora do caminho (estrela 3 vira obrigatória). Ensina pré-calcular.
 
@@ -493,84 +499,87 @@ A meta 4 é cumprida de dois jeitos que o motor reconhece: (a) mais Workers e pa
 - Rubrica: esperados `app_server`, `cache_redis`, `nosql_db|sql_db`, `message_queue|kafka`, `worker`. Anti-padrões: fan-out síncrono (App Server escrevendo direto em N timelines sem fila: major); cache fora do caminho de leitura (major).
 - LLM: escrita × leitura × híbrido e onde fica o corte · o que a timeline guarda (IDs) · ranking · paginação por cursor · deixar de seguir.
 
-**Recompensa.** Selo + 200 XP · estrelas 30 XP · com M1, libera D1 · `act_2` (com M1).
+**Recompensa.** Selo + 200 XP · estrelas 30 XP · libera D1 · `act_2` (com M1).
 
 ---
 
-### D1 · Carroças do Reino — corridas e entregas
+### D1 · Carroças do Reino — app de entregas
 
-`ride-dispatch` (id novo) · difícil · 45–60 min (prov.)
+`delivery-app` (id novo) · difícil · 45–60 min (prov.)
 
-**Pedido.** "As Carroças do Reino levam gente e encomendas pela capital. O passageiro pede, vê as carroças por perto, a mais próxima aceita, ele acompanha no mapa e paga no fim. Em dia de chuva, todo mundo pede ao mesmo tempo. E ninguém pode pagar duas vezes."
+**Pedido.** "As Carroças do Reino entregam comida e encomendas pela capital. O cliente faz o pedido, a cozinha aceita, a carroça livre mais próxima é chamada, todo mundo acompanha no mapa e o pagamento fecha no fim. Na hora do almoço tudo acontece junto. Ninguém pode pagar duas vezes, e um pedido não pode ir para duas carroças."
 
-**Ensina.** Localização volátil + despacho + pagamento consistente · apoio: índice geográfico, idempotência, pico regional, estados da corrida.
+**Ensina.** Posição em alta frequência fora do banco relacional + pedido com consistência forte + atribuição sem duplicidade · apoio: índice geográfico em memória, idempotência, fila entre serviços, Multi-AZ.
 
 **Requisitos.**
-- Funcionais: carroceiro envia posição a cada 4 s · passageiro vê carroças num raio de 2 km · pedir corrida e receber a mais próxima disponível · acompanhar no mapa · pagar no fim · estados da corrida (pedida, aceita, a caminho, em curso, concluída, cancelada).
-- Não funcionais: uma cidade grande, 40.000 carroceiros online no pico · achar carroça com p99 ≤ 300 ms · uma carroça nunca recebe duas corridas ao mesmo tempo · cobrança exatamente uma vez · disponibilidade ≥ 99,95 % no pagamento (prov.).
+- Funcionais: carroceiro envia posição a cada 4 s · cliente vê carroças e o pedido no mapa · pedido passa por estados (feito, aceito pela cozinha, carroça chamada, a caminho, entregue, cancelado) · atribuir a carroça livre mais próxima · cobrar no fim.
+- Não funcionais: 100 mil carroceiros online no pico · ~300 pedidos por segundo no almoço · achar carroça com p99 ≤ 300 ms · um pedido nunca vai para duas carroças · cobrança exatamente uma vez · disponibilidade ≥ 99,95 % no caminho do pedido (prov.).
 
 **Estimativa.**
-1. "40.000 carroceiros mandam a posição a cada 4 segundos. Quantas **posições por segundo**?" → **10.000/s**.
-2. "Passageiros abrindo o mapa somam 2.000 consultas por segundo. Qual a **carga total** e a proporção?" → **12.000 RPS, ~83 % escrita**. **Carga da missão.** Comentário: "é a primeira missão em que a escrita domina, e é uma escrita que não precisa durar: a posição de 4 s atrás já não vale nada".
-3. "200 mil corridas por dia, e na chuva o pico é 10× a média. Quantas **corridas por segundo** no pico?" → 200.000 ÷ 86.400 ≈ 2,3 × 10 ≈ **25/s**. Comentário: "pouquíssimas, mas cada uma mexe com dinheiro e não pode errar".
+1. "100 mil carroceiros mandam a posição a cada 4 segundos. Quantas **posições por segundo**?" → **25.000/s**.
+2. "Um primário SQL do jogo aguenta ~1.200 escritas/s. Quantos primários para as posições?" → **~20** (o motor pede 25 partições). Comentário: "contra um Cache só. A posição de 4 s atrás já não vale nada: não precisa de banco relacional".
+3. "300 pedidos por segundo, cada um com ~6 mudanças de estado. Quantos **eventos de pedido por segundo**?" → **~1.800/s**. Comentário: "pouco perto das posições, mas cada um mexe com dinheiro e não pode errar". **Carga da missão: ~28.000 RPS (25.000 posições + 3.000 leituras de mapa e pedidos), dois fluxos com regras diferentes.**
 
-**Objetivo.** Aguentar **12.000 RPS (83 % escrita) com p99 ≤ 300 ms, disponibilidade ≥ 99,95 % e o pico da chuva sem perder corrida** (prov.).
+**Objetivo.** Aguentar **28.000 RPS com p99 ≤ 300 ms, disponibilidade ≥ 99,95 % no caminho do pedido e o pico do almoço sem perder pedido**; custo ≤ $11.000/mês (prov.; o desenho bom mediu ~$8.800 em BALANCEAMENTO §8).
+
+Depende de **fluxo nomeado por aresta** (BALANCEAMENTO §10 item 12: posição × pedido) e **conexões por réplica no WebSocket** (item 13).
 
 **Metas.**
 
 | # | Meta | Predicado | Valor ao vivo |
 |---|---|---|---|
-| 1 | **Posição ao vivo** | `edge(client_* → websocket_gateway)` e `reach(websocket_gateway ⇒ cache_redis)` | "10.000 posições/s indo ao SQL (capacidade 1.200)" |
-| 2 | **Achar por perto** ⚑ | `reach(app_server ⇒ cache_redis)` com `cfg(cache_redis.geoIndex = true)` (campo novo) **ou** `reach(app_server ⇒ search_engine)` | "Busca por proximidade varre todas as 40.000" |
-| 3 | **Uma carroça, uma corrida** | `reach(app_server ⇒ microservice)` (despacho) e `reach(microservice ⇒ sql_db)` com `cfg(sql_db.consistency = strong)` e `cfg(sql_db.partitioningStrategy = geographic)` | "Despacho grava em banco eventual: duas corridas por carroça" |
-| 4 | **Estados da corrida em eventos** | `reach(microservice\|app_server ⇒ kafka\|message_queue)` e `edge(kafka\|message_queue → worker)` | "Mudanças de estado só no banco: ninguém é avisado" |
-| 5 | **Cobrar uma vez só** | `reach(worker\|microservice ⇒ sql_db)` (livro de pagamentos, separado do de corridas: dois `sql_db` distintos) e `cfg(worker.dlq = true)` e `cfg(message_queue.delivery = at_least_once)` quando houver fila no caminho do pagamento | "Pagamento sem fila de erro: cobrança falhada some" |
-| 6 | **Dia de chuva** | `sob(traffic_surge){ m(disp ≥ 99,9) e m(lag[kafka\|message_queue] ≤ 10 s) }` e `m(cap ≥ 1)` | "Na chuva: WebSocket a 230 %" |
+| 1 | **Posição ao vivo** | `edge(client_* → websocket_gateway)` e `reach(websocket_gateway ⇒ cache_redis)` no fluxo `posição` e `não reach(websocket_gateway ⇒ sql_db)` no fluxo `posição` | "25.000 posições/s indo ao SQL (capacidade 1.200)" |
+| 2 | **Achar por perto** ⚑ | `reach(app_server\|microservice ⇒ cache_redis)` com `cfg(cache_redis.geoIndex = true)` (campo novo) | "Busca por proximidade varre as 100 mil carroças" |
+| 3 | **Um pedido, uma carroça** | `reach(app_server ⇒ microservice)` (atribuição) e `reach(microservice ⇒ sql_db)` com `cfg(sql_db.consistency = strong)` | "Atribuição grava em lugar eventual: duas carroças no mesmo pedido" |
+| 4 | **Estados do pedido em eventos** | `reach(microservice\|app_server ⇒ kafka\|message_queue)` e `edge(kafka\|message_queue → worker)` e `reach(worker ⇒ notification)` | "Mudanças de estado só no banco: cozinha e cliente não são avisados" |
+| 5 | **Cobrar uma vez só** | um `sql_db` de pagamentos distinto do de pedidos (`distinct(sql_db ≥ 2)`) e `reach(worker ⇒ sql_db)` e `cfg(worker.dlq = true)` | "Pagamento sem fila de erro: cobrança falhada some" |
+| 6 | **Hora do almoço** | `sob(traffic_surge){ m(disp ≥ 99,9) e m(lag[kafka\|message_queue] ≤ 10 s) }` e `m(cap ≥ 1)` | "No almoço: WebSocket a 230 %" |
 
 **Dicas.**
 
 | Meta | 1 · pergunta | 2 · onde olhar | 3 · a forma |
 |---|---|---|---|
 | 1 | "Uma posição de 4 segundos atrás ainda vale alguma coisa? Precisa durar para sempre?" | "O SQL está recebendo todas as posições: veja o uso dele." | "Posições chegam por conexão aberta e vão para um Cache, que guarda só a última de cada carroça." |
-| 2 ⚑ | "Para achar as carroças a 2 km, precisa medir a distância até todas as 40.000?" | "Configurar no Cache: índice geográfico. Ou a escola Dados tem quem filtre por região." | "Divida o mapa em células (geohash); busque só nas células vizinhas e meça a distância desse punhado." |
-| 3 | "Duas pessoas pedem ao mesmo tempo e a mesma carroça é a mais próxima das duas. Quem fica com ela?" | "Um serviço só para o despacho, e no banco dele, Configurar: consistência e partição." | "O despacho reserva a carroça numa transação forte, com o banco particionado por região; a segunda pessoa recebe a próxima carroça." |
-| 4 | "'Aceita', 'a caminho', 'concluída': quem precisa saber de cada uma?" | "Escola Mensageria: cada mudança vira um evento." | "Quem muda o estado publica o evento; notificação, mapa e pagamento consomem do mesmo fluxo." |
-| 5 | "A rede caiu depois de cobrar e antes de responder. O app tenta de novo. Quantas vezes o passageiro paga?" | "Worker de pagamento: fila de erro. E um livro de pagamentos só dele." | "Cada cobrança leva um ID da corrida; o Worker confere no livro antes de cobrar, e o que falhar vai para a fila de erro em vez de sumir." |
-| 6 | "Na chuva, o que cresce: posições, pedidos ou os dois?" | "Ligue Pico de tráfego no Desastre e veja quem fica vermelho." | "Réplicas onde a posição entra (gateway, cache) e fila na frente do que é lento; o pagamento não precisa ser instantâneo, só certo." |
+| 2 ⚑ | "Para achar as carroças a 2 km, precisa medir a distância até todas as 100 mil?" | "Configurar no Cache: índice geográfico." | "Divida o mapa em células (geohash ou hexágonos); busque só nas células vizinhas e meça a distância desse punhado." |
+| 3 | "Dois pedidos saem ao mesmo tempo e a mesma carroça é a mais próxima dos dois. Quem fica com ela?" | "Um serviço só para a atribuição, e no banco dele, Configurar: consistência." | "A atribuição reserva a carroça numa transação forte; o segundo pedido recebe a próxima carroça livre." |
+| 4 | "'Aceito', 'a caminho', 'entregue': quem precisa saber de cada um?" | "Escola Mensageria: cada mudança vira um evento." | "Quem muda o estado publica o evento; cozinha, notificação, mapa e pagamento consomem do mesmo fluxo." |
+| 5 | "A rede caiu depois de cobrar e antes de responder. O app tenta de novo. Quantas vezes o cliente paga?" | "Worker de pagamento: fila de erro. E um livro de pagamentos só dele." | "Cada cobrança leva o ID do pedido; o Worker confere no livro antes de cobrar, e o que falhar vai para a fila de erro em vez de sumir." |
+| 6 | "No almoço, o que cresce: posições, pedidos ou os dois?" | "Ligue Pico de tráfego no Desastre e veja quem fica vermelho." | "Réplicas onde a posição entra (gateway, cache) e fila na frente do que é lento; o pagamento não precisa ser instantâneo, só certo." |
 
 **Bônus.**
 - ★ **Sem ponto único** no caminho do dinheiro: `no(SPOF @ microservice, sql_db, worker)` e `no(SINGLE_PRIMARY)` no livro de pagamentos.
-- ★ **Uma região cai**: `sob(az_failure){ m(disp ≥ 99,9) }`.
-- ★ **Gateway na borda**: `edge(client_* → api_gateway)` para pedidos e pagamento, com `cfg(api_gateway.retryMax ≤ 2)` (tentativas contidas, sem tempestade).
+- ★ **Uma zona cai**: `sob(az_failure){ m(disp ≥ 99,9) }` (Multi-AZ).
+- ★ **Gateway na borda sem tempestade**: `edge(client_* → api_gateway)` para pedidos e pagamento, com `cfg(api_gateway.retryMax ≤ 2)`.
 
 **Referências.**
 
 | Nível | Desenho | Por quê |
 |---|---|---|
-| Ruim | Cliente → LB → App Server ×6 → SQL (posições, corridas e pagamentos no mesmo banco) | 10.000 escritas/s num banco de 1.200: cai antes de começar. Busca por proximidade varre a tabela. Pagamento disputa o banco com a posição. |
-| Ok | Cliente → WebSocket ×2 → Cache (posições) ; Cliente → LB → App Server ×3 → SQL forte (corridas e pagamento juntos) ; App → Fila → Worker | Posição resolvida. Mas busca sem índice geográfico, despacho e pagamento no mesmo banco, sem fila de erro. Cumpre 1, 4, 6 raspando; falha 2, 3 e 5. |
-| Ótimo | Cliente → WebSocket ×3 → Cache geo (réplica) ; Cliente → Gateway → App Server ×3 → Despacho (microservice ×2) → SQL forte particionado por região ; transições → Kafka → Workers (notificação, mapa, pagamento) ; pagamento → SQL próprio com réplica, Worker com fila de erro e ID da corrida | Cada dado no lugar que combina com ele: posição volátil em memória, corrida em transação forte por região, dinheiro num livro separado e idempotente. Pico absorvido pela fila. |
+| Ruim | Cliente → LB → App Server → SQL (posições, pedidos e pagamentos no mesmo banco) | 25.000 escritas/s pedem 25 partições de SQL: ~$14.000/mês (BALANCEAMENTO §8, "posição no SQL"). Busca por proximidade varre a tabela. Pagamento disputa o banco com a posição. |
+| Ok | Cliente → WebSocket → Cache (posições) ; Cliente → LB → App Server → SQL forte (pedidos e pagamento juntos) ; App → Fila → Worker | Posição resolvida. Mas busca sem índice geográfico, atribuição e pagamento no mesmo banco, sem fila de erro. Cumpre 1, 4, 6; falha 2, 3 e 5. |
+| Ótimo | Cliente → WebSocket → Kafka → Workers → Cache geo (réplica) ; Cliente → Gateway → App Server → Atribuição (microservice ×2) → SQL forte com réplica em outra zona ; transições → Kafka → Workers (cozinha, notificação, mapa, pagamento) ; pagamento → SQL próprio com réplica, Worker com fila de erro e ID do pedido | ~$8.800/mês, p99 ~45 ms. Cada dado no lugar que combina com ele: posição volátil em memória, pedido em transação forte, dinheiro num livro separado e idempotente. Pico absorvido pela fila. |
 
-**Armadilhas.** Guardar posição no banco relacional · buscar proximidade com `distância(...) < 2 km` na tabela inteira · despacho sem trava (duas corridas na mesma carroça) · cobrar direto na chamada do app, sem ID e sem fila de erro · um banco só para tudo · ignorar o pico localizado (a chuva é num bairro, não na cidade toda) · esquecer o cancelamento.
+**Armadilhas.** Guardar posição no banco relacional · buscar proximidade com `distância(...) < 2 km` na tabela inteira · atribuição sem trava (duas carroças no mesmo pedido) · cobrar direto na chamada do app, sem ID e sem fila de erro · um banco só para tudo · esquecer o cancelamento e o que acontece se o carroceiro some no meio da entrega.
 
 **Desastres.**
-- **Chuva na capital**: `traffic_surge` (5×).
-- **Cofre de pagamentos cai**: `instance_crash @ sql_db` (o livro de pagamentos).
-- **Rede partida entre bairros**: `network_partition`.
-- Diagnóstico planta: posições no SQL · despacho em banco eventual · pagamento sem fila de erro · gateway com tentativas altas (tempestade).
+- **Hora do almoço**: `traffic_surge` (×4).
+- **Zona fora do ar**: `az_failure`.
+- **Failover do primário no pico**: escritas fora por 10–40 s (maldição revista em BALANCEAMENTO §10 item 11; aqui como evento de missão).
+- Diagnóstico planta: posições no SQL · atribuição em banco eventual · pagamento sem fila de erro · gateway com tentativas altas.
 
 **Perguntas do entrevistador.**
-1. **"E se 10×?"** — 120.000 RPS (várias cidades). Passa com `m(cap ≥ 1)` e `cfg(sql_db.shardCount ≥ 4)` no banco de corridas. Ensina particionar por região.
-2. **"E se for entrega de comida?"** — acrescenta o estado "preparando" e a cozinha como mais um consumidor do Kafka: `has(worker, 3)` lendo o mesmo fluxo. Ensina que a máquina de estados por eventos aceita participantes novos sem mexer no despacho.
-3. **"E se o pagamento externo ficar fora por 10 minutos?"** — `instance_crash @ worker` de pagamento por 10 min simulados; passa com `m(lag ≤ 15 min)` e nenhuma corrida perdida (`m(err[pagamento] = 0)` depois da volta). Ensina fila + retentativa + idempotência.
+1. **"E se a zona do banco de pedidos cair no almoço?"** — `az_failure` + `traffic_surge`; passa com `m(disp ≥ 99,9)` e `reps(sql_db ≥ 2)` em zonas distintas. Ensina Multi-AZ e failover.
+2. **"E se o carroceiro sumir no meio da entrega?"** — exige um Worker que vigie o prazo do estado "a caminho": `has(worker, 2)` lendo o fluxo de pedidos. Ensina prazo por estado e reatribuição.
+3. **"E se o pagamento externo ficar fora por 10 minutos?"** — `instance_crash @ worker` de pagamento por 10 min simulados; passa sem pedido perdido depois da volta (`m(err) = 0` no fluxo `pedido`). Ensina fila + retentativa + idempotência.
 
 **Juízes.**
-- Rubrica: esperados `websocket_gateway`, `cache_redis`, `app_server`, `microservice`, `sql_db` (2), `kafka|message_queue`, `worker`. Anti-padrões: posições em `sql_db` (blocker); pagamento sem fila de erro (major); despacho em banco eventual (major).
-- LLM: índice geográfico e o tamanho da célula · como o despacho evita duas corridas na mesma carroça · idempotência do pagamento · estados e cancelamento · o que acontece no pico regional.
+- Rubrica: esperados `websocket_gateway`, `cache_redis`, `app_server`, `microservice`, `sql_db` (2), `kafka|message_queue`, `worker`. Anti-padrões: posições em `sql_db` (blocker); pagamento sem fila de erro (major); atribuição em banco eventual (major).
+- LLM: índice geográfico e tamanho da célula · como a atribuição evita duplicidade · idempotência do pagamento · estados, cancelamento e prazo por estado · Multi-AZ.
 
 **Recompensa.** Selo + 350 XP · estrelas 52 XP · `act_3` · libera o modo maratona das Perguntas do entrevistador.
 
 ---
+
 
 ## 5. Painel Missão
 
@@ -578,7 +587,7 @@ O painel Missão do canvas v2 (`CANVAS-V2.md`, trilho esquerdo) ganha a aba **Me
 
 ### 5.1 Aba Metas, de cima para baixo
 
-1. **Objetivo** em uma frase e três medidores pequenos (Capacidade · p99 · Custo), cada um com o valor ao vivo e a meta: "2.800 / 4.000 RPS". Medidor cumprido fica com o traço verde; nunca roxo (roxo é só seleção/foco/link/XP).
+1. **Objetivo** em uma frase e três medidores pequenos (Capacidade · p99 · Custo), cada um com o valor ao vivo e a meta: "4.160 / 2.000 RPS". Medidor cumprido fica com o traço verde; nunca roxo (roxo é só seleção/foco/link/XP).
 2. **Progresso**: "3 de 5 metas" + estrelas ganhas (☆☆★).
 3. **Checklist**:
    - Meta cumprida: check verde, título riscado não (só cinza mais claro), uma linha "como ficou" ("Cache no caminho, acerto de 90 %").
@@ -613,22 +622,22 @@ Descrita em §2.4. Visual: o botão Pedir dica ganha uma borda clara que pulsa u
 | Fica (v2) | id | Antes |
 |---|---|---|
 | F1 Cartório dos Atalhos | `url-shortener` | mesmo id, nova ficha |
-| F2 Pedágio de Arkam | `rate-limiter` | mesmo id, nova ficha, teto mantido |
+| F2 Pedágio de Arkam | `rate-limiter` | mesmo id, nova ficha (API que aguenta picos), teto re-medido |
 | M1 Correio dos Corvos | `chat-system` | mesmo id, nova ficha |
 | M2 Mural da Cidade | `news-feed` | mesmo id, nova ficha |
-| D1 Carroças do Reino | `ride-dispatch` | **novo**; junta `uber-ride` e `doordash-delivery` |
+| D1 Carroças do Reino | `delivery-app` | **novo**; herda o tema de `doordash-delivery` (e a parte geo de `uber-ride`) |
 
 Saem para o **Arquivo** as outras 23: `pastebin`, `unique-id-gen`, `distributed-cache`, `notification-system`, `key-value-store`, `search-autocomplete`, `instagram`, `google-drive`, `yelp-nearby`, `hotel-booking`, `youtube`, `uber-ride`, `tiktok-feed`, `netflix-streaming`, `ticketmaster`, `google-maps`, `google-docs`, `stripe-payments`, `zoom-conference`, `doordash-delivery`, `distributed-kafka`, `s3-storage`, `distributed-lock`.
 
-Vários conceitos delas sobrevivem dentro das cinco: Pastebin e o ID único na F1 (estimativa e geração do código), notificação e fila na M1 e na D1, cache distribuído nas perguntas do entrevistador da F1, CDN e mídia na pergunta 2 da M2, transação e pagamento na D1, proximidade na D1.
+Vários conceitos delas sobrevivem dentro das cinco ou em outro modo (tabela "o que fica de fora" de ENTREVISTAS §7): Pastebin e o ID único na F1, notificação e fila na M1 e na D1, CDN e mídia na pergunta 2 da M2, ingressos e pagamentos como aprofundamento da D1 e maldições do Ultimato, cache distribuído e chave quente como maldições e Diagnóstico do dia, autocompletar e sincronização de arquivos como Diagnóstico do dia, streaming de vídeo como possível 6ª missão.
 
 ### 6.2 Regras de migração
 
 1. **Nenhum registro some.** `ProgressState.quests` guarda os registros das 23 do Arquivo como estão. `totalXp` já soma todo registro, exista a missão ou não: **o XP total de ninguém cai**.
 2. **Conquistas nunca são revogadas.** `act_1..3` passam a ser calculadas com o catálogo de 5. Quem já tinha continua tendo; quem não tinha pode ganhar mais fácil (2 fáceis em vez de 7).
 3. **Ids mantidos**: F1, F2, M1, M2 continuam com o mesmo registro. O selo antigo vale como selo; as estrelas e as perguntas do entrevistador começam vazias (são novas). Regra "só a melhora conta" do AD-053 impede ganhar duas vezes o XP base.
-4. **D1 é nova**: quem tinha PASS em `uber-ride` **ou** `doordash-delivery` recebe a D1 **desbloqueada** (mesmo sem M1/M2) com a marca "veterano" no Quadro; o XP dela começa do zero porque a missão é outra.
-5. **Desbloqueio para veteranos**: quem tinha selo em qualquer fácil antiga recebe F2 aberta; em qualquer média antiga, M1 e M2 abertas. Ninguém que já jogou volta a ser trancado no tutorial.
+4. **D1 é nova**: quem tinha PASS em `uber-ride` **ou** `doordash-delivery` recebe a D1 **desbloqueada** (mesmo sem M2) com a marca "veterano" no Quadro; o XP dela começa do zero porque a missão é outra.
+5. **Desbloqueio para veteranos**: quem tinha selo em qualquer fácil antiga recebe F2 aberta; em qualquer média antiga, M1 e M2 abertas (exceção à trilha linear, só para veteranos). Ninguém que já jogou volta a ser trancado no tutorial.
 6. **Arquivo**: aba no Quadro de missões, recolhida, com as 23 antigas em modo leitura: ver nota, versões seladas, abrir o último desenho no Laboratório livre. Não submete, não dá XP novo. Some quando nenhum jogador tiver aberto em 90 dias (decisão de produto depois).
 7. **Links compartilhados** (`?share=`) de missão do Arquivo abrem no Laboratório livre com uma faixa "Esta missão foi para o Arquivo; o desenho abriu no Laboratório."
 8. **Rascunhos e sessões locais** (`local-sessions`, `draft`) de missão arquivada aparecem no painel de sessões com a etiqueta "Arquivo" e abrem no Laboratório.
@@ -655,7 +664,7 @@ import type { ChaosEventId } from '../resilience/failure-catalog';
 import type { Locale } from '../i18n';
 import type { ProblemDefinition } from '../schema/problem';
 
-export type MissionId = 'url-shortener' | 'rate-limiter' | 'chat-system' | 'news-feed' | 'ride-dispatch';
+export type MissionId = 'url-shortener' | 'rate-limiter' | 'chat-system' | 'news-feed' | 'delivery-app';
 export type MissionTier = 'F1' | 'F2' | 'M1' | 'M2' | 'D1';
 
 type Text = Record<Locale, string>;
@@ -817,18 +826,18 @@ export interface QuestRecord {
 
 ## 8. Tasks de implementação
 
-Cada task é um commit atômico com teste (AGENTS.md). Ordem sugerida.
+Cada task é um commit atômico com teste (AGENTS.md). Ordem sugerida. **Pré-requisito**: as mudanças 1–4, 9, 10, 12 e 13 de BALANCEAMENTO §10 (custos, cache indisponível = miss, 429 de excedente fora do SLI, fluxo nomeado por aresta, conexões no WebSocket). Sem a 10, a F2 não tem solução vencedora; sem a 12 e a 13, a D1 e a M1 não medem o que ensinam.
 
 | # | Task | Onde | Teste de aceite |
 |---|---|---|---|
 | M-01 | Tipos `Mission`, `Predicate` e `evaluateMission` (sem missões ainda) | `libs/shared/src/missions/` | um teste por `kind` de predicado, com grafos mínimos |
-| M-02 | Carga da missão e fan-out (`workload.fanOut`) no motor | `simulation/traffic-flow.ts` | fator 200 na aresta Fila → Worker multiplica o RPS do Worker |
-| M-03 | Campos novos: `cache_redis.geoIndex`, rótulo de intenção na aresta (`celebrity`) e evento `celebrity_post` | `schema/`, `resilience/` | normalização de config; evento só afeta a aresta de fan-out |
+| M-02 | Carga da missão, tráfego legítimo × excedente e fan-out (`workload.fanOut`) no motor, em cima do fluxo nomeado de BALANCEAMENTO §10 item 12 | `simulation/traffic-flow.ts` | fator 100 na aresta Fila → Worker multiplica o RPS do Worker; excedente descartado não baixa `disp` |
+| M-03 | Campos novos: `cache_redis.geoIndex`, rótulo de intenção na aresta (`celebrity`), eventos de missão `celebrity_post`, enxame de robôs (surge em 1 % das chaves) e failover do primário | `schema/`, `resilience/` | normalização de config; cada evento só afeta o que diz |
 | M-04 | Ficha F1 com 3 fixtures de referência | `missions/f1-url-shortener.ts` | ótimo passa metas, estrelas e rubrica; ok passa 1–3; ruim falha 3–5 |
 | M-05 | Fichas F2, M1, M2, D1 (uma task cada) | `missions/*.ts` | idem M-04 |
 | M-06 | Copy PT/EN das 5 fichas (pedido, metas, 75 dicas, perguntas) sem marca real | `missions/copy-*.ts` | teste que procura nomes de marca da lista negra nas strings |
 | M-07 | Catálogo: `listProblems()` devolve 5; `ARCHIVED_PROBLEM_IDS` com 23; `company` vira cliente fictício | `problems/` | `catalog.test.ts` com 5 e com arquivo de 23 |
-| M-08 | Rubricas estruturais das 5 com só tipos existentes | `problems/` | rubrica do desenho ótimo sem blocker |
+| M-08 | Rubricas estruturais das 5 com só tipos existentes; medir metas de p99 e tetos de custo (≈ 1,25× o desenho ótimo, como no AD-051) com `tools/balanceamento/sim-missoes.mjs` e tirar os (prov.) | `problems/`, `budget-fixtures.ts` | rubrica do desenho ótimo sem blocker; tetos no teste de catálogo |
 | M-09 | Progresso: campos novos, linhas de XP, conquistas novas, migração (§6.2) | `progress/` | XP total antes = depois em 6 perfis de exemplo; merge comutativo |
 | M-10 | Servidor: `sanitizeProgress` com arquivo; juiz recusa id arquivado | `server/`, `api/` | 400 `ARCHIVED_PROBLEM` |
 | M-11 | Estimativa (fase nova entre briefing e requisitos) | `client/src/session/phase-machine.ts`, `ui/estimate-panel.ts` | tolerância ⅓×–3×; pular funciona |
@@ -848,7 +857,7 @@ Cada task é um commit atômico com teste (AGENTS.md). Ordem sugerida.
 
 ## 9. Riscos e perguntas em aberto
 
-- **Números**: tudo provisório até `BALANCEAMENTO.md`. O risco maior é a M2: sem o fator de fan-out (M-02) a meta 4 não tem como existir.
+- **Números**: escalas e medições vêm de ENTREVISTAS e BALANCEAMENTO; falta medir p99 e tetos por missão (M-08). O risco maior é a M2: sem o fator de fan-out (M-02) a meta 4 não existe. A M2 roda a 1/10 da escala do enunciado porque 300 mil RPS passa do slider.
 - **Campos novos** (`geoIndex`, rótulo de aresta, `celebrity_post`): se não entrarem, a meta 2 da D1 cai para o caminho alternativo (`search_engine`) e a meta 4 da M2 vira "aguenta `traffic_surge` na escrita", mais fraca.
 - **Cinco é pouco para quem já terminou?** As perguntas do entrevistador (15), as estrelas (15), o Diagnóstico do dia e o Ultimato são o conteúdo de volta. Se faltar, a próxima missão nasce já neste formato, nunca no antigo.
 - **Ranking das 4 missões de id mantido**: quebrar em "v2" é mais justo, mas some com o topo antigo da vista principal. Decisão do dono.
