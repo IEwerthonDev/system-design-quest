@@ -5,6 +5,8 @@ import {
   curvePath,
   edgeLabelCenter,
   pointOnEdgeCurve,
+  placePill,
+  PILL_MIN_GAP,
   type EdgeEndpoints,
 } from './svg-edges';
 import { SDQ_COLORS } from '../theme/tokens';
@@ -428,3 +430,20 @@ describe('edge labels hide when they collide with a node (DESIGN §B.6)', () => 
   });
 });
 
+
+describe('edge pill placement (CANVAS-V2 §5)', () => {
+  const size = { w: 40, h: 16 };
+  it('no pill when the two cards are closer than the minimum gap', () => {
+    expect(placePill({ x: 15, y: 0 }, { x: 0, y: 0 }, { x: PILL_MIN_GAP - 1, y: 0 }, size, [])).toBeNull();
+  });
+  it('slides along the edge normal past a card before giving up', () => {
+    const from = { x: 0, y: 0 };
+    const to = { x: 200, y: 0 };
+    const card = { x: 80, y: -12, w: 40, h: 14 };
+    const spot = placePill({ x: 100, y: 0 }, from, to, size, [card]);
+    expect(spot).not.toBeNull();
+    expect(spot!.x).toBe(100);
+    expect(Math.abs(spot!.y)).toBeGreaterThan(0);
+    expect(placePill({ x: 100, y: 0 }, from, to, size, [{ x: 60, y: -60, w: 80, h: 120 }])).toBeNull();
+  });
+});

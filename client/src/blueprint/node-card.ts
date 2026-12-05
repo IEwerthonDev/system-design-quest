@@ -10,6 +10,7 @@ import { t, tReplace } from '../i18n/t';
 import { CATEGORY_RARITY } from '../theme/tokens';
 import { runeIcon, uiIcon } from '../theme/runes';
 import { cardTags, formatCount, nodeTypeLine } from './node-summary';
+import { MQ } from '../ui/breakpoints';
 
 export interface NodeCardCallbacks {
   onSelect(id: string): void;
@@ -217,6 +218,36 @@ function injectNodeCardStyles(): void {
     .sdq-blueprint--far .sdq-node__ms-bar { height: 12px; }
     .sdq-blueprint--far .sdq-node__load-text { font-size: 20px; }
     .sdq-blueprint--far .sdq-node__flag { font-size: 18px; top: -20px; }
+    .sdq-node[data-tray="above"] .sdq-node__footer { top: auto; bottom: calc(100% + 9px); }
+    .sdq-node[data-tray="right"] .sdq-node__footer { top: 0; left: calc(100% + 9px); right: auto; width: max-content; }
+    .sdq-node__line { display: none; margin: 0; font: 600 14px/1.2 var(--g-font-mono); color: var(--g-bone); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sdq-node__line[data-tone="hot"] { color: var(--g-hot); }
+    .sdq-node__line[data-tone="warn"] { color: var(--g-warn); }
+    /* Portrait touch: the flow runs top to bottom, so the ports sit on top and bottom. */
+    .sdq-blueprint--v .sdq-node__handle--in { left: calc(50% - 5px); top: -14px; transform: rotate(45deg); }
+    .sdq-blueprint--v .sdq-node__handle--out { right: auto; left: calc(50% - 5px); top: auto; bottom: -14px; transform: rotate(45deg); }
+    /* Touch: compact card, one line of numbers while simulating (the four figures live in the sheet),
+       no stepper on the card (it is in the sheet) and the bottleneck flag under the card, so it never
+       fights the edge pill that comes in from above. */
+    @media ${MQ.touch} {
+      .sdq-node { width: 184px; padding: 8px; gap: 6px; }
+      .sdq-node__head { grid-template-columns: 30px minmax(0, 1fr); gap: 6px; }
+      .sdq-node__socket { width: 30px; height: 30px; }
+      .sdq-node__socket svg { width: 20px; height: 20px; }
+      .sdq-node__label { font-size: 15px; }
+      .sdq-node__type { font-size: 13px; }
+      .sdq-node__tag { font-size: 12px; }
+      .sdq-node__tag:nth-child(n + 2) { display: none; }
+      .sdq-node__footer, .sdq-node__load-reason, .sdq-node__metrics, .sdq-node__load-text { display: none !important; }
+      .sdq-node__line:not([hidden]) { display: block; }
+      .sdq-node__flag { top: auto; bottom: -14px; font-size: 12px; }
+      .sdq-node__flag--chaos { top: -14px; bottom: auto; }
+      .sdq-node:has(.sdq-node__flag--chaos:not([hidden])) .sdq-node__flag:not(.sdq-node__flag--chaos) { bottom: -14px; }
+      .sdq-node__handle::after { inset: -17px; }
+      .sdq-blueprint--far .sdq-node { width: 184px; max-width: 184px; }
+      .sdq-node__line { font-size: 13px; }
+      .sdq-blueprint--far .sdq-node__line { font-size: 18px; }
+    }
   `;
   document.head.append(style);
 }
@@ -231,6 +262,20 @@ function successText(v: number): string {
 
 function latencyText(ms: number): string {
   return `${ms < 10 ? ms.toFixed(1) : Math.round(ms)} ms`;
+}
+
+/**
+ * The touch card's single line: "3.840/s · lat. 42 ms". The engine has a mean latency per node,
+ * not a p99, so the line says "lat." (CANVAS-V2 §5).
+ */
+export function cardLine(
+  stats: Pick<NodeLiveStats, 'inRps' | 'outRps'> | null,
+  latencyMs: number | null,
+  source = false,
+): string {
+  const rps = stats ? `${formatCount(source ? stats.outRps : stats.inRps)}/s` : '—';
+  if (source || latencyMs == null) return rps;
+  return `${rps} · ${t('node.line.lat')} ${latencyText(latencyMs)}`;
 }
 
 export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks): NodeCardHandle {
@@ -327,6 +372,11 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
   loadText.setAttribute('data-testid', `node-load-${node.id}`);
   load.append(msBar, loadText);
 
+  const line = document.createElement('p');
+  line.className = 'sdq-node__line';
+  line.setAttribute('data-testid', `node-line-${node.id}`);
+  line.hidden = true;
+
   const loadReason = document.createElement('p');
   loadReason.className = 'sdq-node__load-reason';
   loadReason.dataset.testid = 'load-reason';
@@ -372,7 +422,7 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
   tipBubble.setAttribute('role', 'status');
   tipBubble.hidden = true;
 
-  root.append(handleIn, handleOut, chaosBadge, loadLabel, head, tagsEl, metrics, load, loadReason, tipBubble, footer);
+  root.append(handleIn, handleOut, chaosBadge, loadLabel, head, tagsEl, metrics, line, load, loadReason, tipBubble, footer);
 
   let latestNode = node;
   let lastPressure: Parameters<NodeCardHandle['setPressure']> = [null];
@@ -436,6 +486,8 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
       loadReason.hidden = true;
       loadReason.textContent = '';
       metrics.hidden = true;
+      line.hidden = true;
+      line.textContent = '';
       load.hidden = true;
       msBar.hidden = true;
       loadText.textContent = '';
@@ -482,6 +534,9 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
     mLat.value.textContent = latencyMs != null ? latencyText(latencyMs) : '—';
     mLat.value.dataset.tone = level === 'hot' ? 'hot' : level === 'warn' ? 'warn' : '';
 
+    line.hidden = false;
+    line.textContent = cardLine(stats, latencyMs, source);
+    line.dataset.tone = level === 'hot' ? 'hot' : level === 'warn' ? 'warn' : '';
     load.hidden = source;
     msBar.hidden = source;
     msBar.classList.add(`sdq-node__ms-bar--${level}`);
@@ -514,9 +569,6 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
       ev.preventDefault();
       ev.stopPropagation();
       callbacks.onOutHandleDown(node.id, ev);
-      return;
-    }
-    if (el.dataset.handle === 'in' || el.closest('[data-handle="in"]')) {
       return;
     }
     ev.preventDefault();

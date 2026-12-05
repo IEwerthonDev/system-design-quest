@@ -36,7 +36,8 @@ import {
   type ConnectionIntentId,
 } from './connection-intents';
 import { createSvgEdgeLayer, type EdgeEndpoints } from './svg-edges';
-import { NODE_BOX, edgeAnchors, findFreePosition, fitTransform, type Box } from './layout';
+import { NODE_BOX, edgeAnchors, findFreePosition, fitTransform, traySide, type Box, type Point } from './layout';
+import { bandFor } from '../ui/breakpoints';
 
 export interface BlueprintCanvas {
   root: HTMLElement;
@@ -75,8 +76,18 @@ export interface BlueprintCanvas {
   setNodeConfig?(id: string, config: ComponentConfig): void;
   setNodeNotes?(id: string, notes: string): void;
   selectNode?(id: string | null, opts?: { center?: boolean }): void;
+  /**
+   * Touch: slide so the node sits in the middle of what a sheet or drawer leaves free
+   * (insets in canvas pixels). Jumps instead of sliding with reduced motion.
+   */
+  revealNode?(id: string, insets?: Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>): void;
+  /** Flow direction: vertical on portrait touch (ports top/bottom), horizontal elsewhere. */
+  isVertical?(): boolean;
   destroy(): void;
 }
+
+/** Fired on the canvas root by the long-press menu's "Adicionar aqui…" (detail: client point). */
+export const CANVAS_ADD_HERE_EVENT = 'sdq:canvas-add-here';
 
 export interface CanvasView {
   scale: number;
@@ -195,6 +206,37 @@ function injectBlueprintStyles(): void {
       opacity: 0.45;
       cursor: default;
     }
+    .sdq-blueprint-world--slide { transition: transform 0.22s var(--g-ease, ease); }
+    .sdq-ctx-menu {
+      position: fixed;
+      z-index: 45;
+      min-width: 200px;
+      display: grid;
+      gap: 2px;
+      padding: 6px;
+      background: var(--g-crypt);
+      border: 1px solid var(--g-line-rune);
+      border-radius: var(--g-r-panel);
+      box-shadow: var(--g-float);
+      font-family: var(--g-font-body);
+    }
+    .sdq-ctx-menu[hidden] { display: none; }
+    .sdq-ctx-menu button {
+      min-height: var(--g-touch, 44px);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      background: none;
+      border: 0;
+      border-radius: var(--g-r-ctl);
+      color: var(--g-bone);
+      font: 500 15px var(--g-font-body);
+      text-align: left;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .sdq-ctx-menu button:hover, .sdq-ctx-menu button:focus-visible { background: var(--g-stone-hi); }
+    .sdq-ctx-menu button[data-danger="true"] { color: var(--g-hot); }
   `;
   document.head.append(style);
 }
@@ -216,11 +258,12 @@ function cardBox(card: HTMLElement): Box {
   };
 }
 
-function cardAnchor(card: HTMLElement): { out: { x: number; y: number }; in: { x: number; y: number } } {
+function cardAnchor(card: HTMLElement, vertical = false): { out: { x: number; y: number }; in: { x: number; y: number } } {
   const w = card.offsetWidth || 140;
   const h = card.offsetHeight || 70;
   const x = Number.parseFloat(card.style.left) || 0;
   const y = Number.parseFloat(card.style.top) || 0;
+  if (vertical) return { out: { x: x + w / 2, y: y + h }, in: { x: x + w / 2, y } };
   return {
     out: { x: x + w, y: y + h / 2 },
     in: { x, y: y + h / 2 },
@@ -259,6 +302,11 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   });
   let selectedNodeId: string | null = null;
   let selectedEdgeId: string | null = null;
+  /** Portrait touch draws the flow top to bottom: model (x, y) shows at (y, x); the model never changes. */
+  let vertical = false;
+  const toView = (p: Point): Point => (vertical ? { x: p.y, y: p.x } : { x: p.x, y: p.y });
+  const toModel = toView;
+  let addHerePoint: { x: number; y: number } | null = null;
   let scale = 1;
   let panX = 80;
   let panY = 80;
@@ -532,6 +580,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     const card = cards.get(id);
     if (node && card) {
       card.sync(node);
+      placeCard(id, node);
     }
     persist({ recordHistory: options.recordHistory ?? true });
   };
@@ -696,7 +745,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       if (!fromCard || !toCard) {
         continue;
       }
-      endpoints[edge.id] = edgeAnchors(cardBox(fromCard), cardBox(toCard));
+      endpoints[edge.id] = edgeAnchors(cardBox(fromCard), cardBox(toCard), { vertical });
       const fromNode = byId.get(edge.from);
       const toNode = byId.get(edge.to);
       if (fromNode && toNode) {
@@ -707,6 +756,23 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     edgeLayer.setSelected(selectedEdgeId);
     const obstacles = [...cards.values()].map((c) => cardBox(c.root));
     edgeLayer.sync(graph.edges, endpoints, sim.running, sim.speed, pairStatus, lastEdgeRps, obstacles);
+    placeTray();
+  };
+
+  /** The selected card's tray goes where it covers no neighbour (below, above, or to the right). */
+  const placeTray = (): void => {
+    const card = selectedNodeId ? cards.get(selectedNodeId) : undefined;
+    if (!card) return;
+    const others = [...cards.entries()].filter(([id]) => id !== selectedNodeId).map(([, c]) => cardBox(c.root));
+    card.root.dataset.tray = traySide(cardBox(card.root), others, { w: 0, h: 48, gap: 9 });
+  };
+
+  const placeCard = (id: string, node: ComponentNode): void => {
+    const card = cards.get(id);
+    if (!card) return;
+    const p = toView(node.position);
+    card.root.style.left = `${p.x}px`;
+    card.root.style.top = `${p.y}px`;
   };
 
   farChange.current = () => renderEdges();
@@ -830,7 +896,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
         const rect = root.getBoundingClientRect();
         const worldX = (ev.clientX - rect.left - panX) / scale;
         const worldY = (ev.clientY - rect.top - panY) / scale;
-        dragOffset = { x: worldX - n.position.x, y: worldY - n.position.y };
+        const at = toView(n.position);
+        dragOffset = { x: worldX - at.x, y: worldY - at.y };
         try {
           card.root.setPointerCapture(ev.pointerId);
         } catch {
@@ -852,6 +919,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     });
     world.append(card.root);
     cards.set(node.id, card);
+    placeCard(node.id, node);
   };
 
   const canConnect = (from: string, to: string): boolean => {
@@ -887,7 +955,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       edgeLayer.setPreview(null);
       return;
     }
-    const from = cardAnchor(fromCard).out;
+    const from = cardAnchor(fromCard, vertical).out;
     const el =
       typeof document.elementFromPoint === 'function'
         ? (document.elementFromPoint(clientX, clientY) as HTMLElement | null)
@@ -903,7 +971,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
         if (graph.edges.some((e) => e.from === linkingFrom && e.to === toId)) {
           status = 'invalid';
         }
-        edgeLayer.setPreview(from, cardAnchor(toCard).in, status);
+        edgeLayer.setPreview(from, cardAnchor(toCard, vertical).in, status);
         return;
       }
     }
@@ -963,7 +1031,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
         dragNodeId,
         (n) => ({
           ...n,
-          position: { x: worldX, y: worldY },
+          position: toModel({ x: worldX, y: worldY }),
         }),
         { recordHistory: false },
       );
@@ -1042,15 +1110,17 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       return;
     }
     const rect = root.getBoundingClientRect();
-    let x = (detail.clientX - rect.left - panX) / scale - NODE_BOX.w / 2;
-    let y = (detail.clientY - rect.top - panY) / scale - NODE_BOX.h / 2;
+    const anchor = detail.source === 'tap' && addHerePoint ? addHerePoint : { x: detail.clientX, y: detail.clientY };
+    if (detail.source === 'tap') addHerePoint = null;
+    let x = (anchor.x - rect.left - panX) / scale - NODE_BOX.w / 2;
+    let y = (anchor.y - rect.top - panY) / scale - NODE_BOX.h / 2;
     if (detail.source === 'tap') {
       const occupied = [...cards.values()].map((c) => cardBox(c.root));
       const free = findFreePosition(occupied, { x: Math.max(0, x), y: Math.max(0, y) });
       x = free.x;
       y = free.y;
     }
-    const node = buildNewNode(detail.type, { x, y }, nextId('node'));
+    const node = buildNewNode(detail.type, toModel({ x, y }), nextId('node'));
     graph = { ...graph, nodes: [...graph.nodes, node] };
     addCard(node);
     persist({ recordHistory: true });
@@ -1121,6 +1191,213 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   window.addEventListener('pointerup', onPointerUp);
   root.addEventListener(PALETTE_DROP_EVENT, onPaletteDrop as EventListener);
 
+  /* ── touch gestures (MOBILE.md §3): double tap frames, long press opens a menu ── */
+  const reducedMotion = (): boolean =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ctxMenu = document.createElement('div');
+  ctxMenu.className = 'sdq-ctx-menu';
+  ctxMenu.setAttribute('role', 'menu');
+  ctxMenu.setAttribute('data-testid', 'canvas-context-menu');
+  ctxMenu.hidden = true;
+  document.body.append(ctxMenu);
+  const closeCtx = (): void => {
+    ctxMenu.hidden = true;
+    ctxMenu.replaceChildren();
+  };
+  const openCtx = (clientX: number, clientY: number, items: Array<{ id: string; label: string; danger?: boolean; run: () => void }>): void => {
+    ctxMenu.replaceChildren(
+      ...items.map((item) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'menuitem');
+        b.setAttribute('data-testid', `canvas-ctx-${item.id}`);
+        if (item.danger) b.dataset.danger = 'true';
+        b.textContent = item.label;
+        b.addEventListener('click', () => {
+          closeCtx();
+          item.run();
+        });
+        return b;
+      }),
+    );
+    ctxMenu.setAttribute('aria-label', t(items.some((i) => i.id === 'duplicate') ? 'canvas.ctx.nodeLabel' : 'canvas.ctx.canvasLabel'));
+    ctxMenu.hidden = false;
+    const w = ctxMenu.offsetWidth || 200;
+    const h = ctxMenu.offsetHeight || items.length * 46 + 12;
+    ctxMenu.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, clientX - w / 2))}px`;
+    ctxMenu.style.top = `${Math.max(8, Math.min(window.innerHeight - h - 8, clientY + 12))}px`;
+    ctxMenu.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+  };
+  const duplicateNode = (id: string): void => {
+    const n = graph.nodes.find((x) => x.id === id);
+    const card = cards.get(id);
+    if (!n || !card || locked) return;
+    const box = cardBox(card.root);
+    const occupied = [...cards.values()].map((c) => cardBox(c.root));
+    const free = findFreePosition(occupied, { x: box.x + 24, y: box.y + box.h + 64 }, { w: box.w, h: box.h });
+    const copy: ComponentNode = { ...n, id: nextId('node'), label: n.label, position: toModel(free) };
+    graph = { ...graph, nodes: [...graph.nodes, copy] };
+    addCard(copy);
+    persist({ recordHistory: true });
+    selectNode(copy.id);
+  };
+  const nodeMenu = (id: string, x: number, y: number): void => {
+    selectNode(id);
+    openCtx(x, y, [
+      { id: 'configure', label: t('canvas.ctx.configure'), run: () => openNodeDetails(id) },
+      ...(locked
+        ? []
+        : [
+            { id: 'duplicate', label: t('canvas.ctx.duplicate'), run: () => duplicateNode(id) },
+            { id: 'link', label: t('canvas.ctx.link'), run: () => setLinking(id) },
+            { id: 'delete', label: t('canvas.ctx.delete'), danger: true, run: () => deleteNodeById(id) },
+          ]),
+    ]);
+  };
+  const canvasMenu = (x: number, y: number): void => {
+    openCtx(x, y, [
+      ...(locked
+        ? []
+        : [
+            {
+              id: 'add-here',
+              label: t('canvas.ctx.addHere'),
+              run: () => {
+                addHerePoint = { x, y };
+                root.dispatchEvent(new CustomEvent(CANVAS_ADD_HERE_EVENT, { detail: { clientX: x, clientY: y } }));
+              },
+            },
+          ]),
+      { id: 'fit', label: t('canvas.fit'), run: () => fitToView() },
+    ]);
+  };
+  let press: { id: number; x: number; y: number; timer: ReturnType<typeof setTimeout> } | null = null;
+  let lastTap: { t: number; x: number; y: number } | null = null;
+  const cancelPress = (): void => {
+    if (press) clearTimeout(press.timer);
+    press = null;
+  };
+  root.addEventListener(
+    'pointerdown',
+    (ev) => {
+      if (!ctxMenu.hidden) closeCtx();
+      if (ev.pointerType !== 'touch') return;
+      cancelPress();
+      if (touches.size > 1) return;
+      const target = ev.target as HTMLElement;
+      if (target.closest('button, [data-handle], .sdq-blueprint-zoom, [data-edge-id]')) return;
+      const nodeId = (target.closest('.sdq-node') as HTMLElement | null)?.dataset.nodeId ?? null;
+      const { clientX: x, clientY: y } = ev;
+      if (!nodeId) {
+        const now = ev.timeStamp;
+        if (lastTap && now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 24) {
+          lastTap = null;
+          fitToView();
+          return;
+        }
+        lastTap = { t: now, x, y };
+      }
+      press = {
+        id: ev.pointerId,
+        x,
+        y,
+        timer: setTimeout(() => {
+          press = null;
+          if (touches.size > 1) return;
+          dragNodeId = null;
+          wasDragging = false;
+          panning = false;
+          root.classList.remove('sdq-blueprint--panning');
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(10);
+          if (nodeId) nodeMenu(nodeId, x, y);
+          else canvasMenu(x, y);
+        }, 500),
+      };
+    },
+    { capture: true },
+  );
+  const onPressMove = (ev: PointerEvent): void => {
+    if (press && ev.pointerId === press.id && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 8) cancelPress();
+  };
+  const onPressEnd = (ev: PointerEvent): void => {
+    if (press && ev.pointerId === press.id) cancelPress();
+  };
+  window.addEventListener('pointermove', onPressMove, { capture: true });
+  window.addEventListener('pointerup', onPressEnd, { capture: true });
+  window.addEventListener('pointercancel', onPressEnd, { capture: true });
+  const onDocDown = (ev: PointerEvent): void => {
+    if (!ctxMenu.hidden && !ctxMenu.contains(ev.target as Node) && !root.contains(ev.target as Node)) closeCtx();
+  };
+  document.addEventListener('pointerdown', onDocDown);
+
+  /* ── orientation and resize: keep the world point at the centre and the zoom (MOBILE.md §4.2) ── */
+  let lastSize = { w: root.clientWidth, h: root.clientHeight };
+  const viewCenterModel = (w: number, h: number): Point => toModel({ x: (w / 2 - panX) / scale, y: (h / 2 - panY) / scale });
+  const selectedOutOfView = (): boolean => {
+    const card = selectedNodeId ? cards.get(selectedNodeId) : undefined;
+    if (!card) return false;
+    const b = cardBox(card.root);
+    const x = b.x * scale + panX;
+    const y = b.y * scale + panY;
+    return x + b.w * scale < 0 || y + b.h * scale < 0 || x > root.clientWidth || y > root.clientHeight;
+  };
+  const wantVertical = (): boolean =>
+    typeof window !== 'undefined' && window.innerWidth > 0 && bandFor(window.innerWidth, window.innerHeight) === 'portrait';
+  const syncOrientation = (): void => {
+    const next = wantVertical();
+    const w = root.clientWidth;
+    const h = root.clientHeight;
+    if (next === vertical) {
+      if (w === lastSize.w && h === lastSize.h) return;
+      if (w > 0 && h > 0 && lastSize.w > 0 && lastSize.h > 0) {
+        panX += (w - lastSize.w) / 2;
+        panY += (h - lastSize.h) / 2;
+      }
+    } else {
+      const center = lastSize.w > 0 && lastSize.h > 0 ? viewCenterModel(lastSize.w, lastSize.h) : null;
+      vertical = next;
+      root.classList.toggle('sdq-blueprint--v', vertical);
+      root.dataset.flow = vertical ? 'vertical' : 'horizontal';
+      for (const n of graph.nodes) placeCard(n.id, n);
+      renderEdges();
+      if (center && w > 0 && h > 0) {
+        const c = toView(center);
+        panX = w / 2 - c.x * scale;
+        panY = h / 2 - c.y * scale;
+      }
+    }
+    lastSize = { w, h };
+    applyTransform();
+    if (selectedOutOfView() && selectedNodeId) revealNode(selectedNodeId);
+  };
+  vertical = wantVertical();
+  root.classList.toggle('sdq-blueprint--v', vertical);
+  root.dataset.flow = vertical ? 'vertical' : 'horizontal';
+  window.addEventListener('resize', syncOrientation);
+  const sizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => syncOrientation()) : null;
+  sizeObserver?.observe(root);
+
+  let slideTimer: ReturnType<typeof setTimeout> | null = null;
+  const revealNode = (id: string, insets: Partial<Record<'top' | 'right' | 'bottom' | 'left', number>> = {}): void => {
+    const card = cards.get(id);
+    if (!card) return;
+    const b = cardBox(card.root);
+    const w = root.clientWidth;
+    const h = root.clientHeight;
+    const left = insets.left ?? 0;
+    const top = insets.top ?? 0;
+    const right = Math.max(left + 40, w - (insets.right ?? 0));
+    const bottom = Math.max(top + 40, h - (insets.bottom ?? 0));
+    panX = Math.round((left + right) / 2 - (b.x + b.w / 2) * scale);
+    panY = Math.round((top + bottom) / 2 - (b.y + b.h / 2) * scale);
+    if (!reducedMotion()) {
+      world.classList.add('sdq-blueprint-world--slide');
+      if (slideTimer) clearTimeout(slideTimer);
+      slideTimer = setTimeout(() => world.classList.remove('sdq-blueprint-world--slide'), 260);
+    }
+    applyTransform();
+  };
+
   let shortcutsEnabled = true;
   const NON_TEXT_INPUTS = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color']);
 
@@ -1168,6 +1445,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     }
 
     if (ev.key === 'Escape') {
+      closeCtx();
       intentPopover.close();
       popover.close();
       setLinking(null);
@@ -1285,6 +1563,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       configHandler = handler;
       if (handler) popover.close();
     },
+    revealNode,
+    isVertical: () => vertical,
     selectNode(id, opts) {
       selectNode(id);
       const card = id ? cards.get(id) : undefined;
@@ -1331,6 +1611,14 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       window.removeEventListener(LOCALE_CHANGE_EVENT, labelZoomBar);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointermove', onPressMove, { capture: true });
+      window.removeEventListener('pointerup', onPressEnd, { capture: true });
+      window.removeEventListener('pointercancel', onPressEnd, { capture: true });
+      window.removeEventListener('resize', syncOrientation);
+      document.removeEventListener('pointerdown', onDocDown);
+      sizeObserver?.disconnect();
+      cancelPress();
+      ctxMenu.remove();
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);

@@ -1,8 +1,10 @@
 import { t } from '../i18n/t';
 import { uiIcon } from '../theme/runes';
+import { BP, bandFor } from './breakpoints';
 
 export const TABLET_MAX_WIDTH = 1024;
-export const PHONE_MAX_WIDTH = 768;
+/** Touch layouts (bottom sheets, drawer Grimório) run up to the phone band of MOBILE.md §1. */
+export const PHONE_MAX_WIDTH = BP.phoneMaxWidth;
 export const LAYOUT_TABLET_CLASS = 'sdq-layout--tablet';
 export const LAYOUT_PHONE_CLASS = 'sdq-layout--phone';
 export const PALETTE_COLLAPSED_CLASS = 'sdq-palette--collapsed';
@@ -248,13 +250,21 @@ export function applyPaletteCollapsed(collapsed: boolean, phoneMode?: boolean): 
   syncPaletteCollapseButton(collapsed, phone);
 }
 
+const viewportHeight = (): number => (typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : 800);
+
+/** Phone = either touch layout (portrait or landscape), decided like the CSS (MOBILE.md §1). */
+export function isPhoneSize(width: number, height: number = viewportHeight()): boolean {
+  return bandFor(width, height) !== 'desktop';
+}
+
 export function applyLayoutForWidth(
   width: number,
   root: HTMLElement = document.documentElement,
+  height: number = viewportHeight(),
 ): boolean {
   injectResponsiveStyles();
-  const tablet = width <= TABLET_MAX_WIDTH;
-  const phone = width <= PHONE_MAX_WIDTH;
+  const phone = isPhoneSize(width, height);
+  const tablet = phone || width <= TABLET_MAX_WIDTH;
   root.classList.toggle(LAYOUT_TABLET_CLASS, tablet);
   root.classList.toggle(LAYOUT_PHONE_CLASS, phone);
   return tablet;
@@ -263,21 +273,24 @@ export function applyLayoutForWidth(
 export function startResponsiveLayout(options?: {
   root?: HTMLElement;
   getWidth?: () => number;
+  getHeight?: () => number;
 }): ResponsiveController {
   const root = options?.root ?? document.documentElement;
   const getWidth = options?.getWidth ?? (() => window.innerWidth);
-  let tablet = applyLayoutForWidth(getWidth(), root);
-  let phone = getWidth() <= PHONE_MAX_WIDTH;
+  const getHeight = options?.getHeight ?? viewportHeight;
+  const phoneNow = (width = getWidth()): boolean => isPhoneSize(width, getHeight());
+  let tablet = applyLayoutForWidth(getWidth(), root, getHeight());
+  let phone = phoneNow();
   let paletteCollapsed = false;
   let didInitPhoneCollapse = false;
 
   const setPaletteCollapsed = (collapsed: boolean): void => {
     paletteCollapsed = collapsed;
-    applyPaletteCollapsed(collapsed, getWidth() <= PHONE_MAX_WIDTH);
+    applyPaletteCollapsed(collapsed, phoneNow());
   };
 
   const maybeCollapsePhonePalette = (): void => {
-    phone = getWidth() <= PHONE_MAX_WIDTH;
+    phone = phoneNow();
     if (phone && !didInitPhoneCollapse) {
       didInitPhoneCollapse = true;
       setPaletteCollapsed(true);
@@ -288,8 +301,8 @@ export function startResponsiveLayout(options?: {
   };
 
   const onResize = (): void => {
-    tablet = applyLayoutForWidth(getWidth(), root);
-    phone = getWidth() <= PHONE_MAX_WIDTH;
+    tablet = applyLayoutForWidth(getWidth(), root, getHeight());
+    phone = phoneNow();
     if (!tablet) {
       setPaletteCollapsed(false);
       didInitPhoneCollapse = false;
@@ -303,8 +316,8 @@ export function startResponsiveLayout(options?: {
 
   return {
     applyWidth(width: number) {
-      tablet = applyLayoutForWidth(width, root);
-      phone = width <= PHONE_MAX_WIDTH;
+      tablet = applyLayoutForWidth(width, root, getHeight());
+      phone = phoneNow(width);
       if (!tablet) {
         setPaletteCollapsed(false);
         didInitPhoneCollapse = false;

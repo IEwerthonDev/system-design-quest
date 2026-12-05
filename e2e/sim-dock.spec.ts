@@ -24,19 +24,21 @@ test.describe('faixa da simulação', () => {
     [390, 844],
     [768, 1024],
   ]) {
-    test(`telefone/tablet ${width}px: sliders na largura útil com alvo de toque de 44px`, async ({ page }) => {
+    test(`telefone/tablet ${width}px em pé: Simular e Tráfego numa linha com 44px, desfazer/refazer e Enquadrar embaixo`, async ({ page }) => {
       await openSandbox(page, width, height);
       const dock = await box(page, '.sdq-cv-dock');
-      for (const id of ['sim-traffic', 'sim-read-ratio']) {
-        const slider = await box(page, `[data-testid="${id}"]`);
-        expect(slider.width, id).toBeGreaterThan(dock.width * 0.4);
-        expect(slider.height, id).toBeGreaterThanOrEqual(44);
+      const slider = await box(page, '[data-testid="sim-traffic"]');
+      expect(slider.width).toBeGreaterThan(dock.width * 0.25);
+      expect(slider.height).toBeGreaterThanOrEqual(44);
+      // Leitura/escrita saiu da faixa: fica em Painéis › Carga (CANVAS-V2 §5).
+      await expect(page.locator('.sdq-cv-dock [data-testid="sim-read-ratio"]')).toBeHidden();
+      const start = await box(page, '[data-testid="sim-start"]');
+      expect(Math.abs(start.y + start.height / 2 - (slider.y + slider.height / 2))).toBeLessThan(12);
+      for (const id of ['canvas-undo', 'canvas-redo', 'canvas-fit']) {
+        const b = await box(page, `.sdq-cv-dock [data-testid="${id}"]`);
+        expect(b.width, id).toBeGreaterThanOrEqual(44);
+        expect(b.y, id).toBeGreaterThanOrEqual(slider.y + slider.height - 1);
       }
-      // Leitura/escrita fica na própria linha, abaixo do Tráfego.
-      const traffic = await box(page, '[data-testid="sim-traffic"]');
-      const rw = await box(page, '[data-testid="sim-read-ratio"]');
-      expect(rw.y).toBeGreaterThanOrEqual(traffic.y + traffic.height - 1);
-      // Nada da faixa vaza da altura reservada.
       const overflow = await page.locator('.sdq-cv-dock').evaluate((el) => el.scrollHeight - el.clientHeight);
       expect(overflow).toBeLessThanOrEqual(0);
     });

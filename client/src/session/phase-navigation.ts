@@ -123,6 +123,8 @@ import {
 import { bindDraftAutosave, type SessionDraft } from './draft';
 import { loadProgress } from '../storage/progress';
 import { nextQuest } from '../storage/next-quest';
+import { isTouchLayout } from '../ui/breakpoints';
+import { CANVAS_ADD_HERE_EVENT } from '../blueprint/blueprint-canvas';
 
 export interface PhaseLayerVisibility {
   briefing: boolean;
@@ -778,7 +780,13 @@ export function mountPhaseNavigation(
   });
   simControlsRef.current = simControls;
 
-  const problemDrawer = isSandbox ? null : mountProblemDrawer(shell, problem);
+  const problemDrawer = isSandbox
+    ? null
+    : mountProblemDrawer(shell, problem, {
+        getRequirements,
+        getCoverage: () => getJudgeResult()?.requirementCoverage ?? null,
+        onClose: () => canvasLayoutRef.current?.syncLeft(),
+      });
 
   workloadPanel = designChrome
     ? mountWorkloadPanel(shell, {
@@ -981,7 +989,7 @@ export function mountPhaseNavigation(
         }
       })
     : null;
-  const isPhoneLayout = (): boolean => typeof window !== 'undefined' && window.innerWidth <= 900;
+  const isPhoneLayout = (): boolean => isTouchLayout();
 
   const problemBtn = document.createElement('button');
   problemBtn.type = 'button';
@@ -1392,6 +1400,54 @@ export function mountPhaseNavigation(
   }
   let selectedComponent: string | null = null;
   let tabBeforeSelection: CanvasTabId | null = null;
+  /**
+   * Touch (CANVAS-V2 §5, MOBILE §3): tapping a card opens the component sheet (portrait) or the right
+   * drawer (landscape) and the canvas slides so the card sits in what is left free. A drag is not a tap:
+   * the sheet waits for the finger to lift and only opens if the card did not move.
+   */
+  let pointerIsDown = false;
+  let sheetFromSelection = false;
+  const onWindowPointerDown = (): void => {
+    pointerIsDown = true;
+  };
+  const onWindowPointerUp = (): void => {
+    pointerIsDown = false;
+  };
+  window.addEventListener('pointerdown', onWindowPointerDown, true);
+  window.addEventListener('pointerup', onWindowPointerUp, true);
+  window.addEventListener('pointercancel', onWindowPointerUp, true);
+  const freeInsets = (): Partial<Record<'top' | 'right' | 'bottom' | 'left', number>> => {
+    const layout = canvasLayoutRef.current;
+    const root = blueprint?.root;
+    if (!layout || !root) return {};
+    const rect = root.getBoundingClientRect();
+    if (layout.getBand() === 'landscape') return { right: Math.min(rect.width - 80, layout.panel.offsetWidth) };
+    return { bottom: Math.max(0, rect.bottom - (window.innerHeight - layout.panel.offsetHeight)) };
+  };
+  const openComponentSheet = (nodeId: string): void => {
+    const layout = canvasLayoutRef.current;
+    if (!layout || !componentPanel || selectedComponent !== nodeId) return;
+    if (!layout.isSheetOpen()) sheetFromSelection = true;
+    layout.openSheet('inspector');
+    blueprint?.revealNode?.(nodeId, freeInsets());
+  };
+  const openSheetAfterTap = (nodeId: string): void => {
+    if (!pointerIsDown) {
+      openComponentSheet(nodeId);
+      return;
+    }
+    const before = getGraph().nodes.find((n) => n.id === nodeId)?.position;
+    const onUp = (): void => {
+      window.removeEventListener('pointerup', onUp, true);
+      window.removeEventListener('pointercancel', onUp, true);
+      const after = getGraph().nodes.find((n) => n.id === nodeId)?.position;
+      const moved = !before || !after || Math.hypot(after.x - before.x, after.y - before.y) > 1;
+      const linking = window.__GAME_STATE__.canvasInteraction?.mode === 'linking';
+      if (!moved && !linking && !document.querySelector('[data-testid="canvas-context-menu"]:not([hidden])')) openComponentSheet(nodeId);
+    };
+    window.addEventListener('pointerup', onUp, true);
+    window.addEventListener('pointercancel', onUp, true);
+  };
   const unbindSelection =
     componentPanel && blueprint?.onSelectionChange
       ? blueprint.onSelectionChange((nodeId) => {
@@ -1402,7 +1458,17 @@ export function mountPhaseNavigation(
             if (nodeId) setDisasterTarget(nodeId);
             return;
           }
-          if (isPhoneLayout() || !canvasLayout.isPanelOpen() || (incident?.isActive() ?? false)) return;
+          if (isPhoneLayout()) {
+            if (incident?.isActive() ?? false) return;
+            if (nodeId) {
+              openSheetAfterTap(nodeId);
+            } else if (sheetFromSelection && canvasLayout.isSheetOpen() && canvasLayout.getSelectedTab() === 'inspector') {
+              sheetFromSelection = false;
+              canvasLayout.closeSheet();
+            }
+            return;
+          }
+          if (!canvasLayout.isPanelOpen() || (incident?.isActive() ?? false)) return;
           if (nodeId && wasNone) {
             const current = canvasLayout.getSelectedTab();
             tabBeforeSelection = current !== 'inspector' ? current : null;
@@ -1422,6 +1488,13 @@ export function mountPhaseNavigation(
     syncConfigHost();
   };
   window.addEventListener('resize', onLayoutResize);
+  /** Long press on the background → "Adicionar aqui…": the Grimório opens and the next tap places there. */
+  const onAddHere = (): void => {
+    if (canvasMode !== 'design') applyMode('design');
+    canvasLayout.closeSheet();
+    canvasLayout.setLeftPanel('grimoire');
+  };
+  blueprint?.root?.addEventListener(CANVAS_ADD_HERE_EVENT, onAddHere);
   if (problem.costBudget && !isSandbox) budgetPurse = mountBudgetPurse(sessionHeader.statusSlot);
   const unbindZoom = blueprint?.onViewChange?.((zoom) => {
     setZoomReadout(canvasLayout, zoom);
@@ -1442,7 +1515,10 @@ export function mountPhaseNavigation(
     {
       isOpen: () => canvasLayoutRef.current?.isSheetOpen() ?? false,
       close: () => canvasLayoutRef.current?.closeSheet(),
-      trigger: () => shell.querySelector<HTMLElement>('[data-testid="tabbar-panels"]'),
+      trigger: () =>
+        shell.querySelector<HTMLElement>(
+          canvasLayoutRef.current?.getBand() === 'landscape' ? '[data-testid="canvas-land-panels"]' : '[data-testid="tabbar-panels"]',
+        ),
     },
     {
       isOpen: () => versionsDrawer.isOpen() && isPhoneLayout(),
@@ -1473,11 +1549,15 @@ export function mountPhaseNavigation(
     {
       isOpen: () => palette.isOpen() && isPhoneDrawerPalette(),
       close: () => palette.close(),
-      trigger: () => palette.fab,
+      trigger: () =>
+        shell.querySelector<HTMLElement>(
+          canvasLayoutRef.current?.getBand() === 'landscape' ? '[data-testid="canvas-land-grimoire"]' : '[data-testid="tabbar-components"]',
+        ) ?? palette.fab,
     },
   ];
 
-  const isPhoneDrawerPalette = (): boolean => !palette.fab.hidden && getComputedStyle(palette.fab).display !== 'none';
+  /** The Grimório is a sheet/drawer in both touch layouts; the FAB it used to hang on is hidden there. */
+  const isPhoneDrawerPalette = (): boolean => !palette.root.hidden && isTouchLayout();
 
   const onEscapeKey = (event: KeyboardEvent): void => {
     if (!shell.isConnected) {
@@ -1855,6 +1935,10 @@ export function mountPhaseNavigation(
       glossaryPanel.destroy();
       unsubscribeGraphChanges?.();
       window.removeEventListener('resize', onLayoutResize);
+      window.removeEventListener('pointerdown', onWindowPointerDown, true);
+      window.removeEventListener('pointerup', onWindowPointerUp, true);
+      window.removeEventListener('pointercancel', onWindowPointerUp, true);
+      blueprint?.root?.removeEventListener(CANVAS_ADD_HERE_EVENT, onAddHere);
       guidedOverlay?.destroy();
       unbindZoom?.();
       window.removeEventListener(LOCALE_CHANGE_EVENT, labelCanvasChrome);

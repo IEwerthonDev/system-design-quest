@@ -7,6 +7,33 @@ export function labelCollides(label: Box, obstacles: readonly Box[]): boolean {
   return obstacles.some((o) => boxesIntersect(label, o));
 }
 
+/** Below this gap between the two cards a pill does not fit; the value goes to the edge tap (CANVAS-V2 §5). */
+export const PILL_MIN_GAP = 40;
+
+/**
+ * Where an edge pill goes: its centre if free, else slid along the edge normal (±10, ±20 px)
+ * before giving up. null when the gap is too short or every spot crosses a card (AABB).
+ */
+export function placePill(
+  center: { x: number; y: number },
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  size: { w: number; h: number },
+  obstacles: readonly Box[],
+): { x: number; y: number } | null {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const len = Math.hypot(dx, dy);
+  if (len < PILL_MIN_GAP) return null;
+  const nx = -dy / len;
+  const ny = dx / len;
+  for (const k of [0, 10, -10, 20, -20]) {
+    const c = { x: center.x + nx * k, y: center.y + ny * k };
+    if (!labelCollides({ x: c.x - size.w / 2, y: c.y - size.h / 2, w: size.w, h: size.h }, obstacles)) return c;
+  }
+  return null;
+}
+
 /** Reduced motion (DESIGN §A.6): no packets; the running edge becomes a static dashed stroke. */
 export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -309,14 +336,13 @@ export function createSvgEdgeLayer(
         const padX = 6;
         const approxW = Math.max(28, labelText.length * 7 + padX * 2);
         const h = 16;
-        const { x: midX, y: midY } = edgeLabelCenter(ep.from, ep.to, approxW, h, 1, ep.sides);
+        const base = edgeLabelCenter(ep.from, ep.to, approxW, h, 1, ep.sides);
+        const spot = placePill(base, ep.from, ep.to, { w: approxW, h }, obstacles);
+        const { x: midX, y: midY } = spot ?? base;
         const pill = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         pill.setAttribute('data-testid', 'edge-label');
         pill.setAttribute('data-edge-id', edge.id);
-        if (
-          !selected &&
-          labelCollides({ x: midX - approxW / 2, y: midY - h / 2, w: approxW, h }, obstacles)
-        ) {
+        if (!selected && !spot) {
           pill.setAttribute('visibility', 'hidden');
           pill.setAttribute('data-collides', 'true');
         }
@@ -355,13 +381,13 @@ export function createSvgEdgeLayer(
       const rps = traffic?.[edge.id];
       if (rps != null && rps > 0) {
         const flowText = formatEdgeRps(rps);
-        const flowCenter = edgeLabelCenter(ep.from, ep.to, flowText.length * 6.2, 12, -1, ep.sides);
+        const flowW = flowText.length * 6.2;
+        const flowBase = edgeLabelCenter(ep.from, ep.to, flowW, 12, -1, ep.sides);
+        const flowSpot = placePill(flowBase, ep.from, ep.to, { w: flowW, h: 12 }, obstacles);
+        const flowCenter = flowSpot ?? flowBase;
         const flow = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         flow.setAttribute('data-testid', 'edge-traffic');
-        const flowW = flowText.length * 6.2;
-        if (
-          labelCollides({ x: flowCenter.x - flowW / 2, y: flowCenter.y - 6, w: flowW, h: 12 }, obstacles)
-        ) {
+        if (!flowSpot) {
           flow.setAttribute('visibility', 'hidden');
           flow.setAttribute('data-collides', 'true');
         }

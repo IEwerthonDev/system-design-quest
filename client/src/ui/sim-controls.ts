@@ -1,4 +1,5 @@
 import type { SimulationSettings } from '@sdq/shared';
+import { MQ } from './breakpoints';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { getLocale } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
@@ -199,7 +200,8 @@ function injectStyles(): void {
       clip: rect(0 0 0 0);
       white-space: nowrap;
     }
-    @media (max-width: 900px) {
+    .sdq-sim-controls__step { display: none; }
+    @media ${MQ.portrait} {
       .sdq-sim-controls { gap: 4px 10px; width: 100%; flex-wrap: wrap; }
       .sdq-sim-controls__rps, .sdq-sim-controls__clock, .sdq-sim-controls__speed { display: none; }
       .sdq-sim-controls__start svg { display: none; }
@@ -278,12 +280,29 @@ export function mountSimControls(
   rpsInput.type = 'text';
   rpsInput.inputMode = 'numeric';
   rpsInput.autocomplete = 'off';
+  rpsInput.enterKeyHint = 'done';
   rpsInput.id = rpsLabel.htmlFor;
   rpsInput.setAttribute('data-testid', 'sim-rps');
   const rpsUnit = document.createElement('span');
   rpsUnit.textContent = 'RPS';
   rpsBox.append(rpsInput, rpsUnit);
-  rpsWrap.append(rpsLabel, rpsBox);
+  const stepButton = (direction: 1 | -1): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sdq-sim-controls__step';
+    b.dataset.step = direction > 0 ? 'up' : 'down';
+    b.setAttribute('data-testid', direction > 0 ? 'sim-rps-up' : 'sim-rps-down');
+    b.textContent = direction > 0 ? '+' : '−';
+    b.addEventListener('click', () => {
+      const current = resolveIngressRps({ ...DEFAULT_SIMULATION, ...options.getSettings() });
+      options.onChange({ rps: stepRpsTier(current, direction) });
+      sync(options.getSettings());
+    });
+    return b;
+  };
+  const rpsUp = stepButton(1);
+  const rpsDown = stepButton(-1);
+  rpsWrap.append(rpsUp, rpsLabel, rpsBox, rpsDown);
   const commitRps = (): void => {
     const value = parseRpsInput(rpsInput.value);
     if (value != null) options.onChange({ rps: value });
@@ -379,6 +398,8 @@ export function mountSimControls(
     start.setAttribute('aria-keyshortcuts', 'Shift+Enter');
     start.title = `${t(s.running ? 'sim.stop' : 'sim.start')} (Shift+Enter)`;
     rpsLabel.textContent = t('sim.ingress');
+    rpsUp.setAttribute('aria-label', t('sim.rpsUp'));
+    rpsDown.setAttribute('aria-label', t('sim.rpsDown'));
     for (const b of speedButtons) {
       b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === s.speed));
       b.setAttribute('aria-label', tReplace('sim.speedStep', { n: b.dataset.speed ?? '' }));

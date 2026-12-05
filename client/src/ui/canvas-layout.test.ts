@@ -140,21 +140,21 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     layout.setBadge('findings', 3);
     expect(shell.querySelector('[data-testid="canvas-tab-findings"] .sdq-cv-badge')?.textContent).toBe('3');
   });
-  it('phone dock (≤900px) undoes the 110px slider basis of the narrow-dock container rule: full-width sliders, 44px touch', () => {
+  it('portrait strip (CANVAS-V2 §5): Simular and the traffic slider on top at 44px, undo/redo and Enquadrar with the capacity under them; read/write lives in Painéis', () => {
     setup();
     const css = document.getElementById('sdq-canvas-layout-styles')?.textContent ?? '';
-    const containerRule = css.indexOf('@container cvdock (max-width: 820px)');
-    const phone = css.indexOf('@media (max-width: 900px)');
-    expect(containerRule).toBeGreaterThan(-1);
-    expect(phone).toBeGreaterThan(containerRule);
-    const phoneCss = css.slice(phone);
-    expect(phoneCss).toMatch(
-      /\.sdq-cv-dock \.sdq-sim-controls__field \{[^}]*min-width:\s*0;[^}]*flex-basis:\s*calc\(100% - 100px\)/,
-    );
-    expect(phoneCss).toMatch(/\.sdq-cv-dock \.sdq-sim-controls__field--rw \{[^}]*flex-basis:\s*100%/);
-    expect(phoneCss).toMatch(/\.sdq-cv-dock \.sdq-sim-controls input\[type="range"\] \{[^}]*min-height:\s*var\(--g-touch\)/);
-    expect(phoneCss).toMatch(/\.sdq-cv-capacity \{[^}]*border-left:\s*0/);
-    expect(phoneCss).toMatch(/\.sdq-cv-hud, \.sdq-cv-hand, \.sdq-cv-lrail, \.sdq-cv-modes, \.sdq-cv-center \{ display: none !important; \}/);
+    const touch = css.indexOf('@media (max-width: 900px), (orientation: landscape)');
+    const portrait = css.indexOf('@media (max-width: 900px) and (min-height: 501px)');
+    const landscape = css.indexOf('@media (orientation: landscape) and (max-height: 500px)');
+    expect(touch).toBeGreaterThan(-1);
+    expect(portrait).toBeGreaterThan(touch);
+    expect(landscape).toBeGreaterThan(portrait);
+    expect(css.slice(touch, portrait)).toMatch(/\.sdq-cv-hud, \.sdq-cv-hand, \.sdq-cv-lrail, \.sdq-cv-modes, \.sdq-cv-center \{ display: none !important; \}/);
+    const portraitCss = css.slice(portrait, landscape);
+    expect(portraitCss).toMatch(/grid-template-areas: 'sim sim sim' 'cap hist fit'/);
+    expect(portraitCss).toMatch(/\.sdq-cv-dock \.sdq-sim-controls__field--rw \{ display: none; \}/);
+    expect(portraitCss).toMatch(/\.sdq-cv-dock \.sdq-sim-controls input\[type="range"\] \{[^}]*min-height:\s*var\(--g-touch\)/);
+    expect(portraitCss).toMatch(/\.sdq-cv-dock \.sdq-blueprint-history button \{[^}]*width: var\(--g-touch\)/);
   });
 
   it('read/write value reads "80% leitura" (not "80/20") in the dock, PT and EN', () => {
@@ -171,10 +171,6 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     rw.dispatchEvent(new Event('input'));
     expect(value()).toBe('70% read');
     const css = document.getElementById('sdq-canvas-layout-styles')?.textContent ?? '';
-    const phone = css.indexOf('@media (max-width: 900px)');
-    const nameRule = /\.sdq-cv-dock \.sdq-sim-controls__field--rw label span:first-child \{ display: (\w+); \}/;
-    expect(css.slice(0, phone).match(nameRule)?.[1]).toBe('none');
-    expect(css.slice(phone).match(nameRule)?.[1]).toBe('inline');
     // the HUD has no read/write slider: the split lives only in the Carga popover (CANVAS-V2 §1.3)
     expect(css).toMatch(/\.sdq-cv-hud \.sdq-sim-controls__field--rw \{ display: none; \}/);
   });
@@ -340,5 +336,94 @@ describe('capacityText', () => {
     const r = capacityText({ maxRps: 0, currentRps: 500, bottleneck: 'Fila' }, 'pt-BR');
     expect(r.over).toBe(true);
     expect(r.text).not.toContain('0 RPS');
+  });
+});
+
+describe('touch hands (CANVAS-V2 §5, MOBILE.md §4.1)', () => {
+  beforeEach(() => setLocale('pt-BR'));
+  afterEach(() => {
+    document.body.innerHTML = '';
+    document.documentElement.className = '';
+    delete document.documentElement.dataset.cvMode;
+  });
+
+  function touchSetup() {
+    const shell = document.createElement('div');
+    document.body.append(shell);
+    const header = mountSessionHeader(shell, 'Limitador');
+    const open = { mission: false, grimoire: false, versions: false };
+    const leftPanels = (['mission', 'grimoire', 'versions'] as const).map((id) => ({
+      id,
+      labelKey: id === 'mission' ? 'canvas.rail.mission' : id === 'grimoire' ? 'palette.title' : 'versions.button',
+      icon: 'scroll' as const,
+      open: () => {
+        open[id] = true;
+      },
+      close: () => {
+        open[id] = false;
+      },
+      isOpen: () => open[id],
+    }));
+    const modes: string[] = [];
+    const tabs = (['inspector', 'findings', 'chaos'] as const).map((id) => ({ id, labelKey: `panel.${id}`, root: document.createElement('div') }));
+    const submit = document.createElement('div');
+    submit.className = 'sdq-submit-bar';
+    const layout: ReturnType<typeof mountCanvasLayout> = mountCanvasLayout(shell, {
+      header,
+      tabs,
+      simControls: document.createElement('div'),
+      menuItems: [],
+      leftPanels,
+      modes: ['design', 'disaster', 'diagram'],
+      onMode: (m) => {
+        modes.push(m);
+        layout.setMode(m);
+      },
+      onOpenPalette: vi.fn(),
+      isPhone: () => true,
+      submit,
+    });
+    layout.setActive(true);
+    return { shell, layout, open, modes, submit };
+  }
+
+  it('portrait tab bar: Componentes · Missão · Painéis · Desastre · Submeter', () => {
+    const { shell } = touchSetup();
+    const bar = shell.querySelector<HTMLElement>('[data-testid="canvas-tabbar"]')!;
+    const labels = [...bar.querySelectorAll(':scope > button')].map((b) => b.textContent?.replace(/\d+$/, '').trim());
+    expect(labels).toEqual(['Componentes', 'Missão', 'Painéis', 'Desastre']);
+    expect(bar.lastElementChild?.classList.contains('sdq-submit-bar')).toBe(true);
+  });
+
+  it('one surface at a time: Missão closes the Painéis sheet and Painéis closes Missão', () => {
+    const { shell, layout, open } = touchSetup();
+    shell.querySelector<HTMLButtonElement>('[data-testid="tabbar-panels"]')!.click();
+    expect(layout.isSheetOpen()).toBe(true);
+    shell.querySelector<HTMLButtonElement>('[data-testid="tabbar-mission"]')!.click();
+    expect(open.mission).toBe(true);
+    expect(layout.isSheetOpen()).toBe(false);
+    expect(shell.querySelector('[data-testid="tabbar-mission"]')?.getAttribute('aria-expanded')).toBe('true');
+    shell.querySelector<HTMLButtonElement>('[data-testid="tabbar-panels"]')!.click();
+    expect(open.mission).toBe(false);
+  });
+
+  it('Desastre enters the disaster mode with its sheet open and a second tap goes back to Desenho', () => {
+    const { shell, layout, modes } = touchSetup();
+    const btn = shell.querySelector<HTMLButtonElement>('[data-testid="tabbar-disaster"]')!;
+    btn.click();
+    expect(modes).toEqual(['disaster']);
+    expect(layout.isSheetOpen()).toBe(true);
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    btn.click();
+    expect(modes).toEqual(['disaster', 'design']);
+    expect(layout.isSheetOpen()).toBe(false);
+  });
+
+  it('landscape rail mirrors the bar (Grimório · Missão · Painéis · Desastre) and the right hand holds Submeter', () => {
+    const { shell } = touchSetup();
+    const land = shell.querySelector<HTMLElement>('[data-testid="canvas-land"]')!;
+    const labels = [...land.querySelectorAll('button')].map((b) => b.textContent?.replace(/\d+$/, '').trim());
+    expect(labels).toEqual(['Grimório', 'Missão', 'Painéis', 'Desastre']);
+    expect(shell.querySelector('[data-testid="canvas-rhand"]')).not.toBeNull();
   });
 });

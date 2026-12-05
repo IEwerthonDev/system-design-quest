@@ -13,6 +13,8 @@ export interface Point {
 /** Approximate node card footprint when the DOM cannot measure it (jsdom, first paint). */
 export const NODE_BOX = { w: 200, h: 120 } as const;
 const GAP = 24;
+/** Rows of the auto-placement keep ≥ 64px between cards so an edge pill and the card tray fit (CANVAS-V2 §5). */
+export const ROW_GAP = 64;
 
 export function boxesIntersect(a: Box, b: Box, pad = 0): boolean {
   return (
@@ -34,12 +36,18 @@ export function findFreePosition(
   maxRings = 12,
 ): Point {
   const fits = (p: Point): boolean =>
-    !occupied.some((o) => boxesIntersect({ x: p.x, y: p.y, w: size.w, h: size.h }, o, GAP / 2));
+    !occupied.some(
+      (o) =>
+        p.x < o.x + o.w + GAP / 2 &&
+        p.x + size.w + GAP / 2 > o.x &&
+        p.y < o.y + o.h + ROW_GAP &&
+        p.y + size.h + ROW_GAP > o.y,
+    );
   if (fits(desired)) {
     return desired;
   }
   const stepX = size.w + GAP;
-  const stepY = size.h + GAP;
+  const stepY = size.h + ROW_GAP;
   for (let ring = 1; ring <= maxRings; ring += 1) {
     const candidates: Point[] = [];
     for (let dx = -ring; dx <= ring; dx += 1) {
@@ -107,10 +115,19 @@ export interface EdgeAnchors {
 /**
  * Picks the card sides an edge leaves and enters so the curve never wraps around a card:
  * target to the right → right/left; below → bottom/top; above → top/bottom; otherwise left/right.
+ * With `vertical` (touch, portrait: the flow runs top to bottom) below/above win over the side.
  */
-export function edgeAnchors(a: Box, b: Box): EdgeAnchors {
+export function edgeAnchors(a: Box, b: Box, options: { vertical?: boolean } = {}): EdgeAnchors {
   const midA = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
   const midB = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  if (options.vertical) {
+    if (b.y >= a.y + a.h - 8) {
+      return { from: { x: midA.x, y: a.y + a.h }, to: { x: midB.x, y: b.y }, sides: { from: 'bottom', to: 'top' } };
+    }
+    if (b.y + b.h <= a.y + 8) {
+      return { from: { x: midA.x, y: a.y }, to: { x: midB.x, y: b.y + b.h }, sides: { from: 'top', to: 'bottom' } };
+    }
+  }
   if (b.x >= a.x + a.w - 8) {
     return { from: { x: a.x + a.w, y: midA.y }, to: { x: b.x, y: midB.y } };
   }
@@ -121,4 +138,20 @@ export function edgeAnchors(a: Box, b: Box): EdgeAnchors {
     return { from: { x: midA.x, y: a.y }, to: { x: midB.x, y: b.y + b.h }, sides: { from: 'top', to: 'bottom' } };
   }
   return { from: { x: a.x, y: midA.y }, to: { x: b.x + b.w, y: midB.y }, sides: { from: 'left', to: 'right' } };
+}
+
+export type TraySide = 'below' | 'above' | 'right';
+
+/**
+ * Where the selected card's tray (stepper + gear) goes so it never covers a neighbour:
+ * below if free, else above, else to the right (AABB against every other card).
+ */
+export function traySide(card: Box, others: readonly Box[], tray: { w: number; h: number; gap: number }): TraySide {
+  const free = (b: Box): boolean => !others.some((o) => boxesIntersect(b, o, 2));
+  const w = Math.max(card.w + 8, tray.w);
+  const below = { x: card.x - 4, y: card.y + card.h + tray.gap, w, h: tray.h };
+  if (free(below)) return 'below';
+  const above = { x: card.x - 4, y: card.y - tray.gap - tray.h, w, h: tray.h };
+  if (free(above)) return 'above';
+  return 'right';
 }
