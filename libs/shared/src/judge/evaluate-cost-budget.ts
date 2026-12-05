@@ -31,10 +31,18 @@ export interface CostBudgetReport {
 export const BUDGET_NEAR_RATIO = 0.85;
 export const BUDGET_MAX_PENALTY = 20;
 
-export function formatUsd(value: number, locale: Locale): string {
-  const n = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: 0 }).format(
-    Math.round(value),
-  );
+/** "$89.000" / "$89,000"; with `compact`, tens of thousands and up shorten to "$89 mil" / "$89k" and "$1,2 mi" / "$1.2M". */
+export function formatUsd(value: number, locale: Locale, options: { compact?: boolean } = {}): string {
+  const tag = locale === 'en' ? 'en-US' : 'pt-BR';
+  if (options.compact && Math.abs(value) >= 1_000_000) {
+    const m = new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(Math.round(value / 100_000) / 10);
+    return locale === 'en' ? `$${m}M` : `$${m} mi`;
+  }
+  if (options.compact && Math.abs(value) >= 10_000) {
+    const k = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 }).format(Math.round(value / 1000));
+    return locale === 'en' ? `$${k}k` : `$${k} mil`;
+  }
+  const n = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 }).format(Math.round(value));
   return `$${n}`;
 }
 

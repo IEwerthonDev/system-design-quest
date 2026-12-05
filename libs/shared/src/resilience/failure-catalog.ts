@@ -251,6 +251,6 @@ export function listChaosEvents(group?: ChaosEventGroup): ChaosEventDef[] {
   return CATALOG.filter((e) => e.group === group);
 }
 
-export function getChaosEvent(id: ChaosEventId): ChaosEventDef | undefined {
-  return BY_ID.get(id);
+export function getChaosEvent(id: ChaosEventId | string): ChaosEventDef | undefined {
+  return BY_ID.get(id as ChaosEventId);
 }

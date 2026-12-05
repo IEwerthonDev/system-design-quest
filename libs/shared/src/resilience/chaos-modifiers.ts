@@ -1,11 +1,16 @@
 import type { ArchitectureGraph, ComponentNode, PressureLevel } from '../schema/architecture-graph';
 import { normalizeGraph } from '../schema/normalize-graph';
-import type { ChaosEventId } from './failure-catalog';
 import { getChaosEvent } from './failure-catalog';
+import { getMissionEvent, type DisasterId } from './mission-events';
 
 export interface ChaosContext {
-  eventId: ChaosEventId;
+  eventId: DisasterId;
   targetNodeId?: string;
+  /**
+   * Strength of a scalable event: ingress multiplier of traffic_surge (default 5) and bot_swarm (4),
+   * messages of celebrity_post (10M), seconds without writes of primary_failover (20).
+   */
+  magnitude?: number;
 }
 
 export interface ChaosEffects {
@@ -23,6 +28,14 @@ export interface ChaosEffects {
   hopLossRate: number;
   /** Whole region offline: only global edge services keep answering. */
   regionOutage: boolean;
+  /** The extra ingress of the surge is excess traffic from a few keys (bot_swarm). */
+  surgeIsExcess: boolean;
+  /** Messages a single post adds to the fan-out connections (celebrity_post). */
+  fanOutBurstMessages: number;
+  /** Fraction of writes failing at the node (primary_failover); reads are untouched. */
+  writeErrorRateByNode: Record<string, number>;
+  /** How long the outage lasts, in simulated seconds (primary_failover). */
+  outageSeconds: number;
   targetNodeId: string | null;
   reasonEn: string;
   reasonPt: string;
@@ -95,6 +108,10 @@ function zoneLoss(node: ComponentNode): number {
   return 1 - Math.ceil(reps / 3) / reps;
 }
 
+function magnitudeOr(ctx: ChaosContext, fallback: number): number {
+  return ctx.magnitude != null && ctx.magnitude > 0 ? ctx.magnitude : fallback;
+}
+
 function emptyEffects(reasonEn: string, reasonPt: string): ChaosEffects {
   return {
     capacityMultiplierByNode: {},
@@ -105,6 +122,10 @@ function emptyEffects(reasonEn: string, reasonPt: string): ChaosEffects {
     extraRttMs: 0,
     hopLossRate: 0,
     regionOutage: false,
+    surgeIsExcess: false,
+    fanOutBurstMessages: 0,
+    writeErrorRateByNode: {},
+    outageSeconds: 0,
     targetNodeId: null,
     reasonEn,
     reasonPt,
@@ -116,7 +137,7 @@ export function resolveChaosEffects(
   ctx: ChaosContext,
   pressure?: Record<string, PressureLevel>,
 ): ChaosEffects {
-  const def = getChaosEvent(ctx.eventId);
+  const def = getChaosEvent(ctx.eventId) ?? getMissionEvent(ctx.eventId);
   if (!def) {
     return emptyEffects('Unknown failure', 'Falha desconhecida');
   }
@@ -126,10 +147,15 @@ export function resolveChaosEffects(
     return emptyEffects('Empty graph', 'Grafo vazio');
   }
 
+  const primary = normalized.nodes.find(
+    (n) => (n.config?.kind === 'sql_db' || n.config?.kind === 'nosql_db') && n.config.topologyRole !== 'replica' && n.config.accessPattern !== 'read',
+  );
   const targetId =
-    def.scope === 'targeted'
-      ? pickChaosTarget(graph, ctx.targetNodeId, pressure)
-      : null;
+    def.scope !== 'targeted'
+      ? null
+      : ctx.eventId === 'primary_failover' && !ctx.targetNodeId
+        ? primary?.id ?? null
+        : pickChaosTarget(graph, ctx.targetNodeId, pressure);
 
   const target = targetId ? normalized.nodes.find((n) => n.id === targetId) : undefined;
   const fx = emptyEffects(def.descriptionEn, def.descriptionPt);
@@ -182,7 +208,7 @@ export function resolveChaosEffects(
       fx.hitRateOverride = 0;
       break;
     case 'traffic_surge':
-      fx.ingressMultiplier = 5;
+      fx.ingressMultiplier = magnitudeOr(ctx, 5);
       break;
     case 'az_failure':
       for (const n of normalized.nodes) {
@@ -237,6 +263,17 @@ export function resolveChaosEffects(
       break;
     case 'packet_loss':
       fx.hopLossRate = 0.03;
+      break;
+    case 'celebrity_post':
+      fx.fanOutBurstMessages = magnitudeOr(ctx, 10_000_000);
+      break;
+    case 'bot_swarm':
+      fx.ingressMultiplier = Math.max(1, magnitudeOr(ctx, 4));
+      fx.surgeIsExcess = true;
+      break;
+    case 'primary_failover':
+      if (target) fx.writeErrorRateByNode[target.id] = 1;
+      fx.outageSeconds = magnitudeOr(ctx, 20);
       break;
     default:
       break;

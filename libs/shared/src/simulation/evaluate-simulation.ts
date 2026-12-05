@@ -11,10 +11,11 @@ import {
 } from '../schema/normalize-graph';
 import type { ChaosContext, ChaosEffects } from '../resilience/chaos-modifiers';
 import { resolveChaosEffects } from '../resilience/chaos-modifiers';
+import { CELEBRITY_WINDOW_SECONDS } from '../resilience/mission-events';
 import { profileOf, SECONDS_PER_MONTH } from './component-profiles';
 import { massOf, meanOf, mixture, percentileOf, type LatencyDistribution } from './latency-distribution';
 import { createPathEvaluator, nodeOwnMeanMs } from './request-paths';
-import { forwardEdges, hitRateOf, propagate, roleOf, type FlowContext, type NodeFlow } from './traffic-flow';
+import { forwardEdges, hitRateOf, legitServedFraction, propagate, roleOf, shedsExcessPerKey, type FlowContext, type NodeFlow } from './traffic-flow';
 
 export type { PressureLevel };
 export type { ChaosContext };
@@ -51,6 +52,8 @@ export interface SimulationEvaluation {
   monthlyCostUsd: number;
   /** Requests per second flowing through each connection. */
   edgeRps: Record<string, number>;
+  /** Excess traffic answered 429 by per-key rate limiters; outside the availability SLI. */
+  excessRejectedRps: number;
 }
 
 const BACKLOG_WINDOW_SECONDS = 60;
@@ -132,6 +135,7 @@ function applyChaosToGraph(graph: ArchitectureGraph, effects: ChaosEffects): Arc
     if (sim.readRps != null && sim.readRps > 0) sim.readRps *= m;
     if (sim.writeRps != null && sim.writeRps > 0) sim.writeRps *= m;
     sim.rps = base * m;
+    if (effects.surgeIsExcess && m > 1) sim.excessShare = Math.min(0.99, ((sim.excessShare ?? 0) + (m - 1)) / m);
   }
   const nodes = normalized.nodes.map((node) => {
     if (effects.hitRateOverride != null && (node.config?.kind === 'cache' || node.config?.kind === 'cdn')) {
@@ -162,9 +166,7 @@ function retryAmplification(ctx: FlowContext, flows: Record<string, NodeFlow>): 
       const id = stack.pop()!;
       if (seen.has(id)) continue;
       seen.add(id);
-      const f = flows[id]!;
-      const offered = f.offered.r + f.offered.w;
-      if (offered > 0) worst = Math.max(worst, f.droppedRps / offered);
+      worst = Math.max(worst, 1 - legitServedFraction(flows[id]!));
       if (roleOf(ctx.nodes.get(id)!) !== 'queue') stack.push(...forwardEdges(ctx, id).map((e) => e.to));
     }
     if (worst <= 0) continue;
@@ -173,6 +175,34 @@ function retryAmplification(ctx: FlowContext, flows: Record<string, NodeFlow>): 
     }
   }
   return amp;
+}
+
+/** Edge multipliers from the workload's fan-out rules (BALANCEAMENTO §10 item 12). */
+export function fanOutFactors(graph: ArchitectureGraph): Record<string, number> {
+  const rules = graph.simulation?.fanOut ?? [];
+  if (rules.length === 0) return {};
+  const typeOf = new Map(graph.nodes.map((n) => [n.id, n.type]));
+  const factors: Record<string, number> = {};
+  for (const e of graph.edges) {
+    const rule = rules.find((r) => r.from === typeOf.get(e.from) && r.to === typeOf.get(e.to));
+    if (rule) factors[e.id] = rule.factor;
+  }
+  return factors;
+}
+
+/**
+ * celebrity_post: the post's messages land on the fan-out connections within the event window. A
+ * read path marked `celebrity` keeps giant accounts out of fan-out, so the post adds nothing there.
+ */
+export function celebrityBurst(graph: ArchitectureGraph, edgeFactor: Record<string, number>, messages: number): Record<string, number> {
+  if (graph.edges.some((e) => e.intent === 'celebrity')) return {};
+  const queues = new Set(graph.nodes.filter((n) => roleOf(n) === 'queue').map((n) => n.id));
+  const consumers = new Set(graph.nodes.filter((n) => roleOf(n) === 'consumer').map((n) => n.id));
+  const ruled = Object.keys(edgeFactor);
+  const targets = ruled.length > 0 ? ruled : graph.edges.filter((e) => queues.has(e.from) && consumers.has(e.to)).map((e) => e.id);
+  if (targets.length === 0) return {};
+  const perEdge = messages / CELEBRITY_WINDOW_SECONDS / targets.length;
+  return Object.fromEntries(targets.map((id) => [id, perEdge]));
 }
 
 function monthlyCost(graph: ArchitectureGraph, flows: Record<string, NodeFlow>): number {
@@ -213,10 +243,16 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
   const offered = { r: ingress.r * growth, w: ingress.w * growth };
   const capMult = effects?.capacityMultiplierByNode ?? {};
 
-  const firstPass = propagate(normalized, offered, capMult);
+  const edgeFactor = fanOutFactors(normalized);
+  const flowOptions = {
+    edgeFactor,
+    excessShare: sim.excessShare ?? 0,
+    edgeExtra: effects?.fanOutBurstMessages ? celebrityBurst(normalized, edgeFactor, effects.fanOutBurstMessages) : {},
+  };
+  const firstPass = propagate(normalized, offered, capMult, {}, flowOptions);
   const amplification = retryAmplification(firstPass.ctx, firstPass.flows);
   const { ctx, flows, edgeRps } = Object.keys(amplification).length > 0
-    ? propagate(normalized, offered, capMult, amplification)
+    ? propagate(normalized, offered, capMult, amplification, flowOptions)
     : firstPass;
 
   const failoverEnabled = !normalized.nodes.some((n) => n.config?.kind === 'lb' && !n.config.healthCheck);
@@ -227,6 +263,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     failoverEnabled,
     serviceMultiplier: effects?.serviceMultiplierByNode ?? {},
     errorRate: effects?.errorRateByNode ?? {},
+    writeErrorRate: effects?.writeErrorRateByNode ?? {},
     extraRttMs: effects?.extraRttMs ?? 0,
     hopLossRate: effects?.hopLossRate ?? 0,
   };
@@ -256,7 +293,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
       nodes[node.id] = 'hot';
       reasons[node.id] = `Fora do ar: ${effects.reasonPt}`;
     }
-    const drain = Math.max(1, flow.served.r + flow.served.w - flow.backlogGrowthRps);
+    const drain = Math.max(1, flow.drainRps ?? flow.served.r + flow.served.w - flow.backlogGrowthRps);
     runtime[node.id] = {
       utilization: round1(flow.utilization * 100) / 100,
       servedRps: Math.round(flow.served.r + flow.served.w),
@@ -304,6 +341,9 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     servedRps: Math.round(servedAtSources * Math.max(0, success)),
     monthlyCostUsd: monthlyCost(normalized, flows),
     edgeRps: Object.fromEntries(Object.entries(edgeRps).map(([id, rps]) => [id, Math.round(rps)])),
+    excessRejectedRps: Math.round(
+      normalized.nodes.reduce((sum, n) => sum + (shedsExcessPerKey(n) ? flows[n.id]!.excessOffered - flows[n.id]!.excessServed : 0), 0),
+    ),
   };
 }
 

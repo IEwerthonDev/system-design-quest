@@ -21,7 +21,9 @@ import {
   asideCache,
   cacheFronting,
   forwardEdges,
+  fronts,
   hitRateOf,
+  legitServedFraction,
   roleOf,
   type FlowContext,
   type NodeFlow,
@@ -38,6 +40,8 @@ export interface PathInputs {
   failoverEnabled: boolean;
   serviceMultiplier: Record<string, number>;
   errorRate: Record<string, number>;
+  /** Fraction of writes failing at a node (reads untouched). */
+  writeErrorRate?: Record<string, number>;
   extraRttMs: number;
   hopLossRate: number;
 }
@@ -94,9 +98,9 @@ function ownDistribution(inputs: PathInputs, node: ComponentNode, kind: OpKind):
   const service = effectiveServiceMs(inputs, node, kind);
   const wait = roleOf(node) === 'queue' ? 0 : meanWaitMs(service, flow.utilization, serversOf(node));
   const dist = nodeTimeDistribution(service, wait);
-  const offered = flow.offered.r + flow.offered.w;
-  const servedFrac = roleOf(node) === 'queue' || offered <= 0 ? 1 : (flow.served.r + flow.served.w) / offered;
-  const failing = 1 - Math.min(1, inputs.errorRate[node.id] ?? 0);
+  const servedFrac = roleOf(node) === 'queue' ? 1 : legitServedFraction(flow);
+  const writeFailing = kind === 'write' ? Math.min(1, inputs.writeErrorRate?.[node.id] ?? 0) : 0;
+  const failing = (1 - Math.min(1, inputs.errorRate[node.id] ?? 0)) * (1 - writeFailing);
   return scale(dist, nodeAvailability(node, kind, inputs.failoverEnabled) * servedFrac * failing);
 }
 
@@ -141,6 +145,31 @@ function withRetries(dist: LatencyDistribution, retries: number, timeoutMs: numb
   return out;
 }
 
+/**
+ * Cache-aside read: a cache that answers serves hits and passes misses to the store; a cache that
+ * is down, failing or unavailable is a miss, never an error (BALANCEAMENTO §10 item 9).
+ * `cacheDist` carries mass `answers` (the chance the cache responds).
+ */
+function cacheOrStore(cacheDist: LatencyDistribution, answers: number, hitRate: number, storeRead: LatencyDistribution): LatencyDistribution {
+  const a = Math.min(1, Math.max(0, answers));
+  const unit = a > 0 ? scale(cacheDist, 1 / massOf(cacheDist)) : [];
+  return mixture([
+    { weight: a * hitRate, dist: unit },
+    { weight: a * (1 - hitRate), dist: sequence(unit, storeRead) },
+    { weight: 1 - a, dist: storeRead },
+  ]);
+}
+
+/** A step whose failure the request survives (cache invalidation on write): it only adds time when it answers. */
+function bestEffort(step: LatencyDistribution): LatencyDistribution {
+  const a = Math.min(1, massOf(step));
+  if (a <= 0) return point(0);
+  return mixture([
+    { weight: 1, dist: step },
+    { weight: 1 - a, dist: point(0) },
+  ]);
+}
+
 export function createPathEvaluator(inputs: PathInputs) {
   const memo = new Map<string, LatencyDistribution>();
   const { ctx } = inputs;
@@ -172,18 +201,18 @@ export function createPathEvaluator(inputs: PathInputs) {
       const fronted = cacheFronting(ctx, node.id);
       const readers = stores.filter((e) => accepts(e, 'read') && !fronted.has(e.to));
       const storeRead = readers.length > 0 ? routed(node, readers, 'read') : null;
+      const seriesEdge = edges.find((e) => nodeOf(e.to).type === 'cache_redis' && ctx.down.has(e.to) && fronts(ctx, e.to));
       if (cache) {
         const cacheEdge = edges.find((e) => e.to === cache.id)!;
-        const cachePath = via(node, cacheEdge, 'read');
-        if (storeRead) {
-          const h = hitRateOf(cache);
-          dist = sequence(dist, mixture([
-            { weight: h, dist: cachePath },
-            { weight: 1 - h, dist: sequence(cachePath, storeRead) },
-          ]));
+        if (storeRead && !fronts(ctx, cache.id)) {
+          const answered = path(cache, 'read');
+          dist = sequence(dist, cacheOrStore(sequence(hopDistribution(inputs, node, cache), answered), massOf(answered), hitRateOf(cache), storeRead));
         } else {
-          dist = sequence(dist, cachePath);
+          dist = sequence(dist, via(node, cacheEdge, 'read'));
         }
+      } else if (seriesEdge) {
+        dist = sequence(dist, via(node, seriesEdge, 'read'));
+        if (storeRead) dist = sequence(dist, storeRead);
       } else if (storeRead) {
         dist = sequence(dist, storeRead);
       }
@@ -197,7 +226,7 @@ export function createPathEvaluator(inputs: PathInputs) {
       if (stores.includes(e)) continue;
       const t = nodeOf(e.to);
       if (t.type === 'cache_redis') {
-        if (kind === 'write' && !ctx.down.has(t.id)) dist = sequence(dist, via(node, e, 'write'));
+        if (kind === 'write' && !ctx.down.has(t.id)) dist = sequence(dist, bestEffort(via(node, e, 'write')));
         continue;
       }
       const role = roleOf(t);
@@ -242,11 +271,8 @@ export function createPathEvaluator(inputs: PathInputs) {
       case 'cache': {
         const stores = syncEdges(node.id).filter((e) => roleOf(nodeOf(e.to)) === 'store');
         if (kind === 'read' && stores.length > 0) {
-          const h = hitRateOf(node);
-          dist = mixture([
-            { weight: h, dist: own },
-            { weight: 1 - h, dist: sequence(own, routed(node, stores, 'read')) },
-          ]);
+          const answers = ctx.down.has(node.id) ? 0 : massOf(own);
+          dist = cacheOrStore(own, answers, hitRateOf(node), routed(node, stores, 'read'));
         } else {
           dist = own;
         }

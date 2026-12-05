@@ -18,6 +18,8 @@ export interface CacheConfig {
   eviction: CacheEviction;
   /** Working-set / memory budget in GB */
   maxMemoryGb: number;
+  /** Geospatial index (cells / geohash) for proximity queries. */
+  geoIndex?: boolean;
 }
 
 export interface CdnConfig {
@@ -190,12 +192,17 @@ export interface ComponentNode {
   position: { x: number; y: number; z?: number };
 }
 
+/** What a connection is for, beyond read/write: `celebrity` = read path for very large accounts kept out of fan-out. */
+export type EdgeIntent = 'celebrity';
+export const EDGE_INTENTS: readonly EdgeIntent[] = ['celebrity'];
+
 export interface ConnectionEdge {
   id: string;
   from: string;
   to: string;
   direction: 'forward' | 'bidirectional';
   label?: string;
+  intent?: EdgeIntent;
 }
 
 export interface SimulationSettings {
@@ -217,6 +224,16 @@ export interface SimulationSettings {
   /** Expected growth multiplier, e.g. 10 */
   growthFactor?: number;
   dailyDataGb?: number;
+  /** Fraction of the ingress (0–1) that is excess traffic from abusive keys; 429s on it stay out of the SLI. */
+  excessShare?: number;
+  /** Fan-out: each message on a connection between these types becomes `factor` messages. */
+  fanOut?: FanOutRule[];
+}
+
+export interface FanOutRule {
+  from: ComponentType;
+  to: ComponentType;
+  factor: number;
 }
 
 export type FindingCode =

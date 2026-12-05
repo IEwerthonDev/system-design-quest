@@ -1,0 +1,175 @@
+import type { ComponentType } from '../schema/component-types';
+import type { FanOutRule, FindingCode } from '../schema/architecture-graph';
+import type { Locale, ProblemDefinition } from '../schema/problem';
+import type { DisasterId } from '../resilience/mission-events';
+
+export type MissionId = 'url-shortener' | 'rate-limiter' | 'chat-system' | 'news-feed' | 'delivery-app';
+export type MissionTier = 'F1' | 'F2' | 'M1' | 'M2' | 'D1';
+
+export type MissionText = Record<Locale, string>;
+export type TypeSet = ComponentType | readonly ComponentType[];
+
+export type { DisasterId, MissionEventId } from '../resilience/mission-events';
+
+export type MetricKey =
+  | 'capacityFactor'
+  | 'p99'
+  | 'p99Read'
+  | 'p99Write'
+  | 'availability'
+  | 'errorRate'
+  | 'monthlyCost'
+  | 'utilization'
+  | 'dropped'
+  | 'queueLagSec'
+  | 'cacheHitRate';
+
+export type Cmp = 'lt' | 'lte' | 'gt' | 'gte' | 'eq';
+
+export type FlowKind = 'read' | 'write';
+
+export type Predicate =
+  | { kind: 'has'; type: TypeSet; min?: number }
+  | { kind: 'edge'; from: TypeSet; to: TypeSet }
+  | { kind: 'reach'; from: TypeSet; to: TypeSet; flow?: FlowKind }
+  | { kind: 'via'; from: TypeSet; to: TypeSet; through: TypeSet; flow?: FlowKind }
+  | { kind: 'config'; type: ComponentType; field: string; cmp: Cmp; value: string | number | boolean; all?: boolean }
+  | { kind: 'replicas'; type: TypeSet; cmp: Cmp; value: number }
+  | { kind: 'distinct'; type: ComponentType; min: number }
+  | { kind: 'noFinding'; code: FindingCode; on?: TypeSet }
+  | { kind: 'metric'; metric: MetricKey; cmp: Cmp; value: number; on?: TypeSet }
+  | { kind: 'underDisaster'; event: DisasterId; target?: TypeSet; magnitude?: number; then: Predicate }
+  | { kind: 'atLoad'; multiplier: number; then: Predicate }
+  | { kind: 'all'; of: Predicate[] }
+  | { kind: 'any'; of: Predicate[] }
+  | { kind: 'not'; of: Predicate };
+
+export type PredicateKind = Predicate['kind'];
+
+export interface LiveReadout {
+  /** Template filled from the evaluation; placeholders: {value} {node} {bottleneck} {maxRps} {missionRps}. */
+  text: MissionText;
+  metric?: MetricKey;
+  on?: TypeSet;
+}
+
+export interface Hint {
+  level: 1 | 2 | 3;
+  text: MissionText;
+  focus?: { type?: ComponentType; school?: string; nodeFrom?: 'bottleneck' | 'offender' };
+}
+
+export interface MissionStep {
+  id: string;
+  title: MissionText;
+  howToKnow: MissionText;
+  check: Predicate;
+  live: LiveReadout;
+  hints: [Hint, Hint, Hint];
+  key?: boolean;
+}
+
+export interface MissionGauge {
+  metric: MetricKey;
+  cmp: Cmp;
+  target: number;
+  on?: TypeSet;
+}
+
+export interface MissionObjective {
+  text: MissionText;
+  check: Predicate;
+  gauges: MissionGauge[];
+}
+
+export interface MissionBonus {
+  id: string;
+  title: MissionText;
+  check: Predicate;
+}
+
+export interface EstimateQuestion {
+  id: string;
+  prompt: MissionText;
+  answer: number;
+  unit: MissionText;
+  steps: MissionText[];
+  feedsWorkload?: 'totalRps' | 'peakMultiplier';
+}
+
+export interface MissionWorkload {
+  totalRps: number;
+  /** Percent of reads, 0–100, like SimulationSettings.readRatio. */
+  readRatio: number;
+  /** Fraction of totalRps (0–1) that is excess traffic (robots); 429s on it stay out of the SLI. */
+  excessShare?: number;
+  /** Each message on the from → to connection becomes `factor` messages (fan-out on write). */
+  fanOut?: FanOutRule;
+}
+
+export interface ReferenceDesign {
+  level: 'bad' | 'ok' | 'great';
+  graphFixture: string;
+  why: MissionText;
+  expected: { steps: string[]; bonuses: string[] };
+}
+
+export interface FollowUp {
+  id: string;
+  question: MissionText;
+  setup: { loadMultiplier?: number; event?: DisasterId; target?: TypeSet };
+  check: Predicate;
+  teaches: MissionText;
+}
+
+export interface MissionDisaster {
+  event: DisasterId;
+  target?: ComponentType;
+  magnitude?: number;
+  name: MissionText;
+  plantInDiagnosis?: boolean;
+}
+
+export interface Mission {
+  id: MissionId;
+  tier: MissionTier;
+  client: MissionText;
+  /** Real problem type ("Encurtador de links"), shown first and highlighted. */
+  kind: MissionText;
+  /** Fantasy name ("Atalhos do Escriba"). */
+  name: MissionText;
+  request: MissionText;
+  teaches: { main: MissionText; support: MissionText[] };
+  estimate: EstimateQuestion[];
+  workload: MissionWorkload;
+  objective: MissionObjective;
+  steps: MissionStep[];
+  bonuses: [MissionBonus, MissionBonus, MissionBonus];
+  references: [ReferenceDesign, ReferenceDesign, ReferenceDesign];
+  pitfalls: MissionText[];
+  disasters: MissionDisaster[];
+  followUps: [FollowUp, FollowUp, FollowUp];
+  unlocks: { requires: MissionId[]; legacyUnlock?: string[] };
+  problem: ProblemDefinition;
+}
+
+export interface StepStatus {
+  id: string;
+  done: boolean;
+  live: string;
+}
+
+export interface GaugeStatus {
+  metric: MetricKey;
+  value: number | null;
+  target: number;
+  ok: boolean;
+}
+
+export interface MissionEvaluation {
+  objectiveDone: boolean;
+  gauges: GaugeStatus[];
+  steps: StepStatus[];
+  currentStepId: string | null;
+  bonuses: { id: string; done: boolean }[];
+}

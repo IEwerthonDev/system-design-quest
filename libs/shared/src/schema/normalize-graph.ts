@@ -1,4 +1,5 @@
 import { DEFAULT_CLIENT_RTT_MS, profileOf, TRAFFIC_TIER_RPS } from '../simulation/component-profiles';
+import { MAX_CONFIG_RATE, MAX_INGRESS_RPS, MAX_REPLICAS } from '../simulation/traffic-scale';
 import type { ComponentType } from './component-types';
 import type {
   AccessPattern,
@@ -6,9 +7,12 @@ import type {
   CacheEviction,
   ComponentConfig,
   ComponentNode,
+  ConnectionEdge,
   ConsistencyMode,
+  EdgeIntent,
   DbTopologyRole,
   DeliveryGuarantee,
+  FanOutRule,
   LbAlgorithm,
   MqDurability,
   NosqlConsistency,
@@ -21,6 +25,7 @@ import type {
   StorageClass,
   StorageReplication,
 } from './architecture-graph';
+import { EDGE_INTENTS } from './architecture-graph';
 
 export const DEFAULT_SIMULATION: SimulationSettings = {
   running: false,
@@ -365,6 +370,7 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
         1,
         1024,
       ),
+      ...(r.geoIndex === true ? { geoIndex: true } : {}),
     };
   }
 
@@ -439,7 +445,7 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
     const r = asRecord(raw);
     return {
       kind: 'ws',
-      fanOutLimit: clamp(Math.round(raw.fanOutLimit), 1, 1_000_000),
+      fanOutLimit: clamp(Math.round(raw.fanOutLimit), 1, MAX_CONFIG_RATE),
       stickySessions: typeof r.stickySessions === 'boolean' ? r.stickySessions : true,
     };
   }
@@ -457,7 +463,7 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
     return {
       kind: 'rate_limiter',
       algorithm: pick(raw.algorithm, RATE_ALGOS, 'token_bucket'),
-      limitPerSec: clamp(Math.round(raw.limitPerSec), 1, 1_000_000),
+      limitPerSec: clamp(Math.round(raw.limitPerSec), 1, MAX_CONFIG_RATE),
       scope: pick(raw.scope, RATE_SCOPES, 'user'),
     };
   }
@@ -531,7 +537,7 @@ export function normalizeNode(node: ComponentNode): ComponentNode {
     id: node.id,
     type: node.type,
     label: node.label,
-    replicas: clamp(Math.round(node.replicas ?? 1), 1, 10_000),
+    replicas: clamp(Math.round(node.replicas ?? 1), 1, MAX_REPLICAS),
     position: {
       x: node.position.x,
       y: node.position.y,
@@ -560,12 +566,27 @@ function optionalPositive(value: unknown, max: number): number | undefined {
   return clamp(n, 0, max);
 }
 
+export const MAX_FAN_OUT = 100_000_000;
+
+function normalizeFanOut(raw: unknown): FanOutRule[] {
+  if (!Array.isArray(raw)) return [];
+  const rules: FanOutRule[] = [];
+  const known = (v: unknown): v is ComponentType => typeof v === 'string' && profileOf(v as ComponentType) !== undefined;
+  for (const item of raw.slice(0, 16)) {
+    const r = (item ?? {}) as Record<string, unknown>;
+    const factor = Number(r.factor);
+    if (!known(r.from) || !known(r.to) || !Number.isFinite(factor) || factor <= 0) continue;
+    rules.push({ from: r.from, to: r.to, factor: clamp(factor, 1, MAX_FAN_OUT) });
+  }
+  return rules;
+}
+
 export function normalizeSimulation(
   simulation?: Partial<SimulationSettings> | null,
 ): SimulationSettings {
-  const readRpsIn = optionalPositive(simulation?.readRps, 10_000_000);
-  const writeRpsIn = optionalPositive(simulation?.writeRps, 10_000_000);
-  const rpsIn = optionalPositive(simulation?.rps, 10_000_000);
+  const readRpsIn = optionalPositive(simulation?.readRps, MAX_INGRESS_RPS);
+  const writeRpsIn = optionalPositive(simulation?.writeRps, MAX_INGRESS_RPS);
+  const rpsIn = optionalPositive(simulation?.rps, MAX_INGRESS_RPS);
   let readRatio = clamp(simulation?.readRatio ?? DEFAULT_SIMULATION.readRatio, 0, 100);
   const split = (readRpsIn ?? 0) + (writeRpsIn ?? 0);
   const splitMatchesTotal =
@@ -608,15 +629,24 @@ export function normalizeSimulation(
   if (growthFactor != null) result.growthFactor = growthFactor;
   const dailyDataGb = optionalPositive(simulation?.dailyDataGb, 1_000_000);
   if (dailyDataGb != null) result.dailyDataGb = dailyDataGb;
+  const excessShare = optionalPositive(simulation?.excessShare, 0.99);
+  if (excessShare != null && excessShare > 0) result.excessShare = excessShare;
+  const fanOut = normalizeFanOut(simulation?.fanOut);
+  if (fanOut.length > 0) result.fanOut = fanOut;
 
   return result;
+}
+
+export function normalizeEdge(edge: ConnectionEdge): ConnectionEdge {
+  const { intent, ...rest } = edge;
+  return EDGE_INTENTS.includes(intent as EdgeIntent) ? { ...rest, intent } : { ...rest };
 }
 
 /** Fill defaults for legacy graphs missing replicas / simulation / notes. */
 export function normalizeGraph(graph: ArchitectureGraph): ArchitectureGraph {
   return {
     nodes: graph.nodes.map(normalizeNode),
-    edges: graph.edges.map((edge) => ({ ...edge })),
+    edges: graph.edges.map(normalizeEdge),
     simulation: normalizeSimulation(graph.simulation),
   };
 }

@@ -1,6 +1,6 @@
 import { formatLatencyMs, formatLatencyPair } from './format-latency';
 import { availabilityGap, formatAvailability } from './format-availability';
-import type { LiveMetrics } from '@sdq/shared';
+import { formatMillions, type LiveMetrics } from '@sdq/shared';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
 
@@ -175,6 +175,7 @@ function headroomText(h: NonNullable<LiveMetrics['headroom']>): string {
 }
 
 function formatRps(n: number): string {
+  if (n >= 1_000_000) return formatMillions(n, getLocale());
   if (n >= 1000) {
     return `${(n / 1000).toFixed(1)}K`;
   }

@@ -15,6 +15,24 @@ export interface NodeFlow {
   droppedRps: number;
   /** Messages per second the consumers cannot keep up with (queues only). */
   backlogGrowthRps: number;
+  /** Part of `offered` that is excess traffic (abusive keys), outside the availability SLI. */
+  excessOffered: number;
+  /** Part of `served` that is excess traffic. */
+  excessServed: number;
+  /** Messages per second the consumers take off the queue (queues only, in queue messages). */
+  drainRps?: number;
+}
+
+/** Share of the legitimate traffic a node served (excess shed with 429 does not count). */
+export function legitServedFraction(flow: NodeFlow): number {
+  const offered = flow.offered.r + flow.offered.w - flow.excessOffered;
+  if (offered <= 1e-9) return 1;
+  return Math.min(1, Math.max(0, (flow.served.r + flow.served.w - flow.excessServed) / offered));
+}
+
+/** Rate limiters that count per key shed the excess traffic before it reaches anyone else. */
+export function shedsExcessPerKey(node: ComponentNode): boolean {
+  return node.type === 'rate_limiter' && (node.config?.kind !== 'rate_limiter' || node.config.scope !== 'global');
 }
 
 export interface FlowContext {
@@ -112,6 +130,11 @@ export function cacheFronting(ctx: FlowContext, computeId: string): Map<string, 
   return fronted;
 }
 
+/** True when a cache sits in front of a store (reads go through it). */
+export function fronts(ctx: FlowContext, cacheId: string): boolean {
+  return forwardEdges(ctx, cacheId).some((e) => isStore(ctx.nodes.get(e.to)) || roleOf(ctx.nodes.get(e.to)!) === 'store');
+}
+
 export function asideCache(ctx: FlowContext, computeId: string): ComponentNode | undefined {
   for (const e of forwardEdges(ctx, computeId)) {
     const n = ctx.nodes.get(e.to);
@@ -148,12 +171,14 @@ export function emit(ctx: FlowContext, node: ComponentNode, served: Rw): EdgeLoa
     case 'edge_cache':
       split(rest, served.r * (1 - hitRateOf(node)), served.w);
       break;
-    case 'cache':
+    case 'cache': {
+      const hit = ctx.down.has(node.id) ? 0 : hitRateOf(node);
       for (const edge of rest) {
         const t = target(edge);
-        loads.push({ edge, load: isStore(t) || roleOf(t) === 'store' ? { r: served.r * (1 - hitRateOf(node)), w: 0 } : { r: 0, w: 0 } });
+        loads.push({ edge, load: isStore(t) || roleOf(t) === 'store' ? { r: served.r * (1 - hit), w: 0 } : { r: 0, w: 0 } });
       }
       break;
+    }
     case 'store':
       for (const edge of rest) loads.push({ edge, load: { r: 0, w: served.w } });
       break;
@@ -204,6 +229,7 @@ function emitCompute(ctx: FlowContext, node: ComponentNode, served: Rw, edges: C
     switch (t.type) {
       case 'cache_redis':
         if (!ctx.down.has(t.id)) loads.push({ edge, load: { r: served.r, w: served.w } });
+        else if (fronts(ctx, t.id)) loads.push({ edge, load: { r: served.r, w: 0 } });
         break;
       case 'search_engine':
         loads.push({ edge, load: { r: served.r, w: 0 } });
@@ -229,21 +255,39 @@ export interface FlowResult {
   edgeRps: Record<string, number>;
 }
 
+export interface PropagateOptions {
+  /** Messages each request becomes on a connection (fan-out), by edge id. */
+  edgeFactor?: Record<string, number>;
+  /** Fraction of the ingress that is excess traffic (0–1). */
+  excessShare?: number;
+  /** Extra messages per second injected on a connection after fan-out, by edge id (celebrity_post). */
+  edgeExtra?: Record<string, number>;
+}
+
 export function propagate(
   graph: ArchitectureGraph,
   ingress: Rw,
   capacityMultiplier: Record<string, number>,
   amplification: Record<string, number> = {},
+  options: PropagateOptions = {},
 ): FlowResult {
+  const edgeFactor = options.edgeFactor ?? {};
+  const edgeExtra = options.edgeExtra ?? {};
+  const excessShare = Math.min(1, Math.max(0, options.excessShare ?? 0));
   const ctx = buildFlowContext(graph);
   for (const [id, m] of Object.entries(capacityMultiplier)) {
     if (m <= 0) ctx.down.add(id);
   }
   const offered: Record<string, Rw> = {};
-  for (const n of graph.nodes) offered[n.id] = { r: 0, w: 0 };
+  const excess: Record<string, number> = {};
+  for (const n of graph.nodes) {
+    offered[n.id] = { r: 0, w: 0 };
+    excess[n.id] = 0;
+  }
   for (const s of ctx.sources) {
     offered[s]!.r += ingress.r / ctx.sources.length;
     offered[s]!.w += ingress.w / ctx.sources.length;
+    excess[s]! += ((ingress.r + ingress.w) * excessShare) / ctx.sources.length;
   }
 
   const flows: Record<string, NodeFlow> = {};
@@ -256,44 +300,65 @@ export function propagate(
     const cap = capacityOf(node, capacityMultiplier[id] ?? 1);
     const capacity = blendedCapacity(cap, off.r, off.w);
     const total = off.r + off.w;
-    const rho = Number.isFinite(capacity) ? total / Math.max(capacity, 1e-9) : 0;
-    const servedFrac = rho > 1 ? 1 / rho : 1;
+    const excessIn = Math.min(total, excess[id]! * amp);
+    const shed = shedsExcessPerKey(node) && excessIn > 0;
+    const kept = shed ? total - excessIn : total;
+    const passThrough = roleOf(node) === 'cache' && ctx.down.has(id);
+    const rho = passThrough || !Number.isFinite(capacity) ? 0 : kept / Math.max(capacity, 1e-9);
+    const servedFrac = (shed ? kept / Math.max(total, 1e-9) : 1) * (rho > 1 ? 1 / rho : 1);
     const served = { r: off.r * servedFrac, w: off.w * servedFrac };
+    const servedTotal = served.r + served.w;
+    const excessServed = shed ? 0 : excessIn * servedFrac;
     flows[id] = {
       offered: off,
       served,
       capacityRps: capacity,
       utilization: rho,
-      droppedRps: total - (served.r + served.w),
+      droppedRps: total - servedTotal,
       backlogGrowthRps: 0,
+      excessOffered: excessIn,
+      excessServed,
     };
+    const excessFrac = servedTotal > 0 ? excessServed / servedTotal : 0;
     for (const { edge, load } of emit(ctx, node, served)) {
-      offered[edge.to]!.r += load.r;
-      offered[edge.to]!.w += load.w;
-      edgeRps[edge.id] = (edgeRps[edge.id] ?? 0) + load.r + load.w;
+      const f = edgeFactor[edge.id] ?? 1;
+      const r = load.r * f;
+      const w = load.w * f;
+      offered[edge.to]!.r += r;
+      offered[edge.to]!.w += w;
+      excess[edge.to]! += (r + w) * excessFrac;
+      edgeRps[edge.id] = (edgeRps[edge.id] ?? 0) + r + w;
+    }
+    for (const edge of forwardEdges(ctx, id)) {
+      const extra = edgeExtra[edge.id] ?? 0;
+      if (extra <= 0) continue;
+      offered[edge.to]!.w += extra;
+      edgeRps[edge.id] = (edgeRps[edge.id] ?? 0) + extra;
     }
   }
 
   for (const id of ctx.order) {
     const node = ctx.nodes.get(id)!;
     if (roleOf(node) !== 'queue') continue;
-    const consumers = forwardEdges(ctx, id).map((e) => e.to);
-    const accepted = flows[id]!.served.r + flows[id]!.served.w;
-    if (consumers.length === 0) {
+    const consumerEdges = forwardEdges(ctx, id);
+    const burst = consumerEdges.reduce((sum, e) => sum + (edgeExtra[e.id] ?? 0) / (edgeFactor[e.id] ?? 1), 0);
+    const accepted = flows[id]!.served.r + flows[id]!.served.w + burst;
+    if (consumerEdges.length === 0) {
       flows[id]!.backlogGrowthRps = accepted;
       continue;
     }
-    const drainOf = (cid: string) => {
-      const f = flows[cid]!;
-      return Math.min(f.offered.r + f.offered.w, f.capacityRps);
+    const drainOf = (e: ConnectionEdge) => {
+      const f = flows[e.to]!;
+      return Math.min(f.offered.r + f.offered.w, f.capacityRps) / (edgeFactor[e.id] ?? 1);
     };
     const drained =
       node.type === 'message_queue'
-        ? consumers.reduce((s, cid) => s + drainOf(cid), 0)
-        : Math.min(...consumers.map(drainOf));
+        ? consumerEdges.reduce((s, e) => s + drainOf(e), 0)
+        : Math.min(...consumerEdges.map(drainOf));
     flows[id]!.backlogGrowthRps = Math.max(0, accepted - drained);
-    for (const cid of consumers) {
-      flows[cid]!.droppedRps = 0;
+    flows[id]!.drainRps = Math.min(accepted, drained);
+    for (const e of consumerEdges) {
+      flows[e.to]!.droppedRps = 0;
     }
   }
 

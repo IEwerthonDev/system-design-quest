@@ -34,6 +34,7 @@ import {
   type StorageReplication,
   type WorkerConfig,
   type WsConfig,
+  TRAFFIC_MAX_RPS,
 } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
@@ -604,7 +605,7 @@ function renderConfigFields(
         label: t('config.fanOut'),
         testId: 'config-ws-fanout',
         min: 1,
-        max: 100000,
+        max: TRAFFIC_MAX_RPS,
         value: cfg.fanOutLimit,
         onChange: (fanOutLimit) => patch({ fanOutLimit }),
       });
@@ -652,7 +653,7 @@ function renderConfigFields(
         label: t('config.limitPerSec'),
         testId: 'config-rate-limit',
         min: 1,
-        max: 100000,
+        max: TRAFFIC_MAX_RPS,
         value: cfg.limitPerSec,
         onChange: (limitPerSec) => patch({ limitPerSec }),
       });
