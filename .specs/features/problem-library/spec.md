@@ -7,6 +7,8 @@
 
 ---
 
+> **Atualização v2 (2026-12-05, AD-062):** o catálogo jogável passou de 27 para **5 missões** (`docs/design/MISSOES-V2.md`): F1 `url-shortener`, F2 `rate-limiter`, M1 `chat-system`, M2 `news-feed`, D1 `delivery-app` (2 fáceis, 2 médias, 1 difícil). As outras 23 foram para o **Arquivo** (`listArchivedProblems()`, `ARCHIVED_PROBLEM_IDS`), que `getProblem` continua achando para leitura e replay. Cada missão vem de uma ficha em `libs/shared/src/missions/fichas/` com metas checadas pelo grafo; `company` é um cliente fictício. Os critérios de P1 abaixo valem com os números novos (5 no catálogo; 2/2/1 por nível); o resto da spec (filtros, rubrica oculta, progresso, avisos) continua.
+
 ## Problem Statement
 
 Apenas o URL Shortener está disponível; iniciantes não têm progressão estruturada e jogadores experientes não podem escolher outros sistemas. A Fase 3 entrega a biblioteca completa (27 problemas em 3 níveis), rubricas ocultas para o juiz, tela de seleção com filtros e trilha de progresso local.
@@ -48,19 +50,20 @@ Apenas o URL Shortener está disponível; iniciantes não têm progressão estru
 
 ## User Stories
 
-### P1: Catálogo de 27 Problemas ⭐ MVP
+### P1: Catálogo de 5 missões (era 27) ⭐ MVP
 
-**User Story**: Como estudante, quero escolher entre 27 problemas reais de system design para praticar.
+**User Story**: Como estudante, quero escolher entre as missões de system design que mais caem em entrevista, cada uma com objetivo claro.
 
 **Acceptance Criteria**:
 
-1. WHEN `listProblems()` é chamado THEN o sistema SHALL retornar exatamente 27 problemas
-2. WHEN contados por dificuldade THEN SHALL haver 7 `easy`, 10 `medium`, 10 `hard`
+1. WHEN `listProblems()` é chamado THEN o sistema SHALL retornar exatamente 5 missões, na ordem F1 → F2 → M1 → M2 → D1
+2. WHEN contados por dificuldade THEN SHALL haver 2 `easy`, 2 `medium`, 1 `hard`
+2a. WHEN `listArchivedProblems()` é chamado THEN SHALL retornar as 23 antigas; `getProblem` acha qualquer uma delas
 3. WHEN cada problema é inspecionado THEN SHALL incluir: `id`, `title`, `difficulty`, `description`, `metrics`, `constraints`, `tags`, `suggestedRequirements` (≥3 FR + ≥2 NFR), `estimatedMinutes`, `rubric`, `orderInTrack`
 4. WHEN `getProblem(id)` recebe id válido THEN SHALL retornar a definição; id inválido → `undefined`
 5. WHEN apenas `url-shortener` THEN `isTutorial` SHALL ser `true`; demais SHALL ser `false` ou omitido
 
-**Independent Test**: `listProblems().length === 27`; filtrar easy inclui `rate-limiter` e `pastebin`.
+**Independent Test**: `catalog.test.ts`: `listProblems()` = 5 ids da trilha; Arquivo com 23; filtrar easy = `url-shortener`, `rate-limiter`.
 
 ---
 
@@ -90,7 +93,7 @@ Apenas o URL Shortener está disponível; iniciantes não têm progressão estru
 4. WHEN problema tem `isRecommended` THEN SHALL exibir badge "Recomendado"
 5. WHEN jogador seleciona problema THEN SHALL escolher modo Study ou Speedrun e iniciar sessão naquele problema
 
-**Independent Test**: Filtrar Hard → cards incluem `netflix-streaming` e `ticketmaster`.
+**Independent Test**: Filtrar Hard → só o card `delivery-app`.
 
 ---
 
@@ -100,7 +103,7 @@ Apenas o URL Shortener está disponível; iniciantes não têm progressão estru
 
 **Acceptance Criteria**:
 
-1. WHEN biblioteca é exibida THEN SHALL mostrar contador por nível (ex: "2/7 Easy concluídos")
+1. WHEN biblioteca é exibida THEN SHALL mostrar contador por nível (ex: "2 de 2 fáceis")
 2. WHEN jogador completa problema com PARTIAL+ (score ≥ 70) em Study THEN SHALL marcar como concluído em `localStorage`
 3. WHEN problema concluído THEN card SHALL exibir indicador visual de concluído
 4. WHEN Hard selecionado sem nenhum Easy concluído THEN SHALL exibir aviso amigável (não bloqueante)
@@ -122,7 +125,7 @@ Apenas o URL Shortener está disponível; iniciantes não têm progressão estru
 
 | Requirement ID | Story | Status |
 | -------------- | ----- | ------ |
-| PLIB-01 | P1: Catálogo 27 | Pending |
+| PLIB-01 | P1: Catálogo 5 (v2) | Done (AD-062) |
 | PLIB-02 | P1: Rubrica juiz | Pending |
 | PLIB-03 | P1: Tela biblioteca | Pending |
 | PLIB-04 | P2: Trilha progresso | Pending |
