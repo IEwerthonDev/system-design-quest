@@ -446,7 +446,15 @@ export function mountPhaseNavigation(
   const missionSuggestions = (): ComponentType[] => {
     if (isSandbox) return [];
     const rubric = problem.rubric;
+    const named = [...getComponentsByCategory(2).values()]
+      .flat()
+      .map((m) => m.type)
+      .filter((type) => {
+        const slug = type.replace(/_/g, '-');
+        return problem.id === slug || problem.tags.includes(slug);
+      });
     const fromRubric = [
+      ...named,
       ...rubric.expectedComponents,
       ...(rubric.antiPatterns ?? []).flatMap((a) => a.requiredAnyOf ?? []),
     ];

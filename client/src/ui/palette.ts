@@ -276,6 +276,7 @@ function injectPaletteStyles(root: HTMLElement): void {
     }
     .sdq-palette__status { margin: -4px 0 8px; font: 500 13px/1.35 var(--g-font-body); color: var(--g-ash); }
     .sdq-palette__tip { margin: 10px 0 0; font: 500 13px/1.4 var(--g-font-body); color: var(--g-dust); }
+    .sdq-palette__title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sdq-palette__count { margin-left: 8px; font: 500 13px var(--g-font-body); color: var(--g-dust); }
     .sdq-palette__school-toggle {
       width: 100%;
@@ -291,6 +292,7 @@ function injectPaletteStyles(root: HTMLElement): void {
       cursor: pointer;
       text-align: left;
     }
+    .sdq-palette__school-toggle .sdq-palette__category { flex: 1; min-width: 0; margin: 0; }
     .sdq-palette__school-toggle .sdq-palette__chev { width: 14px; height: 14px; flex: none; color: var(--g-dust); transition: transform 0.15s var(--g-ease); }
     .sdq-palette__school-toggle[aria-expanded="true"] .sdq-palette__chev { transform: rotate(90deg); }
     .sdq-palette__school-toggle:focus-visible { outline: 2px solid transparent; box-shadow: var(--g-focus); }
