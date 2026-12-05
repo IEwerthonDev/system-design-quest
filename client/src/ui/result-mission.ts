@@ -1,0 +1,224 @@
+import {
+  checkPredicate,
+  evaluateMission,
+  getChaosEvent,
+  getMissionEvent,
+  type ArchitectureGraph,
+  type FollowUp,
+  type JudgeResult,
+  type Locale,
+  type Mission,
+  type MissionEvaluation,
+} from '@sdq/shared';
+import { getLocale } from '../i18n/locale';
+import { t, tReplace } from '../i18n/t';
+
+export interface ResultMissionOptions {
+  mission: Mission;
+  graph: ArchitectureGraph;
+  result: Pick<JudgeResult, 'verdict'>;
+  /** Stars and questions already in the player's record (shown as earned, no XP again). */
+  earned: { stars: readonly string[]; followUps: readonly string[] };
+  /** Records a star; returns the XP it gave (0 when it was already earned). */
+  onStar(starId: string): number;
+  /** Records a passed question; returns the XP it gave (0 when it was already answered). */
+  onFollowUp(followUpId: string): number;
+  getLocale?(): Locale;
+}
+
+export interface SealStatus {
+  sealed: boolean;
+  /** Council approved (PASS/PARTIAL) but goals stayed open (MISSOES-V2 §2.5). */
+  approvedPending: boolean;
+  openSteps: string[];
+  evaluation: MissionEvaluation;
+}
+
+/** Selo = PASS or PARTIAL and objective plus every goal met on the submitted drawing (MISSOES-V2 §2.5). */
+export function sealStatus(mission: Mission, graph: ArchitectureGraph, verdict: JudgeResult['verdict'], locale: Locale): SealStatus {
+  const evaluation = evaluateMission(mission, graph, locale);
+  const goalsMet = evaluation.objectiveDone && evaluation.currentStepId === null;
+  const approved = verdict === 'PASS' || verdict === 'PARTIAL';
+  return {
+    sealed: approved && goalsMet,
+    approvedPending: approved && !goalsMet,
+    openSteps: evaluation.steps.filter((s) => !s.done).map((s) => s.id),
+    evaluation,
+  };
+}
+
+function setupLine(mission: Mission, fu: FollowUp, locale: Locale): string {
+  const parts: string[] = [];
+  const nf = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR');
+  if (fu.setup.loadMultiplier && fu.setup.loadMultiplier !== 1) {
+    parts.push(tReplace('interviewer.setup.load', { x: nf.format(fu.setup.loadMultiplier), rps: nf.format(mission.workload.totalRps * fu.setup.loadMultiplier) }));
+  }
+  if (fu.setup.event) {
+    const named = mission.disasters.find((d) => d.event === fu.setup.event)?.name[locale];
+    const def = getChaosEvent(fu.setup.event) ?? getMissionEvent(fu.setup.event);
+    const label = named ?? (def ? (locale === 'en' ? def.labelEn : def.labelPt) : fu.setup.event);
+    parts.push(tReplace('interviewer.setup.event', { name: label }));
+  }
+  return parts.length ? parts.join(' · ') : t('interviewer.setup.same');
+}
+
+function injectStyles(): void {
+  if (document.getElementById('sdq-result-mission-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'sdq-result-mission-styles';
+  style.textContent = `
+    .sdq-rmission { display: grid; gap: 14px; font: 15px/1.45 var(--g-font-body); color: var(--g-bone); }
+    .sdq-rmission h3 { margin: 0; font: 700 16px var(--g-font-body); }
+    .sdq-rmission p { margin: 0; }
+    .sdq-rmission__seal { padding: 8px 12px; border-radius: var(--g-r-ctl, 4px); background: var(--g-stone); color: var(--g-ash); font-size: 14px; }
+    .sdq-rmission__seal[data-sealed="true"] { color: var(--g-bone); box-shadow: inset 3px 0 0 var(--g-ok); }
+    .sdq-rmission__seal[data-pending="true"] { box-shadow: inset 3px 0 0 var(--g-warn); }
+    .sdq-rmission__stars { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+    .sdq-rmission__stars li { display: flex; gap: 8px; align-items: baseline; color: var(--g-ash); font-size: 14px; }
+    .sdq-rmission__stars li[data-done="true"] { color: var(--g-bone); }
+    .sdq-rmission__stars li > span:first-child { width: 16px; flex: none; color: var(--g-dust); }
+    .sdq-rmission__stars li[data-done="true"] > span:first-child { color: var(--g-rare, #f0d264); }
+    .sdq-rmission__xp { margin-left: auto; font: 600 13px var(--g-font-mono); color: var(--g-arcane); white-space: nowrap; }
+    .sdq-rmission__qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .sdq-rmission__q { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--g-r-ctl, 4px); background: var(--g-stone); }
+    .sdq-rmission__q[data-state="pass"] { box-shadow: inset 3px 0 0 var(--g-ok); }
+    .sdq-rmission__q[data-state="fail"] { box-shadow: inset 3px 0 0 var(--g-warn); }
+    .sdq-rmission__q b { font-size: 15px; }
+    .sdq-rmission__setup { font: 500 13px var(--g-font-mono); color: var(--g-dust); }
+    .sdq-rmission__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sdq-rmission__btn {
+      min-height: 44px; padding: 0 14px; border-radius: var(--g-r-ctl, 4px); cursor: pointer;
+      background: var(--g-crypt); color: var(--g-bone); border: 1px solid var(--g-line-iron); font: 600 14px var(--g-font-body);
+    }
+    .sdq-rmission__btn:hover { border-color: var(--g-ash); }
+    .sdq-rmission__btn:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: 2px; }
+    .sdq-rmission__answer { font-size: 14px; color: var(--g-ash); }
+    .sdq-rmission__answer strong { color: var(--g-bone); }
+    .sdq-rmission__note { font-size: 14px; color: var(--g-dust); }
+  `;
+  document.head.append(style);
+}
+
+/** Verdict screen, mission part (M-16): seal, stars with XP and the interviewer's questions after the seal. */
+export function renderResultMission(slot: HTMLElement, options: ResultMissionOptions): SealStatus {
+  injectStyles();
+  const loc = options.getLocale?.() ?? getLocale();
+  const { mission } = options;
+  const status = sealStatus(mission, options.graph, options.result.verdict, loc);
+  const root = document.createElement('section');
+  root.className = 'sdq-rmission';
+  root.setAttribute('data-testid', 'result-mission-block');
+
+  const seal = document.createElement('p');
+  seal.className = 'sdq-rmission__seal';
+  seal.setAttribute('data-testid', 'result-seal');
+  seal.dataset.sealed = String(status.sealed);
+  seal.dataset.pending = String(status.approvedPending);
+  if (status.sealed) seal.textContent = t('interviewer.sealed');
+  else if (status.approvedPending) {
+    const names = status.openSteps.map((id) => mission.steps.find((s) => s.id === id)?.title[loc] ?? id).join(', ');
+    seal.textContent = tReplace('interviewer.pending', { goals: names });
+  } else seal.textContent = t('interviewer.noSeal');
+  root.append(seal);
+
+  const starsTitle = document.createElement('h3');
+  starsTitle.textContent = t('interviewer.stars');
+  const stars = document.createElement('ul');
+  stars.className = 'sdq-rmission__stars';
+  stars.setAttribute('data-testid', 'result-stars');
+  for (const b of mission.bonuses) {
+    const done = status.evaluation.bonuses.find((x) => x.id === b.id)?.done ?? false;
+    const li = document.createElement('li');
+    li.dataset.done = String(done);
+    li.setAttribute('data-testid', `result-star-${b.id}`);
+    const mark = document.createElement('span');
+    mark.textContent = done ? '★' : '☆';
+    mark.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.textContent = b.title[loc];
+    li.append(mark, text);
+    if (done && status.sealed) {
+      const gained = options.onStar(b.id);
+      const xp = document.createElement('span');
+      xp.className = 'sdq-rmission__xp';
+      xp.setAttribute('data-testid', `result-star-xp-${b.id}`);
+      xp.textContent = gained > 0 ? `+${gained} XP` : t('interviewer.earned');
+      li.append(xp);
+    } else {
+      const sr = document.createElement('span');
+      sr.className = 'sr-only';
+      sr.textContent = ` (${t(done ? 'goals.bonusDone' : 'goals.bonusOpen')})`;
+      text.append(sr);
+    }
+    stars.append(li);
+  }
+  root.append(starsTitle, stars);
+  if (!status.sealed && status.evaluation.bonuses.some((b) => b.done)) {
+    const note = document.createElement('p');
+    note.className = 'sdq-rmission__note';
+    note.textContent = t('interviewer.starsAfterSeal');
+    root.append(note);
+  }
+
+  const qTitle = document.createElement('h3');
+  qTitle.textContent = t('interviewer.title');
+  root.append(qTitle);
+  if (!status.sealed) {
+    const note = document.createElement('p');
+    note.className = 'sdq-rmission__note';
+    note.setAttribute('data-testid', 'interviewer-locked');
+    note.textContent = t('interviewer.locked');
+    root.append(note);
+  } else {
+    const intro = document.createElement('p');
+    intro.className = 'sdq-rmission__note';
+    intro.textContent = t('interviewer.intro');
+    const list = document.createElement('ol');
+    list.className = 'sdq-rmission__qs';
+    list.setAttribute('data-testid', 'interviewer-questions');
+    for (const fu of mission.followUps) {
+      const li = document.createElement('li');
+      li.className = 'sdq-rmission__q';
+      li.dataset.state = options.earned.followUps.includes(fu.id) ? 'pass' : 'open';
+      li.setAttribute('data-testid', `interviewer-q-${fu.id}`);
+      const q = document.createElement('b');
+      q.textContent = fu.question[loc];
+      const setup = document.createElement('p');
+      setup.className = 'sdq-rmission__setup';
+      setup.textContent = setupLine(mission, fu, loc);
+      const row = document.createElement('div');
+      row.className = 'sdq-rmission__row';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sdq-rmission__btn';
+      btn.setAttribute('data-testid', `interviewer-answer-${fu.id}`);
+      btn.textContent = options.earned.followUps.includes(fu.id) ? t('interviewer.again') : t('interviewer.answer');
+      const answer = document.createElement('p');
+      answer.className = 'sdq-rmission__answer';
+      answer.setAttribute('data-testid', `interviewer-result-${fu.id}`);
+      answer.setAttribute('role', 'status');
+      answer.hidden = true;
+      btn.addEventListener('click', () => {
+        const ok = checkPredicate(mission.workload, options.graph, fu.check).ok;
+        li.dataset.state = ok ? 'pass' : 'fail';
+        const head = document.createElement('strong');
+        let line = ok ? t('interviewer.pass') : t('interviewer.fail');
+        if (ok) {
+          const gained = options.onFollowUp(fu.id);
+          line = gained > 0 ? `${line} +${gained} XP` : `${line} ${t('interviewer.earned')}`;
+        }
+        head.textContent = line;
+        answer.replaceChildren(head, document.createTextNode(` ${fu.teaches[loc]}`));
+        if (!ok) answer.append(document.createTextNode(` ${t('interviewer.tryAgain')}`));
+        answer.hidden = false;
+      });
+      row.append(btn);
+      li.append(q, setup, row, answer);
+      list.append(li);
+    }
+    root.append(intro, list);
+  }
+
+  slot.replaceChildren(root);
+  return status;
+}

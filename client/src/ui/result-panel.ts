@@ -48,6 +48,8 @@ export interface ResultPanel {
   saveSlot: HTMLElement;
   /** Progression box (F3); empty until the host fills it. */
   xpSlot: HTMLElement;
+  /** Mission v2: seal, stars and the interviewer's questions (M-16). */
+  missionSlot: HTMLElement;
   /** Right under the verdict header: one-off notices such as "level up". */
   noticeSlot: HTMLElement;
   /** Shows "Salvo nas suas Crônicas." after a successful save. */
@@ -518,9 +520,13 @@ export function mountResultPanel(
   budgetSlot.className = 'sdq-result__feature-slot';
   budgetSlot.setAttribute('data-testid', 'result-budget');
 
+  const missionSlot = document.createElement('div');
+  missionSlot.className = 'sdq-result__feature-slot';
+  missionSlot.setAttribute('data-testid', 'result-mission');
+
   const noticeSlot = document.createElement('div');
   noticeSlot.className = 'sdq-result__notice-slot';
-  card.append(corners, header, noticeSlot, summary, quoteBy, saved, saveSlot, nav, controls, xpSlot, budgetSlot);
+  card.append(corners, header, noticeSlot, summary, quoteBy, saved, saveSlot, nav, controls, xpSlot, missionSlot, budgetSlot);
 
   const main = document.createElement('section');
   main.className = 'sdq-result__main';
@@ -749,6 +755,7 @@ export function mountResultPanel(
     root: panel,
     saveSlot,
     xpSlot,
+    missionSlot,
     noticeSlot,
     render(nextResult: JudgeResult) {
       currentResult = nextResult;

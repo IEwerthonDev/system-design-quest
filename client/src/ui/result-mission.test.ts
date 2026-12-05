@@ -1,0 +1,89 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { checkPredicate, getMission, MISSION_FIXTURES, type JudgeResult } from '@sdq/shared';
+import { mountPhaseNavigation } from '../session/phase-navigation';
+import { getSession, resetSessionStore, setGraph } from '../session/session-store';
+import { manualClock } from '../mission/manual-clock';
+import { toCanvas } from '../mission/test-fixtures';
+import { loadProgressState } from '../storage/progress';
+import { setLocale } from '../i18n/locale';
+
+const F1 = getMission('url-shortener')!;
+const GREAT = MISSION_FIXTURES['url-shortener/great']!;
+const OK = MISSION_FIXTURES['url-shortener/ok']!;
+
+const judged = (verdict: JudgeResult['verdict'], score: number): JudgeResult => ({
+  verdict,
+  score,
+  summary: 'ok',
+  nextStep: '',
+  strengths: [],
+  criticalIssues: [],
+  improvements: [],
+  requirementCoverage: [],
+  judgeDebate: { rigorous: '', pragmatic: '', consensus: '' },
+});
+
+describe('interviewer questions and stars after the seal (M-16)', () => {
+  let container: HTMLDivElement;
+  const q = (id: string) => container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  beforeEach(() => {
+    localStorage.clear();
+    resetSessionStore();
+    setLocale('pt-BR');
+    container = document.createElement('div');
+    document.body.append(container);
+  });
+  afterEach(() => document.body.replaceChildren());
+
+  const submit = async (graph: typeof GREAT, result: JudgeResult): Promise<void> => {
+    mountPhaseNavigation(container, {
+      problemId: 'url-shortener',
+      mode: 'study',
+      missionClock: manualClock(),
+      submitForJudging: vi.fn().mockResolvedValue(result),
+      upsertSessionFn: vi.fn().mockResolvedValue({ id: 's', status: 'approved' }),
+    });
+    toCanvas(container);
+    setGraph(graph);
+    q('submit-button')!.click();
+    await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
+  };
+
+  it('a sealed submission shows its stars with XP, recorded as star events', async () => {
+    await submit(GREAT, judged('PASS', 90));
+    expect(q('result-seal')?.dataset.sealed).toBe('true');
+    for (const b of F1.bonuses) expect(q(`result-star-xp-${b.id}`)?.textContent).toBe('+15 XP');
+    expect([...(loadProgressState().quests['url-shortener']?.stars ?? [])].sort()).toEqual(F1.bonuses.map((b) => b.id).sort());
+  });
+
+  it('each question applies its setup, checks the design, and gives XP only once', async () => {
+    await submit(GREAT, judged('PASS', 90));
+    const passing = F1.followUps.filter((fu) => checkPredicate(F1.workload, GREAT, fu.check).ok);
+    const failing = F1.followUps.filter((fu) => !checkPredicate(F1.workload, GREAT, fu.check).ok);
+    expect(passing.length).toBeGreaterThan(0);
+    expect(q('interviewer-q-ten-x')?.textContent).toContain('Carga 10×: 128.000 RPS');
+    expect(q('interviewer-q-cache-down')?.textContent).toContain('Desastre:');
+
+    const fu = passing[0]!;
+    q(`interviewer-answer-${fu.id}`)!.click();
+    expect(q(`interviewer-result-${fu.id}`)?.textContent).toContain('Aguenta. +10 XP');
+    q(`interviewer-answer-${fu.id}`)!.click();
+    expect(q(`interviewer-result-${fu.id}`)?.textContent).toContain('Aguenta. (já ganha)');
+    expect(loadProgressState().quests['url-shortener']?.followUps).toEqual([fu.id]);
+
+    for (const f of failing) {
+      q(`interviewer-answer-${f.id}`)!.click();
+      expect(q(`interviewer-result-${f.id}`)?.textContent).toContain('Ainda não aguenta.');
+    }
+    expect(loadProgressState().quests['url-shortener']?.followUps).toEqual([fu.id]);
+  });
+
+  it('approved with goals open: no seal, questions stay locked, stars give no XP', async () => {
+    await submit(OK, judged('PASS', 85));
+    expect(q('result-seal')?.dataset.pending).toBe('true');
+    expect(q('result-seal')?.textContent).toContain('Lembrar o que é lido');
+    expect(q('interviewer-locked')).not.toBeNull();
+    expect(q('interviewer-questions')).toBeNull();
+    expect(loadProgressState().quests['url-shortener']?.stars ?? []).toEqual([]);
+  });
+});

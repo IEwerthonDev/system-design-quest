@@ -76,6 +76,8 @@ import { mountSimControls } from '../ui/sim-controls';
 import { mountProblemDrawer } from '../ui/problem-drawer';
 import { mountMissionPanel, type MissionPanel } from '../ui/mission-panel';
 import { mountMissionCelebration } from '../ui/mission-celebration';
+import { renderResultMission } from '../ui/result-mission';
+import { loadProgressState } from '../storage/progress';
 import { createMissionTracker, type MissionChange, type MissionClock, type MissionSnapshot, type MissionTracker } from '../mission/mission-tracker';
 import { mountFindingsPanel } from '../ui/findings-panel';
 import { mountWorkloadPanel } from '../ui/workload-panel';
@@ -1818,6 +1820,7 @@ export function mountPhaseNavigation(
   });
 
   let leaderboardSubmitAttempted = false;
+  let missionResultFor: unknown = null;
 
   const showLeaderboardSkipNotice = (): void => {
     options.onLeaderboardSkipped?.('unauthenticated');
@@ -2011,6 +2014,20 @@ export function mountPhaseNavigation(
         resultPanel.setBeginnerMode(beginnerMode);
       }
       resultHost.hidden = false;
+      if (resultPanel && mission && missionResultFor !== judgeResult) {
+        missionResultFor = judgeResult;
+        const record = loadProgressState(options.storage).quests[problemId];
+        const gain = (event: ProgressEvent): number =>
+          (recordProgress(event)?.breakdown ?? []).filter((l) => l.key === event.kind).reduce((sum, l) => sum + l.amount, 0);
+        renderResultMission(resultPanel.missionSlot, {
+          mission,
+          graph: getGraph(),
+          result: judgeResult,
+          earned: { stars: record?.stars ?? [], followUps: record?.followUps ?? [] },
+          onStar: (starId) => gain({ kind: 'star', problemId, starId, at: new Date(now()).toISOString() }),
+          onFollowUp: (followUpId) => gain({ kind: 'followUp', problemId, followUpId, at: new Date(now()).toISOString() }),
+        });
+      }
       if (resultPanel && lastProgress && lastProgress.result === judgeResult) {
         renderXpBox(resultPanel.xpSlot, lastProgress.outcome, lastProgress.total, { problem, score: judgeResult.score });
         const progress = lastProgress;
