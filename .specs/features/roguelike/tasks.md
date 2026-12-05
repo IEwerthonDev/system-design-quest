@@ -225,6 +225,6 @@ T12 bloqueia a Fase 5 só no que é número (o ruleset pode mudar de valor sem m
 
 ### T23 · STATE.md e documentação
 **Aceite:**
-- [ ] AD-056 e AD-057 adicionadas ao `.specs/STATE.md`.
+- [ ] AD-057 e AD-058 adicionadas ao `.specs/STATE.md`.
 - [ ] README ("O que diferencia o SDQ") cita o Ultimato.
 - [ ] Gate completo verde e Verify por sub-agente independente.

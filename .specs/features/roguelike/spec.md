@@ -4,7 +4,7 @@
 **Depende de:** realistic-simulation (AD-040), chaos-lab (AD-037/041), incident (AD-054), cost cap (AD-051), progression (AD-053), auth (AD-026)
 **Complexidade:** Large/Complex (spec + design + tasks)
 **Status:** Proposta, aguardando aprovação do usuário
-**ADs novas propostas:** AD-056 (caos empilhado só no Ultimato), AD-057 (ranking do Ultimato verificado por replay)
+**ADs novas propostas:** AD-057 (caos empilhado só no Ultimato), AD-058 (ranking do Ultimato verificado por replay). O AD-056 é do Canvas v2 (`docs/design/CANVAS-V2.md` §9).
 **Inspiração declarada:** a mecânica Ultimatum do Path of Exile (escolher 1 de 3 modificadores que se acumulam, sacar ou continuar). O nome do modo, Ultimato (EN "Ultimatum"), é palavra comum e casa com o tema; fora isso, nenhuma marca, arte, ícone ou texto do jogo entra no produto, só a lógica de risco e recompensa.
 
 ---

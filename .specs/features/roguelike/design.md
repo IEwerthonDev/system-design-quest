@@ -195,7 +195,7 @@ Rejeições (sem mudar estado): `RUN_ENDED`, `NOT_AT_CROSSROADS`, `NOT_BUILDING`
 
 ---
 
-## 3. Integração com o motor (AD-056)
+## 3. Integração com o motor (AD-057)
 
 ### 3.1 O que muda no motor (aditivo, sem mudar resultado dos modos atuais)
 
@@ -224,9 +224,9 @@ interface ResolvedModifier { transform: GraphTransform | null; chaos: ChaosEffec
 
 O desenho do jogador **nunca** é alterado: transforms rodam numa cópia normalizada dentro da onda (o mesmo princípio do AD-041 e do AD-054: estado da maldição fora do grafo).
 
-### 3.3 AD-056 (proposta)
+### 3.3 AD-057 (proposta)
 
-> **AD-056 · Caos empilhado só no Ultimato.** O Ultimato aplica várias maldições ao mesmo tempo através de `composeChaosEffects` e de transforms em cópia do grafo. Nos modos de design continua valendo uma falha por vez (AD-037/039) e o Speedrun continua sem caos. Maldições mudam o sistema, nunca a nota (AD-041): a pontuação sai só do resultado das ondas. O estado da corrida vive em `__GAME_STATE__.rogue` e no log local `sdq-rogue-run`, nunca no `ArchitectureGraph`.
+> **AD-057 · Caos empilhado só no Ultimato.** O Ultimato aplica várias maldições ao mesmo tempo através de `composeChaosEffects` e de transforms em cópia do grafo. Nos modos de design continua valendo uma falha por vez (AD-037/039) e o Speedrun continua sem caos. Maldições mudam o sistema, nunca a nota (AD-041): a pontuação sai só do resultado das ondas. O estado da corrida vive em `__GAME_STATE__.rogue` e no log local `sdq-rogue-run`, nunca no `ArchitectureGraph`.
 
 ---
 
@@ -545,7 +545,7 @@ Perguntas que a telemetria responde: quais maldições ninguém escolhe (peso ou
 
 ---
 
-## 9. Anti-cheat do ranking (AD-057)
+## 9. Anti-cheat do ranking (AD-058)
 
 ### 9.1 O que o cliente envia
 
@@ -583,7 +583,7 @@ O que o replay **não** impede: um jogador pode usar ferramentas externas para p
 - KV: `rogue:daily:<data>` (lista ordenada, mesmo padrão do `lb:` atual: array lido-modificado-gravado, com a melhor por usuário); `rogue:first:<data>:<userId>` marca a tentativa oficial; `rogue:seed:<seed>:<rules>` melhor por usuário. Se o volume crescer, migrar para sorted set (`zadd`/`zrange` existem no cliente `@vercel/kv`; o `KvClient` mínimo do projeto ainda não os expõe).
 - TTL: diário 30 dias; semente livre 90 dias (o cron já limpa por prefixo).
 
-> **AD-057 · Ranking do Ultimato por replay.** O cliente envia só o log de comandos; o servidor reexecuta o reducer de `libs/shared/src/rogue` com o ruleset informado e grava a pontuação que ele calculou. A pontuação do cliente é ignorada. No Ultimato do dia vale a primeira corrida terminada de cada usuário. Rulesets antigos ficam congelados no código para reexecução.
+> **AD-058 · Ranking do Ultimato por replay.** O cliente envia só o log de comandos; o servidor reexecuta o reducer de `libs/shared/src/rogue` com o ruleset informado e grava a pontuação que ele calculou. A pontuação do cliente é ignorada. No Ultimato do dia vale a primeira corrida terminada de cada usuário. Rulesets antigos ficam congelados no código para reexecução.
 
 ---
 
