@@ -9,17 +9,8 @@ import {
 } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
+import { categoryColor } from '../theme/tokens';
 
-const CATEGORY_BORDER: Record<string, string> = {
-  client: '#60A5FA',
-  edge: '#A78BFA',
-  traffic: '#C084FC',
-  compute: '#34D399',
-  data: '#FBBF24',
-  messaging: '#FB923C',
-  observability: '#94A3B8',
-  security: '#F472B6',
-};
 
 export interface NodeCardCallbacks {
   onSelect(id: string): void;
@@ -79,12 +70,12 @@ function injectNodeCardStyles(): void {
     }
     .sdq-node--chaos {
       border-color: var(--sdq-danger);
-      box-shadow: 0 0 0 3px rgba(255, 92, 122, 0.25), 0 0 22px rgba(255, 92, 122, 0.45);
+      box-shadow: 0 0 0 3px rgba(255, 90, 110, 0.25), 0 0 22px rgba(255, 90, 110, 0.45);
       animation: sdq-chaos-glow 1.2s ease-in-out infinite;
     }
     .sdq-node--chaos[data-chaos="down"] { opacity: 0.72; filter: grayscale(0.6); }
     @keyframes sdq-chaos-glow {
-      50% { box-shadow: 0 0 0 5px rgba(255, 92, 122, 0.12), 0 0 30px rgba(255, 92, 122, 0.6); }
+      50% { box-shadow: 0 0 0 5px rgba(255, 90, 110, 0.12), 0 0 30px rgba(255, 90, 110, 0.6); }
     }
     .sdq-node__chaos {
       margin: 0 8px 4px;
@@ -206,7 +197,7 @@ function injectNodeCardStyles(): void {
       justify-content: center;
       min-width: 28px;
       min-height: 28px;
-      border-radius: 999px;
+      border-radius: 50%;
       border: 1px solid var(--sdq-border-strong);
       background: var(--sdq-bg-surface);
       color: var(--sdq-accent);
@@ -224,7 +215,7 @@ function injectNodeCardStyles(): void {
       padding: 8px;
       border-radius: 8px;
       border: 1px solid var(--sdq-border);
-      background: #0b1220;
+      background: var(--g-crypt);
       color: var(--sdq-text);
       font-size: 10px;
       line-height: 1.35;
@@ -247,7 +238,7 @@ function injectNodeCardStyles(): void {
 export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks): NodeCardHandle {
   injectNodeCardStyles();
   const meta = getComponentMeta(node.type);
-  const border = CATEGORY_BORDER[meta.category] ?? 'var(--sdq-text-subtle)';
+  const border = categoryColor(meta.category);
 
   const root = document.createElement('div');
   root.className = 'sdq-node';

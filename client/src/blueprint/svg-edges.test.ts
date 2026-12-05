@@ -6,6 +6,7 @@ import {
   pointOnEdgeCurve,
   type EdgeEndpoints,
 } from './svg-edges';
+import { SDQ_COLORS } from '../theme/tokens';
 
 describe('svg-edges curvePath', () => {
   it('uses Bezier C or Q commands, not a straight-only L segment', () => {
@@ -76,7 +77,7 @@ describe('svg-edges curvePath', () => {
     const layer = createSvgEdgeLayer(world);
     layer.setPreview({ x: 0, y: 0 }, { x: 80, y: 40 }, 'warn');
     expect(world.querySelector('[data-testid="edge-preview"]')?.getAttribute('stroke')).toBe(
-      '#f5c451',
+      SDQ_COLORS.warning,
     );
     expect(
       world.querySelector('[data-testid="edge-preview"]')?.getAttribute('data-pair-status'),
@@ -87,7 +88,7 @@ describe('svg-edges curvePath', () => {
     expect(preview?.getAttribute('data-pair-status')).toBe('warn');
     layer.setPreview({ x: 0, y: 0 }, { x: 80, y: 40 }, 'invalid');
     expect(world.querySelector('[data-testid="edge-preview"]')?.getAttribute('stroke')).toBe(
-      '#ff5c7a',
+      SDQ_COLORS.danger,
     );
     layer.destroy();
   });
@@ -105,7 +106,7 @@ describe('svg-edges curvePath', () => {
     );
     const g = world.querySelector('g[data-edge-id="e1"]');
     expect(g?.getAttribute('data-pair-status')).toBe('warn');
-    expect(g?.querySelector('path')?.getAttribute('stroke')).toBe('#f5c451');
+    expect(g?.querySelector('path')?.getAttribute('stroke')).toBe(SDQ_COLORS.warning);
     layer.destroy();
   });
 });
@@ -119,6 +120,29 @@ describe('svg-edges packet animation along Bezier (PP-04 AC3)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('with prefers-reduced-motion, running edges get no packet and a static dashed stroke', () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+    vi.stubGlobal(
+      'matchMedia',
+      (query: string) => ({ matches: query.includes('reduce'), media: query }) as MediaQueryList,
+    );
+    const world = document.createElement('div');
+    document.body.append(world);
+    const layer = createSvgEdgeLayer(world);
+    layer.sync(
+      [{ id: 'e1', from: 'a', to: 'b', direction: 'forward' }],
+      { e1: { from, to } },
+      true,
+      1,
+    );
+    expect(world.querySelector('circle')).toBeNull();
+    const path = world.querySelector('path');
+    expect(path?.getAttribute('stroke-dasharray')).toBe('6 6');
+    expect(path?.getAttribute('data-flow')).toBe('static');
+    layer.destroy();
   });
 
   it('pointOnEdgeCurve at mid-phase is not the straight chord lerp', () => {
@@ -262,7 +286,7 @@ describe('svg-edges pill labels + edge activation (CI-01 / CI-02)', () => {
     );
     const path = world.querySelector('path');
     const pill = world.querySelector('[data-testid="edge-label"]');
-    expect(path!.getAttribute('stroke')).toBe('#a77ff0');
+    expect(path!.getAttribute('stroke')).toBe(SDQ_COLORS.accent);
     expect(path!.getAttribute('stroke-width')).toBe('2.5');
     expect(pill!.classList.contains('is-selected') || pill!.getAttribute('data-selected') === 'true').toBe(
       true,

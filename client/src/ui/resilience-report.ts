@@ -57,8 +57,8 @@ function injectStyles(): void {
       padding: 6px 4px;
       border-bottom: 1px solid var(--sdq-border);
     }
-    .sdq-resilience-report__verdict[data-verdict="SURVIVED"] { color: #4ade80; font-weight: 700; }
-    .sdq-resilience-report__verdict[data-verdict="FAILED"] { color: #f87171; font-weight: 700; }
+    .sdq-resilience-report__verdict[data-verdict="SURVIVED"] { color: var(--g-ok); font-weight: 700; }
+    .sdq-resilience-report__verdict[data-verdict="FAILED"] { color: var(--g-hot); font-weight: 700; }
     .sdq-resilience-report__cards { display: none; }
     .sdq-resilience-report__card {
       border: 1px solid var(--sdq-border);

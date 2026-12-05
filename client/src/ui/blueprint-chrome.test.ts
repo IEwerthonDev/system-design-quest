@@ -49,7 +49,7 @@ describe('sim controls', () => {
     expect(start.dataset.running).toBe('true');
     const simStyles = document.getElementById('sdq-sim-controls-styles')?.textContent ?? '';
     expect(simStyles).toMatch(
-      /\.sdq-sim-controls__start\[data-running="true"\][\s\S]*?color:\s*#060509/,
+      /\.sdq-sim-controls__start\[data-running="true"\][\s\S]*?color:\s*var\(--g-ink\)/,
     );
 
     const hint = host.querySelector('[data-testid="sim-rw-hint"]');

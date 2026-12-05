@@ -8,6 +8,24 @@ export const TIER_2_TYPES = [...TIER_1_TYPES, ...TIER_2_ADDITION_TYPES] as const
 
 export type CatalogTier = 1 | 2 | 3;
 
+export type RuneRarity = 'normal' | 'magic' | 'rare' | 'unique';
+
+/** Rarity follows category and encodes operational weight (docs/design/DESIGN.md §C). */
+export const CATEGORY_RARITY: Readonly<Record<ComponentCategory, RuneRarity>> = {
+  client: 'normal',
+  observability: 'normal',
+  edge: 'magic',
+  traffic: 'magic',
+  security: 'magic',
+  compute: 'rare',
+  messaging: 'rare',
+  data: 'unique',
+};
+
+export function rarityOfCategory(category: ComponentCategory): RuneRarity {
+  return CATEGORY_RARITY[category];
+}
+
 const TIER_CATALOG: Partial<Record<CatalogTier, readonly ComponentTypeMeta[]>> = {
   1: TIER_1_COMPONENTS,
   2: [...TIER_1_COMPONENTS, ...TIER_2_ADDITIONS],

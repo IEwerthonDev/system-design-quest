@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { getComponentMeta, type ComponentCategory, type ComponentType } from '@sdq/shared';
-import { SDQ_COLORS } from '../theme/tokens';
+import { categoryColor, SDQ_COLORS } from '../theme/tokens';
 import {
   findPrimaryMesh,
   loadComponentModel,
@@ -8,16 +8,11 @@ import {
   type GltfLoadFn,
 } from './asset-loader';
 
-export const CATEGORY_COLORS: Record<ComponentCategory, number> = {
-  client: 0x60a5fa,
-  edge: 0x34d399,
-  traffic: 0xfbbf24,
-  compute: 0xa78bfa,
-  data: 0xf87171,
-  messaging: 0xfb923c,
-  observability: 0x94a3b8,
-  security: 0xe879f9,
-};
+export const CATEGORY_COLORS: Record<ComponentCategory, number> = Object.fromEntries(
+  (
+    ['client', 'edge', 'traffic', 'compute', 'data', 'messaging', 'observability', 'security'] as const
+  ).map((category) => [category, Number.parseInt(categoryColor(category).slice(1), 16)]),
+) as Record<ComponentCategory, number>;
 
 const BASE_HEIGHT = 0.4;
 const LABEL_OFFSET_Y = 1.1;

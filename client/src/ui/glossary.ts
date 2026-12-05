@@ -159,7 +159,7 @@ function injectGlossaryPanelStyles(root: HTMLElement): void {
       display: flex;
       flex-direction: column;
       border-radius: var(--sdq-radius-lg);
-      border: 1px solid rgba(167, 127, 240, 0.35);
+      border: 1px solid rgba(196, 147, 234, 0.35);
       background: var(--sdq-bg-elevated);
       color: var(--sdq-text);
       font-family: var(--sdq-font);
@@ -214,7 +214,7 @@ function injectGlossaryPanelStyles(root: HTMLElement): void {
       margin: 0 0 4px;
       font-size: 13px;
       font-weight: 700;
-      color: #bae6fd;
+      color: var(--g-magic);
     }
     .sdq-glossary-panel__term-text {
       margin: 0;
@@ -361,7 +361,7 @@ function injectGlossaryStyles(root: HTMLElement): void {
       width: min(280px, calc(100vw - 24px));
       padding: 12px 14px;
       border-radius: var(--sdq-radius);
-      border: 1px solid rgba(167, 127, 240, 0.35);
+      border: 1px solid rgba(196, 147, 234, 0.35);
       background: var(--sdq-bg-elevated);
       color: var(--sdq-text);
       font-family: var(--sdq-font);
@@ -386,11 +386,11 @@ function injectGlossaryStyles(root: HTMLElement): void {
       font-size: 11px;
     }
     .sdq-component-tooltip__when strong {
-      color: #bae6fd;
+      color: var(--g-magic);
       font-weight: 600;
     }
     .sdq-palette__item--tooltip-active {
-      border-color: rgba(167, 127, 240, 0.55);
+      border-color: rgba(196, 147, 234, 0.55);
       background: var(--sdq-bg-elevated);
     }
   `;

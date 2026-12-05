@@ -144,18 +144,18 @@ function injectBriefingStyles(root: HTMLElement): void {
     }
     .sdq-briefing__card {
       width: min(560px, 100%);
-      background: var(--sdq-bg-elevated, #0f0c15);
+      background: var(--sdq-bg-elevated);
       border: 1px solid var(--sdq-border, rgba(255,255,255,0.08));
       border-radius: var(--sdq-radius-lg, 14px);
       padding: 24px 22px 28px;
-      color: var(--sdq-text, #f4f4f5);
+      color: var(--sdq-text);
       font-family: var(--sdq-font, system-ui, sans-serif);
       box-shadow: var(--sdq-shadow);
     }
     .sdq-briefing__company {
       font: 500 12px var(--sdq-font);
       letter-spacing: 0;
-      color: var(--sdq-accent, #a77ff0);
+      color: var(--sdq-accent);
       margin: 0 0 8px;
     }
     .sdq-briefing__badge {
@@ -192,7 +192,7 @@ function injectBriefingStyles(root: HTMLElement): void {
     .sdq-briefing__description {
       font-size: 15px;
       line-height: 1.6;
-      color: var(--sdq-text-muted, #a1a1aa);
+      color: var(--sdq-text-muted);
       margin: 0 0 18px;
     }
     .sdq-briefing__section-title {
@@ -238,7 +238,7 @@ function injectBriefingStyles(root: HTMLElement): void {
     }
     .sdq-briefing__metric-help:hover {
       background: rgba(58, 46, 78, 0.95);
-      border-color: rgba(167, 127, 240, 0.55);
+      border-color: rgba(196, 147, 234, 0.55);
     }
     .sdq-briefing__metric-explanation {
       margin: 0 0 8px;
@@ -277,7 +277,7 @@ function injectBriefingStyles(root: HTMLElement): void {
       touch-action: manipulation;
     }
     .sdq-briefing__start:hover {
-      background: rgba(167, 127, 240, 0.22);
+      background: rgba(196, 147, 234, 0.22);
     }
   `;
   root.append(style);

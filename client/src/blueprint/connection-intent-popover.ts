@@ -90,8 +90,8 @@ function injectStyles(): void {
     .sdq-connection-intent__option-desc { color: var(--sdq-text-muted); line-height: 1.35; font-size: 11px; }
     .sdq-connection-intent__delete {
       display: block; width: 100%; margin-top: 10px; min-height: 44px;
-      background: transparent; border: 1px solid var(--sdq-danger, #f87171);
-      color: var(--sdq-danger, #f87171); font: inherit; border-radius: var(--sdq-radius-sm);
+      background: transparent; border: 1px solid var(--sdq-danger);
+      color: var(--sdq-danger); font: inherit; border-radius: var(--sdq-radius-sm);
       padding: 10px 12px; cursor: pointer; font-weight: 700;
     }
   `;

@@ -57,9 +57,9 @@ function injectStyles(): void {
       justify-content: center;
       padding: 10px 14px;
       border-radius: var(--sdq-radius, 10px);
-      border: 1px solid var(--sdq-accent-border, rgba(167, 127, 240,0.35));
-      background: var(--sdq-bg-elevated, #0f0c15);
-      color: var(--sdq-accent, #a77ff0);
+      border: 1px solid var(--sdq-accent-border, rgba(196, 147, 234,0.35));
+      background: var(--sdq-bg-elevated);
+      color: var(--sdq-accent);
       font: 600 12px var(--sdq-font);
       letter-spacing: 0.06em;
       cursor: pointer;
@@ -148,8 +148,8 @@ function injectStyles(): void {
       font: inherit;
     }
     .sdq-chaos-lab__card[data-active="true"] {
-      border-color: var(--sdq-accent, #a77ff0);
-      background: rgba(167, 127, 240, 0.12);
+      border-color: var(--sdq-accent);
+      background: rgba(196, 147, 234, 0.12);
     }
     .sdq-chaos-lab__card:disabled { opacity: 0.45; cursor: not-allowed; }
     .sdq-chaos-lab__card strong { display: block; margin-bottom: 4px; }

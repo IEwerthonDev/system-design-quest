@@ -108,7 +108,7 @@ function injectStyles(): void {
     .sdq-session-confirm__btn--primary {
       background: var(--sdq-accent);
       border-color: var(--sdq-accent);
-      color: #fff;
+      color: var(--g-bone);
     }
   `;
   document.head.append(style);

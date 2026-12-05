@@ -119,9 +119,9 @@ function injectAuthStyles(): void {
       color: var(--sdq-text);
     }
     .sdq-auth__btn--primary {
-      background: var(--sdq-accent, #a77ff0);
-      border-color: var(--sdq-accent, #a77ff0);
-      color: #060509;
+      background: var(--g-parchment);
+      border-color: var(--g-parchment);
+      color: var(--g-ink);
     }
     .sdq-auth__chip {
       display: inline-flex;
@@ -162,7 +162,7 @@ function injectAuthStyles(): void {
     }
     .sdq-auth__toast--error {
       border-color: rgba(239, 68, 68, 0.45);
-      color: #fecaca;
+      color: var(--g-hot);
     }
     .sdq-auth-modal {
       position: fixed;
@@ -204,14 +204,14 @@ function injectAuthStyles(): void {
       padding: 10px 12px;
       border-radius: var(--sdq-radius-sm, 6px);
       border: 1px solid var(--sdq-border-strong);
-      background: var(--sdq-bg-surface, #0f0c15);
+      background: var(--sdq-bg-surface);
       color: var(--sdq-text);
       font: 500 14px var(--sdq-font);
       margin-bottom: 8px;
     }
     .sdq-auth-modal__error {
       margin: 0 0 8px;
-      color: var(--sdq-danger, #f87171);
+      color: var(--sdq-danger);
       font-size: 13px;
       min-height: 1.2em;
     }
@@ -222,7 +222,7 @@ function injectAuthStyles(): void {
       justify-content: flex-end;
       padding: 12px 18px 16px;
       border-top: 1px solid var(--sdq-border);
-      background: var(--sdq-bg-surface, #0f0c15);
+      background: var(--sdq-bg-surface);
     }
   `;
   document.head.append(style);

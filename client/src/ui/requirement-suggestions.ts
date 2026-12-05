@@ -79,7 +79,7 @@ function injectSuggestionStyles(root: HTMLElement): void {
       max-width: 100%;
     }
     .sdq-suggestions__card:hover:not(:disabled) {
-      background: rgba(167, 127, 240, 0.22);
+      background: rgba(196, 147, 234, 0.22);
       color: var(--sdq-text);
     }
     .sdq-suggestions__card--used,

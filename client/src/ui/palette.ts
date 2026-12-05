@@ -6,6 +6,7 @@ import {
 } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
+import { categoryColor } from '../theme/tokens';
 import { bindComponentTooltip } from './glossary';
 import {
   applyPaletteCollapsed,
@@ -38,16 +39,6 @@ export const PALETTE_CATEGORY_LABELS: Record<ComponentCategory, string> = {
   security: 'Security',
 };
 
-const CATEGORY_COLORS: Record<ComponentCategory, string> = {
-  client: '#60A5FA',
-  edge: '#34D399',
-  traffic: '#FBBF24',
-  compute: '#A78BFA',
-  data: '#F87171',
-  messaging: '#FB923C',
-  observability: '#94A3B8',
-  security: '#E879F9',
-};
 
 export interface PaletteDropDetail {
   type: ComponentType;
@@ -143,9 +134,9 @@ function injectPaletteStyles(root: HTMLElement): void {
       height: 100%;
       overflow-y: auto;
       overscroll-behavior: contain;
-      background: var(--sdq-bg-elevated, #0f0c15);
+      background: var(--sdq-bg-elevated);
       border-right: 1px solid var(--sdq-border, rgba(255,255,255,0.08));
-      color: var(--sdq-text, #f4f4f5);
+      color: var(--sdq-text);
       font-family: var(--sdq-font, system-ui, sans-serif);
       font-size: 13px;
       z-index: 10;
@@ -206,7 +197,7 @@ function injectPaletteStyles(root: HTMLElement): void {
       touch-action: manipulation;
     }
     .sdq-palette__item:focus-visible {
-      outline: 2px solid var(--sdq-focus-ring, #a77ff0);
+      outline: 2px solid var(--sdq-focus-ring);
       outline-offset: 2px;
     }
     .sdq-palette__item:active {
@@ -417,7 +408,7 @@ export function mountPalette(
     heading.className = 'sdq-palette__category';
     heading.setAttribute('data-palette-category', category);
     heading.textContent = PALETTE_CATEGORY_LABELS[category];
-    heading.style.color = CATEGORY_COLORS[category];
+    heading.style.color = categoryColor(category);
     section.append(heading);
 
     const list = document.createElement('ul');

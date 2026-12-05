@@ -68,14 +68,14 @@ function injectBlueprintStyles(): void {
       touch-action: none;
       background-color: var(--sdq-canvas-bg);
       background-image:
-        radial-gradient(rgba(205, 180, 255, 0.06) 1px, transparent 1.4px),
+        radial-gradient(rgba(226, 201, 247, 0.06) 1px, transparent 1.4px),
         linear-gradient(var(--sdq-canvas-grid) 1px, transparent 1px),
         linear-gradient(90deg, var(--sdq-canvas-grid) 1px, transparent 1px);
       background-size: 7px 7px, 24px 24px, 24px 24px;
       z-index: 0;
     }
     .sdq-blueprint--chaos {
-      box-shadow: inset 0 0 0 2px rgba(255, 92, 122, 0.55), inset 0 0 60px rgba(255, 92, 122, 0.18);
+      box-shadow: inset 0 0 0 2px rgba(255, 90, 110, 0.55), inset 0 0 60px rgba(255, 90, 110, 0.18);
     }
     .sdq-blueprint-world {
       position: absolute;

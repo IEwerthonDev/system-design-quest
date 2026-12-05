@@ -48,9 +48,9 @@ function injectStyles(): void {
       justify-content: center;
       padding: 10px 14px;
       border-radius: var(--sdq-radius, 10px);
-      border: 1px solid var(--sdq-accent-border, rgba(167, 127, 240,0.35));
-      background: var(--sdq-bg-elevated, #0f0c15);
-      color: var(--sdq-accent, #a77ff0);
+      border: 1px solid var(--sdq-accent-border, rgba(196, 147, 234,0.35));
+      background: var(--sdq-bg-elevated);
+      color: var(--sdq-accent);
       font: 600 12px var(--sdq-font);
       letter-spacing: 0.06em;
       cursor: pointer;
@@ -129,11 +129,11 @@ function injectStyles(): void {
       gap: 6px;
       margin: 0 0 4px;
     }
-    .sdq-live-metrics__slo-item[data-met="true"] .sdq-live-metrics__slo-status { color: #4ade80; }
-    .sdq-live-metrics__slo-item[data-met="false"] .sdq-live-metrics__slo-status { color: #f87171; }
+    .sdq-live-metrics__slo-item[data-met="true"] .sdq-live-metrics__slo-status { color: var(--g-ok); }
+    .sdq-live-metrics__slo-item[data-met="false"] .sdq-live-metrics__slo-status { color: var(--g-hot); }
     .sdq-live-metrics__hot {
       margin-top: 8px;
-      color: #fbbf24;
+      color: var(--g-warn);
       font-weight: 700;
     }
     .sdq-live-metrics__tip {
@@ -141,7 +141,7 @@ function injectStyles(): void {
       padding: 8px;
       border-radius: 8px;
       border: 1px solid var(--sdq-border);
-      background: rgba(167, 127, 240, 0.08);
+      background: rgba(196, 147, 234, 0.08);
       line-height: 1.4;
     }
     @media (max-width: 768px) {

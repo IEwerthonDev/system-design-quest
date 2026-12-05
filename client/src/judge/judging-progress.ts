@@ -100,8 +100,8 @@ function injectJudgingStyles(root: HTMLElement): void {
       box-shadow: 0 0 0 3px var(--sdq-accent-muted);
     }
     .sdq-judging-step--done .sdq-judging-step__marker {
-      background: #22c55e;
-      border-color: #22c55e;
+      background: var(--g-ok);
+      border-color: var(--g-ok);
     }
     .sdq-judging-error {
       display: none;
@@ -122,7 +122,7 @@ function injectJudgingStyles(root: HTMLElement): void {
     .sdq-judging-error__retry {
       border: 1px solid rgba(248, 113, 113, 0.5);
       background: rgba(127, 29, 29, 0.85);
-      color: #fee2e2;
+      color: var(--g-hot);
       border-radius: var(--sdq-radius-sm);
       padding: 8px 16px;
       font: 600 13px var(--sdq-font);

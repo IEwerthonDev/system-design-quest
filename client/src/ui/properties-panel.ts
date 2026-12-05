@@ -126,7 +126,7 @@ function injectPropertiesStyles(root: HTMLElement): void {
     .sdq-properties__action--active {
       border-color: rgba(96, 165, 250, 0.55);
       background: rgba(30, 64, 175, 0.35);
-      color: #bfdbfe;
+      color: var(--g-magic);
     }
     .sdq-properties__section[hidden] {
       display: none !important;

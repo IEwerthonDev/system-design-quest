@@ -1,6 +1,13 @@
 import type { ConnectionEdge, ConnectionPairStatus } from '@sdq/shared';
 import { SDQ_COLORS } from '../theme/tokens';
 
+/** Reduced motion (DESIGN §A.6): no packets; the running edge becomes a static dashed stroke. */
+export function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false;
+}
+
 export interface EdgeEndpoints {
   from: { x: number; y: number };
   to: { x: number; y: number };
@@ -226,6 +233,7 @@ export function createSvgEdgeLayer(
     svg.innerHTML = '';
     packetEls.length = 0;
     previewEl = null;
+    const reducedMotion = running && prefersReducedMotion();
 
     for (const edge of edges) {
       const ep = endpoints[edge.id];
@@ -247,6 +255,10 @@ export function createSvgEdgeLayer(
       path.setAttribute('stroke-width', selected ? '2.5' : '1.5');
       path.style.pointerEvents = 'stroke';
       path.style.cursor = 'pointer';
+      if (reducedMotion) {
+        path.setAttribute('stroke-dasharray', '6 6');
+        path.dataset.flow = 'static';
+      }
 
       g.append(path);
 
@@ -271,8 +283,8 @@ export function createSvgEdgeLayer(
         rect.setAttribute('y', String(midY - h / 2));
         rect.setAttribute('width', String(approxW));
         rect.setAttribute('height', String(h));
-        rect.setAttribute('rx', '8');
-        rect.setAttribute('ry', '8');
+        rect.setAttribute('rx', '2');
+        rect.setAttribute('ry', '2');
         rect.setAttribute('fill', selected ? SDQ_COLORS.accent : SDQ_COLORS.bgSurface);
         rect.setAttribute('stroke', selected ? SDQ_COLORS.accent : SDQ_COLORS.textSubtle);
         rect.setAttribute('stroke-width', '1');
@@ -309,7 +321,7 @@ export function createSvgEdgeLayer(
         g.append(flow);
       }
 
-      if (running) {
+      if (running && !reducedMotion) {
         const packet = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         packet.setAttribute('r', '4');
         packet.setAttribute('fill', SDQ_COLORS.accent);

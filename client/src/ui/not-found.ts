@@ -21,20 +21,20 @@ function ensureStyles(): void {
       align-items: center;
       justify-content: center;
       padding: 24px;
-      background: var(--sdq-bg, #060509);
-      color: var(--sdq-text, #f4f4f5);
+      background: var(--sdq-bg);
+      color: var(--sdq-text);
       font-family: var(--sdq-font, system-ui, sans-serif);
     }
     .sdq-not-found__card { max-width: 420px; text-align: center; }
     .sdq-not-found__title { margin: 0 0 8px; font-size: 22px; }
-    .sdq-not-found__body { margin: 0 0 20px; color: var(--sdq-text-muted, #a1a1aa); }
+    .sdq-not-found__body { margin: 0 0 20px; color: var(--sdq-text-muted); }
     .sdq-not-found__home {
       min-height: 44px;
       padding: 10px 16px;
       border-radius: var(--sdq-radius-sm, 6px);
-      border: 1px solid var(--sdq-accent-border, rgba(167, 127, 240, 0.35));
-      background: var(--sdq-accent-muted, rgba(167, 127, 240, 0.15));
-      color: var(--sdq-text, #f4f4f5);
+      border: 1px solid var(--sdq-accent-border, rgba(196, 147, 234, 0.35));
+      background: var(--sdq-accent-muted, rgba(196, 147, 234, 0.15));
+      color: var(--sdq-text);
       font: 600 14px var(--sdq-font, system-ui, sans-serif);
       cursor: pointer;
     }

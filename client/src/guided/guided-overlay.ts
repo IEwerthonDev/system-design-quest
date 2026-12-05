@@ -42,7 +42,7 @@ function injectGuidedStyles(root: HTMLElement): void {
       position: fixed;
       border-radius: var(--sdq-radius);
       box-shadow: 0 0 0 9999px rgba(6, 5, 9, 0.62);
-      outline: 2px solid rgba(167, 127, 240, 0.95);
+      outline: 2px solid rgba(196, 147, 234, 0.95);
       outline-offset: 2px;
       transition: top 120ms ease, left 120ms ease, width 120ms ease, height 120ms ease;
       pointer-events: none;
@@ -54,7 +54,7 @@ function injectGuidedStyles(root: HTMLElement): void {
       transform: translateX(-50%);
       width: min(520px, calc(100% - 32px));
       background: var(--sdq-bg-overlay);
-      border: 1px solid rgba(167, 127, 240, 0.35);
+      border: 1px solid rgba(196, 147, 234, 0.35);
       border-radius: var(--sdq-radius-lg);
       padding: 16px 18px 14px;
       color: var(--sdq-text);

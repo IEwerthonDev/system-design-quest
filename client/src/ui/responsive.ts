@@ -73,9 +73,9 @@ function injectResponsiveStyles(): void {
       min-height: 48px;
       padding: 12px 16px;
       border-radius: var(--sdq-radius, 10px);
-      border: 1px solid var(--sdq-accent-border, rgba(167, 127, 240,0.35));
-      background: var(--sdq-bg-elevated, #0f0c15);
-      color: var(--sdq-accent, #a77ff0);
+      border: 1px solid var(--sdq-accent-border, rgba(196, 147, 234,0.35));
+      background: var(--sdq-bg-elevated);
+      color: var(--sdq-accent);
       font: 600 12px var(--sdq-font);
       letter-spacing: 0.06em;
       cursor: pointer;

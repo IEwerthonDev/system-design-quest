@@ -186,7 +186,7 @@ function injectResultStyles(root: HTMLElement): void {
       touch-action: manipulation;
     }
     .sdq-result__sessions-btn:hover {
-      background: rgba(167, 127, 240, 0.22);
+      background: rgba(196, 147, 234, 0.22);
     }
     .sdq-result__sessions-btn[hidden] {
       display: none !important;

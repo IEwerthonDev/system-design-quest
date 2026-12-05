@@ -101,7 +101,7 @@ function injectStyles(): void {
       display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
     }
     .sdq-config-popover__dot {
-      width: 8px; height: 8px; border-radius: 50%; background: #FBBF24;
+      width: 8px; height: 8px; border-radius: 50%; background: var(--g-warn);
     }
     .sdq-config-popover__title { font-weight: 700; flex: 1; }
     .sdq-config-popover__close {

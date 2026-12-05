@@ -113,11 +113,11 @@ function injectLibraryStyles(root: HTMLElement): void {
       inset: 0;
       display: flex;
       flex-direction: column;
-      background: var(--sdq-bg, #060509);
+      background: var(--sdq-bg);
       z-index: 20;
       overflow: hidden;
       font-family: var(--sdq-font, system-ui, sans-serif);
-      color: var(--sdq-text, #f4f4f5);
+      color: var(--sdq-text);
     }
     .sdq-library__scroll {
       flex: 1;
@@ -177,7 +177,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       touch-action: manipulation;
     }
     .sdq-library__locale-btn--active {
-      background: var(--sdq-accent-muted, rgba(167, 127, 240,0.15));
+      background: var(--sdq-accent-muted, rgba(196, 147, 234,0.15));
       border-color: var(--sdq-accent-border);
       color: var(--sdq-accent);
     }
@@ -223,7 +223,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       transition: border-color 0.15s, color 0.15s;
     }
     .sdq-library__filter--active {
-      background: var(--sdq-accent-muted, rgba(167, 127, 240,0.15));
+      background: var(--sdq-accent-muted, rgba(196, 147, 234,0.15));
       border-color: var(--sdq-accent-border);
       color: var(--sdq-accent);
     }
@@ -331,7 +331,7 @@ function injectLibraryStyles(root: HTMLElement): void {
     }
     .sdq-library__badge--tutorial {
       border-color: rgba(168, 85, 247, 0.35);
-      color: #d8b4fe;
+      color: var(--g-arcane);
       background: transparent;
       font: inherit;
       cursor: pointer;
@@ -396,7 +396,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       width: 100%;
       margin: 0 0 8px;
       border: 1px solid var(--sdq-accent-border);
-      background: var(--sdq-accent-muted, rgba(167, 127, 240,0.15));
+      background: var(--sdq-accent-muted, rgba(196, 147, 234,0.15));
       color: var(--sdq-accent);
       border-radius: var(--sdq-radius-sm);
       padding: 12px 14px;
@@ -432,7 +432,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       border-radius: 8px;
       background: rgba(234, 179, 8, 0.15);
       border: 1px solid rgba(234, 179, 8, 0.45);
-      color: #fde68a;
+      color: var(--g-warn);
       font-size: 0.9rem;
       line-height: 1.4;
     }
@@ -442,11 +442,11 @@ function injectLibraryStyles(root: HTMLElement): void {
     .sdq-library__edge-banner--maintenance {
       background: rgba(239, 68, 68, 0.15);
       border-color: rgba(239, 68, 68, 0.45);
-      color: #fecaca;
+      color: var(--g-hot);
     }
     .sdq-library__badge--new {
-      background: rgba(167, 127, 240, 0.2);
-      color: #7dd3fc;
+      background: rgba(196, 147, 234, 0.2);
+      color: var(--g-magic);
     }
     .sdq-library__action:disabled {
       opacity: 0.45;
@@ -461,15 +461,15 @@ function injectLibraryStyles(root: HTMLElement): void {
       margin: 0 0 16px;
       padding: 14px 16px;
       border-radius: 12px;
-      border: 1px solid var(--sdq-accent-border, rgba(167, 127, 240, 0.35));
-      background: rgba(167, 127, 240, 0.08);
+      border: 1px solid var(--sdq-accent-border, rgba(196, 147, 234, 0.35));
+      background: rgba(196, 147, 234, 0.08);
     }
     .sdq-library__sandbox-blurb {
       margin: 0;
       flex: 1 1 220px;
       font-size: 0.9rem;
       line-height: 1.4;
-      color: var(--sdq-text-subtle, #a1a1aa);
+      color: var(--sdq-text-subtle);
     }
     .sdq-library__sandbox-btn {
       flex: 0 0 auto;

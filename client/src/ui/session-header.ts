@@ -57,7 +57,7 @@ function injectStyles(): void {
       font-family: var(--sdq-font);
       font-size: 10px;
       letter-spacing: 0.08em;
-      color: var(--sdq-text-subtle, #71717a);
+      color: var(--sdq-text-subtle);
       white-space: nowrap;
     }
     .sdq-session-header__brand strong {
@@ -65,7 +65,7 @@ function injectStyles(): void {
       font-size: 15px;
       font-family: var(--sdq-font-display);
       font-weight: 800;
-      color: var(--sdq-text, #f4f4f5);
+      color: var(--sdq-text);
       letter-spacing: -0.01em;
     }
     .sdq-session-header__controls {

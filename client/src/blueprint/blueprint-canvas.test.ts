@@ -12,6 +12,7 @@ import { mountConfigPopover } from './config-popover';
 import { PALETTE_DROP_EVENT, type PaletteDropDetail } from '../ui/palette';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { SDQ_COLORS } from '../theme/tokens';
 
 function createPointerEvent(
   type: string,
@@ -769,7 +770,7 @@ describe('config popover mount', () => {
     const edgeG = host.querySelector('g[data-pair-status="warn"]');
     expect(edgeG).toBeTruthy();
     const path = edgeG?.querySelector('path');
-    expect(path?.getAttribute('stroke')).toBe('#f5c451');
+    expect(path?.getAttribute('stroke')).toBe(SDQ_COLORS.warning);
     canvas.destroy();
   });
 });

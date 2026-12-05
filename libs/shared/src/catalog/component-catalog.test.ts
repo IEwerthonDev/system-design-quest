@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ComponentCategory, ComponentType, ComponentTypeMeta } from '../schema/component-types';
 import {
+  CATEGORY_RARITY,
   getComponentMeta,
   getComponentsByCategory,
   getComponentsForTier,
@@ -126,5 +127,14 @@ describe('component catalog — Tier 2', () => {
     const grouped = getComponentsByCategory(2);
     const groupedTypes = [...grouped.values()].flat().map((c) => c.type);
     expect(groupedTypes).toHaveLength(26);
+  });
+
+  it('every category has a rune rarity and every component inherits one', () => {
+    const rarities = new Set(['normal', 'magic', 'rare', 'unique']);
+    for (const meta of getComponentsForTier(2)) {
+      expect(rarities.has(CATEGORY_RARITY[meta.category])).toBe(true);
+    }
+    expect(CATEGORY_RARITY.data).toBe('unique');
+    expect(CATEGORY_RARITY.client).toBe('normal');
   });
 });
