@@ -11,6 +11,7 @@ import type {
 import { isCoreRealismProblem } from '../problems/structural-depth';
 import { defaultConfigForType } from '../schema/normalize-graph';
 import { componentDisplayName } from '../catalog/component-catalog';
+import { evaluateCostBudget, type CostBudgetReport } from './evaluate-cost-budget';
 
 export interface StructuralReport {
   problemId: string;
@@ -23,6 +24,8 @@ export interface StructuralReport {
   strengths: FeedbackItem[];
   scaleChecklistLines: string[];
   codes: string[];
+  /** Cost cap at the reference workload (AD-051); null when the quest has none. */
+  budget: CostBudgetReport | null;
 }
 
 export interface EvaluateStructuralRubricInput {
@@ -480,15 +483,26 @@ export function evaluateStructuralRubric(input: EvaluateStructuralRubricInput): 
     }
   }
 
+  const majorsBeforeBudget = majors.length;
+  const budget = evaluateCostBudget(problem, graph, locale);
+  if (budget) {
+    budget.issues.forEach((item, i) => {
+      if (item.severity === 'blocker') blockers.push(item);
+      else majors.push(item);
+      const code = budget.codes[i]!;
+      if (!codes.includes(code)) codes.push(code);
+    });
+  }
+
   const scaleChecklistLines = deriveScaleChecklist(problem, locale);
   const detailBonus = blockers.length > 0 ? 0 : computeDetailBonus(graph);
   const baseScore = scoreFromCoverage(
     presentCount,
     expected.length,
     blockers.length,
-    majors.length,
+    majorsBeforeBudget,
   );
-  const scoreHint = Math.min(100, baseScore + detailBonus);
+  const scoreHint = Math.max(0, Math.min(100, baseScore + detailBonus) - (budget?.penalty ?? 0));
 
   return {
     problemId: problem.id,
@@ -500,5 +514,6 @@ export function evaluateStructuralRubric(input: EvaluateStructuralRubricInput): 
     strengths,
     scaleChecklistLines,
     codes,
+    budget,
   };
 }

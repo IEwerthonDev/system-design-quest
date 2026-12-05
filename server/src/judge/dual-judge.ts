@@ -325,6 +325,7 @@ export function buildStructuralOnlyResult(
     },
     scaleNarrative,
     structuralCodes: report.codes,
+    ...budgetField(report),
   };
 }
 
@@ -345,6 +346,21 @@ export function judgeStructuralOnly(input: JudgeInput): JudgeResult {
 
 type LlmConsensus = ReturnType<typeof mergeConsensus>;
 
+function budgetField(report: StructuralReport): Pick<JudgeResult, 'budget'> {
+  const b = report.budget;
+  if (!b) return {};
+  return {
+    budget: {
+      costUsd: b.costUsd,
+      capUsd: b.capUsd,
+      status: b.status,
+      penalty: b.penalty,
+      enforcement: b.enforcement,
+      capacityOk: b.capacityOk,
+    },
+  };
+}
+
 /**
  * Inject structural blockers/majors into LLM consensus (JR-10–JR-12).
  * LLM cannot clear structural blockers into PASS/PARTIAL.
@@ -361,16 +377,20 @@ export function mergeWithStructuralHardGate(
     ...report.majors,
     ...llmConsensus.criticalIssues,
   ]);
-  const verdict = applyVerdictRules(llmConsensus.score, criticalIssues);
+  // AD-051: the soft-cap penalty applies after consensus, so the LLM cannot score around it.
+  const score = Math.max(0, llmConsensus.score - (report.budget?.penalty ?? 0));
+  const verdict = applyVerdictRules(score, criticalIssues);
 
   return {
     ...llmConsensus,
+    score,
     criticalIssues,
     verdict,
-    summary: buildSummary(verdict, llmConsensus.score, locale),
+    summary: buildSummary(verdict, score, locale),
     nextStep: buildNextStep(verdict, criticalIssues, locale),
     scaleNarrative,
     structuralCodes: report.codes,
+    ...budgetField(report),
   };
 }
 

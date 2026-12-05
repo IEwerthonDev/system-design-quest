@@ -53,6 +53,17 @@ export interface JudgeResult {
   scaleNarrative: string;
   /** Optional machine-readable structural codes for tests/debug */
   structuralCodes?: string[];
+  /** Cost cap at the quest's reference workload (AD-051); absent on quests without a cap */
+  budget?: JudgeBudget;
+}
+
+export interface JudgeBudget {
+  costUsd: number;
+  capUsd: number;
+  status: 'under' | 'near' | 'over';
+  penalty: number;
+  enforcement?: 'hard' | 'soft';
+  capacityOk?: boolean | null;
 }
 
 /** Response from one judge role before consensus merge. */

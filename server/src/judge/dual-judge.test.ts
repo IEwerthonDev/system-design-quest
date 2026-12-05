@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getGoldenGraph, URL_SHORTENER_ID } from '@sdq/shared';
+import { BUDGET_REFERENCE_GRAPHS, getGoldenGraph, URL_SHORTENER_ID } from '@sdq/shared';
 import type { JudgeInput } from '@sdq/shared';
 import type { FeedbackItem, JudgePartialResult } from '@sdq/shared';
 import {
@@ -641,5 +641,52 @@ describe('assertScaleNarrative (JR-14, JR-15)', () => {
 
     expect(result.verdict).toBe('PASS');
     expect(result.score).toBe(95);
+  });
+});
+
+describe('cost budget in the dual judge (AD-051)', () => {
+  const budgetInput = (problemId: string, graph: JudgeInput['graph']): JudgeInput => ({
+    problemId,
+    requirements: { functional: [], nonFunctional: [] },
+    graph,
+    mode: 'study',
+    locale: 'pt-BR',
+  });
+  const pricier = (problemId: string, appReplicas: number): JudgeInput['graph'] => {
+    const g = BUDGET_REFERENCE_GRAPHS[problemId]!;
+    return { ...g, nodes: g.nodes.map((n) => (n.id === 'app' ? { ...n, replicas: appReplicas } : n)) };
+  };
+
+  it('AC2: a hard cap exceeded fails even when the LLM returns 95', async () => {
+    const result = await judgeSubmission(budgetInput('ticketmaster', pricier('ticketmaster', 20)), createPassStubClient());
+    expect(result.structuralCodes).toContain('COST_OVER_BUDGET');
+    expect(result.criticalIssues.some((i) => i.severity === 'blocker' && i.title.startsWith('Acima do teto'))).toBe(true);
+    expect(result.verdict).toBe('FAIL');
+    expect(result.budget?.status).toBe('over');
+  });
+
+  it('AC3: a soft cap exceeded takes the penalty off the consensus score', async () => {
+    const result = await judgeSubmission(budgetInput('pastebin', pricier('pastebin', 22)), createPassStubClient());
+    expect(result.budget?.status).toBe('over');
+    const penalty = result.budget!.penalty;
+    expect(penalty).toBeGreaterThan(0);
+    expect(result.score).toBe(95 - penalty);
+    expect(result.criticalIssues.some((i) => i.severity === 'major' && i.title.startsWith('Acima do teto'))).toBe(true);
+  });
+
+  it('reports the budget on a passing design and keeps the LLM score', async () => {
+    const result = await judgeSubmission(budgetInput('pastebin', BUDGET_REFERENCE_GRAPHS['pastebin']!), createPassStubClient());
+    expect(result.budget).toMatchObject({ status: expect.stringMatching(/under|near/), penalty: 0 });
+    expect(result.score).toBe(95);
+  });
+
+  it('structural-only path also carries the budget and the penalty', () => {
+    const result = judgeStructuralOnly(budgetInput('pastebin', pricier('pastebin', 22)));
+    expect(result.budget?.penalty).toBeGreaterThan(0);
+  });
+
+  it('AC6: quests without a cap carry no budget field', () => {
+    const result = judgeStructuralOnly(makeInput(getGoldenGraph('good')));
+    expect('budget' in result).toBe(false);
   });
 });

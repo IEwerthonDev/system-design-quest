@@ -85,6 +85,7 @@ export { runResilienceProbe } from './resilience/run-resilience-probe';
 export type { ResilienceResult, ResilienceVerdict } from './resilience/run-resilience-probe';
 export type { ComponentCategory, ComponentType, ComponentTypeMeta } from './schema/component-types';
 export type {
+  CostBudget,
   Difficulty,
   EstimatedMinutes,
   JudgeRubric,
@@ -110,6 +111,7 @@ export type {
   JudgeResult,
   ReqCoverageItem,
   Verdict,
+  JudgeBudget,
 } from './schema/judge';
 export type { MentorAction, MentorInput, MentorResult } from './schema/mentor';
 export { MENTOR_ACTIONS } from './schema/mentor';
@@ -141,6 +143,15 @@ export {
 } from './schema/design-session';
 export { applyVerdictRules, isBlocker } from './judge/apply-verdict';
 export { evaluateStructuralRubric, computeDetailBonus } from './judge/evaluate-structural-rubric';
+export {
+  BUDGET_MAX_PENALTY,
+  BUDGET_NEAR_RATIO,
+  evaluateCostBudget,
+  formatUsd,
+  withBudgetWorkload,
+} from './judge/evaluate-cost-budget';
+export type { CostBudgetReport, CostBudgetStatus } from './judge/evaluate-cost-budget';
+export { BUDGET_REFERENCE_GRAPHS } from './problems/budget-fixtures';
 export type {
   EvaluateStructuralRubricInput,
   StructuralReport,

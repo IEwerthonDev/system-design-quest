@@ -2,6 +2,7 @@ import type { ProblemDefinition } from '../schema/problem';
 
 export const RATE_LIMITER: ProblemDefinition = {
   id: 'rate-limiter',
+  costBudget: { monthlyUsd: 3550, enforcement: 'soft', workload: { readRps: 900, writeRps: 100 } },
   company: 'Stripe',
   title: 'Rate Limiter',
   difficulty: 'easy',
@@ -83,6 +84,7 @@ export const RATE_LIMITER: ProblemDefinition = {
 
 export const PASTEBIN: ProblemDefinition = {
   id: 'pastebin',
+  costBudget: { monthlyUsd: 3350, enforcement: 'soft', workload: { readRps: 1500, writeRps: 30 } },
   company: 'Pastebin',
   title: 'Pastebin',
   difficulty: 'easy',

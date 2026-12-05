@@ -76,6 +76,16 @@ export interface ProblemCopy {
   suggestedRequirements: SuggestedRequirements;
 }
 
+/** Monthly cost cap, judged at an explicit reference workload (AD-051). */
+export interface CostBudget {
+  monthlyUsd: number;
+  enforcement: 'hard' | 'soft';
+  /** Workload the cost (and capacity) is evaluated at. Never the player's slider. */
+  workload: { readRps: number; writeRps: number };
+  /** Default true: the design must also hold the reference workload. */
+  requireCapacity?: boolean;
+}
+
 export interface Problem {
   id: string;
   /** Well-known company or product this problem is modeled after */
@@ -100,6 +110,8 @@ export interface Problem {
   isRecommended?: boolean;
   /** Player-facing copy for each supported locale */
   copy: Record<Locale, ProblemCopy>;
+  /** Optional monthly cost cap (AD-051) */
+  costBudget?: CostBudget;
 }
 
 /** Catalog entry before bilingual copy is attached. */
