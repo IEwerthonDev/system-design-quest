@@ -1,6 +1,6 @@
 # Efeitos visuais (VFX): catálogo e arquitetura
 
-Status: **proposta · 2026-12-05**. Nada disto está no app. Protótipo: `mockups/vfx/vfx.html` (abre direto no navegador, sem build). Lê junto com `DESIGN.md` (§A.6 movimento), `CANVAS-V2.md` e `.specs/features/roguelike/` (modo **Ultimato**).
+Status: **proposta · 2026-12-05**. Jogo: **Systems Grimoire** (marca em `MARCA.md`). Nada disto está no app. Protótipo: `mockups/vfx/vfx.html` (abre direto no navegador, sem build; §7). Lê junto com `DESIGN.md` (§A.6 movimento), `CANVAS-V2.md` e `.specs/features/roguelike/` (modo **Ultimato**).
 
 > Lendo isto como: **camada de efeitos de um jogo educativo de system design**, linguagem **Grimório arcano**. O efeito existe pra fazer o estado do sistema ser **sentido**, nunca pra ser o único jeito de saber o estado. Todo efeito tem uma versão de movimento reduzido e nenhum depende de pós-processamento.
 
@@ -54,13 +54,13 @@ Custo: **B** baixo (só CSS/SVG), **M** médio (≤ 80 partículas ou ≤ 12 ele
 ### 2.1 Canvas (todos os modos)
 
 #### Invocação · `node.summoned`
-Arrastar um item do Grimório e soltar no canvas (ou `Enter` na busca, toque na paleta).
+Arrastar uma runa do Grimório e soltar no canvas (ou `Enter` na busca, toque na paleta). Enquanto arrasta, o fantasma da runa segue o ponteiro e o ponto de soltura mostra o anel externo parado a 30% (prévia de onde o nó nasce).
 
 | Fase | Tempo | O que acontece | Camada |
 | ---- | ----- | -------------- | ------ |
-| Círculo | 0–360 ms, ease-out | Dois anéis concêntricos se desenham (`stroke-dashoffset`) em sentidos opostos, com 6 marcas de runa no anel externo; cor = raridade do componente | SVG |
+| Círculo | 0–360 ms, ease-out | Anel externo com 12 marcas (o mostrador do sigilo, `MARCA.md`) se desenha num sentido e, por dentro, a **moldura da escola** da runa (círculo cliente, hexágono borda, losango tráfego, octógono computação, gema dados…, de `marca/runas/`) se desenha no outro (`stroke-dashoffset`); cor = raridade do componente | SVG |
 | Clarão | 300–460 ms | Um único clarão radial no centro do círculo, pico 0,5, raio ≈ 1,4× o cartão (área bem abaixo de 10% do canvas) | GL |
-| Materializa | 340–640 ms, ease-out | Cartão entra com `opacity 0→1`, `scale .94→1` e `clip-path: inset()` abrindo do centro; a runa do soquete acende por último (+80 ms) | CSS/WA |
+| Materializa | 340–640 ms, ease-out | Cartão entra com `opacity 0→1`, `scale .94→1` e `clip-path: inset()` abrindo do centro; a runa nova do soquete (`marca/runas/<tipo>.svg`) acende por último (+80 ms) | CSS/WA |
 | Faíscas | 340–900 ms | 18–24 faíscas na cor da raridade sobem e somem | GL |
 | Assenta | 640–900 ms | O círculo encolhe até o soquete e some | SVG |
 
@@ -181,7 +181,7 @@ Ao confirmar a carta na Encruzilhada e voltar ao canvas.
 | Fase | Tempo | O que acontece | Camada |
 | ---- | ----- | -------------- | ------ |
 | Esfria | 0–1200 ms | O mundo perde cor (`filter: grayscale(1) brightness(.55)`, uma vez); pacotes param onde estão e caem | CSS + GL |
-| Selo quebra | 600–1500 ms | O selo da corrida aparece e racha em duas metades que se afastam 8 px e inclinam ±6° | SVG |
+| Selo quebra | 600–1500 ms | O selo da corrida (o sigilo da marca, versão mono em `--g-dust`) aparece e racha em duas metades que se afastam 8 px e inclinam ±6° | SVG |
 | Cinza | 800–3000 ms | Cinzas (partículas `--g-dust`, mistura normal) caem devagar | GL |
 | Texto | 900 ms | "Corrida quebrada" (display) + "Você fica com 25% do espólio: 1.240" | CSS |
 
@@ -193,7 +193,7 @@ Ao confirmar a carta na Encruzilhada e voltar ao canvas.
 
 | Fase | Tempo | O que acontece | Camada |
 | ---- | ----- | -------------- | ------ |
-| Carimbo | 0–420 ms, `--fx-ease-stamp` | O selo dourado (`g-frame--gold`) desce de `scale 1.4` a 1 com leve sobra e assenta | WA |
+| Carimbo | 0–420 ms, `--fx-ease-stamp` | O selo dourado (o sigilo da marca dentro de `g-frame--gold`) desce de `scale 1.4` a 1 com leve sobra e assenta; a centelha do centro acende por último | WA |
 | Clarão | 300–500 ms | Um clarão dourado atrás do selo, pico 0,45 (o único da sequência) | GL |
 | Raios | 400 ms → | Raios dourados giram atrás do selo, 1 volta em 24 s (parado no reduzido) | CSS |
 | Chuva | 400–3400 ms | Explosão de 80 partículas douradas + chuva lenta de 40 | GL |
@@ -216,19 +216,50 @@ Ao confirmar a carta na Encruzilhada e voltar ao canvas.
 - **Som:** três "cartas" (ruído curto filtrado) + nota suspensa.
 - **Custo:** M (desfoque só no nível alto).
 
-#### Buff escolhido · `rogue.reward.chosen`
+#### Relíquia da maldição · `rogue.relic.gained`
+A carta da Encruzilhada traz maldição **e** relíquia. Depois do impacto do selo (acima), a relíquia sai da carta como um orbe dourado pequeno que voa ao slot de relíquias do HUD (500 ms, ease-out) e encaixa com um anel que se abre uma vez. Mesmo código do orbe da Bênção, cor `--g-unique`. **Reduzido:** ícone aparece no slot. **Custo:** B.
+
+#### Oferta de Bênção · `rogue.boon.offered`
+Rodada sem Encruzilhada em que a semente sorteia uma Bênção (roguelike §13). É respiro, então a entrada é mais leve que a da Encruzilhada.
+
+| Fase | Tempo | O que acontece | Camada |
+| ---- | ----- | -------------- | ------ |
+| Escurece | 0–250 ms | Canvas escurece a 55% (sem desfoque) | CSS |
+| Cartas | 150–700 ms | Até 3 cartas sobem de baixo, 70 ms entre elas, sem virar (Bênção não é aposta, não tem verso) | WA |
+| Raridade | 500–800 ms | O círculo fino em volta do glifo se desenha na cor da raridade (comum `--g-normal`, rara `--g-rare`, lendária `--g-unique`) | SVG |
+
+- **Reduzido:** fade de 150 ms com as cartas no lugar. **Som:** nota suspensa clara. **Custo:** B.
+- "Seguir sem bênção" fecha com o mesmo fade de saída e o `+10 × r` aparece no Espólio contando.
+
+#### Bênção escolhida · `rogue.boon.chosen`
 
 | Fase | Tempo | O que acontece | Camada |
 | ---- | ----- | -------------- | ------ |
 | Escolha | 0–200 ms | A carta escolhida sobe 12 px e cresce 4%; as outras descem e somem (`opacity → 0`, 250 ms, ease-in) | WA |
-| Orbe | 250–850 ms | A recompensa vira um orbe na cor da raridade que voa em arco até o slot de relíquias do HUD, com rastro | GL + WA |
-| Encaixe | 850–1100 ms | O slot recebe o ícone com um anel que se abre uma vez | CSS |
+| Orbe | 250–850 ms | O glifo vira um orbe na cor da raridade que voa em arco até o slot de Bênçãos do HUD, com rastro de centelhas | GL + WA |
+| Encaixe | 850–1100 ms | O slot recebe o glifo com um anel que se abre uma vez e o rótulo "2 ondas" | CSS |
 
-- **Reduzido:** a carta escolhida fica marcada, as outras somem, e o ícone aparece no HUD.
+- **Reduzido:** a carta escolhida fica marcada, as outras somem, e o glifo aparece no slot.
 - **Som:** nota que sobe (440→880 Hz em 500 ms) + "clique" de encaixe.
-- **Custo:** M.
+- **Custo:** M (rastro de até 30 centelhas).
+- Bênção que acaba (fim das N ondas): o glifo do slot apaga em 300 ms e o rótulo vira "acabou" por 2 s. Sem partícula.
 
 ### 2.3 Progresso
+
+#### Meta de missão cumprida · `mission.goal.met` e objetivo · `mission.objective.met`
+Missões v2 (`MISSOES-V2.md` §5.2). Toca só na primeira vez que a meta fecha em cada tentativa; meta que reabre desmarca em silêncio.
+
+| Fase | Tempo | O que acontece | Camada |
+| ---- | ----- | -------------- | ------ |
+| Check | 0–300 ms, ease-out | O check da meta se desenha (`stroke-dashoffset`); 6 centelhas arcanas saem dele | SVG + GL |
+| Troca | 300–500 ms | O cartão da meta atual fecha e o da próxima abre (200 ms); o contador "3/5" vira "4/5" como odômetro | CSS |
+| Aviso | 0–2.500 ms | Faixa no topo do palco: "Meta cumprida · Lembrar o que é lido · Próxima: Aguentar o pico" | CSS |
+| Nó da meta | 100–700 ms | Se a meta aponta um nó (o Cache que foi posto), um anel arcano fino se abre uma vez em volta dele | SVG |
+
+- **Objetivo cumprido** (todas as metas): o aviso vira "Pronto para Submeter" e o botão Submeter ganha um brilho único de 600 ms.
+- **Reduzido:** check e contador no estado final, sem centelha nem anel; o aviso fica 4 s.
+- **Leitor de tela:** `aria-live="polite"`: "Meta 4 de 5 cumprida: Lembrar o que é lido. Próxima: Aguentar o pico."
+- **Som:** o do selo uma oitava acima, curto e baixo. **Custo:** B.
 
 #### XP e subida de nível · `progress.xp`, `progress.levelup`
 
@@ -275,6 +306,7 @@ client/src/fx/
   adapters/
     simulation-fx.ts     compara snapshots da simulação e emite node.heat/queue/down com histerese
     rogue-fx.ts          traduz transições do RunState em eventos rogue.*
+    mission-fx.ts        traduz a reavaliação das metas (missões v2) em mission.*
     progress-fx.ts       traduz ProgressEvent em xp/levelup/achievement
   quality.ts             nível alto/médio/baixo/desligado
   fx-sound.ts            sons sintetizados (estende audio/sound.ts)
@@ -304,7 +336,12 @@ type FxEvent =
   | { kind: 'rogue.wave.wounded'; damage: number; culprit: string | null }
   | { kind: 'rogue.run.broken' | 'rogue.run.victory'; score: number }
   | { kind: 'rogue.crossroads.opened' }
-  | { kind: 'rogue.reward.chosen'; rewardId: string; rarity: Rarity }
+  | { kind: 'rogue.relic.gained'; relicId: string }
+  | { kind: 'rogue.boon.offered'; boonIds: string[] }
+  | { kind: 'rogue.boon.chosen'; boonId: string; rarity: BoonRarity; waves: number | null }
+  | { kind: 'rogue.boon.expired'; boonId: string }
+  | { kind: 'mission.goal.met'; goalIndex: number; total: number; nodeId: string | null }
+  | { kind: 'mission.objective.met' }
   | { kind: 'progress.xp'; from: number; to: number; levelUp: number | null }
   | { kind: 'progress.achievement'; id: string };
 ```
@@ -373,12 +410,13 @@ Meta: **60 fps em celular médio** (referência: Android de 2022 com 4 GB, Chrom
 | VFX-09 | Receita queda + recuperação + desvio (Desastre e golpe de maldição) | e2e com Desastre "Queda de instância" |
 | VFX-10 | Receitas do Ultimato: maldição, onda chegando, limpa, ferida | depende de T-UI do roguelike |
 | VFX-11 | Receitas de fim: derrota, vitória | idem |
-| VFX-12 | Transição da Encruzilhada + buff escolhido | idem; radiogroup e foco não mudam |
+| VFX-12 | Transição da Encruzilhada, relíquia, oferta e escolha de Bênção | idem; radiogroup e foco não mudam |
 | VFX-13 | XP/nível/conquista (`xp-box.ts`, aviso de conquista) | brilho de 600 ms; reduzido → nada |
 | VFX-14 | `fx-sound.ts` (sons sintetizados por evento, volume global, respeita `soundEnabled`) | teste com `AudioContextLike` falso (como `sound.test.ts`) |
+| VFX-16 | `mission-fx.ts` (adaptador das metas v2) + receita meta cumprida / objetivo | e2e: cumprir meta → `fx.last === 'mission.goal.met:3'`; reabrir não toca de novo |
 | VFX-15 | Medição: cena de 8 nós + simulação + efeito grande em celular médio real e no DevTools (CPU 4×) | relatório com fps p50/p95 por nível |
 
-Ordem sugerida: 01 → 02 → 03 → 04 → 07 (pacotes são o efeito que mais aparece) → 05 → 06 → 08 → 09 → 13 → 14; 10–12 entram com a UI do Ultimato.
+Ordem sugerida: 01 → 02 → 03 → 04 → 07 (pacotes são o efeito que mais aparece) → 05 → 06 → 08 → 09 → 16 → 13 → 14; 10–12 entram com a UI do Ultimato.
 
 ---
 
