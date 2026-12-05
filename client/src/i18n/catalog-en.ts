@@ -348,7 +348,20 @@ export type UiStringKey =
   | 'problem.tab'
   | 'problem.heading'
   | 'problem.constraints'
-  | 'chaos.report.metrics';
+  | 'chaos.report.metrics'
+  | 'rarity.normal'
+  | 'rarity.magic'
+  | 'rarity.rare'
+  | 'rarity.unique'
+  | 'rarity.rune'
+  | 'category.client'
+  | 'category.edge'
+  | 'category.traffic'
+  | 'category.compute'
+  | 'category.data'
+  | 'category.messaging'
+  | 'category.observability'
+  | 'category.security';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -610,7 +623,7 @@ export const CATALOG_EN: UiCatalog = {
   'canvas.aria.decReplicas': 'Decrease replicas',
   'canvas.aria.delete': 'Remove component',
   'canvas.aria.config': 'Component settings',
-  'palette.title': 'Components',
+  'palette.title': "Grimoire",
   'palette.fab': 'Components',
   'palette.hint':
     'Tap a component to place it on the canvas. Drag cards and use the ○→ handle to connect.',
@@ -710,6 +723,19 @@ export const CATALOG_EN: UiCatalog = {
   'chaos.colStatus': 'Status',
   'chaos.replicaTip':
     'Database replicas add read capacity only; writes stay bound to the single primary.',
+  'rarity.normal': "Normal",
+  'rarity.magic': "Magic",
+  'rarity.rare': "Rare",
+  'rarity.unique': "Unique",
+  'rarity.rune': "{rarity} rune",
+  'category.client': "Client",
+  'category.edge': "Edge",
+  'category.traffic': "Traffic",
+  'category.compute': "Compute",
+  'category.data': "Data",
+  'category.messaging': "Messaging",
+  'category.observability': "Observability",
+  'category.security': "Security",
 };
 
 export type { Locale };

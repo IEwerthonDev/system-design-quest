@@ -1,3 +1,4 @@
+import { t } from '../i18n/t';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import type { ComponentType } from '@sdq/shared';
 import { TIER_1_TYPES } from '@sdq/shared';
@@ -5,7 +6,6 @@ import {
   mountPalette,
   PALETTE_DROP_EVENT,
   PALETTE_MIME_TYPE,
-  PALETTE_CATEGORY_LABELS,
 } from './palette';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 
@@ -96,13 +96,13 @@ describe('component palette', () => {
       (el) => el.textContent?.trim(),
     );
 
-    expect(headings).toContain(PALETTE_CATEGORY_LABELS.client);
-    expect(headings).toContain(PALETTE_CATEGORY_LABELS.edge);
-    expect(headings).toContain(PALETTE_CATEGORY_LABELS.traffic);
-    expect(headings).toContain(PALETTE_CATEGORY_LABELS.compute);
-    expect(headings).toContain(PALETTE_CATEGORY_LABELS.data);
-    expect(headings).toContain(PALETTE_CATEGORY_LABELS.messaging);
-    expect(headings).toContain(PALETTE_CATEGORY_LABELS.observability);
+    expect(headings).toContain(t('category.client'));
+    expect(headings).toContain(t('category.edge'));
+    expect(headings).toContain(t('category.traffic'));
+    expect(headings).toContain(t('category.compute'));
+    expect(headings).toContain(t('category.data'));
+    expect(headings).toContain(t('category.messaging'));
+    expect(headings).toContain(t('category.observability'));
   });
 
   it('marks palette items as draggable with component labels', () => {

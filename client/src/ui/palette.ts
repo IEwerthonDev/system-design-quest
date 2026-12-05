@@ -6,7 +6,8 @@ import {
 } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
-import { categoryColor } from '../theme/tokens';
+import { CATEGORY_RARITY, categoryColor } from '../theme/tokens';
+import { runeIcon, schoolIcon } from '../theme/runes';
 import { bindComponentTooltip } from './glossary';
 import {
   applyPaletteCollapsed,
@@ -150,10 +151,9 @@ function injectPaletteStyles(root: HTMLElement): void {
       margin-bottom: 12px;
     }
     .sdq-palette__title {
-      font-size: 11px;
-      font-weight: 600;
+      font: 700 17px/1.2 var(--g-font-body);
+      color: var(--g-bone);
       letter-spacing: 0;
-      color: var(--sdq-text-muted);
       margin-bottom: 0;
       flex: 1;
       min-width: 0;
@@ -175,10 +175,17 @@ function injectPaletteStyles(root: HTMLElement): void {
       margin-bottom: 14px;
     }
     .sdq-palette__category {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font: 700 14px/1.2 var(--g-font-body);
       margin-bottom: 6px;
+    }
+    .sdq-palette__school { width: 18px; height: 18px; flex: none; }
+    .sdq-palette__rarity {
+      margin-left: auto;
+      font: 500 12px var(--g-font-body);
+      color: var(--g-dust);
     }
     .sdq-palette__list {
       list-style: none;
@@ -187,18 +194,35 @@ function injectPaletteStyles(root: HTMLElement): void {
       gap: 4px;
     }
     .sdq-palette__item {
-      padding: 6px 8px;
-      border-radius: var(--sdq-radius-sm);
+      --rc: var(--g-normal);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 4px 8px;
+      border-radius: var(--g-r-ctl);
       border: 1px solid var(--sdq-border);
       background: var(--sdq-bg-surface);
+      font: 500 14px/1.2 var(--g-font-body);
       cursor: grab;
       user-select: none;
       -webkit-user-select: none;
       touch-action: manipulation;
     }
+    .sdq-palette__item[data-rarity="magic"] { --rc: var(--g-magic); }
+    .sdq-palette__item[data-rarity="rare"] { --rc: var(--g-rare); }
+    .sdq-palette__item[data-rarity="unique"] { --rc: var(--g-unique); }
+    .sdq-palette__item:hover { border-color: var(--g-arcane-hi); background: var(--g-stone-hi); }
+    .sdq-palette__glyph {
+      width: 28px; height: 28px; flex: none; display: grid; place-items: center;
+      border-radius: 50%; background: var(--g-abyss); color: var(--rc);
+      border: 1px solid color-mix(in srgb, var(--rc) 45%, transparent);
+    }
+    .sdq-palette__glyph svg { width: 20px; height: 20px; }
+    .sdq-palette__name { color: var(--g-bone); }
     .sdq-palette__item:focus-visible {
-      outline: 2px solid var(--sdq-focus-ring);
-      outline-offset: 2px;
+      outline: 2px solid transparent;
+      box-shadow: var(--g-focus);
     }
     .sdq-palette__item:active {
       cursor: grabbing;
@@ -365,6 +389,7 @@ export function mountPalette(
 
   const onLocaleChange = (): void => {
     refreshChrome();
+    for (const apply of rarityWords) apply();
   };
   if (typeof window !== 'undefined') {
     window.addEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
@@ -373,6 +398,7 @@ export function mountPalette(
     hint.style.display = 'block';
   }
 
+  const rarityWords: Array<() => void> = [];
   let suppressClickUntil = 0;
   const items: HTMLLIElement[] = [];
 
@@ -404,11 +430,22 @@ export function mountPalette(
     section.className = 'sdq-palette__section';
     section.setAttribute('data-category', category);
 
+    const rarity = CATEGORY_RARITY[category];
+    section.dataset.rarity = rarity;
     const heading = document.createElement('h3');
     heading.className = 'sdq-palette__category';
-    heading.setAttribute('data-palette-category', category);
-    heading.textContent = PALETTE_CATEGORY_LABELS[category];
     heading.style.color = categoryColor(category);
+    const headingName = document.createElement('span');
+    headingName.setAttribute('data-palette-category', category);
+    headingName.textContent = PALETTE_CATEGORY_LABELS[category];
+    const headingRarity = document.createElement('span');
+    headingRarity.className = 'sdq-palette__rarity';
+    headingRarity.setAttribute('data-rarity-word', rarity);
+    heading.append(schoolIcon(category, 'sdq-palette__school'), headingName, headingRarity);
+    rarityWords.push(() => {
+      headingName.textContent = t(`category.${category}`);
+      headingRarity.textContent = t(`rarity.${rarity}`);
+    });
     section.append(heading);
 
     const list = document.createElement('ul');
@@ -422,7 +459,14 @@ export function mountPalette(
       item.setAttribute('role', 'button');
       item.setAttribute('aria-label', tReplace('palette.addAria', { name: meta.label }));
       item.tabIndex = items.length === 0 ? 0 : -1;
-      item.textContent = meta.label;
+      item.dataset.rarity = rarity;
+      const glyph = document.createElement('span');
+      glyph.className = 'sdq-palette__glyph';
+      glyph.append(runeIcon(meta.type));
+      const name = document.createElement('span');
+      name.className = 'sdq-palette__name';
+      name.textContent = meta.label;
+      item.append(glyph, name);
       items.push(item);
 
       item.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -500,6 +544,10 @@ export function mountPalette(
   }
 
   container.append(backdrop, fab, palette);
+  const applyRarityWords = (): void => {
+    for (const apply of rarityWords) apply();
+  };
+  applyRarityWords();
 
   const detachDropTarget = options.dropTarget
     ? attachDropTarget(options.dropTarget)

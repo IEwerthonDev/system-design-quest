@@ -260,7 +260,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'canvas.aria.decReplicas': 'Diminuir réplicas',
   'canvas.aria.delete': 'Remover componente',
   'canvas.aria.config': 'Configurações do componente',
-  'palette.title': 'Componentes',
+  'palette.title': "Grimório",
   'palette.fab': 'Componentes',
   'palette.hint':
     'Toque em um componente para colocá-lo no canvas. Arraste os cards e use o ponto ○→ para ligar.',
@@ -360,4 +360,17 @@ export const CATALOG_PT_BR: UiCatalog = {
   'chaos.colStatus': 'Status',
   'chaos.replicaTip':
     'Réplicas de database aumentam só a capacidade de leitura; escritas ficam no primary único.',
+  'rarity.normal': "Normal",
+  'rarity.magic': "Mágica",
+  'rarity.rare': "Rara",
+  'rarity.unique': "Única",
+  'rarity.rune': "Runa {rarity}",
+  'category.client': "Cliente",
+  'category.edge': "Borda",
+  'category.traffic': "Tráfego",
+  'category.compute': "Computação",
+  'category.data': "Dados",
+  'category.messaging': "Mensageria",
+  'category.observability': "Observabilidade",
+  'category.security': "Segurança",
 };

@@ -9,7 +9,8 @@ import {
 } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
-import { categoryColor } from '../theme/tokens';
+import { CATEGORY_RARITY } from '../theme/tokens';
+import { runeIcon } from '../theme/runes';
 
 
 export interface NodeCardCallbacks {
@@ -44,56 +45,55 @@ function injectNodeCardStyles(): void {
   style.id = 'sdq-node-card-styles';
   style.textContent = `
     .sdq-node {
+      --rc: var(--g-normal);
       position: absolute;
-      min-width: 140px;
+      min-width: 160px;
       max-width: 240px;
-      background: var(--sdq-bg-elevated);
-      border: 2px solid var(--sdq-text-subtle);
-      border-radius: var(--sdq-radius-sm);
+      background: var(--g-crypt);
+      border: 1px solid color-mix(in srgb, var(--rc) 50%, var(--g-line-iron));
+      border-radius: var(--g-r-panel);
       color: var(--sdq-text);
-      font-family: var(--sdq-font-mono);
-      font-size: 12px;
-      box-shadow: var(--sdq-shadow);
+      font-family: var(--g-font-body);
+      font-size: 13px;
       cursor: grab;
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
       z-index: 2;
     }
+    .sdq-node[data-rarity="magic"] { --rc: var(--g-magic); }
+    .sdq-node[data-rarity="rare"] { --rc: var(--g-rare); }
+    .sdq-node[data-rarity="unique"] { --rc: var(--g-unique); }
     .sdq-node--selected {
-      box-shadow: 0 0 0 2px var(--sdq-accent), 0 0 18px var(--sdq-accent-muted);
+      outline: 2px solid var(--g-arcane-hi);
+      outline-offset: 2px;
     }
-    .sdq-node--pressure-warn { outline: 2px solid var(--sdq-warning); }
-    .sdq-node--pressure-hot { outline: 2px solid var(--sdq-danger); animation: sdq-pulse 1s ease-in-out infinite; }
-    @keyframes sdq-pulse {
-      50% { outline-color: var(--sdq-danger); }
-    }
-    .sdq-node--chaos {
-      border-color: var(--sdq-danger);
-      box-shadow: 0 0 0 3px rgba(255, 90, 110, 0.25), 0 0 22px rgba(255, 90, 110, 0.45);
-      animation: sdq-chaos-glow 1.2s ease-in-out infinite;
+    .sdq-node--pressure-warn { border-color: var(--g-warn); }
+    .sdq-node--pressure-hot { border-color: var(--g-hot); box-shadow: 0 0 0 1px var(--g-hot); }
+    .sdq-node--chaos { border-color: var(--g-hot); }
+    .sdq-node--chaos::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border: 1px dashed var(--g-hot);
+      border-radius: 6px;
+      pointer-events: none;
     }
     .sdq-node--chaos[data-chaos="down"] { opacity: 0.72; filter: grayscale(0.6); }
-    @keyframes sdq-chaos-glow {
-      50% { box-shadow: 0 0 0 5px rgba(255, 90, 110, 0.12), 0 0 30px rgba(255, 90, 110, 0.6); }
-    }
     .sdq-node__chaos {
       margin: 0 8px 4px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: var(--sdq-danger);
-      color: var(--sdq-bg);
-      font: 800 9px/1.4 var(--sdq-font-mono);
-      letter-spacing: 0.04em;
+      padding: 3px 6px;
+      border-radius: var(--g-r-ctl);
+      border: 1px solid var(--g-hot);
+      background: var(--g-hot-night);
+      color: var(--g-hot);
+      font: 700 12px/1.3 var(--g-font-body);
       text-align: center;
-      text-transform: uppercase;
       white-space: normal;
       overflow-wrap: anywhere;
     }
     .sdq-node__load-label {
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
+      font: 700 12px/1.2 var(--g-font-body);
       text-align: center;
       padding: 2px 6px 0;
     }
@@ -111,39 +111,48 @@ function injectNodeCardStyles(): void {
     .sdq-node__ms-bar {
       display: block;
       margin: 4px 10px 6px;
-      height: 14px;
-      border-radius: 4px;
-      font-size: 9px;
-      font-weight: 700;
-      line-height: 14px;
+      height: 16px;
+      border-radius: 1px;
+      font: 600 11px/16px var(--g-font-mono);
       text-align: center;
       color: var(--sdq-bg);
     }
     .sdq-node__ms-bar--ok { background: var(--sdq-success); }
     .sdq-node__ms-bar--warn { background: var(--sdq-warning); }
     .sdq-node__ms-bar--hot { background: var(--sdq-danger); color: var(--sdq-bg); }
-    .sdq-node__body { padding: 10px 12px 6px; display: flex; gap: 8px; align-items: flex-start; }
-    .sdq-node__label { font-weight: 700; flex: 1; }
+    .sdq-node__body { padding: 10px 10px 6px; display: flex; gap: 8px; align-items: center; }
+    .sdq-node__socket {
+      width: 34px; height: 34px; flex: none; display: grid; place-items: center;
+      border-radius: 50%; background: var(--g-abyss); color: var(--rc);
+      border: 1px solid color-mix(in srgb, var(--rc) 50%, transparent);
+    }
+    .sdq-node__socket svg { width: 24px; height: 24px; }
+    .sdq-node__text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+    .sdq-node__label { font: 700 14px/1.15 var(--g-font-body); color: var(--rc); overflow-wrap: anywhere; }
+    .sdq-node__type { font: 400 12px/1.2 var(--g-font-body); color: var(--g-dust); }
     .sdq-node__badge {
-      font-size: 10px; background: rgba(0,0,0,0.35); padding: 2px 6px; border-radius: 4px;
+      font: 500 11px var(--g-font-mono); color: var(--g-ash); border: 1px solid var(--g-line-iron);
+      padding: 2px 6px; border-radius: var(--g-r-ctl);
     }
     .sdq-node__footer {
       display: flex; align-items: center; justify-content: center; gap: 6px;
       padding: 6px 8px 8px; border-top: 1px solid var(--sdq-border);
       white-space: nowrap;
     }
+    .sdq-node__footer span { font: 600 12px var(--g-font-mono); }
     .sdq-node__rep-btn {
-      width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--sdq-border-strong);
+      width: 28px; height: 28px; border-radius: var(--g-r-ctl); border: 1px solid var(--sdq-border-strong);
       background: var(--sdq-bg-surface); color: var(--sdq-text); cursor: pointer; font-weight: 700;
     }
     .sdq-node__handle {
-      position: absolute; width: 12px; height: 12px; border-radius: 50%;
-      background: var(--sdq-accent); border: 2px solid var(--sdq-bg); top: 50%; transform: translateY(-50%);
+      position: absolute; width: 10px; height: 10px;
+      background: var(--g-crypt); border: 1px solid var(--g-arcane); top: 50%;
+      transform: translateY(-50%) rotate(45deg);
       z-index: 3;
       touch-action: none;
     }
-    .sdq-node__handle--in { left: -7px; }
-    .sdq-node__handle--out { right: -7px; }
+    .sdq-node__handle--in { left: -6px; }
+    .sdq-node__handle--out { right: -6px; }
     .sdq-node__handle::after {
       content: "";
       position: absolute;
@@ -159,7 +168,7 @@ function injectNodeCardStyles(): void {
       margin-left: 4px;
       border-radius: var(--sdq-radius-sm);
       border: 1px solid var(--sdq-danger);
-      background: rgba(248, 113, 113, 0.12);
+      background: var(--g-hot-night);
       color: var(--sdq-danger);
       cursor: pointer;
       font-size: 14px;
@@ -213,11 +222,11 @@ function injectNodeCardStyles(): void {
       bottom: calc(100% + 6px);
       z-index: 5;
       padding: 8px;
-      border-radius: 8px;
+      border-radius: var(--g-r-panel);
       border: 1px solid var(--sdq-border);
       background: var(--g-crypt);
       color: var(--sdq-text);
-      font-size: 10px;
+      font-size: 12px;
       line-height: 1.35;
       box-shadow: var(--sdq-shadow);
     }
@@ -238,13 +247,14 @@ function injectNodeCardStyles(): void {
 export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks): NodeCardHandle {
   injectNodeCardStyles();
   const meta = getComponentMeta(node.type);
-  const border = categoryColor(meta.category);
+  const rarity = CATEGORY_RARITY[meta.category];
 
   const root = document.createElement('div');
   root.className = 'sdq-node';
   root.dataset.nodeId = node.id;
   root.dataset.testid = `blueprint-node-${node.id}`;
-  root.style.borderColor = border;
+  root.dataset.rarity = rarity;
+  root.dataset.category = meta.category;
   root.style.left = `${node.position.x}px`;
   root.style.top = `${node.position.y}px`;
 
@@ -257,12 +267,21 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
 
   const body = document.createElement('div');
   body.className = 'sdq-node__body';
+  const socket = document.createElement('div');
+  socket.className = 'sdq-node__socket';
+  socket.append(runeIcon(node.type));
+  const textCol = document.createElement('div');
+  textCol.className = 'sdq-node__text';
   const labelEl = document.createElement('div');
   labelEl.className = 'sdq-node__label';
+  const typeEl = document.createElement('div');
+  typeEl.className = 'sdq-node__type';
+  typeEl.dataset.testid = 'node-rarity';
+  textCol.append(labelEl, typeEl);
   const badgeEl = document.createElement('div');
   badgeEl.className = 'sdq-node__badge';
   badgeEl.hidden = true;
-  body.append(labelEl, badgeEl);
+  body.append(socket, textCol, badgeEl);
 
   const chaosBadge = document.createElement('div');
   chaosBadge.className = 'sdq-node__chaos';
@@ -365,6 +384,7 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
     root.style.top = `${n.position.y}px`;
     const suffix = n.type === 'app_server' && reps > 1 ? ` x${reps}` : '';
     labelEl.textContent = `${n.label}${suffix}`;
+    typeEl.textContent = `${t(`category.${meta.category}`)} · ${t(`rarity.${rarity}`)}`;
     repsLabel.textContent = tReplace('canvas.reps', { n: reps });
 
     const cfg = n.config;
