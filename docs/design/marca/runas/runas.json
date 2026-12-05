@@ -1,0 +1,132 @@
+{
+  "client_web": {
+    "category": "client",
+    "label": "Web Client",
+    "rarity": "normal"
+  },
+  "client_mobile": {
+    "category": "client",
+    "label": "Mobile Client",
+    "rarity": "normal"
+  },
+  "dns": {
+    "category": "edge",
+    "label": "DNS",
+    "rarity": "magic"
+  },
+  "cdn": {
+    "category": "edge",
+    "label": "CDN",
+    "rarity": "magic"
+  },
+  "load_balancer": {
+    "category": "traffic",
+    "label": "Load Balancer",
+    "rarity": "magic"
+  },
+  "api_gateway": {
+    "category": "traffic",
+    "label": "API Gateway",
+    "rarity": "magic"
+  },
+  "rate_limiter": {
+    "category": "traffic",
+    "label": "Rate Limiter",
+    "rarity": "magic"
+  },
+  "reverse_proxy": {
+    "category": "traffic",
+    "label": "Reverse Proxy",
+    "rarity": "magic"
+  },
+  "websocket_gateway": {
+    "category": "traffic",
+    "label": "WebSocket Gateway",
+    "rarity": "magic"
+  },
+  "app_server": {
+    "category": "compute",
+    "label": "App Server",
+    "rarity": "rare"
+  },
+  "microservice": {
+    "category": "compute",
+    "label": "Microservice",
+    "rarity": "rare"
+  },
+  "serverless": {
+    "category": "compute",
+    "label": "Serverless",
+    "rarity": "rare"
+  },
+  "worker": {
+    "category": "compute",
+    "label": "Worker",
+    "rarity": "rare"
+  },
+  "auth_service": {
+    "category": "security",
+    "label": "Auth Service",
+    "rarity": "magic"
+  },
+  "waf": {
+    "category": "security",
+    "label": "WAF",
+    "rarity": "magic"
+  },
+  "cache_redis": {
+    "category": "data",
+    "label": "Cache",
+    "rarity": "unique"
+  },
+  "sql_db": {
+    "category": "data",
+    "label": "SQL DB",
+    "rarity": "unique"
+  },
+  "nosql_db": {
+    "category": "data",
+    "label": "NoSQL DB",
+    "rarity": "unique"
+  },
+  "object_storage": {
+    "category": "data",
+    "label": "Object Storage",
+    "rarity": "unique"
+  },
+  "search_engine": {
+    "category": "data",
+    "label": "Search Engine",
+    "rarity": "unique"
+  },
+  "message_queue": {
+    "category": "messaging",
+    "label": "Message Queue",
+    "rarity": "rare"
+  },
+  "kafka": {
+    "category": "messaging",
+    "label": "Kafka",
+    "rarity": "rare"
+  },
+  "pub_sub": {
+    "category": "messaging",
+    "label": "Pub/Sub",
+    "rarity": "rare"
+  },
+  "notification": {
+    "category": "messaging",
+    "label": "Notification",
+    "rarity": "rare"
+  },
+  "monitoring": {
+    "category": "observability",
+    "label": "Monitoring",
+    "rarity": "normal"
+  },
+  "logging": {
+    "category": "observability",
+    "label": "Logging",
+    "rarity": "normal"
+  }
+}
