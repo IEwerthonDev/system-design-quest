@@ -113,7 +113,7 @@ T12 bloqueia a Fase 5 só no que é número (o ruleset pode mudar de valor sem m
 **Arquivos:** `rogue/offer.ts` (+test)
 **Aceite (RG-04, RG-08.1):**
 - [ ] Propriedade: 500 grafos sorteados (semente fixa) → nenhuma carta com âncora falsa.
-- [ ] Sem cache → sem família Cache; sem SQL com fator ≥ 2 → sem `replica_lag`/`primary_failover`.
+- [ ] Sem Cache (Redis) e sem CDN → sem família Cache e borda; sem SQL com fator ≥ 2 → sem `replica_lag`/`primary_failover`.
 - [ ] Famílias distintas, ≥ 1 perigo ≤ 2, ≤ 1 perigo ≥ 4 (propriedade).
 - [ ] Mesma semente + mesmo grafo → mesma mão; recusada 2× → peso 25 % (teste com pesos expostos).
 - [ ] Ativa reaparece como grau seguinte; grau III some.

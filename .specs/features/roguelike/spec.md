@@ -109,7 +109,7 @@ Enquanto uma maldição está ativa, a **âncora** do pré-requisito dela tem de
 
 ### RG-04 · Encruzilhada coerente
 1. Nenhuma carta oferece maldição cujo pré-requisito é falso no desenho selado (teste de propriedade com 500 grafos sorteados).
-2. Desenho sem Cache → nenhuma carta da família Cache; desenho sem `sql_db` com `replicationFactor > 1` → nenhuma "Réplica atrasada" nem "Failover do primário".
+2. Desenho sem Cache (Redis) e sem CDN → nenhuma carta da família Cache e borda; desenho sem `sql_db` com `replicationFactor > 1` → nenhuma "Réplica atrasada" nem "Failover do primário".
 3. As 3 cartas são de famílias diferentes, ao menos uma tem perigo ≤ 2 e no máximo uma tem perigo ≥ 4.
 4. Mesma semente + mesmo desenho → mesma mão. Desenho diferente pode mudar a mão.
 5. Uma maldição oferecida e recusada nas 2 últimas mãos tem o peso reduzido a 25 %.
