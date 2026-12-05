@@ -1,60 +1,74 @@
-# Marca: sigilo, logo e runas
+# Marca: o grimório do arquiteto
 
 Peças em `docs/design/marca/`, apresentação em `mockups/marca/marca.html` e folha das runas em `mockups/marca/runas.html`.
-Tudo sai de `tools/marca.py` (SVG + páginas) e `tools/marca_png.sh` (PNG/ICO). Prints: `tools/marca_shoot.cjs`.
+O logo sai de `tools/logo.py` (SVG + página da marca), os PNG/ICO de `tools/marca_png.sh`, e as runas de `tools/marca.py`.
+Prints: `tools/marca_shoot.cjs`.
 
 ## Conceito
 
-**O sigilo do arquiteto.** Três nós ligados em triângulo (o menor diagrama que ainda tem redundância) dentro de um anel com doze marcas, como mostrador de relógio de torre. Nas posições das 12, 4 e 8 horas as marcas viram losangos que apontam pros nós. No centro, uma centelha dourada: o desenho só vira feitiço quando alguém põe carga nele. Geometria original, sem símbolo esotérico real nem marca de jogo.
+**O grimório do arquiteto.** Um livro fechado visto de frente: capa roxo-escura, quatro cantos de filigrana dourada com rosácea, fecho de duas tiras na lombada, folhas brancas aparecendo no topo. No centro da capa, o selo: um anel de runas apagado, um círculo de ouro com nove runas e um losango no meio, e em volta uma rede de nós de ametista (cinco acesos, sete menores) ligados por linhas finas. É um diagrama de arquitetura disfarçado de feitiço: o caderno onde quem projeta sistemas guarda os desenhos que já aguentaram carga. Na versão de destaque há um brilho roxo embaixo do livro.
 
-Nome: **Systems Grimoire** (substitui "System Design Quest" na marca). Wordmark: "Systems Grimoire" em Grenze Gotisch 700 (SIL OFL 1.1), convertido em contorno com o kerning da fonte. Uma cor só, nenhuma palavra destacada. Empilhado: "Systems" sobre "Grimoire".
+Desenhado à mão em SVG a partir da referência escolhida pelo usuário (`logo-livro-escolhido.webp`, gerada por IA). O raster é só referência e não entra no produto. Substitui o sigilo de triângulo, que foi rejeitado.
+
+Nome: **Systems Grimoire**. Wordmark em Grenze Gotisch 700 (SIL OFL 1.1), convertido em contorno com o kerning da fonte. Uma cor só, nenhuma palavra destacada. Empilhado: "Systems" sobre "Grimoire".
 
 ## Peças
 
 | Arquivo | Uso |
 |---|---|
-| `sigilo.svg`, `sigilo-claro.svg`, `sigilo-mono.svg`, `sigilo-512.png` | sigilo completo (≥ 40 px) |
-| `favicon.svg`, `favicon.ico` (16/32/48), `favicon-16.png`, `favicon-32.png`, `favicon-mono.svg` | versão simples: anel grosso + nós cheios sobre placa escura, sem marcas nem centelha |
+| `logo-livro.svg` / `.png` | livro completo com brilho embaixo: landing, hero, card social |
+| `logo-livro-sem-brilho.svg` / `.png` | livro completo sem brilho: sobre fundo que já tem luz, impressão |
+| `logo-livro-mono.svg`, `logo-livro-mono-{preto,branco}.png` | uma tinta (traço e chapado) |
+| `selo.svg`, `selo-claro.svg`, `selo-mono.svg`, `selo-512.png` | só o selo da capa: avatar, ícone médio, carregamento |
+| `favicon.svg` | livro simples na grade 32: silhueta, lombada roxa, folhas, 4 cantos de ouro, selo = 1 anel + 4 nós |
+| `favicon-16.svg` / `favicon-16.png` | o mesmo desenhado no pixel, sem meio-tom (`shape-rendering: crispEdges`) |
+| `favicon-32.png`, `favicon.ico` (16/32/48) | o `.ico` usa a versão de 16 no tamanho 16 e o `favicon.svg` em 32 e 48 |
 | `apple-touch-icon.png` (180) | fundo até a borda, iOS recorta |
-| `icon-192.png`, `icon-512.png` | manifest, `purpose: any` (placa com canto 12/64) |
-| `icon-maskable-512.png` | manifest, `purpose: maskable`, sigilo inteiro no círculo seguro de 80% |
-| `logo-horizontal{,-claro,-mono}.svg/.png` | cabeçalho, README, card social |
+| `icon-192.png`, `icon-512.png` | manifest, `purpose: any` (placa com canto 96/512) |
+| `icon-maskable-512.png` | manifest, `purpose: maskable`, livro inteiro no círculo seguro de 80% |
+| `logo-horizontal{,-claro,-mono}.svg/.png` | livro detalhado + nome: README, card social, cabeçalho grande |
+| `logo-horizontal-compacto{,-claro}.svg/.png` | livro simples + nome: cabeçalho até 48 px de altura |
 | `logo-empilhado{,-claro,-mono}.svg/.png` | avatar, splash, capa |
-| `*-mono-preto.png`, `*-mono-branco.png` | uma tinta, marca d'água |
-| `runas/*.svg`, `runas/_sprite.svg`, `runas/runas.json` | 26 runas de componente + 8 escolas |
 
-Os `*-mono.svg` usam `currentColor` (padrão `#0a0810` no atributo `color` da raiz); inline, herdam a cor do CSS.
+Os `*-mono.svg` usam `currentColor` (padrão `#0a0810` no atributo `color` da raiz); inline, herdam a cor do CSS. Nas versões claras o livro continua roxo (é um objeto); só o nome troca para `#0a0810`. Os IDs internos (gradientes, canto reaproveitado com `<use>`) têm prefixo por arquivo, então dá pra pôr vários inline na mesma página.
 
 ## Cores
 
 | Nome | Hex | Onde |
 |---|---|---|
-| Abismo | `#0a0810` | fundo, placa do favicon |
-| Osso | `#ede8f1` | wordmark no escuro |
-| Ametista | `#c493ea` | arestas e contorno dos nós |
-| Ametista funda | `#6a2c8c` | miolo dos nós; arestas no claro |
-| Ouro velho | `#c8a15a` | anel, losangos, centelha |
-| Ouro tinta | `#6b4f1d` | anel no fundo claro |
-| Lilás | `#e2c9f7` | miolo dos nós no claro |
+| Abismo | `#0a0810` | fundo, placa dos ícones |
+| Capa | `#231926` | capa do livro |
+| Lombada | `#3b1f4d` / `#6b34a0` | lombada e luz da lombada; borda do favicon |
+| Ouro | `#d6aa68` / sombra `#a5793c` | cantos, fecho, tampas; anel e runas do selo (`#d9a96a`) |
+| Ametista | `#c993f6` / linhas `#a96fe0` | anel dos nós e ligações |
+| Núcleo | `#fbf5ff` | miolo dos nós acesos |
+| Brilho | `#9b3cf0` | halo dos nós e brilho embaixo do livro |
+| Contorno | `#0d0a10` | traço de desenho animado em volta de cada peça |
 
-Ouro só em traço e detalhe, nunca em área grande. Mesmos tokens do Grimório (`grimoire.css`).
+O ouro do logo é um pouco mais claro que o `--g-unique` da interface, pra bater com a referência. Fora do logo, a interface segue `grimoire.css`.
 
 ## Tamanhos mínimos
 
-- Sigilo completo: 40 px. Abaixo disso, `favicon.svg`.
-- Favicon: 16 px (desenhado pra isso: anel de 1 px, nós de 1,5 px de raio).
-- Logo horizontal: 28 px de altura. Abaixo, só o sigilo.
-- Logo empilhado: 96 px de largura.
-- Respiro: metade da altura do sigilo em volta.
+| Peça | Mínimo | Abaixo disso |
+|---|---|---|
+| Livro detalhado | 96 px de altura | `favicon.svg` (livro simples) |
+| Selo | 48 px | `favicon.svg` |
+| Livro simples (`favicon.svg`) | 24 px | `favicon-16.png` |
+| Logo horizontal | 64 px de altura | `logo-horizontal-compacto` |
+| Logo compacto | 24 px de altura | só o favicon |
+| Logo empilhado | 160 px de largura | o horizontal |
+| Respiro | 1/4 da altura do livro em volta | |
+
+Legibilidade conferida renderizando o favicon em 16 e 32 px e ampliando ×8 (ponto a ponto) sobre aba clara `#dedbe3` e escura `#2c2636`: em 16 px leem-se lombada, folhas, cantos dourados, anel e os quatro nós; em 32 px aparecem também o losango de ligação e a borda roxa da capa.
 
 ## Certo e errado
 
-- Certo: versão escura no abismo; versão clara no pergaminho; versão de uma cor sobre placa quando o fundo é foto ou estampa.
-- Errado: esticar/achatar; brilho, neon ou sombra colorida; trocar as cores do sigilo; colocar o logo colorido direto sobre fundo carregado; destacar "Grimoire" com outra cor; ponto no fim do nome.
+- Certo: versão escura no abismo; versão clara no pergaminho (só o nome muda); brilho de baixo só no livro de destaque; versão de uma cor sobre placa quando o fundo é foto ou estampa; livro simples abaixo de 96 px.
+- Errado: esticar/achatar; neon ou sombra colorida em volta; recolorir o livro (capa azul, ouro verde); logo colorido direto sobre fundo carregado; livro detalhado minúsculo; destacar "Grimoire" com outra cor; ponto no fim do nome; usar o raster de referência no produto.
 
 ## Runas
 
-Grade 24 com 2 px de respiro, traço 1,5, ponta e junta redondas. Moldura = escola (círculo cliente, hexágono borda, losango tráfego, escudo segurança, octógono computação, arco mensageria, gema dados, olho observabilidade), a 50% de opacidade. Marca interna em traço cheio com pelo menos um nó (círculo cheio, raio 1,1 a 1,5) pra falar a língua do sigilo. Cor por `currentColor`: raridade da escola no jogo, ametista quando selecionada.
+Grade 24 com 2 px de respiro, traço 1,5, ponta e junta redondas. Moldura = escola (círculo cliente, hexágono borda, losango tráfego, escudo segurança, octógono computação, arco mensageria, gema dados, olho observabilidade), a 50% de opacidade. Marca interna em traço cheio com pelo menos um nó (círculo cheio, raio 1,1 a 1,5) pra falar a língua dos nós do selo. Cor por `currentColor`: raridade da escola no jogo, ametista quando selecionada.
 
 ## Implementação (leva futura)
 
@@ -63,10 +77,11 @@ Nada no client foi trocado ainda. Hoje não há favicon nem manifest. Caminhos a
 - `client/public/` (novos): `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `site.webmanifest` (`name: "Systems Grimoire"`, `short_name` a definir, `background_color`/`theme_color: #0a0810`, ícones any + maskable).
 - `client/index.html`: `<link rel="icon" href="/favicon.ico" sizes="32x32">`, `<link rel="icon" href="/favicon.svg" type="image/svg+xml">`, `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`, `<link rel="manifest" href="/site.webmanifest">`, `<meta name="theme-color" content="#0a0810">`.
 - `client/vault.html`, `client/component-lab.html`: mesmo `<link rel="icon">`.
-- Marca no cabeçalho: `client/src/ui/landing.ts:152` e `client/src/ui/problem-library.ts:342` usam `uiIcon('spiral')`; trocar pelo sigilo (glifo novo `ui-sigil` em `client/src/theme/runes.ts`, ou o wordmark em contorno).
+- Marca no cabeçalho: `client/src/ui/landing.ts:152` e `client/src/ui/problem-library.ts:342` usam `uiIcon('spiral')`; trocar pelo `logo-horizontal-compacto.svg` (ou `favicon.svg` + nome em texto).
 - Runas: `client/src/theme/runes.ts` (`rune-*`, `school-*`) + `client/src/theme/runes.test.ts`, gerados de `docs/design/tools/runes.py`; trocar a fonte das marcas por `tools/marca.py` (`FRAMES`/`MARKS`) e mudar o traço de 1,6 pra 1,5.
 - Nome do jogo no client (ainda "System Design Quest"): `client/index.html` (`<title>`), `client/src/ui/landing.ts:152`, `client/src/ui/problem-library.ts:341` e `:728`, `client/src/mentor/byok/vault-frame.ts:27,44`, `client/src/i18n/catalog-pt-BR.ts` e `catalog-en.ts` (`notFound.body` e outros), README. O nome no manifest passa a ser `Systems Grimoire`.
-- Card social: `docs/design/mockups/landing-v2/og-image.html` (`.brand` usa o spiral).
+- Card social: `docs/design/mockups/landing-v2/og-image.html` já usa o livro e o nome Systems Grimoire; exportar o PNG 1200×630 dele pro `og:image`.
+- Landing/hero: `logo-livro.svg` com brilho.
 
 ## Por que não um gerador de terceiro
 
