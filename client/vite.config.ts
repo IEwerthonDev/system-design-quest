@@ -4,6 +4,7 @@ import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { extractCriticalCss, inlineCriticalCss } from './src/landing/critical-css';
 import { renderLandingMarkup } from './src/landing/markup';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -17,6 +18,27 @@ function prerenderLanding(ultimatumEnabled: boolean): Plugin {
       handler(html, ctx) {
         if (!ctx.filename.endsWith(`${path.sep}index.html`) || !html.includes('<!--landing-->')) return html;
         return html.replace('<!--landing-->', renderLandingMarkup({ locale: 'pt-BR', ultimatumEnabled }));
+      },
+    },
+  };
+}
+
+/** CSS crítico do topo e do hero inline; o resto do CSS deixa de bloquear o primeiro paint (LANDING-V2 §8). */
+function criticalCss(): Plugin {
+  return {
+    name: 'critical-css',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      async handler(html, ctx) {
+        if (!ctx.bundle || !html.includes('class="lp-hero"')) return html;
+        const href = html.match(/<link rel="stylesheet"[^>]* href="(\/assets\/main-[^"]+\.css)"/)?.[1];
+        const asset = href ? ctx.bundle[href.slice(1)] : undefined;
+        if (!href || !asset || asset.type !== 'asset') return html;
+        const { JSDOM } = await import('jsdom');
+        const doc = new JSDOM(html).window.document;
+        for (const el of doc.querySelectorAll('#landing main > :not(.lp-hero), #landing footer, #app')) el.remove();
+        return inlineCriticalCss(html, href, extractCriticalCss(String(asset.source), doc));
       },
     },
   };
@@ -63,7 +85,7 @@ export default defineConfig(({ mode }) => ({
       allow: ['..'],
     },
   },
-  plugins: [nxViteTsPaths(), prerenderLanding(loadEnv(mode, root, 'VITE_').VITE_ULTIMATUM_ENABLED === 'true'), gamePreload()],
+  plugins: [nxViteTsPaths(), prerenderLanding(loadEnv(mode, root, 'VITE_').VITE_ULTIMATUM_ENABLED === 'true'), gamePreload(), criticalCss()],
   build: {
     outDir: '../dist/client',
     emptyOutDir: true,

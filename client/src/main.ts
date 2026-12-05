@@ -2,6 +2,7 @@ import './theme/global.css';
 import './landing/landing.css';
 import { getLocale, setLocale } from './i18n/locale';
 import { isLandingLocale, type LandingLocale } from './landing/copy';
+import { enableDeferredCss } from './landing/deferred-css';
 import { mountLanding, type Landing } from './landing/landing-page';
 import { PLAY_PATH } from './routing/routes';
 import { startRouter, type Router } from './routing/router';
@@ -57,6 +58,8 @@ async function checkAuth(): Promise<boolean> {
   const me = (await res.json()) as { authenticated?: boolean };
   return me.authenticated === true;
 }
+
+enableDeferredCss();
 
 const storage = safeStorage();
 const landingRoot = document.getElementById('landing');
