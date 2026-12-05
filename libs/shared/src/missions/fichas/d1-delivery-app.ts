@@ -118,7 +118,7 @@ export const D1_PROBLEM: ProblemDefinition = {
   title: 'App de entregas',
   difficulty: 'hard',
   description:
-    'As Caravanas do Reino entregam comida e encomendas pela capital. O cliente faz o pedido, a cozinha aceita, a caravana livre mais próxima é chamada, todo mundo acompanha no mapa e o pagamento fecha no fim. Na hora do almoço tudo acontece junto. Ninguém pode pagar duas vezes, e um pedido não pode ir para duas caravanas.',
+    'As Caravanas do Reino entregam comida pela capital. O cliente pede, a cozinha aceita, a caravana livre mais próxima é chamada, todos acompanham no mapa e o pagamento fecha no fim. No almoço tudo acontece junto: ninguém paga duas vezes e nenhum pedido vai para duas caravanas.',
   metrics: { rps: 28_000, writeRps: 26_800, readRps: 1_200 },
   constraints: [
     '100 mil caravaneiros online no pico, posição a cada 4 s (~25.000 posições/s)',
@@ -186,8 +186,8 @@ export const D1_MISSION: Mission = {
   kind: t('App de entregas', 'Food delivery app'),
   name: t('Caravanas do Reino', 'Kingdom Caravans'),
   request: t(
-    'As Caravanas do Reino entregam comida e encomendas pela capital. O cliente faz o pedido, a cozinha aceita, a caravana livre mais próxima é chamada, todo mundo acompanha no mapa e o pagamento fecha no fim. Na hora do almoço tudo acontece junto. Ninguém pode pagar duas vezes, e um pedido não pode ir para duas caravanas.',
-    'The Kingdom Caravans deliver food and parcels across the capital. The customer orders, the kitchen accepts, the nearest free caravan is called, everyone follows it on the map and payment closes at the end. At lunchtime it all happens at once. Nobody can pay twice, and one order cannot go to two caravans.',
+    'As Caravanas do Reino entregam comida pela capital. O cliente pede, a cozinha aceita, a caravana livre mais próxima é chamada, todos acompanham no mapa e o pagamento fecha no fim. No almoço tudo acontece junto: ninguém paga duas vezes e nenhum pedido vai para duas caravanas.',
+    'The Kingdom Caravans deliver food across the capital. The customer orders, the kitchen accepts, the nearest free caravan is called, everyone follows it on the map and payment closes at the end. At lunch it all happens at once: nobody pays twice and no order goes to two caravans.',
   ),
   teaches: {
     main: t('Posição volátil + pedido consistente + atribuição sem duplicidade', 'Volatile positions + consistent orders + no double assignment'),

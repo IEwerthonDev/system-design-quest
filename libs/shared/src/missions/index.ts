@@ -9,4 +9,4 @@ export {
   type PredicateResult,
 } from './evaluate-mission';
 export { adjacency, hasDirectEdge, nodesOfType, reaches, typesOf } from './graph-queries';
-export { getMission, MISSION_FIXTURES, MISSIONS, missionIds } from './fichas';
+export { getMission, MISSION_FIXTURES, MISSION_PROBLEM_COPY_EN, MISSIONS, missionIds } from './fichas';

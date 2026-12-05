@@ -73,6 +73,8 @@ export interface SuggestedRequirements {
 
 /** Per-locale player-facing problem text (rubric stays language-agnostic). */
 export interface ProblemCopy {
+  /** Fictional client in this locale; falls back to `Problem.company`. */
+  company?: string;
   title: string;
   description: string;
   constraints: string[];
@@ -101,7 +103,7 @@ export interface CostBudget {
 
 export interface Problem {
   id: string;
-  /** Well-known company or product this problem is modeled after */
+  /** Fictional client who asks for the system (v2: never a real brand; archived missions keep theirs). */
   company: string;
   title: string;
   difficulty: Difficulty;

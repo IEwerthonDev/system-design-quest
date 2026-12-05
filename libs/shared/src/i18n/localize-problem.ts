@@ -5,6 +5,7 @@ export const DEFAULT_PROBLEM_LOCALE: Locale = 'pt-BR';
 /** Attach EN + pt-BR copy; pt-BR is taken from the definition's current fields. */
 export function attachBilingualCopy(definition: ProblemDefinition, en: ProblemCopy): Problem {
   const ptBR: ProblemCopy = {
+    company: definition.company,
     title: definition.title,
     description: definition.description,
     constraints: [...definition.constraints],
@@ -31,6 +32,7 @@ export function localizeProblem(problem: Problem, locale: Locale): Problem {
   const copy = problem.copy[locale] ?? problem.copy[DEFAULT_PROBLEM_LOCALE];
   return {
     ...problem,
+    company: copy.company ?? problem.company,
     title: copy.title,
     description: copy.description,
     constraints: [...copy.constraints],
