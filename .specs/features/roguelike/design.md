@@ -666,7 +666,7 @@ Os três tipos de modificador ficam assim, e o Códex os separa em três seçõe
 6. **Mão:** até 3 cartas, de **famílias diferentes**, no máximo **1 lendária**, nenhuma inútil. Se só 1 ou 2 Bênçãos forem úteis, a mão tem 1 ou 2 cartas. A mão nunca é completada com carta inútil; com zero cartas úteis não há oferta (e ela não conta no máximo).
 7. **Pular:** "Seguir sem bênção" soma `10 × r` pontos ao Espólio na hora (rodada 5: +50, uns 5 % dos pontos de uma rodada). Pequeno de propósito: dá motivo para recusar uma mão ruim sem virar estratégia dominante.
 8. **Duração:** uma Bênção escolhida no fim da rodada r com "N ondas" vale nas ondas r+1 … r+N. "Instantânea" age no comando `bless`. "Corrida inteira" vale até o fim, e só existe na família Economia, com efeito pequeno.
-9. **Empilhamento:** a mesma Bênção nunca fica ativa duas vezes (ativa = fora do baralho). No máximo **2 Bênçãos com duração** ativas ao mesmo tempo (ondas ou corrida); com 2 ativas, só instantâneas entram na mão. Multiplicadores de capacidade de Bênçãos se multiplicam por nó com teto **×1,45**; o multiplicador de carga das Bênçãos tem piso **×0,80**.
+9. **Empilhamento:** a mesma Bênção nunca fica ativa duas vezes (ativa = fora do baralho). No máximo **2 Bênçãos com duração** ativas ao mesmo tempo (ondas ou corrida; as de Visão, que só mostram informação, não contam); com 2 ativas, só instantâneas e de Visão entram na mão. Multiplicadores de capacidade de Bênçãos se multiplicam por nó com teto **×1,45**; o multiplicador de carga das Bênçãos tem piso **×0,80**.
 10. **Juramento intocado:** nenhuma Bênção libera âncora, apaga maldição ou mexe no desenho do jogador. Tudo roda na cópia do grafo dentro da onda (§3.2).
 11. **Teto de força (provisório):** nenhuma Bênção vale mais que uma rodada de crescimento de carga, ou seja, ganho efetivo ≤ **+45 %** no nó mais carregado da onda prevista (13.6). `docs/design/BALANCEAMENTO.md` (branch `design/balanceamento`) ainda não existia quando esta seção foi escrita; quando sair, os números marcados como provisórios passam a seguir esse documento.
 
@@ -836,7 +836,7 @@ interface BoonCard { boonId: BoonId; intensity: 100 | 75 | 50; targetNodeId: str
 type RunCommand = /* … */ | { kind: 'bless'; index: 0 | 1 | 2 | null; offered: BoonId[] };   // null = seguir sem bênção
 ```
 
-- Invariantes novas: **I8** `status = 'blessing' ⇔ boonOffer ≠ null`; **I9** no máximo 2 `ActiveBoon` com `until ≠ from − 1` (com duração) e nenhum `boonId` repetido; **I10** `boonOffersMade ≤ 3`; **I11** `crossroads` e `blessing` nunca na mesma rodada.
+- Invariantes novas: **I8** `status = 'blessing' ⇔ boonOffer ≠ null`; **I9** no máximo 2 `ActiveBoon` de efeito com duração (`waves` ou `run`; as de Visão, que só mostram informação, não contam) e nenhum `boonId` repetido; **I10** `boonOffersMade ≤ 3`; **I11** `crossroads` e `blessing` nunca na mesma rodada.
 - Fluxo: `seal` → onda → se rodada de Encruzilhada, `crossroads`; senão, se `generateBoonOffer` devolve mão, `blessing`; senão `building`. Ao fim de cada onda, Bênçãos com `until = round` expiram (`BoonExpired`).
 - Eventos: `BoonOffered` (round, ids, guaranteed), `BoonGranted` (id, intensity, target), `BoonSkipped` (round, pontos), `BoonConsumed` (Rollback), `BoonExpired`.
 - Rejeições: `NOT_AT_BLESSING`, `BOON_MISMATCH` (mão recalculada ≠ `offered`), `INVALID_INDEX`.
