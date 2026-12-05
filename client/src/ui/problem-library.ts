@@ -117,9 +117,11 @@ function injectLibraryStyles(root: HTMLElement): void {
       display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap;
       padding: 8px 0 16px; border-bottom: 1px solid var(--g-line-iron);
     }
-    .sdq-library__brand { display: inline-flex; align-items: center; min-height: var(--g-touch); color: var(--g-bone); text-decoration: none; }
+    .sdq-library__brand { display: inline-flex; align-items: center; justify-content: center; min-height: var(--g-touch); min-width: var(--g-touch); color: var(--g-bone); text-decoration: none; }
     .sdq-library__brand img { display: block; height: 40px; width: auto; }
     .sdq-library__header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sdq-library__sessions { position: relative; }
+    .sdq-library__sessions-icon { display: none; width: 20px; height: 20px; }
     .sdq-library__crest {
       display: inline-grid; grid-template-columns: 40px minmax(120px, 160px); grid-template-rows: auto auto auto; column-gap: 10px; align-items: center;
       min-height: var(--g-touch); padding: 2px 12px 2px 4px; background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl);
@@ -255,9 +257,42 @@ function injectLibraryStyles(root: HTMLElement): void {
       .sdq-library__side > :first-child { grid-column: 1 / -1; }
     }
     @media (max-width: 760px) {
+      .sdq-library__scroll { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+      .sdq-library__inner { gap: 24px; }
+      .sdq-library__title { font-size: 32px; }
+      .sdq-library__subtitle { margin-top: -12px; font-size: 15px; }
       .sdq-library__trail { grid-template-columns: minmax(0, 1fr); }
       .sdq-library__station[data-current="true"] { grid-column: auto; padding: 16px; }
+      .sdq-library__station[data-current="true"] .sdq-library__name .sdq-library__kind { font-size: 22px; }
+      .sdq-library__station[data-current="true"] .sdq-library__acts .sdq-btn--primary { flex: 1; }
       .sdq-library__side { grid-template-columns: minmax(0, 1fr); }
+      .sdq-library__archive-list { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 600px) and (min-height: 501px) {
+      .sdq-library__header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding-bottom: 12px; }
+      .sdq-library__header-actions { display: contents; }
+      .sdq-library__locale { grid-column: 2; grid-row: 1; justify-self: end; }
+      .sdq-library__crest { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+      .sdq-library__sessions { grid-row: 3; grid-column: 1; justify-self: start; }
+      .sdq-library__auth { grid-row: 3; grid-column: 2; justify-self: end; }
+    }
+    @media (orientation: landscape) and (max-height: 500px) {
+      .sdq-library__scroll { padding-top: max(8px, env(safe-area-inset-top)); }
+      .sdq-library__inner { gap: 16px; }
+      .sdq-library__header { flex-wrap: nowrap; padding: 0 0 8px; }
+      .sdq-library__header-actions { flex-wrap: nowrap; }
+      .sdq-library__crest { grid-template-columns: 40px minmax(96px, 128px); }
+      .sdq-library__sessions { width: var(--g-touch); padding: 0; }
+      .sdq-library__sessions .sdq-library__sessions-icon { display: block; }
+      .sdq-library__sessions-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .sdq-library__title { font-size: 30px; }
+      .sdq-library__subtitle { margin-top: -10px; font-size: 14px; }
+      .sdq-library__trail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 12px 16px; }
+      .sdq-library__station + .sdq-library__station::before { display: none; }
+      .sdq-library__station[data-current="true"] { grid-column: 2; grid-row: 1 / span 2; padding: 16px; }
+      .sdq-library__station[data-current="true"] .sdq-library__name .sdq-library__kind { font-size: 22px; }
+      .sdq-library__side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sdq-library__side > :first-child { grid-column: auto; }
     }
   `;
   root.append(style);
@@ -860,7 +895,11 @@ export function mountProblemLibrary(
   const renderChrome = (): void => {
     title.textContent = tl('library.title');
     subtitle.textContent = tl('board.lede');
-    sessionsButton.textContent = tl('library.sessions');
+    const sessionsLabel = document.createElement('span');
+    sessionsLabel.className = 'sdq-library__sessions-label';
+    sessionsLabel.textContent = tl('library.sessions');
+    sessionsButton.replaceChildren(uiIcon('scroll', 'sdq-library__sessions-icon'), sessionsLabel);
+    sessionsButton.title = tl('library.sessions');
     continueBtn.textContent = tl('continue.cta');
     side.setAttribute('aria-label', tl('board.side.label'));
     sandboxTitle.replaceChildren(uiIcon('grimoire'), document.createTextNode(tl('library.sandbox.title')));
