@@ -80,8 +80,7 @@ function injectStyles(): void {
     }
     .sdq-sessions__title {
       margin: 0;
-      font-size: 24px;
-      font-weight: 700;
+      font: 700 40px/1.05 var(--g-font-display);
       color: var(--sdq-text);
     }
     .sdq-sessions__nickname {
@@ -93,10 +92,11 @@ function injectStyles(): void {
       border: 1px solid var(--sdq-border);
       background: var(--sdq-bg-surface);
       color: var(--sdq-text-muted);
-      border-radius: var(--sdq-radius-sm);
-      padding: 6px 12px;
+      border-radius: var(--g-r-ctl);
+      min-height: var(--g-touch);
+      padding: 0 14px;
       cursor: pointer;
-      font: 600 13px var(--sdq-font);
+      font: 700 15px var(--g-font-body);
     }
     .sdq-sessions__back:hover {
       color: var(--sdq-text);
@@ -109,18 +109,20 @@ function injectStyles(): void {
       margin: 16px 0;
     }
     .sdq-sessions__tab {
-      border: 1px solid var(--sdq-border-strong);
-      background: var(--sdq-bg-surface);
-      color: var(--sdq-text);
-      border-radius: var(--sdq-radius-sm);
-      padding: 6px 14px;
-      font: 600 13px var(--sdq-font);
+      border: 1px solid var(--g-line-rune);
+      background: transparent;
+      color: var(--g-ash);
+      border-radius: var(--g-r-ctl);
+      min-height: var(--g-touch);
+      padding: 0 14px;
+      font: 500 15px var(--g-font-body);
       cursor: pointer;
     }
+    .sdq-sessions__tab:hover { border-color: var(--g-arcane-hi); color: var(--g-bone); }
     .sdq-sessions__tab--active {
-      background: var(--sdq-accent-muted);
-      border-color: var(--sdq-accent-border);
-      color: var(--sdq-accent);
+      background: var(--g-arcane-night);
+      border-color: var(--g-arcane);
+      color: var(--g-bone);
     }
     .sdq-sessions__list {
       display: flex;

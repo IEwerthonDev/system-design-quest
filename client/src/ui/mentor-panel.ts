@@ -111,7 +111,7 @@ function injectStyles(): void {
     .sdq-mentor__title {
       font-weight: 700;
       margin: 0;
-      font-size: 11px;
+      font-size: 13px;
       letter-spacing: 0;
       color: var(--sdq-text-subtle);
     }

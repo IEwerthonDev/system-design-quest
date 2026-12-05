@@ -183,7 +183,7 @@ function injectGlossaryPanelStyles(root: HTMLElement): void {
       color: var(--sdq-accent);
     }
     .sdq-glossary-panel__shortcut {
-      font-size: 11px;
+      font-size: 13px;
       color: var(--sdq-text-muted);
     }
     .sdq-glossary-panel__close {
@@ -383,7 +383,7 @@ function injectGlossaryStyles(root: HTMLElement): void {
     .sdq-component-tooltip__when {
       margin: 0;
       color: var(--sdq-text-muted);
-      font-size: 11px;
+      font-size: 13px;
     }
     .sdq-component-tooltip__when strong {
       color: var(--g-magic);

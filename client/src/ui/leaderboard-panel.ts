@@ -54,17 +54,20 @@ function injectLeaderboardStyles(root: HTMLElement): void {
     }
     .sdq-leaderboard__title {
       margin: 0;
-      font-size: 20px;
+      font: 700 22px/1.2 var(--g-font-body);
     }
     .sdq-leaderboard__close {
-      border: 1px solid var(--sdq-border-strong);
-      background: rgba(58, 46, 78, 0.9);
-      color: var(--sdq-text);
-      border-radius: var(--sdq-radius-sm);
-      padding: 6px 12px;
+      border: 1px solid var(--g-line-rune);
+      background: var(--g-stone);
+      color: var(--g-bone);
+      border-radius: var(--g-r-ctl);
+      min-height: var(--g-touch);
+      padding: 0 14px;
       cursor: pointer;
-      font: 600 13px var(--sdq-font);
+      font: 700 15px var(--g-font-body);
     }
+    .sdq-leaderboard__close:hover { border-color: var(--g-arcane-hi); background: var(--g-stone-hi); }
+    .sdq-leaderboard__table td:nth-child(n+3) { font-family: var(--g-font-mono); font-variant-numeric: tabular-nums; }
     .sdq-leaderboard__table {
       width: 100%;
       border-collapse: collapse;

@@ -41,7 +41,7 @@ function injectSettingsStyles(): void {
         top: calc(6px + env(safe-area-inset-top, 0px));
         right: 10px;
         padding: 6px 10px;
-        font-size: 11px;
+        font-size: 13px;
         border-radius: var(--sdq-radius);
         border-color: var(--sdq-border-strong);
         background: var(--sdq-bg-elevated);

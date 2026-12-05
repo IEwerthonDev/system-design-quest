@@ -32,7 +32,7 @@ function injectStyles(): void {
     }
     .sdq-quick-chaos__title {
       margin: 0;
-      font: 700 11px var(--sdq-font);
+      font: 700 13px var(--g-font-body);
       letter-spacing: 0;
       color: var(--sdq-text-subtle);
     }
@@ -50,7 +50,7 @@ function injectStyles(): void {
       border: 1px solid var(--sdq-border);
       background: var(--sdq-bg);
       color: var(--sdq-text);
-      font: 600 11px var(--sdq-font-sans, sans-serif);
+      font: 600 13px var(--g-font-body);
       cursor: pointer;
       touch-action: manipulation;
       white-space: nowrap;

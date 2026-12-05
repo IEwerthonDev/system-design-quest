@@ -47,7 +47,7 @@ function injectSuggestionStyles(root: HTMLElement): void {
       margin-bottom: 18px;
     }
     .sdq-suggestions__title {
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 600;
       letter-spacing: 0;
       color: var(--sdq-text-muted);
@@ -68,20 +68,22 @@ function injectSuggestionStyles(root: HTMLElement): void {
       gap: 8px;
     }
     .sdq-suggestions__card {
-      border: 1px solid var(--sdq-accent-border);
-      background: var(--sdq-accent-muted);
-      color: var(--sdq-accent);
-      border-radius: var(--sdq-radius-sm);
+      border: 1px solid var(--g-line-rune);
+      background: var(--g-stone);
+      color: var(--g-bone);
+      border-radius: var(--g-r-ctl);
+      min-height: var(--g-touch);
       padding: 6px 12px;
-      font: 12px/1.4 system-ui, sans-serif;
+      font: 400 15px/1.35 var(--g-font-body);
       cursor: pointer;
       text-align: left;
       max-width: 100%;
     }
     .sdq-suggestions__card:hover:not(:disabled) {
-      background: rgba(196, 147, 234, 0.22);
-      color: var(--sdq-text);
+      background: var(--g-stone-hi);
+      border-color: var(--g-arcane-hi);
     }
+    .sdq-suggestions__card::before { content: "+ "; color: var(--g-arcane); font-weight: 700; }
     .sdq-suggestions__card--used,
     .sdq-suggestions__card:disabled {
       opacity: 0.45;

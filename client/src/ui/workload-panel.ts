@@ -104,7 +104,7 @@ function injectStyles(): void {
       padding: 10px 12px;
       box-shadow: var(--sdq-shadow);
       font-family: var(--sdq-font-mono);
-      font-size: 11px;
+      font-size: 13px;
       color: var(--sdq-text);
     }
     .sdq-workload[hidden] { display: none !important; }
@@ -124,7 +124,7 @@ function injectStyles(): void {
       font-weight: 700;
       margin: 0;
       letter-spacing: 0;
-      font-size: 10px;
+      font-size: 12px;
       color: var(--sdq-text-subtle);
     }
     .sdq-workload__collapse {
@@ -151,7 +151,7 @@ function injectStyles(): void {
     }
     .sdq-workload__field label {
       color: var(--sdq-text-subtle);
-      font-size: 10px;
+      font-size: 12px;
     }
     .sdq-workload__field input {
       width: 100%;

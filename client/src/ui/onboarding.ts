@@ -83,7 +83,7 @@ function injectOnboardingStyles(root: HTMLElement): void {
       margin-bottom: 16px;
     }
     .sdq-onboarding__step {
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 600;
       letter-spacing: 0;
       color: var(--sdq-text-muted);

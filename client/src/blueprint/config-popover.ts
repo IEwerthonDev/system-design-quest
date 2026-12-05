@@ -110,7 +110,7 @@ function injectStyles(): void {
     .sdq-config-popover__desc { color: var(--sdq-text-muted); margin-bottom: 12px; line-height: 1.4; }
     .sdq-config-popover__field { margin-bottom: 10px; }
     .sdq-config-popover__field label {
-      display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 11px; letter-spacing: 0.04em;
+      display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; letter-spacing: 0.04em;
     }
     .sdq-config-popover input[type="range"] { width: 100%; }
     .sdq-config-popover select, .sdq-config-popover input[type="text"], .sdq-config-popover textarea {
@@ -118,17 +118,17 @@ function injectStyles(): void {
       color: var(--sdq-text); border-radius: var(--sdq-radius-sm); padding: 6px 8px; font: inherit;
     }
     .sdq-config-popover textarea { min-height: 64px; resize: vertical; }
-    .sdq-config-popover__notes-title { font-size: 11px; margin: 12px 0 6px; letter-spacing: 0.04em; }
-    .sdq-config-popover__hint { font-size: 10px; color: var(--sdq-text-subtle); margin-top: 8px; }
+    .sdq-config-popover__notes-title { font-size: 13px; margin: 12px 0 6px; letter-spacing: 0.04em; }
+    .sdq-config-popover__hint { font-size: 12px; color: var(--sdq-text-subtle); margin-top: 8px; }
     .sdq-config-popover__advanced-toggle {
-      width: 100%; margin: 4px 0 10px; padding: 6px 8px; font: inherit; font-size: 11px;
+      width: 100%; margin: 4px 0 10px; padding: 6px 8px; font: inherit; font-size: 13px;
       background: rgba(0,0,0,0.25); border: 1px solid rgba(164, 156, 178,0.3); border-radius: var(--sdq-radius-sm);
       color: var(--sdq-text-muted); cursor: pointer; text-align: left;
     }
     .sdq-config-popover__advanced-toggle:hover { color: var(--sdq-text); }
     .sdq-config-popover__advanced[hidden] { display: none; }
     .sdq-config-popover__checkbox-row {
-      display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 11px;
+      display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 13px;
     }
     .sdq-config-popover__checkbox-row input { width: auto; }
   `;

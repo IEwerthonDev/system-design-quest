@@ -26,16 +26,16 @@ function ensureStyles(): void {
       font-family: var(--sdq-font, system-ui, sans-serif);
     }
     .sdq-not-found__card { max-width: 420px; text-align: center; }
-    .sdq-not-found__title { margin: 0 0 8px; font-size: 22px; }
+    .sdq-not-found__title { margin: 0 0 8px; font: 700 40px/1.05 var(--g-font-display); }
     .sdq-not-found__body { margin: 0 0 20px; color: var(--sdq-text-muted); }
     .sdq-not-found__home {
       min-height: 44px;
       padding: 10px 16px;
       border-radius: var(--sdq-radius-sm, 6px);
-      border: 1px solid var(--sdq-accent-border, rgba(196, 147, 234, 0.35));
-      background: var(--sdq-accent-muted, rgba(196, 147, 234, 0.15));
-      color: var(--sdq-text);
-      font: 600 14px var(--sdq-font, system-ui, sans-serif);
+      border: 1px solid var(--g-parchment);
+      background: var(--g-parchment);
+      color: var(--g-ink);
+      font: 700 15px var(--g-font-body);
       cursor: pointer;
     }
   `;

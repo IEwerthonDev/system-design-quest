@@ -121,7 +121,7 @@ function injectHintsStyles(root: HTMLElement): void {
     }
     .sdq-hints__check {
       flex-shrink: 0;
-      font-size: 11px;
+      font-size: 13px;
       margin-top: 1px;
     }
   `;

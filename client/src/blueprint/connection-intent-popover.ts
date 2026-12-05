@@ -66,7 +66,7 @@ function injectStyles(): void {
       font-weight: 700; letter-spacing: 0.04em; display: block;
     }
     .sdq-connection-intent__role {
-      color: var(--sdq-text-muted); font-size: 10px; letter-spacing: 0.06em; margin-top: 2px;
+      color: var(--sdq-text-muted); font-size: 12px; letter-spacing: 0.06em; margin-top: 2px;
     }
     .sdq-connection-intent__close {
       background: transparent; border: none; color: var(--sdq-text-muted); cursor: pointer; font-size: 16px;
@@ -86,8 +86,8 @@ function injectStyles(): void {
       display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px;
     }
     .sdq-connection-intent__short { font-weight: 700; color: var(--sdq-text); }
-    .sdq-connection-intent__option-role { color: var(--sdq-text-muted); font-size: 10px; letter-spacing: 0.05em; }
-    .sdq-connection-intent__option-desc { color: var(--sdq-text-muted); line-height: 1.35; font-size: 11px; }
+    .sdq-connection-intent__option-role { color: var(--sdq-text-muted); font-size: 12px; letter-spacing: 0.05em; }
+    .sdq-connection-intent__option-desc { color: var(--sdq-text-muted); line-height: 1.35; font-size: 13px; }
     .sdq-connection-intent__delete {
       display: block; width: 100%; margin-top: 10px; min-height: 44px;
       background: transparent; border: 1px solid var(--sdq-danger);

@@ -341,3 +341,9 @@ textarea:focus-visible,
   .sdq-findings {
   visibility: hidden;
 }
+
+/* Canvas chrome lives in the canvas layout; elsewhere the blueprint is a dimmed backdrop. */
+html:not(.sdq-cv-on) .sdq-blueprint-zoom,
+html:not(.sdq-cv-on) .sdq-blueprint-history {
+  display: none;
+}

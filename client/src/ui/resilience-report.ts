@@ -30,7 +30,7 @@ function injectStyles(): void {
     }
     .sdq-resilience-report__title {
       margin: 0;
-      font: 700 11px var(--sdq-font);
+      font: 700 13px var(--g-font-body);
       letter-spacing: 0;
       color: var(--sdq-text-subtle);
     }
@@ -49,7 +49,7 @@ function injectStyles(): void {
     .sdq-resilience-report__table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 11px;
+      font-size: 13px;
     }
     .sdq-resilience-report__table th,
     .sdq-resilience-report__table td {

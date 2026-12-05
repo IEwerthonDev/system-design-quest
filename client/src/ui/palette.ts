@@ -166,7 +166,7 @@ function injectPaletteStyles(root: HTMLElement): void {
       border-radius: var(--sdq-radius-sm);
       padding: 4px 8px;
       cursor: pointer;
-      font: 600 11px system-ui, sans-serif;
+      font: 700 14px var(--g-font-body);
     }
     .sdq-palette__collapse:hover {
       background: var(--sdq-hover-bg);
@@ -231,7 +231,7 @@ function injectPaletteStyles(root: HTMLElement): void {
     }
     .sdq-palette__hint {
       display: none;
-      font-size: 11px;
+      font-size: 13px;
       color: var(--sdq-text-subtle);
       margin: -4px 0 10px;
       line-height: 1.35;

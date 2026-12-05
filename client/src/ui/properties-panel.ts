@@ -66,7 +66,7 @@ function injectPropertiesStyles(root: HTMLElement): void {
       display: block;
     }
     .sdq-properties__title {
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 600;
       letter-spacing: 0;
       color: var(--sdq-text-muted);
@@ -79,7 +79,7 @@ function injectPropertiesStyles(root: HTMLElement): void {
       margin-bottom: 12px;
     }
     .sdq-properties__label {
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--sdq-text-muted);
     }

@@ -100,7 +100,7 @@ function injectNodeCardStyles(): void {
     .sdq-node__load-label--hot { color: var(--sdq-danger); }
     .sdq-node__load-label--warn { color: var(--sdq-warning); }
     .sdq-node__load-reason {
-      font: 500 10px/1.3 var(--sdq-font);
+      font: 500 12px/1.3 var(--g-font-body);
       white-space: normal;
       overflow-wrap: anywhere;
       letter-spacing: 0;

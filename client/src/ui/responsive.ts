@@ -200,7 +200,7 @@ function injectResponsiveStyles(): void {
     .sdq-layout--phone .sdq-settings-btn--in-header,
     .sdq-layout--phone .sdq-phase-share {
       padding: 6px 10px;
-      font-size: 11px;
+      font-size: 13px;
       white-space: nowrap;
     }
     .sdq-layout--phone .sdq-session-header__brand-sub {

@@ -82,7 +82,7 @@ function injectStyles(): void {
       padding: 10px 12px;
       box-shadow: var(--sdq-shadow);
       font-family: var(--sdq-font-mono);
-      font-size: 11px;
+      font-size: 13px;
       color: var(--sdq-text);
     }
     .sdq-chaos-lab[hidden] { display: none !important; }
@@ -98,7 +98,7 @@ function injectStyles(): void {
       margin: 0;
       font-weight: 700;
       letter-spacing: 0;
-      font-size: 10px;
+      font-size: 12px;
       color: var(--sdq-text-subtle);
     }
     .sdq-chaos-lab__collapse {
@@ -126,7 +126,7 @@ function injectStyles(): void {
     }
     .sdq-chaos-lab__section-title {
       margin: 12px 0 6px;
-      font: 700 11px var(--sdq-font);
+      font: 700 13px var(--g-font-body);
       letter-spacing: 0;
       color: var(--sdq-text-subtle);
     }

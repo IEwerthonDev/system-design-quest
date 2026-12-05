@@ -93,7 +93,7 @@ function injectRequirementsStyles(root: HTMLElement): void {
       margin-bottom: 18px;
     }
     .sdq-requirements__section-title {
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 600;
       letter-spacing: 0;
       color: var(--sdq-text-muted);
@@ -145,20 +145,22 @@ function injectRequirementsStyles(root: HTMLElement): void {
     }
     .sdq-requirements__input {
       flex: 1;
-      border: 1px solid var(--sdq-border);
-      background: var(--sdq-bg-surface);
-      color: var(--sdq-text);
-      border-radius: var(--sdq-radius-sm);
+      border: 1px solid var(--g-line-rune);
+      background: var(--g-stone);
+      color: var(--g-bone);
+      border-radius: var(--g-r-ctl);
+      min-height: var(--g-touch);
       padding: 8px 10px;
-      font: 13px var(--sdq-font);
+      font: 15px var(--g-font-body);
     }
     .sdq-requirements__add {
-      border: 1px solid var(--sdq-accent-border);
-      background: var(--sdq-accent-muted);
-      color: var(--sdq-text);
-      border-radius: var(--sdq-radius-sm);
-      padding: 8px 12px;
-      font: 600 13px var(--sdq-font);
+      border: 1px solid var(--g-line-rune);
+      background: var(--g-stone);
+      color: var(--g-bone);
+      border-radius: var(--g-r-ctl);
+      min-height: var(--g-touch);
+      padding: 0 14px;
+      font: 700 15px var(--g-font-body);
       cursor: pointer;
       white-space: nowrap;
     }
@@ -169,25 +171,26 @@ function injectRequirementsStyles(root: HTMLElement): void {
     }
     .sdq-requirements__warning {
       font-size: 13px;
-      color: var(--sdq-warning);
-      background: rgba(234, 179, 8, 0.12);
-      border: 1px solid rgba(234, 179, 8, 0.35);
+      color: var(--g-bone);
+      background: var(--g-stone);
+      border: 1px solid var(--g-warn);
       border-radius: var(--sdq-radius-sm);
       padding: 10px 12px;
       margin-bottom: 16px;
     }
     .sdq-requirements__advance {
       width: 100%;
-      border: 1px solid var(--sdq-focus-ring);
-      background: var(--sdq-accent-muted);
-      color: var(--sdq-text);
-      border-radius: var(--sdq-radius-sm);
-      padding: 12px 16px;
-      font: 600 15px var(--sdq-font);
+      min-height: 52px;
+      border: 1px solid var(--g-parchment);
+      background: var(--g-parchment);
+      color: var(--g-ink);
+      border-radius: var(--g-r-ctl);
+      padding: 0 16px;
+      font: 700 17px var(--g-font-body);
       cursor: pointer;
     }
     .sdq-requirements__advance:hover {
-      background: rgba(106, 47, 201, 0.95);
+      background: var(--g-parchment-hi);
     }
   `;
   root.append(style);
