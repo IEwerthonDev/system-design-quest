@@ -4,6 +4,7 @@ const SECRET = 'sk-e2e-SECRET-0123456789';
 const PASSPHRASE = 'frase longa do cofre';
 
 async function openVault(page: Page) {
+  await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
   await page.goto('/');
   await page.getByTestId('library-sandbox-cta').click();
   await page.getByTestId('canvas-tab-mentor').click();

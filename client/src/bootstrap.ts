@@ -11,6 +11,9 @@ import { isKnownAppPath, mountNotFound } from './ui/not-found';
 import { t } from './i18n/t';
 import { clearDraft, loadDraft } from './session/draft';
 import { sharedPayloadToDesignSession } from './share/share-design';
+import { shouldShowIntro } from './storage/intro';
+import { mountLanding } from './ui/landing';
+import { startGoogleLogin } from './auth/auth-api';
 
 export interface BootstrapOptions {
   storage?: Storage;
@@ -204,6 +207,25 @@ function showLibrary(
   );
 }
 
+function showLanding(
+  container: HTMLElement,
+  blueprintHost: HTMLElement | null,
+  preferences: UserPreferences,
+  history: Pick<History, 'replaceState'> | undefined,
+): void {
+  setCanvasInteractive(blueprintHost, false);
+  const landing = mountLanding(container, {
+    storage: optionsStorage,
+    onPlayGuest: () => {
+      history?.replaceState(null, '', '/');
+      landing.destroy();
+      clearAppUi(container, blueprintHost);
+      showLibrary(container, blueprintHost, preferences);
+    },
+    onSignIn: () => startGoogleLogin(),
+  });
+}
+
 export function bootstrapApp(
   container: HTMLElement,
   blueprintHost: HTMLElement | null,
@@ -225,6 +247,11 @@ export function bootstrapApp(
   }
   const inspection = loc ? inspectShareHash(loc.hash) : { status: 'none' as const };
   if (inspection.status === 'none' || !loc) {
+    const storageForIntro = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (loc && shouldShowIntro({ search: loc.search, hash: loc.hash, storage: storageForIntro })) {
+      showLanding(container, blueprintHost, preferences, history);
+      return;
+    }
     showLibrary(container, blueprintHost, preferences);
     return;
   }

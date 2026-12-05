@@ -36,6 +36,7 @@ test.describe('study session happy path', () => {
 
     await page.addInitScript(() => {
       window.localStorage.clear();
+      window.localStorage.setItem('sdq-intro-seen', '1');
     });
 
     await page.goto('/');

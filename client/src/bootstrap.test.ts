@@ -78,7 +78,8 @@ describe('bootstrapApp', () => {
     expect(container.querySelector('[data-testid="chrome"]')).toBeNull();
   });
 
-  it('always opens the problem library as home', () => {
+  it('opens the problem library as home once the intro was seen', () => {
+    storage.setItem('sdq-intro-seen', '1');
     bootstrapApp(container, null, { storage });
     expect(mountProblemLibrary).toHaveBeenCalled();
     expect(mountPhaseNavigation).not.toHaveBeenCalled();
@@ -221,6 +222,7 @@ describe('bootstrapApp', () => {
   });
 
   it('opens the URL shortener in guided mode when the tutorial is chosen', () => {
+    storage.setItem('sdq-intro-seen', '1');
     bootstrapApp(container, null, { storage });
     const callbacks = vi.mocked(mountProblemLibrary).mock.calls[0]![1];
     callbacks.onSelect({ problemId: 'url-shortener', mode: 'study', guided: true });
@@ -247,10 +249,35 @@ describe('bootstrapApp', () => {
   });
 
   it('serves the library for the app root and index.html', () => {
+    storage.setItem('sdq-intro-seen', '1');
     for (const pathname of ['/', '/index.html']) {
       vi.mocked(mountProblemLibrary).mockClear();
       bootstrapApp(container, null, { storage, location: { hash: '', pathname, search: '' } as Location });
       expect(mountProblemLibrary).toHaveBeenCalled();
     }
+  });
+
+  it('first visit shows the landing; "Jogar agora, sem login" remembers it and opens the board', () => {
+    const replaceState = vi.fn();
+    bootstrapApp(container, null, {
+      storage,
+      location: { hash: '', pathname: '/', search: '' } as Location,
+      history: { replaceState },
+    });
+    expect(container.querySelector('[data-testid="landing"]')).not.toBeNull();
+    expect(mountProblemLibrary).not.toHaveBeenCalled();
+    container.querySelector<HTMLButtonElement>('[data-testid="landing-play-guest"]')!.click();
+    expect(storage.getItem('sdq-intro-seen')).toBe('1');
+    expect(container.querySelector('[data-testid="landing"]')).toBeNull();
+    expect(mountProblemLibrary).toHaveBeenCalled();
+  });
+
+  it('second visit skips the landing; /?intro=1 reopens it', () => {
+    storage.setItem('sdq-intro-seen', '1');
+    bootstrapApp(container, null, { storage, location: { hash: '', pathname: '/', search: '' } as Location });
+    expect(container.querySelector('[data-testid="landing"]')).toBeNull();
+    container.replaceChildren();
+    bootstrapApp(container, null, { storage, location: { hash: '', pathname: '/', search: '?intro=1' } as Location });
+    expect(container.querySelector('[data-testid="landing"]')).not.toBeNull();
   });
 });

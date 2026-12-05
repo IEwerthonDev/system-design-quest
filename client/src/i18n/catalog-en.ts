@@ -422,7 +422,48 @@ export type UiStringKey =
   | 'library.filter.label'
   | 'library.sandbox.title'
   | 'library.rankingOf'
-  | 'library.act.hardNote';
+  | 'library.act.hardNote'
+  | 'landing.title'
+  | 'landing.lede'
+  | 'landing.playGuest'
+  | 'landing.fine'
+  | 'landing.stage.caption'
+  | 'landing.stage.sub'
+  | 'landing.stage.live'
+  | 'landing.stage.liveStill'
+  | 'landing.stage.traffic'
+  | 'landing.stage.flag'
+  | 'landing.stage.isBottleneck'
+  | 'landing.stage.reasonFallback'
+  | 'landing.stage.drag'
+  | 'landing.stage.more'
+  | 'landing.stage.ok'
+  | 'landing.queue'
+  | 'landing.flow.title'
+  | 'landing.flow.lede'
+  | 'landing.flow.1'
+  | 'landing.flow.2'
+  | 'landing.flow.3'
+  | 'landing.flow.4'
+  | 'landing.step1.body'
+  | 'landing.step1.dau'
+  | 'landing.step1.reads'
+  | 'landing.step1.writes'
+  | 'landing.step1.storage'
+  | 'landing.step2.body'
+  | 'landing.step3.body'
+  | 'landing.step4.quote'
+  | 'landing.step4.body'
+  | 'landing.facts.title'
+  | 'landing.facts.quests'
+  | 'landing.facts.components'
+  | 'landing.facts.failures'
+  | 'landing.facts.modes'
+  | 'landing.facts.locale'
+  | 'landing.facts.byok'
+  | 'landing.close'
+  | 'landing.closeSub'
+  | 'landing.madeIn';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -856,6 +897,47 @@ export const CATALOG_EN: UiCatalog = {
   'library.sandbox.title': "Free lab",
   'library.rankingOf': "Leaderboard for {title}",
   'library.act.hardNote': "Tip: pass an easy quest first; hard ones assume cache, queues and replicas.",
+  'landing.title': "Design systems. Watch where they break.",
+  'landing.lede': "A system design game in the browser. You build the architecture with **load balancers, caches, queues and databases**, and the simulator throws **500 to 80,000 requests per second** at it. Then two AI judges grade it and tell you what to fix.",
+  'landing.playGuest': "Play now, no sign-in",
+  'landing.fine': "Free and open source. Without signing in, your progress stays in this browser. Sign in to sync it and join the leaderboard.",
+  'landing.stage.caption': "URL Shortener",
+  'landing.stage.sub': "the first quest",
+  'landing.stage.live': "▷ simulating",
+  'landing.stage.liveStill': "simulating (no animation)",
+  'landing.stage.traffic': "Traffic",
+  'landing.stage.flag': "Bottleneck",
+  'landing.stage.isBottleneck': "{node} is the bottleneck",
+  'landing.stage.reasonFallback': "load is above what this component can serve",
+  'landing.stage.drag': "Drag to watch the rest break.",
+  'landing.stage.more': "And {n} more components are over capacity.",
+  'landing.stage.ok': "Everything within capacity.",
+  'landing.queue': "Queue",
+  'landing.flow.title': "One quest, from brief to grade",
+  'landing.flow.lede': "Each quest is a system design interview problem with real scale numbers. This is the first one, with a guided tutorial.",
+  'landing.flow.1': "Read the problem",
+  'landing.flow.2': "List the requirements",
+  'landing.flow.3': "Build and run the simulation",
+  'landing.flow.4': "Get your grade",
+  'landing.step1.body': "Bit.ly: map long URLs to short codes, with far more reads than writes.",
+  'landing.step1.dau': "Daily users",
+  'landing.step1.reads': "Peak reads/s",
+  'landing.step1.writes': "Peak writes/s",
+  'landing.step1.storage': "Storage",
+  'landing.step2.body': "There are clickable suggestions for anyone who never wrote a requirement.",
+  'landing.step3.body': "Drag, connect, press Simulate. Every link shows how many requests pass through it, and the panel says how many RPS the design holds. In Chaos you can take down an instance and watch the cascade.",
+  'landing.step4.quote': "\"Both judges converged on 85/100 after balancing scalability rigor and pragmatic trade-offs.\"",
+  'landing.step4.body': "Then come what worked, what is missing and why.",
+  'landing.facts.title': "What's inside",
+  'landing.facts.quests': "**quests** in three levels, from URL Shortener to Ticketmaster.",
+  'landing.facts.components': "**components**, from DNS and CDN to Kafka and object storage.",
+  'landing.facts.failures': "**failures to inject**: instance crash, network partition, cache stampede, availability zone down.",
+  'landing.facts.modes': "**modes**: Practice, untimed, and Speedrun, with a leaderboard. Only passing runs get ranked.",
+  'landing.facts.locale': "Interface in Portuguese and English. Industry terms (p99, SLO, RPS) stay in English in both.",
+  'landing.facts.byok': "**Optional AI mentor**, with your own key, kept in your browser.",
+  'landing.close': "The first quest takes about 20 minutes.",
+  'landing.closeSub': "It starts with the URL Shortener, with the walkthrough on.",
+  'landing.madeIn': "Made in Brazil.",
 };
 
 export type { Locale };
