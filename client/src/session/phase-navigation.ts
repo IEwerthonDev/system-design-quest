@@ -1373,9 +1373,9 @@ export function mountPhaseNavigation(
         onChange: applySimPartial,
         onMore: workloadPanel
           ? () => {
+              canvasLayout.setPanelOpen(true);
               workloadRequested = true;
               syncPanelTabs();
-              canvasLayout.setPanelOpen(true);
               canvasLayout.selectTab('workload');
             }
           : undefined,
