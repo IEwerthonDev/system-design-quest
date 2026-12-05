@@ -159,20 +159,21 @@ export async function handleAuthRequest(
       const code = firstQueryValue(query.code);
       const state = firstQueryValue(query.state);
       const oauthError = firstQueryValue(query.error);
-      const base = (options.env ?? process.env).AUTH_BASE_URL?.replace(/\/$/, '') || '/';
+      /* o login volta pro jogo (/play), não pra landing; sem AUTH_BASE_URL fica relativo à origem */
+      const base = ((options.env ?? process.env).AUTH_BASE_URL ?? '').replace(/\/$/, '');
       if (oauthError || !code || !state) {
         return {
           status: 302,
           body: {},
-          headers: { Location: `${base}/?auth=error` },
+          headers: { Location: `${base}/play?auth=error` },
         };
       }
       const { setCookie } = await service.handleGoogleCallback(code, state);
       const user = await service.getMe(setCookie.split(';')[0]);
       const next =
         user.publicNickname != null && user.publicNickname !== ''
-          ? `${base}/?auth=ok`
-          : `${base}/?auth=claim`;
+          ? `${base}/play?auth=ok`
+          : `${base}/play?auth=claim`;
       return {
         status: 302,
         body: {},

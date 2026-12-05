@@ -52,3 +52,37 @@ describe('handleAuthRequest error logging', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe('OAuth callback sends the player back to the game', () => {
+  const service = (publicNickname?: string): AuthService =>
+    ({
+      handleGoogleCallback: async () => ({ setCookie: 'sdq_session=abc; Path=/' }),
+      getMe: async () => ({ authenticated: true, publicNickname }),
+    }) as unknown as AuthService;
+
+  it.each([
+    ['nickname already claimed', 'ewe', '/play?auth=ok'],
+    ['first login, nickname still missing', undefined, '/play?auth=claim'],
+  ])('%s → %s', async (_name, nick, location) => {
+    const result = await handleAuthRequest({
+      method: 'GET',
+      url: '/api/auth/callback',
+      query: { code: 'c', state: 's' },
+      service: service(nick),
+      env: { AUTH_BASE_URL: 'https://systems-grimoire.vercel.app/' },
+    });
+    expect(result.status).toBe(302);
+    expect(result.headers?.Location).toBe(`https://systems-grimoire.vercel.app${location}`);
+  });
+
+  it('Google error goes to /play?auth=error, relative when AUTH_BASE_URL is unset', async () => {
+    const result = await handleAuthRequest({
+      method: 'GET',
+      url: '/api/auth/callback',
+      query: { error: 'access_denied' },
+      service: service('ewe'),
+      env: {},
+    });
+    expect(result.headers?.Location).toBe('/play?auth=error');
+  });
+});
