@@ -1,12 +1,15 @@
 import type { SessionHeader } from './session-header';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
-import { t } from '../i18n/t';
+import { t, tReplace } from '../i18n/t';
 import { uiIcon } from '../theme/runes';
+import { chromeIcon, type ChromeGlyph } from '../theme/ui-glyphs';
+import type { CanvasMode } from './canvas-shortcuts';
 
 /**
- * Canvas layout v2 (DESIGN §B.4, AD-049): header grid on top, palette on the left, a tabbed
- * panel column on the right that never covers nodes, and the simulation dock under the canvas.
- * ≤900px: bottom tab bar with labelled buttons and bottom sheets instead of FABs.
+ * Canvas v2 (CANVAS-V2 §0–2): "mundo em cima, mão embaixo".
+ * Desktop: session bar with mode tabs · left rail (Missão · Grimório · Versões) + one open panel ·
+ * HUD of the simulated world above the canvas · hand strip (edit/navigation) under it ·
+ * right column reserved for the panels. ≤900px keeps the phone dock, tab bar and sheets.
  */
 export type CanvasTabId = 'incident' | 'findings' | 'metrics' | 'mentor' | 'workload' | 'chaos' | 'component';
 
@@ -24,15 +27,36 @@ export interface CanvasMenuItem {
   phoneOnly?: boolean;
 }
 
+export type LeftPanelId = 'mission' | 'grimoire' | 'versions';
+
+/** A panel of the left rail; only one is open at a time (CANVAS-V2 §1.1). */
+export interface CanvasLeftPanel {
+  id: LeftPanelId;
+  labelKey: string;
+  icon: ChromeGlyph | 'grimoire';
+  open(): void;
+  close(): void;
+  isOpen(): boolean;
+}
+
 export interface MountCanvasLayoutOptions {
   header: SessionHeader;
   tabs: CanvasPanelTab[];
   simControls: HTMLElement;
+  /** "Carga 90/10 ▾" popover, next to the RPS field in the HUD. */
+  loadControl?: HTMLElement | null;
   zoomBar?: HTMLElement | null;
   historyBar?: HTMLElement | null;
   submit?: HTMLElement | null;
   problemButton?: HTMLElement | null;
   menuItems: CanvasMenuItem[];
+  leftPanels?: CanvasLeftPanel[];
+  /** Modes offered in the bar; Desastre needs the failure catalog, so Speedrun leaves it out. */
+  modes?: CanvasMode[];
+  onMode?(mode: CanvasMode): void;
+  onToggleMap?(): void;
+  onToggleLock?(): void;
+  onOpenShortcuts?(): void;
   onOpenPalette(): void;
   onClosePalette?(): void;
   isPhone?: () => boolean;
@@ -44,12 +68,32 @@ export interface CapacityReadout {
   currentRps: number;
   bottleneck: string | null;
   ceiling?: boolean;
+  /** Mission load (the cost cap's reference RPS): the status line says if it holds and the headroom. */
+  missionRps?: number | null;
+  /** The cost check's own verdict at the mission load, when there is one (wins over maxRps). */
+  missionOk?: boolean | null;
 }
 
 export interface CanvasLayout {
   panel: HTMLElement;
   dock: HTMLElement;
+  /** Desktop: HUD of the simulated world, on top of the canvas. */
+  hud: HTMLElement;
+  /** Desktop: hand strip (undo/redo, hint, Mapa, zoom, fit, lock), under the canvas. */
+  hand: HTMLElement;
   tabbar: HTMLElement;
+  setMode(mode: CanvasMode): void;
+  getMode(): CanvasMode;
+  setLocked(locked: boolean): void;
+  setMapOpen(open: boolean): void;
+  /** Opens one left panel (closing the others) or, with null, collapses the left column. */
+  setLeftPanel(id: LeftPanelId | null): void;
+  getLeftPanel(): LeftPanelId | null;
+  /** Ctrl+B: collapse the open left panel, or reopen the last one. */
+  toggleLeft(): void;
+  /** Re-reads which left panel is open (a panel closed itself, e.g. the Grimório's ‹). */
+  syncLeft(): void;
+  setRailBadge(id: LeftPanelId, count: number): void;
   setActive(active: boolean): void;
   selectTab(id: CanvasTabId): void;
   getSelectedTab(): CanvasTabId | null;
@@ -67,12 +111,15 @@ export interface CanvasLayout {
   setCost(monthlyUsd: number | null): void;
   /** Submeter: header corner on desktop, last tab-bar slot on phones. */
   attachSubmit(el: HTMLElement): void;
+  /** Carga popover: HUD on desktop, phone dock otherwise. */
+  attachLoad(el: HTMLElement): void;
   destroy(): void;
 }
 
 export const CANVAS_LAYOUT_CLASS = 'sdq-cv-on';
 export const CANVAS_PANEL_CLOSED_CLASS = 'sdq-cv-panel-closed';
 export const CANVAS_NO_PANEL_CLASS = 'sdq-cv-no-panel';
+export const CANVAS_LEFT_OPEN_CLASS = 'sdq-cv-left-open';
 
 export function formatRpsNumber(rps: number, locale: string): string {
   return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', {
@@ -100,6 +147,20 @@ export function capacityText(readout: CapacityReadout, locale: string): { text: 
   return { text: over ? `${t('canvas.capacity.over')} ${base}` : base, over };
 }
 
+/** "na carga da missão (1.000 RPS) sobra 4×" / "não aguenta a carga da missão (1.000 RPS)". */
+export function missionLoadText(readout: CapacityReadout, locale: string): { text: string; short: boolean } | null {
+  if (readout.maxRps == null || !readout.missionRps || readout.missionRps <= 0) return null;
+  const rps = formatRpsNumber(readout.missionRps, locale);
+  if (readout.missionOk === false || (readout.missionOk == null && readout.maxRps < readout.missionRps)) {
+    return { text: t('canvas.status.missionShort').replace('{rps}', rps), short: true };
+  }
+  const ratio = Math.max(1, readout.maxRps / readout.missionRps);
+  const n = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: ratio < 10 ? 1 : 0 }).format(
+    Math.floor(ratio * 10) / 10,
+  );
+  return { text: t('canvas.status.missionSpare').replace('{rps}', rps).replace('{n}', n), short: false };
+}
+
 function injectStyles(): void {
   if (document.getElementById('sdq-canvas-layout-styles')) return;
   const style = document.createElement('style');
@@ -107,31 +168,24 @@ function injectStyles(): void {
   style.textContent = `
     :root {
       --cv-top: calc(56px + env(safe-area-inset-top, 0px));
-      --cv-left: 248px;
-      --cv-right: 400px;
-      --cv-dock: 64px;
+      --cv-rail: 64px;
+      --cv-leftw: 256px;
+      --cv-left: var(--cv-rail);
+      --cv-right: 352px;
+      --cv-hud: 0px;
+      --cv-dock: 0px;
       --cv-tabbar: 0px;
     }
-    html.sdq-palette-is-collapsed { --cv-left: 52px; }
+    html.${CANVAS_LAYOUT_CLASS} { --cv-hud: 84px; --cv-dock: 48px; }
+    html.${CANVAS_LAYOUT_CLASS}.${CANVAS_LEFT_OPEN_CLASS} { --cv-left: calc(var(--cv-rail) + var(--cv-leftw)); }
     html.${CANVAS_PANEL_CLOSED_CLASS} { --cv-right: 76px; }
     html.${CANVAS_NO_PANEL_CLASS} { --cv-right: 0px; }
     html.${CANVAS_LAYOUT_CLASS} #blueprint-root {
-      top: var(--cv-top);
+      top: calc(var(--cv-top) + var(--cv-hud));
       left: var(--cv-left);
       right: var(--cv-right);
       bottom: calc(var(--cv-dock) + var(--cv-tabbar));
     }
-    html.${CANVAS_LAYOUT_CLASS} .sdq-palette {
-      top: var(--cv-top);
-      height: auto;
-      max-height: none;
-      bottom: 0;
-      width: 248px;
-      padding-left: 12px;
-      border-bottom: 0;
-      border-right: 1px solid var(--g-line-iron);
-    }
-    html.${CANVAS_LAYOUT_CLASS} .sdq-palette.sdq-palette--collapsed { width: 52px; padding: 12px 6px; }
     html.${CANVAS_LAYOUT_CLASS} .sdq-problem-tab { display: none !important; }
     .sdq-mentor-fab,
     .sdq-workload-fab,
@@ -142,13 +196,15 @@ function injectStyles(): void {
     html.${CANVAS_LAYOUT_CLASS} .sdq-live-metrics-backdrop,
     html.${CANVAS_LAYOUT_CLASS} .sdq-chaos-lab-backdrop,
     html.${CANVAS_LAYOUT_CLASS} .sdq-palette-fab { display: none !important; }
+    .sdq-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+    /* ── right column (reserved for the panels) ── */
     .sdq-cv-panel {
       position: fixed;
       top: var(--cv-top);
       right: 0;
       bottom: 0;
-      width: 400px;
+      width: var(--cv-right);
       z-index: 12;
       display: flex;
       flex-direction: column;
@@ -157,7 +213,7 @@ function injectStyles(): void {
       font-family: var(--g-font-body);
       color: var(--g-bone);
     }
-    .sdq-cv-panel[hidden], .sdq-cv-dock[hidden], .sdq-cv-tabbar[hidden] { display: none !important; }
+    .sdq-cv-panel[hidden], .sdq-cv-dock[hidden], .sdq-cv-tabbar[hidden], .sdq-cv-hud[hidden], .sdq-cv-hand[hidden], .sdq-cv-lrail[hidden], .sdq-cv-modes[hidden] { display: none !important; }
     .sdq-cv-panel__head {
       display: flex;
       align-items: flex-end;
@@ -171,7 +227,7 @@ function injectStyles(): void {
       flex: 1;
       min-width: 0;
     }
-    /* Contextual tabs (Incidente, Componente) get their own row so the five fixed tabs never scroll. */
+    /* Contextual tabs (Incidente, Componente) get their own row so the fixed tabs never scroll. */
     .sdq-cv-panel__tabrow {
       display: flex;
       flex-wrap: wrap;
@@ -270,8 +326,8 @@ function injectStyles(): void {
     html.${CANVAS_PANEL_CLOSED_CLASS} .sdq-cv-panel__head,
     html.${CANVAS_PANEL_CLOSED_CLASS} .sdq-cv-panel__body { display: none; }
     html.${CANVAS_PANEL_CLOSED_CLASS} .sdq-cv-rail { display: flex; }
-    .sdq-cv-rail button {
-      min-height: 52px;
+    .sdq-cv-rail button, .sdq-cv-lrail__btn {
+      min-height: 56px;
       padding: 4px 2px;
       display: grid;
       place-items: center;
@@ -284,9 +340,123 @@ function injectStyles(): void {
       cursor: pointer;
       text-align: center;
     }
-    .sdq-cv-rail button:hover { color: var(--g-bone); background: var(--g-stone); border-color: var(--g-line-iron); }
+    .sdq-cv-rail button:hover, .sdq-cv-lrail__btn:hover { color: var(--g-bone); background: var(--g-stone); border-color: var(--g-line-iron); }
+    .sdq-cv-lrail__btn svg { width: 20px; height: 20px; }
 
-    .sdq-cv-dock {
+    /* ── left rail: Missão · Grimório · Versões, one panel open at a time ── */
+    .sdq-cv-lrail {
+      position: fixed;
+      top: var(--cv-top);
+      left: 0;
+      bottom: 0;
+      width: var(--cv-rail);
+      z-index: 13;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 6px;
+      background: var(--g-crypt);
+      border-right: 1px solid var(--g-line-iron);
+      font-family: var(--g-font-body);
+    }
+    .sdq-cv-lrail__btn { position: relative; width: 100%; }
+    .sdq-cv-lrail__btn[aria-pressed="true"] { color: var(--g-bone); background: var(--g-arcane-night); border-color: var(--g-arcane); }
+    .sdq-cv-lrail__btn .sdq-cv-badge { position: absolute; top: 2px; right: 4px; background: var(--g-arcane); }
+    .sdq-cv-lrail__spacer { flex: 1; }
+    .sdq-cv-lrail__keys kbd {
+      display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px;
+      border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); background: var(--g-stone);
+      color: var(--g-ash); font: 600 12px var(--g-font-mono);
+    }
+
+    /* ── mode tabs in the session bar ── */
+    .sdq-cv-modes {
+      display: inline-flex;
+      align-items: stretch;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--g-line-rune);
+      border-radius: var(--g-r-ctl);
+      background: var(--g-abyss);
+    }
+    .sdq-cv-modes button {
+      min-height: 36px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      border: 1px solid transparent;
+      border-radius: var(--g-r-ctl);
+      color: var(--g-ash);
+      font: 700 14px var(--g-font-body);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sdq-cv-modes button:hover { color: var(--g-bone); background: var(--g-stone); }
+    .sdq-cv-modes button[aria-pressed="true"] { color: var(--g-bone); background: var(--g-arcane-night); border-color: var(--g-arcane); }
+    .sdq-cv-modes svg { width: 16px; height: 16px; flex: none; }
+    .sdq-cv-modes kbd {
+      display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px;
+      border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl);
+      color: var(--g-dust); font: 600 11px var(--g-font-mono);
+    }
+    html.${CANVAS_LAYOUT_CLASS} .sdq-session-header { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+    html.${CANVAS_LAYOUT_CLASS} .sdq-session-header__status { justify-content: flex-end; }
+    @media (min-width: 901px) { html.${CANVAS_LAYOUT_CLASS} .sdq-session-header__tools { display: none; } }
+
+    /* ── HUD: the simulated world, on top of the canvas ── */
+    .sdq-cv-hud {
+      position: fixed;
+      top: var(--cv-top);
+      left: var(--cv-left);
+      right: var(--cv-right);
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      background: var(--g-crypt);
+      border-bottom: 1px solid var(--g-line-iron);
+      font-family: var(--g-font-body);
+      container-type: inline-size;
+      container-name: cvhud;
+    }
+    .sdq-cv-hud__row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 52px;
+      padding: 6px 12px;
+    }
+    .sdq-cv-hud .sdq-sim-controls { display: contents; }
+    .sdq-cv-hud .sdq-sim-controls__start { order: 1; min-height: 40px; }
+    .sdq-cv-hud .sdq-sim-controls__rps { order: 2; }
+    .sdq-cv-hud .sdq-sim-controls__field--traffic { order: 3; flex: 0 1 140px; min-width: 96px; max-width: 160px; align-self: flex-end; padding-bottom: 6px; }
+    .sdq-cv-hud .sdq-sim-controls__field--traffic label { display: none; }
+    .sdq-cv-hud .sdq-sim-controls__field--rw { display: none; }
+    .sdq-cv-hud .sdq-load { order: 4; }
+    .sdq-cv-hud .sdq-load__btn { min-height: 40px; }
+    .sdq-cv-hud .sdq-load__pop { bottom: auto; top: calc(100% + 10px); }
+    .sdq-cv-hud .sdq-sim-controls__clock { order: 6; margin-left: auto; }
+    .sdq-cv-hud .sdq-sim-controls__speed { order: 7; }
+    .sdq-cv-hud .sdq-cv-capacity {
+      margin: 0;
+      padding: 6px 12px;
+      border-top: 1px solid var(--g-line-iron);
+      font: 500 14px/1.35 var(--g-font-body);
+      color: var(--g-ash);
+    }
+    @container cvhud (max-width: 760px) {
+      .sdq-cv-hud .sdq-sim-controls__field--traffic { display: none; }
+      .sdq-cv-hud .sdq-sim-controls__clock span:first-child { display: none; }
+      .sdq-cv-hud .sdq-cv-capacity { font-size: 13px; }
+    }
+    @container cvhud (max-width: 600px) {
+      .sdq-cv-hud__row { gap: 8px; }
+      .sdq-cv-hud .sdq-load__btn b { display: none; }
+    }
+
+    /* ── hand strip: editing and navigation, under the canvas ── */
+    .sdq-cv-hand {
       position: fixed;
       left: var(--cv-left);
       right: var(--cv-right);
@@ -295,37 +465,102 @@ function injectStyles(): void {
       z-index: 12;
       display: flex;
       align-items: center;
+      gap: 6px;
+      padding: 0 8px;
+      background: var(--g-crypt);
+      border-top: 1px solid var(--g-line-iron);
+      font-family: var(--g-font-body);
+      container-type: inline-size;
+      container-name: cvhand;
+    }
+    .sdq-cv-hand .sdq-blueprint-history { position: static; display: flex; gap: 2px; }
+    .sdq-cv-hand .sdq-blueprint-history button,
+    .sdq-cv-hand__btn,
+    .sdq-cv-hand .sdq-blueprint-zoom button {
+      position: relative;
+      flex: none;
+      min-width: 36px;
+      height: 36px;
+      padding: 0 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: none;
+      border: 1px solid transparent;
+      border-radius: var(--g-r-ctl);
+      color: var(--g-ash);
+      font: 700 14px var(--g-font-body);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sdq-cv-hand .sdq-blueprint-history button { font-size: 0; padding: 0; width: 36px; }
+    .sdq-cv-hand svg { width: 18px; height: 18px; flex: none; }
+    .sdq-cv-hand .sdq-blueprint-history button:hover:not(:disabled),
+    .sdq-cv-hand__btn:hover,
+    .sdq-cv-hand .sdq-blueprint-zoom button:hover { color: var(--g-bone); background: var(--g-stone); border-color: var(--g-line-iron); }
+    .sdq-cv-hand .sdq-blueprint-history button:disabled { opacity: 0.45; cursor: default; }
+    .sdq-cv-hand__btn[aria-pressed="true"] { color: var(--g-bone); background: var(--g-arcane-night); border-color: var(--g-arcane); }
+    .sdq-cv-hand__hint {
+      flex: 1 1 0;
+      min-width: 0;
+      margin: 0 6px;
+      font: 500 13px/1.25 var(--g-font-body);
+      color: var(--g-dust);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .sdq-cv-hand__sep { width: 1px; height: 24px; flex: none; background: var(--g-line-iron); }
+    .sdq-cv-hand .sdq-blueprint-zoom { position: static; display: flex; flex-direction: row; align-items: center; gap: 2px; }
+    .sdq-cv-hand .sdq-blueprint-zoom [data-testid="canvas-fit"] .sdq-blueprint-fit__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .sdq-cv-zoom-value { min-width: 44px; text-align: center; font: 600 12px var(--g-font-mono); color: var(--g-ash); }
+    @container cvhand (max-width: 640px) {
+      .sdq-cv-hand__btn--map span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      .sdq-cv-hand__hint { font-size: 12px; }
+    }
+    @container cvhand (max-width: 520px) {
+      .sdq-cv-hand [data-testid="canvas-zoom-in"],
+      .sdq-cv-hand [data-testid="canvas-zoom-out"] { display: none; }
+    }
+    html[data-cv-mode="diagram"] .sdq-cv-hud,
+    html[data-cv-mode="diagram"] .sdq-cv-hand { display: none !important; }
+    html[data-cv-mode="diagram"] { --cv-hud: 0px; --cv-dock: 0px; }
+
+    /* ── phone dock (≤900px): simulation at the thumb ── */
+    .sdq-cv-dock {
+      position: fixed;
+      left: var(--cv-left);
+      right: var(--cv-right);
+      bottom: var(--cv-tabbar);
+      height: var(--cv-dock);
+      z-index: 12;
+      display: none;
+      align-items: center;
       gap: 16px;
       padding: 0 12px;
       background: var(--g-crypt);
       border-top: 1px solid var(--g-line-iron);
       font-family: var(--g-font-body);
+      container-type: inline-size;
+      container-name: cvdock;
     }
     .sdq-cv-dock > .sdq-sim-controls { flex: 0 0 auto; }
-    /* "80% leitura" already names the split; the slider keeps "Leitura/escrita" as its aria-label */
-    .sdq-cv-dock .sdq-sim-controls__field:last-of-type label span:first-child { display: none; }
-    .sdq-cv-dock { container-type: inline-size; container-name: cvdock; }
-    @container cvdock (max-width: 980px) {
-      .sdq-cv-dock .sdq-sim-controls__field:first-of-type { display: none; }
-    }
+    .sdq-cv-dock .sdq-sim-controls__field--rw label span:first-child { display: none; }
     @container cvdock (max-width: 820px) {
-      .sdq-cv-dock [data-testid="canvas-zoom-in"],
-      .sdq-cv-dock [data-testid="canvas-zoom-out"],
-      .sdq-cv-zoom-value { display: none; }
-      .sdq-cv-capacity { font-size: 13px; line-height: 1.2; }
       .sdq-cv-dock .sdq-sim-controls__field { min-width: 104px; flex-basis: 110px; }
     }
     .sdq-cv-capacity {
       flex: 1 1 0;
       min-width: 0;
       margin: 0;
-      padding-left: 12px;
-      border-left: 1px solid var(--g-line-iron);
       font: 500 14px/1.25 var(--g-font-body);
       color: var(--g-ash);
     }
-    .sdq-cv-capacity[data-over="true"] { color: var(--g-hot); }
+    .sdq-cv-capacity[data-over="true"], .sdq-cv-capacity [data-short="true"] { color: var(--g-hot); }
     .sdq-cv-capacity b { font: 600 13px var(--g-font-mono); color: inherit; }
+    .sdq-cv-capacity__mission { color: var(--g-dust); }
     .sdq-cv-dock .sdq-blueprint-zoom {
       position: static;
       flex: none;
@@ -347,20 +582,14 @@ function injectStyles(): void {
       font: 700 15px var(--g-font-body);
       cursor: pointer;
     }
+    .sdq-cv-dock .sdq-blueprint-zoom svg { display: none; }
     .sdq-cv-dock .sdq-blueprint-zoom button:hover { border-color: var(--g-arcane-hi); background: var(--g-stone-hi); }
-    .sdq-cv-zoom-value { min-width: 44px; text-align: center; font: 600 12px var(--g-font-mono); color: var(--g-ash); }
 
     .sdq-session-header .sdq-blueprint-history {
       position: static;
       display: flex;
       flex-direction: row;
       gap: 4px;
-    }
-    .sdq-session-header .sdq-blueprint-history button {
-      min-width: 0;
-      min-height: 36px;
-      padding: 0 10px;
-      font: 700 14px var(--g-font-body);
     }
     .sdq-session-header .sdq-submit-bar {
       position: static;
@@ -472,31 +701,80 @@ function injectStyles(): void {
     .sdq-cv-scrim { display: none; }
     .sdq-cv-tabbar { display: none; }
 
-    /* 1101–1279: the Grimório becomes an icon column; names stay in the tooltip and aria-label. */
+    /* ── desktop placement of the left panels next to the rail ── */
+    @media (min-width: 901px) {
+      html.${CANVAS_LAYOUT_CLASS} .sdq-palette {
+        top: var(--cv-top);
+        left: var(--cv-rail);
+        bottom: 0;
+        height: auto;
+        max-height: none;
+        width: var(--cv-leftw);
+        padding: 14px 12px 16px;
+        border-bottom: 0;
+        border-right: 1px solid var(--g-line-iron);
+        background: var(--g-crypt);
+        z-index: 11;
+      }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-palette.sdq-palette--collapsed { display: none; }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-problem-drawer {
+        top: var(--cv-top);
+        left: var(--cv-rail);
+        bottom: 0;
+        height: auto;
+        width: var(--cv-leftw);
+        padding: 14px 16px 24px;
+        transform: none;
+        transition: none;
+        display: none;
+        z-index: 11;
+        background: var(--g-crypt);
+        border-right: 1px solid var(--g-line-iron);
+        font: 15px/1.45 var(--g-font-body);
+      }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-problem-drawer--open { display: block; }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-versions {
+        left: var(--cv-rail);
+        right: auto;
+        width: var(--cv-leftw);
+        z-index: 11;
+        box-shadow: none;
+        border-left: 0;
+        border-right: 1px solid var(--g-line-iron);
+      }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-session-header .sdq-problem-btn,
+      html.${CANVAS_LAYOUT_CLASS} .sdq-session-header .sdq-versions-btn { display: none; }
+    }
+
+    /* 1101–1279: narrower left panel and right column; the HUD slider goes (the field stays). */
     @media (min-width: 1101px) and (max-width: 1279px) {
-      :root { --cv-left: 64px; }
-      html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) { width: 64px; padding: 8px 6px; overflow-x: hidden; }
-      html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) :is(.sdq-palette__name, .sdq-palette__title, .sdq-palette__hint, .sdq-palette__rarity) { display: none !important; }
-      html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) .sdq-palette__category { font-size: 0; justify-content: center; padding: 6px 0 2px; border-top: 1px solid var(--g-line-iron); }
-      html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) .sdq-palette__category svg { width: 16px; height: 16px; }
-      html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) .sdq-palette__item { justify-content: center; padding: 0; min-height: var(--g-touch); gap: 0; }
-      html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) .sdq-palette__header { justify-content: center; }
+      :root { --cv-leftw: 220px; --cv-right: 316px; }
+      .sdq-cv-modes button { padding: 0 10px; }
+      .sdq-cv-modes kbd { display: none; }
+      .sdq-cv-hud .sdq-sim-controls__field--traffic { display: none; }
+      .sdq-cv-hud .sdq-sim-controls__clock span:first-child { display: none; }
     }
 
     @media (max-width: 1100px) and (min-width: 901px) {
-      :root { --cv-right: 76px; }
-      html:not(.${CANVAS_PANEL_CLOSED_CLASS}) .sdq-cv-panel { box-shadow: var(--g-float); z-index: 16; }
+      :root { --cv-leftw: 220px; --cv-right: 76px; }
+      .sdq-cv-modes kbd { display: none; }
+      .sdq-cv-modes button { padding: 0 8px; }
+      .sdq-cv-hud .sdq-sim-controls__field--traffic { display: none; }
+      html:not(.${CANVAS_PANEL_CLOSED_CLASS}) .sdq-cv-panel { width: 352px; box-shadow: var(--g-float); z-index: 16; }
     }
 
     @media (max-width: 900px) {
       :root {
         --cv-top: calc(52px + env(safe-area-inset-top, 0px));
+        --cv-rail: 0px;
         --cv-left: 0px;
         --cv-right: 0px;
-        --cv-dock: 156px;
         --cv-tabbar: calc(64px + env(safe-area-inset-bottom, 0px));
       }
-      html.sdq-palette-is-collapsed, html.${CANVAS_PANEL_CLOSED_CLASS} { --cv-left: 0px; --cv-right: 0px; }
+      html.${CANVAS_LAYOUT_CLASS} { --cv-hud: 0px; --cv-dock: 156px; }
+      html.${CANVAS_LAYOUT_CLASS}.${CANVAS_LEFT_OPEN_CLASS}, html.${CANVAS_PANEL_CLOSED_CLASS} { --cv-left: 0px; --cv-right: 0px; }
+      .sdq-cv-hud, .sdq-cv-hand, .sdq-cv-lrail, .sdq-cv-modes { display: none !important; }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-session-header { grid-template-columns: auto minmax(0, 1fr) auto auto; }
       html.${CANVAS_LAYOUT_CLASS} .sdq-palette {
         top: auto !important;
         bottom: 0 !important;
@@ -516,6 +794,8 @@ function injectStyles(): void {
       }
       html.${CANVAS_LAYOUT_CLASS} .sdq-palette:not(.sdq-palette--collapsed) { transform: translateY(0) !important; }
       html.${CANVAS_LAYOUT_CLASS} .sdq-palette-backdrop { z-index: 29 !important; }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-palette__list { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+      html.${CANVAS_LAYOUT_CLASS} .sdq-palette__search kbd, html.${CANVAS_LAYOUT_CLASS} .sdq-palette__footer { display: none; }
       .sdq-cv-panel,
       html.${CANVAS_PANEL_CLOSED_CLASS} .sdq-cv-panel {
         top: auto;
@@ -558,23 +838,24 @@ function injectStyles(): void {
         background: rgba(10, 8, 16, 0.6);
       }
       .sdq-cv-dock {
+        display: flex;
         flex-wrap: wrap;
         align-content: center;
         gap: 6px 10px;
         padding: 6px 10px;
       }
       .sdq-cv-dock > .sdq-sim-controls { flex: 1 1 100%; }
-      /* telefone: desfaz o tamanho fixo do @container cvdock (max-width: 820px) dos 1280px —
+      /* telefone: desfaz o tamanho fixo do @container cvdock (max-width: 820px) —
          cada slider ocupa a largura útil na própria linha, com alvo de toque de 44px */
       .sdq-cv-dock .sdq-sim-controls__field { min-width: 0; flex-basis: calc(100% - 100px); }
-      .sdq-cv-dock .sdq-sim-controls__field:last-of-type { flex-basis: 100%; }
-      .sdq-cv-dock .sdq-sim-controls__field:last-of-type label span:first-child { display: inline; }
+      .sdq-cv-dock .sdq-sim-controls__field--rw { flex-basis: 100%; }
+      .sdq-cv-dock .sdq-sim-controls__field--rw label span:first-child { display: inline; }
       .sdq-cv-dock .sdq-sim-controls input[type="range"] { min-height: var(--g-touch); }
       .sdq-cv-capacity { flex: 1 1 0; min-width: 0; font-size: 13px; padding-left: 0; border-left: 0; }
       .sdq-cv-dock .sdq-blueprint-zoom button { min-width: var(--g-touch); height: var(--g-touch); }
       .sdq-cv-dock .sdq-blueprint-zoom [data-testid="canvas-zoom-in"],
       .sdq-cv-dock .sdq-blueprint-zoom [data-testid="canvas-zoom-out"],
-      .sdq-cv-zoom-value { display: none; }
+      .sdq-cv-dock .sdq-cv-zoom-value { display: none; }
       .sdq-cv-tabbar {
         position: fixed;
         left: 0;
@@ -800,7 +1081,7 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
   });
   scrim.addEventListener('click', () => setSheet(false));
 
-  /* ── simulation dock ─────────────────────────────── */
+  /* ── phone simulation dock ───────────────────────── */
   const dock = document.createElement('div');
   dock.className = 'sdq-cv-dock';
   dock.setAttribute('data-testid', 'sim-dock');
@@ -808,15 +1089,156 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
   capacity.className = 'sdq-cv-capacity';
   capacity.setAttribute('data-testid', 'canvas-capacity');
   capacity.setAttribute('aria-live', 'polite');
-  dock.append(options.simControls, capacity);
+  const capacityMain = document.createElement('span');
+  const capacityMission = document.createElement('span');
+  capacityMission.className = 'sdq-cv-capacity__mission';
+  capacityMission.setAttribute('data-testid', 'canvas-capacity-mission');
+  capacity.append(capacityMain, capacityMission);
   const zoomValue = document.createElement('span');
   zoomValue.className = 'sdq-cv-zoom-value';
   zoomValue.setAttribute('data-testid', 'canvas-zoom-value');
   if (options.zoomBar) {
     const zoomIn = options.zoomBar.querySelector('[data-testid="canvas-zoom-in"]');
     if (zoomIn) zoomIn.before(zoomValue);
-    dock.append(options.zoomBar);
   }
+
+  /* ── desktop HUD (world) and hand strip (edit/navigation) ── */
+  const hud = document.createElement('section');
+  hud.className = 'sdq-cv-hud';
+  hud.setAttribute('data-testid', 'canvas-hud');
+  const hudRow = document.createElement('div');
+  hudRow.className = 'sdq-cv-hud__row';
+  hud.append(hudRow);
+
+  const hand = document.createElement('div');
+  hand.className = 'sdq-cv-hand';
+  hand.setAttribute('role', 'toolbar');
+  hand.setAttribute('data-testid', 'canvas-hand');
+  const hint = document.createElement('p');
+  hint.className = 'sdq-cv-hand__hint';
+  hint.setAttribute('data-testid', 'canvas-hand-hint');
+  const handButton = (icon: ChromeGlyph, testId: string, extraClass = ''): { btn: HTMLButtonElement; label: HTMLSpanElement } => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `sdq-cv-hand__btn ${extraClass}`.trim();
+    btn.setAttribute('data-testid', testId);
+    const label = document.createElement('span');
+    btn.append(chromeIcon(icon), label);
+    return { btn, label };
+  };
+  const map = handButton('map', 'canvas-map', 'sdq-cv-hand__btn--map');
+  map.btn.setAttribute('aria-pressed', 'false');
+  map.btn.setAttribute('aria-keyshortcuts', 'M');
+  map.btn.addEventListener('click', () => options.onToggleMap?.());
+  const lock = handButton('unlock', 'canvas-lock');
+  lock.btn.setAttribute('aria-pressed', 'false');
+  lock.btn.setAttribute('aria-keyshortcuts', 'L');
+  lock.label.className = 'sdq-sr';
+  lock.btn.addEventListener('click', () => options.onToggleLock?.());
+  const sep = document.createElement('span');
+  sep.className = 'sdq-cv-hand__sep';
+  sep.setAttribute('aria-hidden', 'true');
+  let mode: CanvasMode = 'design';
+  let locked = false;
+  const renderHint = (): void => {
+    hint.textContent = t(locked ? 'canvas.hand.hintLocked' : mode === 'disaster' ? 'canvas.hand.hintDisaster' : 'canvas.hand.hint');
+  };
+
+  /* ── mode tabs (session bar centre) ── */
+  const MODE_META: Record<CanvasMode, { key: string; labelKey: string; icon: ChromeGlyph }> = {
+    design: { key: '1', labelKey: 'canvas.mode.design', icon: 'draw' },
+    disaster: { key: '2', labelKey: 'panel.chaos', icon: 'disaster' },
+    diagram: { key: '3', labelKey: 'canvas.mode.diagram', icon: 'diagram' },
+  };
+  const modes = document.createElement('div');
+  modes.className = 'sdq-cv-modes';
+  modes.setAttribute('role', 'group');
+  modes.setAttribute('data-testid', 'canvas-modes');
+  const modeButtons = new Map<CanvasMode, { btn: HTMLButtonElement; label: HTMLSpanElement }>();
+  for (const id of options.modes ?? ['design', 'disaster', 'diagram']) {
+    const meta = MODE_META[id];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('data-testid', `canvas-mode-${id}`);
+    btn.setAttribute('aria-keyshortcuts', meta.key);
+    const label = document.createElement('span');
+    const kbd = document.createElement('kbd');
+    kbd.textContent = meta.key;
+    kbd.setAttribute('aria-hidden', 'true');
+    btn.append(chromeIcon(meta.icon), label, kbd);
+    btn.addEventListener('click', () => {
+      if (mode !== id) options.onMode?.(id);
+    });
+    modes.append(btn);
+    modeButtons.set(id, { btn, label });
+  }
+  if (modeButtons.size < 2) modes.hidden = true;
+  const renderMode = (): void => {
+    for (const [id, { btn }] of modeButtons) btn.setAttribute('aria-pressed', String(id === mode));
+    if (active) html.dataset.cvMode = mode;
+    renderHint();
+  };
+  options.header.statusSlot.before(modes);
+
+  /* ── left rail ── */
+  const lrail = document.createElement('nav');
+  lrail.className = 'sdq-cv-lrail';
+  lrail.setAttribute('data-testid', 'canvas-left-rail');
+  const leftPanels = options.leftPanels ?? [];
+  const railButtons = new Map<LeftPanelId, { btn: HTMLButtonElement; label: HTMLSpanElement; badge: HTMLSpanElement }>();
+  let lastLeft: LeftPanelId | null = leftPanels.find((p) => p.id === 'grimoire')?.id ?? leftPanels[0]?.id ?? null;
+  const openLeft = (): LeftPanelId | null => leftPanels.find((p) => p.isOpen())?.id ?? null;
+  const syncLeft = (): void => {
+    const open = openLeft();
+    if (open) lastLeft = open;
+    for (const [id, { btn }] of railButtons) btn.setAttribute('aria-pressed', String(id === open));
+    html.classList.toggle(CANVAS_LEFT_OPEN_CLASS, active && open != null);
+    const view = window.__GAME_STATE__;
+    if (view) view.canvasView = { zoom: 1, panX: 0, panY: 0, locked: false, ...view.canvasView, leftPanel: open, mode };
+  };
+  const setLeftPanel = (id: LeftPanelId | null): void => {
+    for (const panel of leftPanels) if (panel.id !== id && panel.isOpen()) panel.close();
+    if (id) leftPanels.find((p) => p.id === id)?.open();
+    syncLeft();
+  };
+  for (const panel of leftPanels) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sdq-cv-lrail__btn';
+    btn.setAttribute('data-testid', `canvas-left-${panel.id}`);
+    const label = document.createElement('span');
+    const badge = document.createElement('span');
+    badge.className = 'sdq-cv-badge';
+    badge.hidden = true;
+    btn.append(panel.icon === 'grimoire' ? uiIcon('grimoire') : chromeIcon(panel.icon), label, badge);
+    btn.addEventListener('click', () => setLeftPanel(openLeft() === panel.id ? null : panel.id));
+    lrail.append(btn);
+    railButtons.set(panel.id, { btn, label, badge });
+  }
+  const railSpacer = document.createElement('span');
+  railSpacer.className = 'sdq-cv-lrail__spacer';
+  const keysBtn = document.createElement('button');
+  keysBtn.type = 'button';
+  keysBtn.className = 'sdq-cv-lrail__btn sdq-cv-lrail__keys';
+  keysBtn.setAttribute('data-testid', 'canvas-shortcuts-open');
+  keysBtn.setAttribute('aria-keyshortcuts', '?');
+  const keysKbd = document.createElement('kbd');
+  keysKbd.textContent = '?';
+  keysKbd.setAttribute('aria-hidden', 'true');
+  const keysLabel = document.createElement('span');
+  keysBtn.append(keysKbd, keysLabel);
+  keysBtn.addEventListener('click', () => options.onOpenShortcuts?.());
+  lrail.append(railSpacer, keysBtn);
+  if (leftPanels.length === 0) lrail.hidden = true;
+
+  const resizeObserver =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+          if (!active || isPhone() || mode === 'diagram') return;
+          html.style.setProperty('--cv-hud', `${Math.ceil(hud.getBoundingClientRect().height)}px`);
+        })
+      : null;
+  resizeObserver?.observe(hud);
 
   /* ── header: status, Problema, history, ⋯, Submeter ─ */
   const cost = document.createElement('span');
@@ -890,16 +1312,28 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
   /* ── hosting history + submit by layout ──────────── */
   const placeResponsive = (): void => {
     const phone = isPhone();
+    if (phone) {
+      if (options.simControls.parentElement !== dock) dock.prepend(options.simControls);
+      if (options.loadControl && options.loadControl.parentElement !== dock) options.simControls.after(options.loadControl);
+      if (capacity.parentElement !== dock) dock.append(capacity);
+      if (options.zoomBar && options.zoomBar.parentElement !== dock) dock.append(options.zoomBar);
+      html.style.removeProperty('--cv-hud');
+    } else {
+      if (options.simControls.parentElement !== hudRow) hudRow.prepend(options.simControls);
+      if (options.loadControl && options.loadControl.parentElement !== hudRow) hudRow.append(options.loadControl);
+      if (capacity.parentElement !== hud) hud.append(capacity);
+      const handOrder = [options.historyBar, hint, map.btn, sep, options.zoomBar, lock.btn].filter(
+        (el): el is HTMLElement => el != null,
+      );
+      if (handOrder.some((el, i) => hand.children[i] !== el)) hand.replaceChildren(...handOrder);
+    }
     if (options.historyBar) {
-      const host = phone ? tabbar : options.header.toolsSlot;
-      if (options.historyBar.parentElement !== host) {
-        if (phone) panelsBtn.after(options.historyBar);
-        else host.append(options.historyBar);
-      }
+      if (phone && options.historyBar.parentElement !== tabbar) panelsBtn.after(options.historyBar);
       for (const btn of options.historyBar.querySelectorAll('button')) {
         const isUndo = btn.getAttribute('data-testid') === 'canvas-undo';
-        if (phone && !btn.querySelector('svg')) btn.prepend(uiIcon(isUndo ? 'undo' : 'redo'));
-        if (!phone) btn.querySelector('svg')?.remove();
+        if (!btn.querySelector('svg')) btn.prepend(uiIcon(isUndo ? 'undo' : 'redo'));
+        btn.setAttribute('aria-label', btn.textContent?.trim() || t(isUndo ? 'undo.label' : 'redo.label'));
+        btn.setAttribute('aria-keyshortcuts', isUndo ? 'Control+Z' : 'Control+Shift+Z');
       }
     }
     if (options.submit) {
@@ -925,12 +1359,33 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     componentsLabel.textContent = t('palette.fab');
     panelsLabel.textContent = t('canvas.panels');
     costLabel.textContent = t('canvas.costMonth');
+    closeBtn.title = `${t('canvas.panelClose')} (])`;
+    closeBtn.setAttribute('aria-keyshortcuts', ']');
+    modes.setAttribute('aria-label', t('canvas.modes'));
+    for (const [id, { btn, label }] of modeButtons) {
+      label.textContent = t(MODE_META[id].labelKey);
+      btn.title = `${t(MODE_META[id].labelKey)} (${MODE_META[id].key})`;
+    }
+    lrail.setAttribute('aria-label', t('canvas.rail.label'));
+    for (const panel of leftPanels) {
+      const b = railButtons.get(panel.id);
+      if (b) b.label.textContent = t(panel.labelKey);
+    }
+    keysLabel.textContent = t('canvas.rail.shortcuts');
+    keysBtn.title = `${t('canvas.rail.shortcuts')} (?)`;
+    hud.setAttribute('aria-label', t('canvas.hud.label'));
+    hand.setAttribute('aria-label', t('canvas.hand.label'));
+    map.label.textContent = t('canvas.map');
+    map.btn.title = t('canvas.mapHint');
+    lock.label.textContent = t(locked ? 'canvas.unlock' : 'canvas.lock');
+    lock.btn.title = lock.label.textContent;
+    renderHint();
   };
   applyLabels();
   window.addEventListener(LOCALE_CHANGE_EVENT, applyLabels);
   window.addEventListener('resize', placeResponsive);
 
-  shell.append(scrim, panel, dock, tabbar);
+  shell.append(scrim, panel, lrail, hud, hand, dock, tabbar);
   if (options.tabs.length > 0) {
     selectTab(options.tabs[0]!.id);
   } else {
@@ -944,12 +1399,20 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     panel.hidden = !next || options.tabs.length === 0;
     dock.hidden = !next;
     tabbar.hidden = !next;
+    hud.hidden = !next;
+    hand.hidden = !next;
+    lrail.hidden = !next || leftPanels.length === 0;
+    modes.hidden = !next || modeButtons.size < 2;
     if (!next) {
       setSheet(false);
       setMenu(false);
-      html.classList.remove(CANVAS_PANEL_CLOSED_CLASS);
+      html.classList.remove(CANVAS_PANEL_CLOSED_CLASS, CANVAS_LEFT_OPEN_CLASS);
+      delete html.dataset.cvMode;
+      html.style.removeProperty('--cv-hud');
     } else {
       placeResponsive();
+      renderMode();
+      syncLeft();
       if (!isPhone() && panelOpen && selected) selectTab(selected);
     }
   };
@@ -957,8 +1420,38 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
   return {
     panel,
     dock,
+    hud,
+    hand,
     tabbar,
     setActive,
+    setMode(next) {
+      mode = next;
+      renderMode();
+      syncLeft();
+    },
+    getMode: () => mode,
+    setLocked(next) {
+      locked = next;
+      lock.btn.setAttribute('aria-pressed', String(next));
+      lock.btn.replaceChildren(chromeIcon(next ? 'lock' : 'unlock'), lock.label);
+      applyLabels();
+    },
+    setMapOpen(open) {
+      map.btn.setAttribute('aria-pressed', String(open));
+    },
+    setLeftPanel,
+    getLeftPanel: openLeft,
+    toggleLeft() {
+      if (openLeft()) setLeftPanel(null);
+      else setLeftPanel(lastLeft);
+    },
+    syncLeft,
+    setRailBadge(id, count) {
+      const b = railButtons.get(id);
+      if (!b) return;
+      b.badge.hidden = count <= 0;
+      b.badge.textContent = String(count);
+    },
     selectTab,
     getSelectedTab: () => selected,
     setPanelOpen,
@@ -1005,7 +1498,10 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     setCapacity(readout) {
       const locale = getLocale();
       const { text, over } = capacityText(readout, locale);
-      if (capacity.textContent !== text) capacity.textContent = text;
+      if (capacityMain.textContent !== text) capacityMain.textContent = text;
+      const mission = missionLoadText(readout, locale);
+      capacityMission.textContent = mission ? ` · ${mission.text}` : '';
+      capacityMission.dataset.short = String(Boolean(mission?.short));
       capacity.dataset.over = String(over);
     },
     setCost(monthlyUsd) {
@@ -1019,13 +1515,24 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
       options.submit = el;
       placeResponsive();
     },
+    attachLoad(el) {
+      options.loadControl = el;
+      placeResponsive();
+    },
     destroy() {
       window.removeEventListener(LOCALE_CHANGE_EVENT, applyLabels);
       window.removeEventListener('resize', placeResponsive);
       document.removeEventListener('click', onDocClick);
-      html.classList.remove(CANVAS_LAYOUT_CLASS, CANVAS_PANEL_CLOSED_CLASS, CANVAS_NO_PANEL_CLASS);
+      resizeObserver?.disconnect();
+      html.classList.remove(CANVAS_LAYOUT_CLASS, CANVAS_PANEL_CLOSED_CLASS, CANVAS_NO_PANEL_CLASS, CANVAS_LEFT_OPEN_CLASS);
+      delete html.dataset.cvMode;
+      html.style.removeProperty('--cv-hud');
       scrim.remove();
       panel.remove();
+      lrail.remove();
+      hud.remove();
+      hand.remove();
+      modes.remove();
       dock.remove();
       tabbar.remove();
       more.remove();
@@ -1035,6 +1542,11 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
 }
 
 export function setZoomReadout(layout: CanvasLayout, zoom: number): void {
-  const el = layout.dock.querySelector<HTMLElement>('[data-testid="canvas-zoom-value"]');
-  if (el) el.textContent = `${Math.round(zoom * 100)}%`;
+  const el =
+    layout.hand.querySelector<HTMLElement>('[data-testid="canvas-zoom-value"]') ??
+    layout.dock.querySelector<HTMLElement>('[data-testid="canvas-zoom-value"]');
+  if (!el) return;
+  const pct = Math.round(zoom * 100);
+  el.textContent = `${pct}%`;
+  el.setAttribute('aria-label', tReplace('canvas.zoomLevel', { n: pct }));
 }

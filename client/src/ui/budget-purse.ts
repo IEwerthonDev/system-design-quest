@@ -11,8 +11,9 @@ export interface BudgetPurse {
 
 export type PurseState = 'ok' | 'warn' | 'hot';
 
-export function purseState(report: Pick<CostBudgetReport, 'ratio' | 'capacityOk'>): PurseState {
-  if (report.ratio > 1 || report.capacityOk === false) return 'hot';
+/** Cost only: whether the design holds the mission load is told by the canvas status line (CANVAS-V2 §1.5). */
+export function purseState(report: Pick<CostBudgetReport, 'ratio'>): PurseState {
+  if (report.ratio > 1) return 'hot';
   if (report.ratio >= 0.85) return 'warn';
   return 'ok';
 }
@@ -41,8 +42,6 @@ function injectStyles(): void {
     .sdq-purse[data-state="warn"] .sdq-purse__fill { background: var(--g-warn); }
     .sdq-purse[data-state="hot"] .sdq-purse__fill { background: var(--g-hot); }
     .sdq-purse[data-state="hot"] .sdq-purse__value { color: var(--g-hot); }
-    .sdq-purse__note { grid-column: 1 / -1; font: 600 12px var(--g-font-body); color: var(--g-hot); }
-    .sdq-purse__note[hidden] { display: none; }
     .sdq-purse svg { display: none; }
     @media (max-width: 900px) {
       .sdq-purse { grid-template-columns: auto auto; column-gap: 4px; }
@@ -50,7 +49,6 @@ function injectStyles(): void {
       .sdq-purse svg { display: inline-block; width: 14px; height: 14px; color: var(--g-unique); align-self: center; }
       .sdq-purse__value { font-size: 0; }
       .sdq-purse__value::after { content: attr(data-compact); font-size: 12px; }
-      .sdq-purse__note { display: none; }
     }
   `;
   document.head.append(style);
@@ -84,14 +82,10 @@ export function mountBudgetPurse(host: HTMLElement): BudgetPurse {
   const tick = document.createElement('span');
   tick.className = 'sdq-purse__tick';
   bar.append(fill, tick);
-  const note = document.createElement('span');
-  note.className = 'sdq-purse__note';
-  note.setAttribute('data-testid', 'budget-purse-capacity');
-  note.hidden = true;
   const head = document.createElement('span');
   head.style.display = 'contents';
   head.append(icon, label);
-  root.append(head, value, bar, note);
+  root.append(head, value, bar);
   host.prepend(root);
 
   return {
@@ -118,8 +112,6 @@ export function mountBudgetPurse(host: HTMLElement): BudgetPurse {
       const { fillPct, tickPct } = purseScale(report);
       fill.style.width = `${fillPct}%`;
       tick.style.left = `${tickPct}%`;
-      note.hidden = report.capacityOk !== false;
-      note.textContent = t('budget.purse.capacity');
     },
     destroy() {
       root.remove();

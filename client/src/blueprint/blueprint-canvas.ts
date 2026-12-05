@@ -17,6 +17,7 @@ import {
   type SimulationSettings,
 } from '@sdq/shared';
 import { createGraphHistory } from '../canvas/history';
+import { chromeIcon } from '../theme/ui-glyphs';
 import { t } from '../i18n/t';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { PALETTE_DROP_EVENT, type PaletteDropDetail } from '../ui/palette';
@@ -438,6 +439,10 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   const fitBtn = document.createElement('button');
   fitBtn.type = 'button';
   fitBtn.setAttribute('data-testid', 'canvas-fit');
+  fitBtn.setAttribute('aria-keyshortcuts', 'F');
+  const fitLabel = document.createElement('span');
+  fitLabel.className = 'sdq-blueprint-fit__label';
+  fitBtn.append(chromeIcon('frame'), fitLabel);
   fitBtn.addEventListener('click', fitToView);
   zoomBar.append(fitBtn);
   const labelZoomBar = (): void => {
@@ -445,7 +450,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     zoomOut.setAttribute('aria-label', t('canvas.zoomOut'));
     zoomIn.title = t('canvas.zoomIn');
     zoomOut.title = t('canvas.zoomOut');
-    fitBtn.textContent = t('canvas.fit');
+    fitLabel.textContent = t('canvas.fit');
     fitBtn.title = t('canvas.fitHint');
   };
   labelZoomBar();

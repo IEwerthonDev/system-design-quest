@@ -34,7 +34,8 @@ describe('budget purse (F1 AC7)', () => {
     expect(purseState({ ratio: 0.85, capacityOk: true })).toBe('warn');
     expect(purseState({ ratio: 1, capacityOk: true })).toBe('warn');
     expect(purseState({ ratio: 1.01, capacityOk: true })).toBe('hot');
-    expect(purseState({ ratio: 0.5, capacityOk: false })).toBe('hot');
+    // capacity is not a cost: it lives in the canvas status line, never in the purse colour
+    expect(purseState({ ratio: 0.5 })).toBe('ok');
   });
 
   it('marks an over-cap design as hot and keeps the cap tick on the bar', () => {
@@ -49,11 +50,14 @@ describe('budget purse (F1 AC7)', () => {
     expect(tickPct).toBeLessThan(100);
   });
 
-  it('flags a design that does not hold the reference load', () => {
+  it('shows only cost: a design that does not hold the mission load keeps a cost-only purse', () => {
     const graph = BUDGET_REFERENCE_GRAPHS['ticketmaster']!;
     const starved = { ...graph, nodes: graph.nodes.map((n) => (n.id === 'app' ? { ...n, replicas: 1 } : n)) };
     const purse = mountBudgetPurse(host);
-    purse.update(evaluateCostBudget(getProblem('ticketmaster')!, starved, 'pt-BR'), 'pt-BR');
-    expect(host.querySelector<HTMLElement>('[data-testid="budget-purse-capacity"]')!.hidden).toBe(false);
+    const report = evaluateCostBudget(getProblem('ticketmaster')!, starved, 'pt-BR')!;
+    expect(report.capacityOk).toBe(false);
+    purse.update(report, 'pt-BR');
+    expect(host.querySelector('[data-testid="budget-purse-capacity"]')).toBeNull();
+    expect(purse.root.dataset.state).toBe(purseState(report));
   });
 });
