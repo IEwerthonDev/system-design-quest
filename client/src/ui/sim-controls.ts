@@ -202,6 +202,7 @@ function injectStyles(): void {
     @media (max-width: 900px) {
       .sdq-sim-controls { gap: 4px 10px; width: 100%; flex-wrap: wrap; }
       .sdq-sim-controls__rps, .sdq-sim-controls__clock, .sdq-sim-controls__speed { display: none; }
+      .sdq-sim-controls__start svg { display: none; }
       .sdq-sim-controls__field { min-width: 0; max-width: none; flex: 1 1 calc(100% - 100px); flex-direction: row; align-items: center; gap: 8px; }
       .sdq-sim-controls__field--rw { flex-basis: 100%; }
       .sdq-sim-controls__field label { flex-direction: column; gap: 0; min-width: 96px; }

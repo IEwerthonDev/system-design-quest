@@ -1244,7 +1244,7 @@ export function mountPhaseNavigation(
       getSession()?.phase === 'canvas' &&
       !commandPalette.isOpen() &&
       !shortcutsDialog.isOpen() &&
-      !document.querySelector('[aria-modal="true"]:not([hidden])'),
+      ![...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')].some((el) => !el.closest('[hidden]') && el.getClientRects().length > 0),
     toggleMinimap,
     toggleLock,
     toggleLeft: () => canvasLayout.toggleLeft(),
