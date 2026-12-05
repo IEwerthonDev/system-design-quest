@@ -111,12 +111,14 @@ function injectStyles(): void {
     }
     .sdq-goals__mark[data-fresh="true"] svg path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: sdq-goals-draw 300ms ease-out forwards; }
     @keyframes sdq-goals-draw { to { stroke-dashoffset: 0; } }
+    [data-tutorial-target="true"] { outline: 2px solid var(--g-warn) !important; outline-offset: 3px; animation: sdq-goals-focus 1.6s ease-in-out infinite alternate; }
     [data-mission-focus="true"] { outline: 2px solid var(--g-warn) !important; outline-offset: 3px; animation: sdq-goals-focus 1.2s ease-out 2; }
     @keyframes sdq-goals-focus { 0% { outline-offset: 10px; } 100% { outline-offset: 3px; } }
     @media (prefers-reduced-motion: reduce) {
       .sdq-goals__btn[data-nudge="true"] { animation: none; }
       .sdq-goals__mark[data-fresh="true"] svg path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: sdq-goals-draw 300ms ease-out forwards; }
     @keyframes sdq-goals-draw { to { stroke-dashoffset: 0; } }
+    [data-tutorial-target="true"] { outline: 2px solid var(--g-warn) !important; outline-offset: 3px; animation: sdq-goals-focus 1.6s ease-in-out infinite alternate; }
     [data-mission-focus="true"] { animation: none; }
     }
     .sdq-goals__done-all { margin: 0; padding: 8px 10px; border-radius: var(--g-r-ctl, 4px); background: color-mix(in srgb, var(--g-ok) 12%, transparent); color: var(--g-bone); font-size: 14px; }

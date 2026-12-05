@@ -39,8 +39,6 @@ import type {
 import type { submitForJudging } from '../judge/judge-api';
 import { fetchMe } from '../auth/auth-api';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
-import { getCurrentStep } from '../guided/guided-mode';
-import { mountGuidedOverlay } from '../guided/guided-overlay';
 import type { ExperienceLevel } from '../storage/preferences';
 import { unlockProblemLibrary } from '../storage/preferences';
 import { isQualifyingCompletion, recordCompletion } from '../storage/progress';
@@ -811,6 +809,7 @@ export function mountPhaseNavigation(
         mission,
         hasSubmitted: () => submittedOnce,
         speedrun: mode === 'speedrun',
+        autoHintLevel: guidedMode && problem.isTutorial ? 3 : 0,
         clock: options.missionClock,
         isVisible: () => getSession()?.phase === 'canvas' && (problemDrawer?.isOpen() ?? false) && problemDrawer?.selectedTab() === 'goals',
         onHint: (_stepId, level) => {
@@ -864,8 +863,44 @@ export function mountPhaseNavigation(
         getSubmitButton: () => shell.querySelector<HTMLElement>('[data-testid="submit-button"]'),
       })
     : null;
+  /* F1 tutorial (MISSOES-V2 F1 · Tutorial, M-15): the goals are the tutorial; the spotlight follows the current goal. */
+  const tutorial = Boolean(mission && guidedMode && problem.isTutorial);
+  let tutorialOpened = false;
+  let tutorialDone = false;
+  let tutorialTarget: Element | null = null;
+  let lastMissionSnap: MissionSnapshot | null = null;
+  const clearTutorialTarget = (): void => {
+    tutorialTarget?.removeAttribute('data-tutorial-target');
+    tutorialTarget = null;
+  };
+  const pointTutorial = (): void => {
+    clearTutorialTarget();
+    const snap = lastMissionSnap;
+    if (!mission || !snap) return;
+    const step = mission.steps.find((s) => s.id === snap.evaluation.currentStepId);
+    const focus = step?.hints.map((h) => h.focus).find(Boolean);
+    if (!focus) return;
+    const byType = focus.type ? getGraph().nodes.find((n) => n.type === focus.type) : undefined;
+    const nodeId = focus.nodeFrom === 'bottleneck' ? snap.bottleneck.id : byType?.id ?? null;
+    let target: Element | null | undefined = null;
+    if (nodeId) target = [...document.querySelectorAll<HTMLElement>('.sdq-node[data-node-id]')].find((el) => el.dataset.nodeId === nodeId);
+    else if (focus.type) target = palette.root.querySelector(`[data-component-type="${focus.type}"]`);
+    else if (focus.school) target = palette.root.querySelector(`[data-testid="palette-school-${focus.school}"]`);
+    if (!target) return;
+    target.setAttribute('data-tutorial-target', 'true');
+    tutorialTarget = target;
+  };
   const onMissionUpdate = (snap: MissionSnapshot, change: MissionChange): void => {
+    lastMissionSnap = snap;
     missionPanel?.render(snap, change.newlyDone);
+    if (tutorial) {
+      setGuidedStep(snap.evaluation.currentStepId);
+      if (snap.evaluation.currentStepId === null && !tutorialDone) {
+        tutorialDone = true;
+        unlockProblemLibrary(options.storage);
+      }
+      if (getSession()?.phase === 'canvas') pointTutorial();
+    }
     if (!mission || !celebration) return;
     const loc = getLocale();
     const nextId = snap.evaluation.currentStepId;
@@ -1762,7 +1797,6 @@ export function mountPhaseNavigation(
     canvasLayout.attachSubmit(submitPanel.root);
   }
 
-  let guidedOverlay: ReturnType<typeof mountGuidedOverlay> | null = null;
   let unsubscribeGraphChanges: (() => void) | null = null;
 
   unsubscribeGraphChanges = subscribeGraphChanges((graph) => {
@@ -1781,21 +1815,7 @@ export function mountPhaseNavigation(
     missionTracker?.schedule();
     missionPanel?.noteActivity();
     if (componentPanel) componentPanel.render(selectedComponent && graph.nodes.some((n) => n.id === selectedComponent) ? selectedComponent : null);
-    if (guidedMode) {
-      sync();
-    }
   });
-
-  if (guidedMode) {
-    guidedOverlay = mountGuidedOverlay(shell, problemId, {
-      onComplete: () => {
-        unlockProblemLibrary();
-      },
-      onStepChange: (stepId) => {
-        setGuidedStep(stepId);
-      },
-    });
-  }
 
   let leaderboardSubmitAttempted = false;
 
@@ -2023,9 +2043,18 @@ export function mountPhaseNavigation(
       destroyConfirmModal();
     }
 
-    if (guidedOverlay && session) {
-      guidedOverlay.sync(phase, session.graph);
-      setGuidedStep(getCurrentStep(guidedOverlay.getState())?.id ?? null);
+    if (tutorial) {
+      setGuidedStep(lastMissionSnap?.evaluation.currentStepId ?? null);
+      if (phase === 'canvas' && !tutorialOpened && problemDrawer) {
+        tutorialOpened = true;
+        if (!isPhoneLayout()) {
+          problemDrawer.selectTab('goals');
+          problemDrawer.open();
+          canvasLayoutRef.current?.syncLeft();
+        }
+      }
+      if (phase === 'canvas') pointTutorial();
+      else clearTutorialTarget();
     }
 
     timerPanel.sync();
@@ -2071,7 +2100,7 @@ export function mountPhaseNavigation(
       window.removeEventListener('pointerup', onWindowPointerUp, true);
       window.removeEventListener('pointercancel', onWindowPointerUp, true);
       blueprint?.root?.removeEventListener(CANVAS_ADD_HERE_EVENT, onAddHere);
-      guidedOverlay?.destroy();
+      clearTutorialTarget();
       unbindZoom?.();
       window.removeEventListener(LOCALE_CHANGE_EVENT, labelCanvasChrome);
       if (blueprintRoot) {
