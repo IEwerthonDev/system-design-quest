@@ -131,6 +131,20 @@ function injectStyles(): void {
       display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 13px;
     }
     .sdq-config-popover__checkbox-row input { width: auto; }
+    .sdq-config-popover--inline {
+      position: static; width: auto; padding: 0; background: none; border: 0; box-shadow: none;
+      font: 400 14px var(--g-font-body); color: var(--g-bone);
+    }
+    .sdq-config-popover--inline .sdq-config-popover__field label,
+    .sdq-config-popover--inline .sdq-config-popover__notes-title { font-size: 14px; letter-spacing: 0; color: var(--g-ash); }
+    .sdq-config-popover--inline .sdq-config-popover__field label span:last-child { font-family: var(--g-font-mono); color: var(--g-bone); }
+    .sdq-config-popover--inline select,
+    .sdq-config-popover--inline input[type="text"],
+    .sdq-config-popover--inline textarea {
+      min-height: 40px; background: var(--g-stone); border-color: var(--g-line-rune); border-radius: var(--g-r-ctl); font-size: 14px;
+    }
+    .sdq-config-popover--inline input[type="range"] { accent-color: var(--g-arcane); }
+    .sdq-config-popover--inline .sdq-config-popover__notes-title { display: block; }
   `;
   document.head.append(style);
 }
@@ -868,6 +882,35 @@ function renderConfigFields(
       break;
     }
   }
+}
+
+export interface ConfigEditorCallbacks {
+  onConfigChange(config: ComponentConfig): void;
+  onNotesChange(notes: string): void;
+}
+
+/** The popover's fields without the floating shell: the Inspector shows them in place (CANVAS-V2 §1.3). */
+export function createConfigEditor(node: ComponentNode, callbacks: ConfigEditorCallbacks): HTMLElement {
+  injectStyles();
+  const root = document.createElement('div');
+  root.className = 'sdq-config-popover sdq-config-popover--inline';
+  root.setAttribute('data-testid', 'inspector-config');
+  renderConfigFields(root, node, true, () => undefined, (config) => callbacks.onConfigChange(config));
+  const notesTitle = document.createElement('label');
+  notesTitle.className = 'sdq-config-popover__notes-title';
+  notesTitle.textContent = t('config.notes');
+  const notes = document.createElement('textarea');
+  notes.setAttribute('data-testid', 'config-notes');
+  notes.id = `sdq-inspector-notes-${node.id}`;
+  notesTitle.htmlFor = notes.id;
+  notes.placeholder = t('config.notesPlaceholder');
+  notes.value = node.implementationNotes ?? node.note ?? '';
+  notes.addEventListener('change', () => callbacks.onNotesChange(notes.value));
+  const hint = document.createElement('p');
+  hint.className = 'sdq-config-popover__hint';
+  hint.textContent = t('config.notesHint');
+  root.append(notesTitle, notes, hint);
+  return root;
 }
 
 export function mountConfigPopover(

@@ -8,7 +8,7 @@ import { mountLoadPopover } from './load-popover';
 import { mountCanvasLayout } from './canvas-layout';
 import { mountSessionHeader } from './session-header';
 
-describe('Componente tab (B2)', () => {
+describe('Inspetor tab (CANVAS-V2 §1.3)', () => {
   beforeEach(() => {
     resetSessionStore();
     initGameState();
@@ -40,7 +40,8 @@ describe('Componente tab (B2)', () => {
       seen.push(id);
       panel.render(id);
     });
-    const body = host.querySelector<HTMLElement>('[data-node-id="app"] .sdq-node__body')!;
+    expect(panel.root.querySelector('[data-testid="inspector-empty"]')).toBeTruthy();
+    const body = host.querySelector<HTMLElement>('[data-node-id="app"] .sdq-node__head')!;
     const down = new MouseEvent('pointerdown', { bubbles: true, clientX: 20, clientY: 20 }) as MouseEvent & { pointerId: number };
     Object.defineProperty(down, 'pointerId', { value: 1 });
     body.dispatchEvent(down);
@@ -56,6 +57,47 @@ describe('Componente tab (B2)', () => {
     panel.root.querySelector<HTMLButtonElement>('[data-testid="component-delete"]')!.click();
     expect(canvas.getGraph().nodes).toHaveLength(0);
     expect(seen.at(-1)).toBeNull();
+    expect(panel.root.querySelector('[data-testid="inspector-empty"]')).toBeTruthy();
+    canvas.destroy();
+  });
+
+  it('shows type, role in the drawing, replica math and main settings; Configurar tudo opens the full config in place', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = mountBlueprintCanvas(host);
+    canvas.setGraph({
+      nodes: [
+        { id: 'rl', type: 'rate_limiter', label: 'Rate Limiter', replicas: 1, position: { x: 0, y: 0 } },
+        { id: 'app', type: 'app_server', label: 'App Server', replicas: 2, position: { x: 300, y: 0 } },
+      ],
+      edges: [{ id: 'e', from: 'rl', to: 'app', direction: 'forward' }],
+    });
+    const panel = mountComponentPanel({
+      getGraph: () => canvas.getGraph(),
+      onReplicas: (id, n) => canvas.setNodeReplicas!(id, n),
+      onConfigure: vi.fn(),
+      onDelete: (id) => canvas.deleteNode!(id),
+      onConfigChange: (id, config) => canvas.setNodeConfig!(id, config),
+      onNotesChange: (id, notes) => canvas.setNodeNotes!(id, notes),
+    });
+    document.body.append(panel.root);
+    panel.render('app');
+    expect(panel.root.querySelector('[data-testid="inspector-role"]')!.textContent).toBe('Recebe de Rate Limiter e não envia para ninguém.');
+    expect(panel.root.textContent).toContain('Cada réplica atende 2.000 RPS');
+    expect(panel.root.textContent).toContain('RPS máx. por réplica');
+    const section = panel.root.querySelector<HTMLElement>('[data-testid="inspector-config-section"]')!;
+    expect(section.hidden).toBe(true);
+    panel.root.querySelector<HTMLButtonElement>('[data-testid="component-configure"]')!.click();
+    expect(section.hidden).toBe(false);
+    const slider = section.querySelector<HTMLInputElement>('input[type="range"]')!;
+    slider.value = String(Number(slider.max));
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    panel.render('app');
+    expect(section.hidden).toBe(false);
+    expect(section.querySelector('input[type="range"]')).toBe(slider);
+    expect(canvas.getGraph().nodes.find((n) => n.id === 'app')!.config).toMatchObject({ kind: 'compute' });
+    const del = panel.root.querySelector<HTMLButtonElement>('[data-testid="component-delete"]')!;
+    expect(del.textContent).toBe('Apagar');
     canvas.destroy();
   });
 
@@ -69,7 +111,7 @@ describe('Componente tab (B2)', () => {
       header,
       tabs: [
         { id: 'findings', labelKey: 'panel.findings', root: a },
-        { id: 'component', labelKey: 'panel.component', root: b },
+        { id: 'inspector', labelKey: 'panel.inspector', root: b },
       ],
       simControls: document.createElement('div'),
       menuItems: [],
@@ -77,9 +119,9 @@ describe('Componente tab (B2)', () => {
       isPhone: () => false,
     });
     layout.setActive(true);
-    layout.selectTab('component');
-    layout.setTabHidden('component', true);
-    expect(shell.querySelector<HTMLElement>('[data-testid="canvas-tab-component"]')!.hidden).toBe(true);
+    layout.selectTab('inspector');
+    layout.setTabHidden('inspector', true);
+    expect(shell.querySelector<HTMLElement>('[data-testid="canvas-tab-inspector"]')!.hidden).toBe(true);
     expect(layout.getSelectedTab()).toBe('findings');
     const css = document.getElementById('sdq-canvas-layout-styles')!.textContent!;
     expect(css).toMatch(/min-width: 1101px\) and \(max-width: 1279px\)/);

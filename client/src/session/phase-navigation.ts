@@ -91,7 +91,7 @@ import { mountIncidentBanner, mountIncidentPanel } from '../ui/incident-panel';
 import { mountPostmortemForm } from '../ui/postmortem-form';
 import { mountComponentPanel } from '../ui/component-panel';
 import { mountLoadPopover } from '../ui/load-popover';
-import { mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasLeftPanel, type CanvasPanelTab } from '../ui/canvas-layout';
+import { capacityText, mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasLeftPanel, type CanvasPanelTab, type CanvasTabId } from '../ui/canvas-layout';
 import { bindCanvasShortcuts, mountShortcutsDialog, type CanvasMode } from '../ui/canvas-shortcuts';
 import { mountCommandPalette, type CanvasCommand } from '../ui/command-palette';
 import { mountCanvasMinimap } from '../ui/canvas-minimap';
@@ -578,7 +578,13 @@ export function mountPhaseNavigation(
 
   const simControlsRef: { current: ReturnType<typeof mountSimControls> | null } = { current: null };
 
-  const findingsPanel = mountFindingsPanel(shell);
+  const findingsPanel = mountFindingsPanel(shell, {
+    onShow: (nodeId) => {
+      const bp = (window as Window & { __BLUEPRINT__?: import('../blueprint/blueprint-canvas').BlueprintCanvas }).__BLUEPRINT__;
+      bp?.selectNode?.(nodeId, { center: true });
+    },
+  });
+  findingsPanel.setShowEmpty(mode !== 'speedrun');
   let workloadPanel: ReturnType<typeof mountWorkloadPanel> | null = null;
   let mentorPanel: ReturnType<typeof mountMentorPanel> | null = null;
   let liveMetricsPanel: ReturnType<typeof mountLiveMetricsPanel> | null = null;
@@ -626,6 +632,37 @@ export function mountPhaseNavigation(
       activeEvent: state.activeChaosEvent,
       disabled: empty,
     });
+    renderChaosTarget();
+  };
+
+  /** Desastre mode (CANVAS-V2 §1.5): clicking a card aims the targeted failures at it. */
+  let disasterTarget: string | null = null;
+  const chaosTarget = document.createElement('div');
+  chaosTarget.className = 'sdq-chaos-target';
+  chaosTarget.setAttribute('data-testid', 'chaos-target');
+  chaosTarget.setAttribute('role', 'status');
+  const renderChaosTarget = (): void => {
+    const g = getGraph();
+    const state = getGameState();
+    const id =
+      state.chaosTargetNodeId ??
+      (g.nodes.length > 0 ? pickChaosTarget(g, disasterTarget ?? undefined, evaluateSimulation(g, null).nodes) : null);
+    const node = id ? g.nodes.find((n) => n.id === id) : undefined;
+    chaosTarget.hidden = !node;
+    if (!node) return;
+    const label = document.createElement('span');
+    label.textContent = t('chaos.targetLabel');
+    const name = document.createElement('b');
+    name.textContent = node.label;
+    const hint = document.createElement('small');
+    hint.textContent = t('chaos.targetHint');
+    chaosTarget.replaceChildren(label, name, hint);
+  };
+  const setDisasterTarget = (nodeId: string): void => {
+    disasterTarget = nodeId;
+    const active = getGameState().activeChaosEvent;
+    if (active && getChaosEvent(active)?.scope === 'targeted' && !(incident?.isActive() ?? false)) applyChaosEvent(active);
+    else renderChaosTarget();
   };
 
   const refreshLiveMetrics = (): void => {
@@ -690,7 +727,7 @@ export function mountPhaseNavigation(
     const baseline = evaluateSimulation(g, null);
     const target =
       def?.scope === 'targeted'
-        ? pickChaosTarget(g, getGameState().chaosTargetNodeId ?? undefined, baseline.nodes)
+        ? pickChaosTarget(g, disasterTarget ?? getGameState().chaosTargetNodeId ?? undefined, baseline.nodes)
         : null;
     setActiveChaos(eventId, target);
     const probe = runResilienceProbe(g, eventId, target, resolveSloTargets());
@@ -788,6 +825,7 @@ export function mountPhaseNavigation(
       },
       onOpen: () => closeOverlaysExcept('chaos'),
     });
+    chaosLabPanel.quickSlot.before(chaosTarget);
     quickChaos = mountQuickChaosToolbar(chaosLabPanel.quickSlot, {
       onToggle: (eventId) => {
         if (getGameState().activeChaosEvent === eventId) {
@@ -1032,17 +1070,43 @@ export function mountPhaseNavigation(
     designChrome && blueprint?.onSelectionChange
       ? mountComponentPanel({
           getGraph,
-          getUtilization: (id) => {
+          getLive: () => {
             const g = getGraph();
-            return g.nodes.length > 0 ? (evaluateSimulation(g, null).runtime[id]?.utilization ?? null) : null;
+            if (!(g.simulation?.running ?? false) || g.nodes.length === 0) return null;
+            const state = getGameState();
+            return evaluateSimulation(
+              g,
+              state.activeChaosEvent ? { eventId: state.activeChaosEvent, targetNodeId: state.chaosTargetNodeId ?? undefined } : null,
+            );
           },
           onReplicas: (id, replicas) => blueprint.setNodeReplicas?.(id, replicas),
           onConfigure: (id) => blueprint.openNodeConfig?.(id),
           onDelete: (id) => blueprint.deleteNode?.(id),
+          onConfigChange: blueprint.setNodeConfig ? (id, config) => blueprint.setNodeConfig!(id, config) : undefined,
+          onNotesChange: (id, notes) => blueprint.setNodeNotes?.(id, notes),
+          getOverview: () => {
+            const g = getGraph();
+            const headroom = g.nodes.length > 0 && g.edges.length > 0 ? findHeadroom(g) : null;
+            return {
+              costUsd: g.nodes.length > 0 ? evaluateSimulation(g, null).monthlyCostUsd : null,
+              capacity: headroom
+                ? capacityText(
+                    {
+                      maxRps: headroom.maxRps,
+                      currentRps: headroom.currentRps,
+                      bottleneck: headroom.bottleneckLabel ?? (headroom.bottleneckId ? componentDisplayName(headroom.bottleneckId) : null),
+                      ceiling: headroom.bottleneckId === null,
+                    },
+                    getLocale(),
+                  ).text
+                : null,
+              findings: latestFindings.length,
+            };
+          },
         })
       : null;
   if (componentPanel) {
-    panelTabs.push({ id: 'component', labelKey: 'panel.component', root: componentPanel.root });
+    panelTabs.push({ id: 'inspector', labelKey: 'panel.inspector', root: componentPanel.root });
   }
   if (designChrome) {
     panelTabs.push({ id: 'findings', labelKey: 'panel.findings', root: findingsPanel.root });
@@ -1055,14 +1119,52 @@ export function mountPhaseNavigation(
     const p = mentorPanel;
     panelTabs.push({ id: 'mentor', labelKey: 'panel.mentor', root: p.root, open: () => p.open(), close: () => p.close() });
   }
+  let workloadRequested = false;
   if (workloadPanel) {
     const p = workloadPanel;
-    panelTabs.push({ id: 'workload', labelKey: 'panel.workload', root: p.root, open: () => p.open(), close: () => p.close() });
+    panelTabs.push({
+      id: 'workload',
+      labelKey: 'panel.workload',
+      root: p.root,
+      open: () => p.open(),
+      close: () => {
+        p.close();
+        if (workloadRequested && canvasLayoutRef.current?.getSelectedTab() !== 'workload') {
+          workloadRequested = false;
+          syncPanelTabs();
+        }
+      },
+    });
   }
   if (chaosLabPanel) {
     const p = chaosLabPanel;
-    panelTabs.push({ id: 'chaos', labelKey: 'panel.chaos', root: p.root, open: () => p.open(), close: () => p.close() });
+    panelTabs.push({ id: 'chaos', labelKey: 'panel.failures', root: p.root, open: () => p.open(), close: () => p.close() });
   }
+  /**
+   * CANVAS-V2 §1.3 on desktop: Inspetor · Achados · Métricas · Mentor. Carga lives in the HUD popover (its
+   * full form opens here only on request) and the failure catalogue only shows in Desastre mode. Phones keep
+   * every tab in the Painéis sheet until the mobile pass.
+   */
+  const syncPanelTabs = (): void => {
+    const layout = canvasLayoutRef.current;
+    if (!layout) return;
+    const phone = isPhoneLayout();
+    const disaster = canvasMode === 'disaster';
+    if (workloadPanel) layout.setTabHidden('workload', !phone && !workloadRequested);
+    if (chaosLabPanel) layout.setTabHidden('chaos', !phone && !disaster);
+    if (componentPanel) layout.setTabHidden('inspector', !phone && disaster);
+  };
+  const configInInspector = (id: string): void => {
+    const layout = canvasLayoutRef.current;
+    if (!layout || !componentPanel) return;
+    if (canvasMode === 'disaster') applyMode('design');
+    layout.setPanelOpen(true);
+    layout.selectTab('inspector');
+    componentPanel.openConfig(id);
+  };
+  const syncConfigHost = (): void => {
+    blueprint?.setConfigHandler?.(componentPanel && !isPhoneLayout() ? configInInspector : null);
+  };
   const leftPanels: CanvasLeftPanel[] = [
     ...(problemDrawer
       ? [
@@ -1120,7 +1222,8 @@ export function mountPhaseNavigation(
         beforeDiagram = null;
       }
     }
-    if (prev === 'disaster' && layout.getSelectedTab() === 'chaos') layout.selectTab('findings');
+    syncPanelTabs();
+    if (prev === 'disaster' && layout.getSelectedTab() !== 'incident') layout.selectTab(componentPanel ? 'inspector' : 'findings');
     if (next === 'disaster') {
       if (!isPhoneLayout()) layout.setPanelOpen(true);
       layout.selectTab('chaos');
@@ -1271,6 +1374,8 @@ export function mountPhaseNavigation(
         onChange: applySimPartial,
         onMore: workloadPanel
           ? () => {
+              workloadRequested = true;
+              syncPanelTabs();
               canvasLayout.setPanelOpen(true);
               canvasLayout.selectTab('workload');
             }
@@ -1282,19 +1387,37 @@ export function mountPhaseNavigation(
     canvasLayout.attachLoad(loadPopover.root);
   }
   let selectedComponent: string | null = null;
+  let tabBeforeSelection: CanvasTabId | null = null;
   const unbindSelection =
     componentPanel && blueprint?.onSelectionChange
       ? blueprint.onSelectionChange((nodeId) => {
           const wasNone = selectedComponent == null;
           selectedComponent = nodeId;
           componentPanel.render(nodeId);
-          canvasLayout.setTabHidden('component', nodeId == null);
-          if (nodeId && wasNone && !isPhoneLayout() && canvasLayout.isPanelOpen() && !(incident?.isActive() ?? false)) {
-            canvasLayout.selectTab('component');
+          if (canvasMode === 'disaster') {
+            if (nodeId) setDisasterTarget(nodeId);
+            return;
+          }
+          if (isPhoneLayout() || !canvasLayout.isPanelOpen() || (incident?.isActive() ?? false)) return;
+          if (nodeId && wasNone) {
+            const current = canvasLayout.getSelectedTab();
+            tabBeforeSelection = current !== 'inspector' ? current : null;
+            canvasLayout.selectTab('inspector');
+          } else if (!nodeId && tabBeforeSelection && canvasLayout.getSelectedTab() === 'inspector') {
+            const back = tabBeforeSelection;
+            tabBeforeSelection = null;
+            if (!shell.querySelector<HTMLElement>(`[data-testid="canvas-tab-${back}"]`)?.hidden) canvasLayout.selectTab(back);
           }
         })
       : null;
-  if (componentPanel) canvasLayout.setTabHidden('component', true);
+  if (componentPanel) canvasLayout.selectTab('inspector');
+  syncPanelTabs();
+  syncConfigHost();
+  const onLayoutResize = (): void => {
+    syncPanelTabs();
+    syncConfigHost();
+  };
+  window.addEventListener('resize', onLayoutResize);
   if (problem.costBudget && !isSandbox) budgetPurse = mountBudgetPurse(sessionHeader.statusSlot);
   const unbindZoom = blueprint?.onViewChange?.((zoom) => {
     setZoomReadout(canvasLayout, zoom);
@@ -1439,7 +1562,7 @@ export function mountPhaseNavigation(
   unsubscribeGraphChanges = subscribeGraphChanges((graph) => {
     minimap?.refresh();
     diagramView.refresh();
-    if (componentPanel && selectedComponent) componentPanel.render(graph.nodes.some((n) => n.id === selectedComponent) ? selectedComponent : null);
+    if (componentPanel) componentPanel.render(selectedComponent && graph.nodes.some((n) => n.id === selectedComponent) ? selectedComponent : null);
     if (incident) {
       if (incident.isActive()) incident.graphChanged(lastIncidentGraph, graph);
       lastIncidentGraph = graph;
@@ -1726,6 +1849,7 @@ export function mountPhaseNavigation(
       unbindGlossaryShortcut();
       glossaryPanel.destroy();
       unsubscribeGraphChanges?.();
+      window.removeEventListener('resize', onLayoutResize);
       guidedOverlay?.destroy();
       unbindZoom?.();
       window.removeEventListener(LOCALE_CHANGE_EVENT, labelCanvasChrome);

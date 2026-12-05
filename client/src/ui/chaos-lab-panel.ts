@@ -124,6 +124,13 @@ function injectStyles(): void {
       max-width: 100%;
       margin-bottom: 4px;
     }
+    .sdq-chaos-target {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 12px; padding: 10px 12px;
+      border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel); font-size: 14px; color: var(--g-ash);
+    }
+    .sdq-chaos-target[hidden] { display: none; }
+    .sdq-chaos-target b { color: var(--g-bone); font-weight: 700; }
+    .sdq-chaos-target small { flex-basis: 100%; font-size: 13px; color: var(--g-dust); }
     .sdq-chaos-lab__section-title {
       margin: 12px 0 6px;
       font: 700 13px var(--g-font-body);
