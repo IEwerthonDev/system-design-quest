@@ -4,11 +4,13 @@ import {
   type ComponentCategory,
   type ComponentType,
 } from '@sdq/shared';
-import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
+import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
 import { CATEGORY_RARITY, categoryColor } from '../theme/tokens';
 import { runeIcon, schoolIcon, uiIcon } from '../theme/runes';
+import { chromeIcon } from '../theme/ui-glyphs';
 import { bindComponentTooltip } from './glossary';
+import { componentUse, searchComponents } from './component-search';
 import {
   applyPaletteCollapsed,
   isCoarsePointer,
@@ -54,6 +56,15 @@ export interface MountPaletteOptions {
   dropTarget?: HTMLElement;
   /** Called after a tap-to-add so chrome can collapse the phone drawer. */
   onTapPlace?: (type: ComponentType) => void;
+  /** "Sugeridos pra esta missão" (from the mission rubric); empty hides the section. */
+  suggested?: readonly ComponentType[];
+  /**
+   * Which schools start open: all (sandbox, tutorial) or only those in use on the canvas
+   * (CANVAS-V2 §1.1). Defaults to all.
+   */
+  openSchools?: 'all' | ((category: ComponentCategory) => boolean);
+  /** Where Enter places a component: next to the selected node when there is one. */
+  placeNear?: () => { clientX: number; clientY: number } | null;
 }
 
 export interface PaletteHandle {
@@ -65,6 +76,10 @@ export interface PaletteHandle {
   toggle(): void;
   isOpen(): boolean;
   setVisible(visible: boolean): void;
+  /** `/` from anywhere on the canvas: opens the Grimório and focuses its search. */
+  focusSearch(): void;
+  setQuery(query: string): void;
+  getResults(): ComponentType[];
   destroy(): void;
 }
 
@@ -193,36 +208,103 @@ function injectPaletteStyles(root: HTMLElement): void {
     }
     .sdq-palette__list {
       list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin: 0;
+      padding: 0;
     }
+    .sdq-palette__list[hidden], .sdq-palette__results[hidden], .sdq-palette__browse[hidden] { display: none; }
     .sdq-palette__item {
       --rc: var(--g-normal);
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 8px;
-      min-height: 40px;
-      padding: 4px 8px;
+      justify-content: center;
+      gap: 6px;
+      min-height: 92px;
+      padding: 10px 6px;
       border-radius: var(--g-r-ctl);
-      border: 1px solid var(--sdq-border);
-      background: var(--sdq-bg-surface);
-      font: 500 14px/1.2 var(--g-font-body);
+      border: 1px solid var(--g-line-iron);
+      background: var(--g-stone);
+      font: 700 13px/1.2 var(--g-font-body);
+      text-align: center;
       cursor: grab;
       user-select: none;
       -webkit-user-select: none;
       touch-action: manipulation;
     }
+    .sdq-palette__item[data-active="true"] { border-color: var(--g-arcane); background: var(--g-arcane-night); }
+    .sdq-palette__sub { display: block; font: 500 12px/1.2 var(--g-font-body); color: var(--g-dust); }
+    .sdq-palette__search {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      margin-bottom: 12px;
+      padding: 0 6px 0 10px;
+      background: var(--g-abyss);
+      border: 1px solid var(--g-line-rune);
+      border-radius: var(--g-r-ctl);
+      color: var(--g-dust);
+    }
+    .sdq-palette__search:focus-within { box-shadow: var(--g-focus); border-color: var(--g-arcane-hi); }
+    .sdq-palette__search svg { width: 18px; height: 18px; flex: none; }
+    .sdq-palette__search input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      padding: 0;
+      background: none;
+      border: 0;
+      outline: none;
+      color: var(--g-bone);
+      font: 500 15px var(--g-font-body);
+    }
+    .sdq-palette__search input::placeholder { color: var(--g-dust); }
+    .sdq-palette__clear {
+      width: 28px; height: 28px; display: inline-grid; place-items: center; flex: none;
+      background: none; border: 0; border-radius: var(--g-r-ctl); color: var(--g-ash); cursor: pointer;
+    }
+    .sdq-palette__clear:hover { color: var(--g-bone); background: var(--g-stone-hi); }
+    .sdq-palette__clear[hidden] { display: none; }
+    .sdq-palette kbd, .sdq-kbd {
+      display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px;
+      border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); background: var(--g-stone);
+      color: var(--g-ash); font: 600 12px var(--g-font-mono);
+    }
+    .sdq-palette__status { margin: -4px 0 8px; font: 500 13px/1.35 var(--g-font-body); color: var(--g-ash); }
+    .sdq-palette__tip { margin: 10px 0 0; font: 500 13px/1.4 var(--g-font-body); color: var(--g-dust); }
+    .sdq-palette__count { margin-left: 8px; font: 500 13px var(--g-font-body); color: var(--g-dust); }
+    .sdq-palette__school-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 0 2px;
+      background: none;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+    .sdq-palette__school-toggle .sdq-palette__chev { width: 14px; height: 14px; flex: none; color: var(--g-dust); transition: transform 0.15s var(--g-ease); }
+    .sdq-palette__school-toggle[aria-expanded="true"] .sdq-palette__chev { transform: rotate(90deg); }
+    .sdq-palette__school-toggle:focus-visible { outline: 2px solid transparent; box-shadow: var(--g-focus); }
+    .sdq-palette__footer { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--g-line-iron); font: 500 13px/1.4 var(--g-font-body); color: var(--g-dust); }
     .sdq-palette__item[data-rarity="magic"] { --rc: var(--g-magic); }
     .sdq-palette__item[data-rarity="rare"] { --rc: var(--g-rare); }
     .sdq-palette__item[data-rarity="unique"] { --rc: var(--g-unique); }
     .sdq-palette__item:hover { border-color: var(--g-arcane-hi); background: var(--g-stone-hi); }
     .sdq-palette__glyph {
-      width: 28px; height: 28px; flex: none; display: grid; place-items: center;
+      width: 44px; height: 44px; flex: none; display: grid; place-items: center;
       border-radius: 50%; background: var(--g-abyss); color: var(--rc);
-      border: 1px solid color-mix(in srgb, var(--rc) 45%, transparent);
+      border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent);
     }
-    .sdq-palette__glyph svg { width: 20px; height: 20px; }
+    .sdq-palette__glyph svg { width: 28px; height: 28px; }
     .sdq-palette__name { color: var(--g-bone); }
     .sdq-palette__item:focus-visible {
       outline: 2px solid transparent;
@@ -246,7 +328,11 @@ function injectPaletteStyles(root: HTMLElement): void {
       padding: 12px 6px;
       overflow: hidden;
     }
-    .sdq-palette.sdq-palette--collapsed .sdq-palette__section {
+    .sdq-palette.sdq-palette--collapsed .sdq-palette__section,
+    .sdq-palette.sdq-palette--collapsed .sdq-palette__search,
+    .sdq-palette.sdq-palette--collapsed .sdq-palette__results,
+    .sdq-palette.sdq-palette--collapsed .sdq-palette__footer,
+    .sdq-palette.sdq-palette--collapsed .sdq-palette__count {
       display: none;
     }
     .sdq-palette.sdq-palette--collapsed .sdq-palette__title {
@@ -371,33 +457,90 @@ export function mountPalette(
     refreshChrome();
   });
 
+  const count = document.createElement('span');
+  count.className = 'sdq-palette__count';
+  count.setAttribute('data-testid', 'palette-count');
+  const titleText = document.createElement('span');
+  title.append(titleText, count);
   header.append(title, collapseBtn);
   palette.append(header);
+
+  const search = document.createElement('div');
+  search.className = 'sdq-palette__search';
+  const searchInput = document.createElement('input');
+  searchInput.type = 'search';
+  searchInput.autocomplete = 'off';
+  searchInput.spellcheck = false;
+  searchInput.setAttribute('data-testid', 'palette-search');
+  searchInput.setAttribute('aria-keyshortcuts', '/');
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.className = 'sdq-palette__clear';
+  clearBtn.setAttribute('data-testid', 'palette-search-clear');
+  clearBtn.append(chromeIcon('close'));
+  clearBtn.hidden = true;
+  const slashKbd = document.createElement('kbd');
+  slashKbd.textContent = '/';
+  slashKbd.setAttribute('aria-hidden', 'true');
+  search.append(chromeIcon('search'), searchInput, clearBtn, slashKbd);
+  palette.append(search);
 
   const hint = document.createElement('p');
   hint.className = 'sdq-palette__hint';
   hint.setAttribute('data-testid', 'palette-tap-hint');
   palette.append(hint);
 
+  const results = document.createElement('section');
+  results.className = 'sdq-palette__results';
+  results.setAttribute('data-testid', 'palette-results');
+  results.hidden = true;
+  const resultsStatus = document.createElement('p');
+  resultsStatus.className = 'sdq-palette__status';
+  resultsStatus.setAttribute('role', 'status');
+  resultsStatus.setAttribute('data-testid', 'palette-results-status');
+  const resultsList = document.createElement('ul');
+  resultsList.className = 'sdq-palette__list';
+  resultsList.id = `sdq-palette-results-${Math.random().toString(36).slice(2, 8)}`;
+  const resultsTip = document.createElement('p');
+  resultsTip.className = 'sdq-palette__tip';
+  results.append(resultsStatus, resultsList, resultsTip);
+  palette.append(results);
+  searchInput.setAttribute('aria-controls', resultsList.id);
+
+  const browse = document.createElement('div');
+  browse.className = 'sdq-palette__browse';
+  palette.append(browse);
+
+  const footer = document.createElement('p');
+  footer.className = 'sdq-palette__footer';
+  footer.setAttribute('data-testid', 'palette-footer');
+
   const refreshChrome = (): void => {
     fab.textContent = t('palette.fab');
     fab.setAttribute('aria-label', t('palette.fab'));
-    title.textContent = t('palette.title');
+    titleText.textContent = t('palette.title');
+    count.textContent = tReplace('palette.count', { n: allMetas.length });
     hint.textContent = t('palette.hint');
+    searchInput.placeholder = t('palette.search');
+    searchInput.setAttribute('aria-label', t('palette.search'));
+    clearBtn.setAttribute('aria-label', t('palette.searchClear'));
+    clearBtn.title = t('palette.searchClear');
+    resultsTip.textContent = t('palette.searchTip');
+    footer.textContent = t(query ? 'palette.footerSearch' : 'palette.footer');
     const collapsed = palette.classList.contains('sdq-palette--collapsed');
     collapseBtn.setAttribute('aria-label', t('palette.collapse'));
-    collapseBtn.title = t('palette.collapse');
+    collapseBtn.title = `${t('palette.collapse')} (Ctrl+B)`;
     // Preserve collapse glyph after applyPaletteCollapsed may have set it.
     if (!collapsed && !isPhoneLayout()) {
-      collapseBtn.append(uiIcon('chevron-left'));
-  collapseBtn.dataset.glyph = 'chevron-left';
+      collapseBtn.replaceChildren(uiIcon('chevron-left'));
+      collapseBtn.dataset.glyph = 'chevron-left';
     }
   };
-  refreshChrome();
 
   const onLocaleChange = (): void => {
     refreshChrome();
     for (const apply of rarityWords) apply();
+    if (query) renderResults();
   };
   if (typeof window !== 'undefined') {
     window.addEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
@@ -409,37 +552,176 @@ export function mountPalette(
   const rarityWords: Array<() => void> = [];
   let suppressClickUntil = 0;
   const items: HTMLLIElement[] = [];
+  const allMetas = PALETTE_CATEGORY_ORDER.flatMap((c) => grouped.get(c) ?? []);
+  const metaByType = new Map(allMetas.map((m) => [m.type, m]));
+  let query = '';
+  let resultTypes: ComponentType[] = [];
+  let activeResult = 0;
 
   const placeFromKeyboard = (type: ComponentType): void => {
     const target = resolvePaletteDropTarget(options.dropTarget);
     if (!target) {
       return;
     }
-    const center = visibleCenterOf(target, palette);
-    dispatchPalettePlace(target, type, center.clientX, center.clientY, 'tap');
+    const point = options.placeNear?.() ?? visibleCenterOf(target, palette);
+    dispatchPalettePlace(target, type, point.clientX, point.clientY, 'tap');
   };
 
-  const focusItem = (index: number): void => {
-    if (items.length === 0) return;
-    const next = (index + items.length) % items.length;
-    for (const [i, el] of items.entries()) {
-      el.tabIndex = i === next ? 0 : -1;
+  const visibleItems = (): HTMLLIElement[] => items.filter((el) => !el.closest('[hidden]'));
+
+  const focusItem = (from: HTMLLIElement, offset: number): void => {
+    const list = visibleItems();
+    if (list.length === 0) return;
+    const index = list.indexOf(from);
+    const next = list[(index + offset + list.length) % list.length]!;
+    for (const el of items) el.tabIndex = el === next ? 0 : -1;
+    next.focus();
+  };
+
+  const buildTile = (meta: (typeof allMetas)[number], rarity: string, sub?: string): HTMLLIElement => {
+    const item = document.createElement('li');
+    item.className = 'sdq-palette__item';
+    item.draggable = true;
+    item.setAttribute('data-component-type', meta.type);
+    item.setAttribute('role', 'button');
+    item.setAttribute('aria-label', tReplace('palette.addAria', { name: meta.label }));
+    item.title = meta.label;
+    item.tabIndex = -1;
+    item.dataset.rarity = rarity;
+    const glyph = document.createElement('span');
+    glyph.className = 'sdq-palette__glyph';
+    glyph.append(runeIcon(meta.type));
+    const name = document.createElement('span');
+    name.className = 'sdq-palette__name';
+    name.textContent = meta.label;
+    item.append(glyph, name);
+    if (sub) {
+      const subEl = document.createElement('span');
+      subEl.className = 'sdq-palette__sub';
+      subEl.textContent = sub;
+      item.append(subEl);
     }
-    items[next]?.focus();
+
+    item.addEventListener('keydown', (event: KeyboardEvent) => {
+      switch (event.key) {
+        case 'Enter':
+        case ' ':
+          event.preventDefault();
+          placeFromKeyboard(meta.type);
+          break;
+        case 'ArrowDown':
+        case 'ArrowRight':
+          event.preventDefault();
+          focusItem(item, 1);
+          break;
+        case 'ArrowUp':
+        case 'ArrowLeft':
+          event.preventDefault();
+          focusItem(item, -1);
+          break;
+        case 'Home':
+          event.preventDefault();
+          visibleItems()[0]?.focus();
+          break;
+        case 'End':
+          event.preventDefault();
+          visibleItems().at(-1)?.focus();
+          break;
+        default:
+          break;
+      }
+    });
+
+    item.addEventListener('dragstart', (event: DragEvent) => {
+      if (!event.dataTransfer) {
+        return;
+      }
+      suppressClickUntil = Date.now() + 500;
+      event.dataTransfer.setData(PALETTE_MIME_TYPE, meta.type);
+      // Some browsers only expose text/* during drop — keep a plain fallback.
+      event.dataTransfer.setData('text/plain', meta.type);
+      event.dataTransfer.effectAllowed = 'copy';
+    });
+
+    item.addEventListener('click', () => {
+      if (Date.now() < suppressClickUntil) {
+        return;
+      }
+      const coarse = isCoarsePointer();
+      const phone = window.innerWidth <= PHONE_MAX_WIDTH;
+      // HTML5 DnD is unreliable on touch — tap-to-add is the mobile path.
+      if (!coarse && !phone) {
+        return;
+      }
+      const target = resolvePaletteDropTarget(options.dropTarget);
+      if (!target) {
+        return;
+      }
+      const point = centerOf(target);
+      dispatchPalettePlace(target, meta.type, point.clientX, point.clientY, 'tap');
+      options.onTapPlace?.(meta.type);
+      closeDrawer();
+    });
+
+    // Desktop keeps hover glossary; touch devices skip sticky tooltips on tap-add.
+    if (!isCoarsePointer()) {
+      bindComponentTooltip(item, meta.type);
+    }
+    items.push(item);
+    return item;
   };
 
+  const buildSchool = (
+    key: string,
+    heading: HTMLElement,
+    open: boolean,
+    metas: readonly (typeof allMetas)[number][],
+    rarityOf: (m: (typeof allMetas)[number]) => string,
+  ): HTMLElement => {
+    const section = document.createElement('section');
+    section.className = 'sdq-palette__section';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'sdq-palette__school-toggle';
+    toggle.setAttribute('data-testid', `palette-school-${key}`);
+    const list = document.createElement('ul');
+    list.className = 'sdq-palette__list';
+    list.id = `sdq-palette-${key}-${Math.random().toString(36).slice(2, 8)}`;
+    toggle.setAttribute('aria-controls', list.id);
+    toggle.append(chromeIcon('chevron', 'sdq-palette__chev'), heading);
+    const setOpen = (next: boolean): void => {
+      toggle.setAttribute('aria-expanded', String(next));
+      list.hidden = !next;
+    };
+    setOpen(open);
+    toggle.addEventListener('click', () => setOpen(list.hidden));
+    for (const meta of metas) list.append(buildTile(meta, rarityOf(meta)));
+    section.append(toggle, list);
+    return section;
+  };
+
+  const rarityOfMeta = (m: (typeof allMetas)[number]): string => CATEGORY_RARITY[m.category];
+  const suggested = (options.suggested ?? []).filter((type) => metaByType.has(type)).slice(0, 4);
+  if (suggested.length > 0) {
+    const heading = document.createElement('h3');
+    heading.className = 'sdq-palette__category';
+    const name = document.createElement('span');
+    heading.append(name);
+    rarityWords.push(() => {
+      name.textContent = t('palette.suggested');
+    });
+    const section = buildSchool('suggested', heading, true, suggested.map((type) => metaByType.get(type)!), rarityOfMeta);
+    section.setAttribute('data-testid', 'palette-suggested');
+    browse.append(section);
+  }
+
+  const openSchool = options.openSchools ?? 'all';
   for (const category of PALETTE_CATEGORY_ORDER) {
     const components = grouped.get(category);
     if (!components?.length) {
       continue;
     }
-
-    const section = document.createElement('section');
-    section.className = 'sdq-palette__section';
-    section.setAttribute('data-category', category);
-
     const rarity = CATEGORY_RARITY[category];
-    section.dataset.rarity = rarity;
     const heading = document.createElement('h3');
     heading.className = 'sdq-palette__category';
     heading.style.color = categoryColor(category);
@@ -452,105 +734,97 @@ export function mountPalette(
     heading.append(schoolIcon(category, 'sdq-palette__school'), headingName, headingRarity);
     rarityWords.push(() => {
       headingName.textContent = t(`category.${category}`);
-      headingRarity.textContent = t(`rarity.${rarity}`);
+      headingRarity.textContent = `${t(`rarity.${rarity}`)} · ${components.length}`;
     });
-    section.append(heading);
-
-    const list = document.createElement('ul');
-    list.className = 'sdq-palette__list';
-
-    for (const meta of components) {
-      const item = document.createElement('li');
-      item.className = 'sdq-palette__item';
-      item.draggable = true;
-      item.setAttribute('data-component-type', meta.type);
-      item.setAttribute('role', 'button');
-      item.setAttribute('aria-label', tReplace('palette.addAria', { name: meta.label }));
-      item.title = meta.label;
-      item.tabIndex = items.length === 0 ? 0 : -1;
-      item.dataset.rarity = rarity;
-      const glyph = document.createElement('span');
-      glyph.className = 'sdq-palette__glyph';
-      glyph.append(runeIcon(meta.type));
-      const name = document.createElement('span');
-      name.className = 'sdq-palette__name';
-      name.textContent = meta.label;
-      item.append(glyph, name);
-      items.push(item);
-
-      item.addEventListener('keydown', (event: KeyboardEvent) => {
-        const index = items.indexOf(item);
-        switch (event.key) {
-          case 'Enter':
-          case ' ':
-            event.preventDefault();
-            placeFromKeyboard(meta.type);
-            break;
-          case 'ArrowDown':
-          case 'ArrowRight':
-            event.preventDefault();
-            focusItem(index + 1);
-            break;
-          case 'ArrowUp':
-          case 'ArrowLeft':
-            event.preventDefault();
-            focusItem(index - 1);
-            break;
-          case 'Home':
-            event.preventDefault();
-            focusItem(0);
-            break;
-          case 'End':
-            event.preventDefault();
-            focusItem(items.length - 1);
-            break;
-          default:
-            break;
-        }
-      });
-
-      item.addEventListener('dragstart', (event: DragEvent) => {
-        if (!event.dataTransfer) {
-          return;
-        }
-        suppressClickUntil = Date.now() + 500;
-        event.dataTransfer.setData(PALETTE_MIME_TYPE, meta.type);
-        // Some browsers only expose text/* during drop — keep a plain fallback.
-        event.dataTransfer.setData('text/plain', meta.type);
-        event.dataTransfer.effectAllowed = 'copy';
-      });
-
-      item.addEventListener('click', () => {
-        if (Date.now() < suppressClickUntil) {
-          return;
-        }
-        const coarse = isCoarsePointer();
-        const phone = window.innerWidth <= PHONE_MAX_WIDTH;
-        // HTML5 DnD is unreliable on touch — tap-to-add is the mobile path.
-        if (!coarse && !phone) {
-          return;
-        }
-        const target = resolvePaletteDropTarget(options.dropTarget);
-        if (!target) {
-          return;
-        }
-        const point = centerOf(target);
-        dispatchPalettePlace(target, meta.type, point.clientX, point.clientY, 'tap');
-        options.onTapPlace?.(meta.type);
-        closeDrawer();
-      });
-
-      // Desktop keeps hover glossary; touch devices skip sticky tooltips on tap-add.
-      if (!isCoarsePointer()) {
-        bindComponentTooltip(item, meta.type);
-      }
-
-      list.append(item);
-    }
-
-    section.append(list);
-    palette.append(section);
+    const open = openSchool === 'all' ? true : openSchool(category);
+    const section = buildSchool(category, heading, open, components, () => rarity);
+    section.setAttribute('data-category', category);
+    section.dataset.rarity = rarity;
+    browse.append(section);
   }
+  const firstTile = items[0];
+  if (firstTile) firstTile.tabIndex = 0;
+
+  /* ── search ─────────────────────────────────────── */
+  const resultTiles: HTMLLIElement[] = [];
+  const markActive = (): void => {
+    resultTiles.forEach((el, i) => {
+      el.dataset.active = String(i === activeResult);
+      if (i === activeResult) searchInput.setAttribute('aria-activedescendant', el.id);
+    });
+  };
+  const renderResults = (): void => {
+    for (const el of resultTiles) {
+      const at = items.indexOf(el);
+      if (at >= 0) items.splice(at, 1);
+      el.remove();
+    }
+    resultTiles.length = 0;
+    const locale = getLocale();
+    resultTypes = query ? searchComponents(query, allMetas) : [];
+    activeResult = 0;
+    results.hidden = !query;
+    browse.hidden = Boolean(query);
+    clearBtn.hidden = !query;
+    slashKbd.hidden = Boolean(query);
+    searchInput.removeAttribute('aria-activedescendant');
+    if (!query) {
+      refreshChrome();
+      return;
+    }
+    resultsStatus.textContent =
+      resultTypes.length === 0
+        ? tReplace('palette.noResults', { q: query })
+        : resultTypes.length === 1
+          ? tReplace('palette.result1', { q: query })
+          : tReplace('palette.results', { n: resultTypes.length, q: query });
+    for (const [i, type] of resultTypes.entries()) {
+      const meta = metaByType.get(type)!;
+      const sub = [t(`category.${meta.category}`), componentUse(type, locale)].filter(Boolean).join(' · ');
+      const tile = buildTile(meta, rarityOfMeta(meta), sub);
+      tile.id = `${resultsList.id}-${i}`;
+      tile.dataset.paletteOrigin = 'search';
+      resultTiles.push(tile);
+      resultsList.append(tile);
+    }
+    markActive();
+    refreshChrome();
+  };
+  const setQuery = (next: string): void => {
+    query = next.trim();
+    if (searchInput.value.trim() !== query) searchInput.value = next;
+    renderResults();
+  };
+  searchInput.addEventListener('input', () => setQuery(searchInput.value));
+  searchInput.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (resultTiles.length === 0) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      activeResult = (activeResult + step + resultTiles.length) % resultTiles.length;
+      markActive();
+      return;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const type = resultTypes[activeResult];
+      if (type) placeFromKeyboard(type);
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (query) setQuery('');
+      else searchInput.blur();
+    }
+  });
+  clearBtn.addEventListener('click', () => {
+    setQuery('');
+    searchInput.focus();
+  });
+
+  palette.append(footer);
+  refreshChrome();
 
   container.append(backdrop, fab, palette);
   const applyRarityWords = (): void => {
@@ -574,6 +848,17 @@ export function mountPalette(
     close: closeDrawer,
     toggle: toggleDrawer,
     isOpen: () => !palette.classList.contains('sdq-palette--collapsed'),
+    focusSearch() {
+      if (palette.classList.contains('sdq-palette--collapsed')) {
+        userCollapsed = false;
+        openDrawer();
+        refreshChrome();
+      }
+      searchInput.focus();
+      searchInput.select();
+    },
+    setQuery,
+    getResults: () => [...resultTypes],
     setVisible(visible: boolean) {
       palette.hidden = !visible;
       fab.hidden = !visible;
