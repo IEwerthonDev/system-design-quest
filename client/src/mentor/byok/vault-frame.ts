@@ -24,7 +24,7 @@ const TEXT = {
     points: [
       'Este formulário roda num quadro isolado do resto do jogo (iframe com sandbox e origem própria). O código do jogo não consegue ler o que você digita aqui, nem a memória deste quadro.',
       'O quadro só consegue falar com os provedores de IA da lista. O navegador bloqueia qualquer outro destino (Content-Security-Policy), então a chave não tem pra onde vazar.',
-      'A chave vai direto do seu navegador pro provedor, por HTTPS. Ela nunca passa pelo servidor do System Design Quest e nunca é gravada em log.',
+      'A chave vai direto do seu navegador pro provedor, por HTTPS. Ela nunca passa pelo servidor do Systems Grimoire e nunca é gravada em log.',
       'Sem "lembrar", a chave fica só na memória e some quando você fecha a aba.',
       'Com "lembrar", ela é cifrada com AES-256-GCM usando uma chave derivada da sua senha (PBKDF2-SHA-256, 600 mil iterações). O jogo guarda só o texto cifrado; sem a senha ninguém abre, nem a gente.',
       'O que nenhum site consegue impedir: vírus ou extensão maliciosa no seu computador. Por isso, crie uma chave só pra cá, com limite de gasto, e revogue no painel do provedor quando quiser.',
@@ -41,7 +41,7 @@ const TEXT = {
     points: [
       'This form runs in a frame isolated from the rest of the game (a sandboxed iframe with its own origin). The game code cannot read what you type here or this frame\'s memory.',
       'The frame can only talk to the AI providers on the list. The browser blocks every other destination (Content-Security-Policy), so the key has nowhere to leak to.',
-      'The key goes straight from your browser to the provider over HTTPS. It never passes through the System Design Quest server and is never logged.',
+      'The key goes straight from your browser to the provider over HTTPS. It never passes through the Systems Grimoire server and is never logged.',
       'Without "remember", the key lives only in memory and is gone when you close the tab.',
       'With "remember", it is encrypted with AES-256-GCM under a key derived from your passphrase (PBKDF2-SHA-256, 600k iterations). The game stores only the ciphertext; without the passphrase nobody can open it, including us.',
       'What no website can prevent: malware or a malicious extension on your computer. So create a key just for this, with a spending limit, and revoke it in the provider dashboard whenever you want.',

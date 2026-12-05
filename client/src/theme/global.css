@@ -1,4 +1,4 @@
-/* System Design Quest — Grimório arcano v2 tokens */
+/* Systems Grimoire — Grimório arcano v2 tokens */
 :root {
   /* Grimório arcano v2 (docs/design/DESIGN.md §A). Superfícies sem glow. */
   --g-abyss: #0a0810;
@@ -15,6 +15,7 @@
   --g-arcane-hi: #e2c9f7;
   --g-arcane-fill: #6a2c8c;
   --g-arcane-night: #3a1d4a;
+  --rune-node: #9b6bff;
   --g-parchment: #ede8f1;
   --g-parchment-hi: #ffffff;
   --g-ink: #0a0810;

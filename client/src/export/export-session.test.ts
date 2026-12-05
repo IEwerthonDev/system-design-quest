@@ -47,6 +47,7 @@ describe('export session / diagram (BLOB-01)', () => {
     expect(result.blobUrl).toBeUndefined();
     expect(result.mimeType).toBe('application/json');
     expect(downloads).toHaveLength(1);
+    expect(downloads[0].filename).toMatch(/^systems-grimoire-url-shortener-.*\.json$/);
 
     const parsed = JSON.parse(String(result.body)) as Record<string, unknown>;
     expect(parsed).toMatchObject({
