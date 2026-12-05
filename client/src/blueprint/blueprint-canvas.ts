@@ -3,6 +3,7 @@ import {
   applySimulationChange,
   DEFAULT_SIMULATION,
   evaluateSimulation,
+  getComponentMeta,
   getChaosEvent,
   normalizeGraph,
   resolveChaosEffects,
@@ -18,7 +19,8 @@ import {
 } from '@sdq/shared';
 import { createGraphHistory } from '../canvas/history';
 import { chromeIcon } from '../theme/ui-glyphs';
-import { t } from '../i18n/t';
+import { t, tReplace } from '../i18n/t';
+import { showAppNotice } from '../ui/app-notice';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { PALETTE_DROP_EVENT, type PaletteDropDetail } from '../ui/palette';
 import { getGameState } from '../test-hook';
@@ -68,6 +70,11 @@ export interface BlueprintCanvas {
   setNodeReplicas?(id: string, replicas: number): void;
   deleteNode?(id: string): void;
   openNodeConfig?(id: string): void;
+  /** Desktop: the gear and Enter open the config in the side Inspector instead of the floating popover. */
+  setConfigHandler?(handler: ((id: string) => void) | null): void;
+  setNodeConfig?(id: string, config: ComponentConfig): void;
+  setNodeNotes?(id: string, notes: string): void;
+  selectNode?(id: string | null, opts?: { center?: boolean }): void;
   destroy(): void;
 }
 
@@ -190,6 +197,14 @@ function injectBlueprintStyles(): void {
     }
   `;
   document.head.append(style);
+}
+
+function isTrafficSource(type: ComponentType): boolean {
+  try {
+    return getComponentMeta(type).category === 'client';
+  } catch {
+    return false;
+  }
 }
 
 function cardBox(card: HTMLElement): Box {
@@ -483,6 +498,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   let lastPressureReasons: Record<string, string> | null = null;
 
   const history = createGraphHistory();
+  let historyVersion = 0;
   let wasDragging = false;
   let syncHistoryButtons = (): void => undefined;
 
@@ -490,6 +506,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     graph = normalizeGraph(graph);
     if (options.recordHistory) {
       history.push(graph);
+      historyVersion += 1;
     }
     if (getSession()) {
       setSessionGraph(graph);
@@ -530,6 +547,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     if (!prev) {
       return false;
     }
+    historyVersion += 1;
     applyHistorySnapshot(prev);
     return true;
   };
@@ -539,6 +557,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     if (!next) {
       return false;
     }
+    historyVersion += 1;
     applyHistorySnapshot(next);
     return true;
   };
@@ -633,9 +652,32 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     lastLatencyMs = result.latencyMs;
     lastEdgeRps = result.edgeRps;
     lastPressureReasons = result.reasons;
+    const errorRate = chaos && graph.nodes.length > 0 ? resolveChaosEffects(normalizeGraph(graph), chaos).errorRateByNode : {};
+    const byId = new Map(graph.nodes.map((n) => [n.id, n]));
     for (const [id, card] of cards) {
       const level = result.nodes[id] ?? 'ok';
-      card.setPressure(level, result.latencyMs[id] ?? null, result.reasons[id] ?? null);
+      const rt = result.runtime[id];
+      const node = byId.get(id);
+      const source = node ? isTrafficSource(node.type) : false;
+      const offered = rt ? rt.servedRps + rt.droppedRps : 0;
+      const refused = rt && offered > 0 ? rt.droppedRps / offered : 0;
+      const failing = errorRate[id] ?? 0;
+      card.setPressure(
+        level,
+        result.latencyMs[id] ?? null,
+        result.reasons[id] ?? null,
+        rt
+          ? {
+              inRps: offered,
+              outRps: rt.servedRps,
+              success: Math.max(0, (1 - refused) * (1 - failing)),
+              utilization: rt.utilization,
+              source,
+              refused,
+              failing,
+            }
+          : null,
+      );
     }
     const state = getGameState();
     (state as GameStateWithPressure).pressures = lastPressures;
@@ -681,7 +723,13 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     renderEdges();
   };
 
+  let configHandler: ((id: string) => void) | null = null;
   const openNodeDetails = (id: string): void => {
+    if (configHandler) {
+      selectNode(id);
+      configHandler(id);
+      return;
+    }
     selectedNodeId = id;
     selectedEdgeId = null;
     intentPopover.close();
@@ -697,7 +745,20 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     publishInteraction();
   };
 
+  let deleteNotice: HTMLElement | null = null;
+  const selectNode = (id: string | null): void => {
+    selectedNodeId = id && graph.nodes.some((n) => n.id === id) ? id : null;
+    selectedEdgeId = null;
+    intentPopover.close();
+    popover.close();
+    for (const [cid, c] of cards) c.setSelected(cid === selectedNodeId);
+    renderEdges();
+    publishInteraction();
+  };
+
   const deleteNodeById = (id: string): void => {
+    const removed = graph.nodes.find((n) => n.id === id);
+    if (!removed) return;
     graph = {
       ...graph,
       nodes: graph.nodes.filter((n) => n.id !== id),
@@ -713,6 +774,24 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       setLinking(null);
     }
     persist({ recordHistory: true });
+    const versionAtDelete = historyVersion;
+    deleteNotice?.remove();
+    const undo = document.createElement('button');
+    undo.type = 'button';
+    undo.className = 'sdq-btn sdq-node-deleted__undo';
+    undo.setAttribute('data-testid', 'node-deleted-undo');
+    undo.textContent = t('undo.label');
+    deleteNotice = showAppNotice(document.body, tReplace('node.deleted', { name: removed.label }), {
+      testId: 'node-deleted-notice',
+      closeLabel: t('config.close'),
+      timeoutMs: 8000,
+      body: undo,
+    });
+    const notice = deleteNotice;
+    undo.addEventListener('click', () => {
+      if (historyVersion === versionAtDelete) performUndo();
+      notice.remove();
+    });
   };
 
   const addCard = (node: ComponentNode): void => {
@@ -769,9 +848,6 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
           moved: false,
         };
         updateLinkPreview(ev.clientX, ev.clientY);
-      },
-      onDelete: (id) => {
-        if (!locked) deleteNodeById(id);
       },
     });
     world.append(card.root);
@@ -1104,6 +1180,20 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       publishInteraction();
       return;
     }
+    if (
+      ev.key === 'Enter' &&
+      !ev.shiftKey &&
+      !ev.ctrlKey &&
+      !ev.metaKey &&
+      selectedNodeId &&
+      !typing &&
+      !(target instanceof HTMLButtonElement) &&
+      !target.closest?.('a, [role="button"], [role="tab"], [role="menu"], [role="dialog"]')
+    ) {
+      ev.preventDefault();
+      openNodeDetails(selectedNodeId);
+      return;
+    }
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && (selectedNodeId || selectedEdgeId)) {
       if (typing || target.tagName === 'INPUT' || locked) {
         return;
@@ -1121,16 +1211,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
         return;
       }
       if (selectedNodeId) {
-        graph = {
-          ...graph,
-          nodes: graph.nodes.filter((n) => n.id !== selectedNodeId),
-          edges: graph.edges.filter((e) => e.from !== selectedNodeId && e.to !== selectedNodeId),
-        };
-        cards.get(selectedNodeId)?.destroy();
-        cards.delete(selectedNodeId);
-        selectedNodeId = null;
-        popover.close();
-        persist({ recordHistory: true });
+        ev.preventDefault();
+        deleteNodeById(selectedNodeId);
       }
     }
   };
@@ -1189,8 +1271,31 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     setNodeReplicas(id, replicas) {
       updateNode(id, (n) => ({ ...n, replicas: Math.max(1, Math.min(64, Math.round(replicas))) }));
     },
-    deleteNode: (id) => deleteNodeById(id),
+    deleteNode: (id) => {
+      if (!locked) deleteNodeById(id);
+    },
     openNodeConfig: (id) => openNodeDetails(id),
+    setNodeConfig(id, config) {
+      if (!locked) updateNode(id, (n) => ({ ...n, config }));
+    },
+    setNodeNotes(id, notes) {
+      updateNode(id, (n) => ({ ...n, implementationNotes: notes }));
+    },
+    setConfigHandler(handler) {
+      configHandler = handler;
+      if (handler) popover.close();
+    },
+    selectNode(id, opts) {
+      selectNode(id);
+      const card = id ? cards.get(id) : undefined;
+      if (opts?.center && card) {
+        const box = cardBox(card.root);
+        const rect = root.getBoundingClientRect();
+        panX = rect.width / 2 - (box.x + box.w / 2) * scale;
+        panY = rect.height / 2 - (box.y + box.h / 2) * scale;
+        applyTransform();
+      }
+    },
     zoomBy,
     zoomAt,
     getZoom: () => scale,

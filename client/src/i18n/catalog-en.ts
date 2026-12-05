@@ -766,7 +766,56 @@ export type UiStringKey =
   | 'landing.madeIn'
   | 'chaos.clearFailure'
   | 'chaos.clearReport'
-  | 'sessions.guest';
+  | 'sessions.guest'
+  | 'panel.inspector'
+  | 'panel.failures'
+  | 'node.summary.on'
+  | 'node.summary.off'
+  | 'node.summary.shards'
+  | 'node.summary.partitions'
+  | 'node.summary.fanOut'
+  | 'node.summary.rpsPerReplica'
+  | 'node.role.both'
+  | 'node.role.from'
+  | 'node.role.to'
+  | 'node.role.alone'
+  | 'node.metric.in'
+  | 'node.metric.out'
+  | 'node.metric.origin'
+  | 'node.metric.success'
+  | 'node.metric.latency'
+  | 'node.metric.load'
+  | 'node.flag.hot'
+  | 'node.flag.warn'
+  | 'node.flag.target'
+  | 'node.note.refused'
+  | 'node.note.failing'
+  | 'node.replicasAria'
+  | 'node.deleted'
+  | 'inspector.allSettings'
+  | 'inspector.none'
+  | 'inspector.noneHint'
+  | 'inspector.components'
+  | 'inspector.connections'
+  | 'inspector.capacity'
+  | 'inspector.nextTitle'
+  | 'inspector.next.empty'
+  | 'inspector.next.connect'
+  | 'inspector.next.findings'
+  | 'inspector.next.simulate'
+  | 'inspector.perReplica'
+  | 'inspector.perReplicaCost'
+  | 'inspector.now'
+  | 'inspector.configureAll'
+  | 'inspector.delete'
+  | 'findings.empty'
+  | 'findings.severity.blocker'
+  | 'findings.severity.major'
+  | 'findings.severity.minor'
+  | 'findings.show'
+  | 'availability.below'
+  | 'chaos.targetLabel'
+  | 'chaos.targetHint';
 
 export type UiCatalog = Record<UiStringKey, string>;
 
@@ -1544,6 +1593,55 @@ export const CATALOG_EN: UiCatalog = {
   'canvas.loadSlo': "Availability target (%)",
   'canvas.loadMore': "All load settings",
   'canvas.loadClose': "Close load",
+  'panel.inspector': "Inspector",
+  'panel.failures': "Failures",
+  'node.summary.on': "yes",
+  'node.summary.off': "no",
+  'node.summary.shards': "{n} shards",
+  'node.summary.partitions': "{n} partitions",
+  'node.summary.fanOut': "fan-out {n}",
+  'node.summary.rpsPerReplica': "{n} RPS/replica",
+  'node.role.both': "Receives from {from} and sends to {to}.",
+  'node.role.from': "Receives from {from} and sends nowhere.",
+  'node.role.to': "Sends to {to}; nothing reaches it yet.",
+  'node.role.alone': "Not connected to anything in the drawing yet.",
+  'node.metric.in': "In",
+  'node.metric.out': "Out",
+  'node.metric.origin': "Out (traffic origin)",
+  'node.metric.success': "Success",
+  'node.metric.latency': "Latency",
+  'node.metric.load': "Load",
+  'node.flag.hot': "Bottleneck",
+  'node.flag.warn': "Near the limit",
+  'node.flag.target': "Disaster target",
+  'node.note.refused': "{n} refused",
+  'node.note.failing': "{n} failing",
+  'node.replicasAria': "{n} replicas",
+  'node.deleted': "{name} deleted.",
+  'inspector.allSettings': "All settings",
+  'inspector.none': "Nothing selected",
+  'inspector.noneHint': "Click a card to see and change the component here.",
+  'inspector.components': "Components",
+  'inspector.connections': "Connections",
+  'inspector.capacity': "Capacity",
+  'inspector.nextTitle': "Next step",
+  'inspector.next.empty': "Start with the client: search \"web\" in the Grimoire and press Enter.",
+  'inspector.next.connect': "Connect the client to something that answers to measure capacity.",
+  'inspector.next.findings': "Check the {n} findings and fix the worst first.",
+  'inspector.next.simulate': "Simulate at the mission load and see if it holds.",
+  'inspector.perReplica': "Each replica serves {rps} RPS and costs {cost}/month.",
+  'inspector.perReplicaCost': "Each replica costs {cost}/month.",
+  'inspector.now': "Now",
+  'inspector.configureAll': "Configure all",
+  'inspector.delete': "Delete",
+  'findings.empty': "No findings in the drawing right now.",
+  'findings.severity.blocker': "critical",
+  'findings.severity.major': "warning",
+  'findings.severity.minor': "tip",
+  'findings.show': "Show on canvas",
+  'availability.below': "{n} pp below",
+  'chaos.targetLabel': "Target:",
+  'chaos.targetHint': "Click a card to aim the failure at it.",
 };
 
 export type { Locale };

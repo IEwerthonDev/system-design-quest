@@ -28,7 +28,9 @@ describe('chaos on the canvas', () => {
     expect(card.classList.contains('sdq-node--chaos')).toBe(true);
     expect(card.dataset.chaos).toBe('degraded');
     expect(card.dataset.chaosTarget).toBe('true');
-    expect(host.querySelector(`[data-testid="node-chaos-${app}"]`)?.textContent).toContain('Degradado');
+    const flag = host.querySelector<HTMLElement>(`[data-testid="node-chaos-${app}"]`)!;
+    expect(flag.textContent).toBe('Alvo do desastre');
+    expect(flag.title).toContain('Degradado');
     const clientCard = host.querySelector<HTMLElement>(`[data-testid="blueprint-node-${client}"]`)!;
     expect(clientCard.classList.contains('sdq-node--chaos')).toBe(false);
 
