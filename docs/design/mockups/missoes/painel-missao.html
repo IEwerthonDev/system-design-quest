@@ -175,6 +175,7 @@
       <div class="speed" role="group" aria-label="Velocidade do tempo simulado"><button aria-pressed="true">1×</button><button aria-pressed="false">2×</button><button aria-pressed="false">5×</button></div>
     </div>
     <div class="inc" role="status"><svg class="i"><use href="#ui-chain-broken"/></svg><span><b>Incidente:</b> conexão instável no Redis</span><span class="mono">T+00:41</span><button class="g-btn g-btn--sm g-btn--ghost">Ver linha do tempo</button></div>
+    <div class="lstat l-only" aria-live="polite"><span class="lstat__round"><b>Rodada 3 de 8</b><span class="relics" aria-label="Relíquias: 2"><span><svg><use href="#ui-seal"/></svg></span><span><svg><use href="#ui-crown"/></svg></span></span></span><span class="readout" id="lreadout"></span></div>
     <main class="canvas" aria-label="Canvas de arquitetura" id="canvas">
       <div class="world" id="world"><svg class="edges" id="edges" aria-hidden="true"></svg></div>
             <div class="mq-toast v-feito" role="status"><span class="mq-toast__mark"><svg><use href="#x-check"/></svg></span><div><b>Meta cumprida: Contador compartilhado</b><span>Próxima: 4 de 6, Segure o pico</span></div></div>
@@ -182,6 +183,14 @@
         <h2>Comece pelo cliente</h2>
         <p>Arraste <b>Web Client</b> do Grimório ou tecle <kbd>/</kbd>, digite "web" e <kbd>Enter</kbd>. Depois ligue a saída ◆ de um cartão na entrada do próximo.</p>
         <div class="ghost">solte aqui</div>
+      </div>
+      <div class="ghost" aria-hidden="true"><span class="rn__sock"><svg><use href="#rune-cache_redis"/></svg></span><b>Cache</b></div>
+      <div class="drop" aria-hidden="true">Solte pra ligar ao App Server</div>
+      <div class="ctx" role="menu" aria-label="Ações do App Server">
+        <button role="menuitem"><svg class="i"><use href="#x-gear"/></svg>Configurar</button>
+        <button role="menuitem"><svg class="i"><use href="#x-copy"/></svg>Duplicar</button>
+        <button role="menuitem"><svg class="i"><use href="#x-chevr"/></svg>Ligar a…</button>
+        <button role="menuitem" class="danger-link">Apagar</button>
       </div>
       <figure class="minimap" aria-label="Minimapa"><svg id="mini" viewBox="0 0 184 116"></svg></figure>
     </main>
@@ -332,6 +341,26 @@
     <button class="submit"><svg><use href="#ui-scales"/></svg>Submeter</button>
   </nav>
 
+  <!-- ═══ paisagem no celular: mão esquerda (painéis, edição) e mão direita (simular, tráfego, submeter) ═══ -->
+  <nav class="lrail l-only" aria-label="Painéis e edição">
+    <button data-sheet="componentes" aria-expanded="false"><svg><use href="#ui-grimoire"/></svg>Grimório</button>
+    <button data-sheet="missao" aria-expanded="false"><svg><use href="#ui-scroll"/></svg>Missão<span class="g-badge mq-count">3/6</span></button>
+    <button data-sheet="inspetor" aria-expanded="false"><svg><use href="#ui-eye"/></svg>Painéis<span class="g-badge">3</span></button>
+    <button data-sheet="caos" aria-expanded="false"><svg><use href="#ui-flame"/></svg>Desastre</button>
+    <span class="lrail__sep"></span>
+    <button class="lrail__ico" aria-label="Desfazer"><svg><use href="#ui-undo"/></svg></button>
+    <button class="lrail__ico" aria-label="Refazer" aria-disabled="true"><svg><use href="#ui-redo"/></svg></button>
+  </nav>
+  <div class="rhand l-only" aria-label="Simulação e envio">
+    <button class="g-btn rhand__run" id="lrun" aria-label="Simular"><svg class="i"><use href="#ui-play"/></svg></button>
+    <div class="rhand__rps" role="group" aria-label="Tráfego de entrada">
+      <button aria-label="Mais tráfego (próxima faixa)">+</button>
+      <label><input inputmode="numeric" value="5.000" aria-label="Tráfego em RPS" /><span>RPS</span></label>
+      <button aria-label="Menos tráfego (faixa anterior)">−</button>
+    </div>
+    <button class="rhand__submit"><svg><use href="#ui-scales"/></svg>Submeter</button>
+  </div>
+
   <!-- ═══ mobile: folhas ═══ -->
   <section class="sheet sheet--componentes" role="dialog" aria-label="Componentes">
     <div class="sheet__head"><h2 class="g-h3">Componentes</h2><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></div>
@@ -441,13 +470,15 @@
 const B = document.body;
 const S = (B.dataset.state || '').split(' ');
 const has = (s) => S.includes(s);
-const mobile = matchMedia('(max-width: 900px)').matches;
+// retrato no toque: fluxo de cima pra baixo; paisagem no celular: fluxo da esquerda pra direita com cartão compacto
+const MQ_TALL = matchMedia('(max-width: 900px) and (min-height: 501px)'), MQ_LAND = matchMedia('(orientation: landscape) and (max-height: 500px)');
+let mobile = MQ_TALL.matches, land = MQ_LAND.matches;
 
 /* ── modo, trilho, abas ── */
 const mode = has('diagram') ? 'diagrama' : has('chaos') ? 'caos' : 'desenho';
 document.querySelectorAll('.modes button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
 document.querySelectorAll('.rail button[data-left]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.left === B.dataset.left)));
-document.querySelectorAll('.tabbar button[data-sheet]').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.sheet === B.dataset.sheet)));
+document.querySelectorAll('.tabbar button[data-sheet], .lrail button[data-sheet]').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.sheet === B.dataset.sheet)));
 document.getElementById('mapbtn').setAttribute('aria-pressed', String(B.dataset.map === 'on'));
 const panel = B.dataset.panel || 'inspetor';
 if (!document.querySelector('.rp--' + panel + '.show')) document.querySelectorAll('.rp--' + panel).forEach((el) => el.style.display = 'contents');
@@ -457,7 +488,7 @@ const tabsets = {
   caos: [['caos', 'Falhas'], ...(has('incident') ? [['incidente', 'Incidente']] : []), ['achados', 'Achados', 3], ['metricas', 'Métricas']],
 };
 const tabs = tabsets[mode === 'caos' ? 'caos' : 'desenho'].map((t) => has('empty') ? t.slice(0, 2) : t);
-if (has('empty')) { document.querySelector('.purse .d-only').textContent = '$0 / $3.550'; document.querySelector('.purse .g-meter').style.setProperty('--v', '0%'); document.querySelectorAll('.siderail .g-badge, .tabbar .g-badge').forEach((b) => b.remove()); }
+if (has('empty')) { document.querySelector('.purse .d-only').textContent = '$0 / $3.550'; document.querySelector('.purse .g-meter').style.setProperty('--v', '0%'); document.querySelectorAll('.siderail .g-badge, .tabbar .g-badge, .lrail .g-badge').forEach((b) => b.remove()); }
 const sel = panel === 'resumo' ? 'inspetor' : panel;
 document.getElementById('rtabs').innerHTML = tabs.map(([id, t, n]) => `<button class="g-tab" role="tab" aria-selected="${id === sel}">${t}${n ? ` <span class="g-badge">${n}</span>` : ''}</button>`).join('') +
   `<button class="g-btn g-btn--ghost g-btn--icon g-btn--sm collapse" aria-label="Recolher painel (])" title="Recolher (])"><svg class="i" style="transform:rotate(-90deg)"><use href="#x-chev"/></svg></button>`;
@@ -472,10 +503,11 @@ document.getElementById('rfoot').innerHTML = {
 /* ── HUD ── */
 const running = has('sim');
 const rps = has('rogue') ? '6.000' : running ? '4.000' : '5.000';
-document.querySelectorAll('#rpsf, .msim .field input').forEach((i) => i.value = rps);
+document.querySelectorAll('#rpsf, .msim .field input, .rhand input').forEach((i) => i.value = rps);
 document.querySelectorAll('.rps input[type=range]').forEach((r) => r.value = running ? 62 : 22);
 const runbtn = document.getElementById('runbtn');
 if (running) { runbtn.className = 'g-btn g-btn--danger'; runbtn.innerHTML = '<svg class="i"><use href="#ui-stop"/></svg><span>Parar</span>'; runbtn.setAttribute('aria-pressed', 'true');
+  const l = document.getElementById('lrun'); l.className = 'g-btn g-btn--danger rhand__run'; l.innerHTML = '<svg class="i"><use href="#ui-stop"/></svg>'; l.setAttribute('aria-label', 'Parar simulação');
   const m = document.getElementById('mrun'); m.className = 'g-btn g-btn--danger g-btn--icon'; m.innerHTML = '<svg class="i"><use href="#ui-stop"/></svg>'; m.setAttribute('aria-label', 'Parar simulação'); }
 document.getElementById('clock').innerHTML = running ? `<span>Tempo simulado</span><b>T+04:12</b>` : `<span>Tempo simulado</span><b class="dust">parado</b>`;
 const ro = has('empty') ? 'Ligue um cliente a algo que responda pra medir a capacidade.'
@@ -488,6 +520,9 @@ const mro = has('empty') ? 'Ligue um cliente a algo que responda.'
   : 'Aguenta até <b class="mono">4.160 RPS</b>; gargalo: <b>App Server</b>';
 document.getElementById('readout').innerHTML = ro;
 document.getElementById('mreadout').innerHTML = mro;
+document.getElementById('lreadout').innerHTML = mro;
+if (B.dataset.drag) ['mreadout', 'lreadout'].forEach((id) => document.getElementById(id).innerHTML = 'Solte no <b>App Server</b> pra ligar o Cache a ele, ou no vazio pra só colocar.');
+if (B.dataset.ctx) ['mreadout', 'lreadout'].forEach((id) => document.getElementById(id).innerHTML = 'Toque longo no <b>App Server</b>: escolha uma ação ou toque fora pra fechar.');
 if (B.dataset.state.includes('search')) document.getElementById('hint').innerHTML = '<kbd>↑</kbd><kbd>↓</kbd> escolhe · <kbd>Enter</kbd> adiciona ao lado do App Server · <kbd>Esc</kbd> limpa';
 if (has('chaos')) document.getElementById('hint').innerHTML = 'Clique num cartão pra mirar a falha nele';
 
@@ -545,6 +580,8 @@ const selId = B.dataset.sel || '';
 const world = document.getElementById('world');
 const chaos = has('chaos');
 const building = !running && !has('diagram');
+function nodes() {
+world.querySelectorAll('.rn').forEach((e) => e.remove());
 if (!has('empty')) for (let [id, rune, name, type, rar, reps, cfg, dx, dy, mx, my, m] of NODES) {
   if (building && id === 'db') continue; // construindo: o Postgres ainda não entrou
   const el = document.createElement('div');
@@ -557,7 +594,7 @@ if (!has('empty')) for (let [id, rune, name, type, rar, reps, cfg, dx, dy, mx, m
   if (chaos && id === 'redis') { st = 'hot'; ok = '80%'; p99 = '19 ms'; load = 88; m = [...m]; m[6] = '1 em 5 falha'; el.dataset.cursed = 'true'; }
   if (chaos && id === 'rl') { ok = '99,88%'; p99 = '41 ms'; }
   if (st) el.dataset.state = st;
-  const okShort = mobile ? String(ok).split(' ·')[0] : ok;
+  const okShort = mobile || land ? String(ok).split(' ·')[0] : ok;
   el.innerHTML = `${id !== 'web' ? '<span class="port port--in"></span>' : ''}${!['db', 'redis'].includes(id) ? '<span class="port port--out"></span>' : ''}
     <div class="rn__head"><span class="rn__sock"><svg><use href="#rune-${rune}"/></svg></span><div style="min-width:0"><div class="rn__name">${name}</div><div class="rn__type">${type}${reps ? ` <span class="rn__reps" aria-label="${reps} réplicas">×${reps}</span>` : ''}</div></div></div>
     ${cfg.length ? `<div class="rn__cfg">${cfg.map((c) => `<span class="g-tag">${c}</span>`).join('')}</div>` : ''}
@@ -569,6 +606,8 @@ if (!has('empty')) for (let [id, rune, name, type, rar, reps, cfg, dx, dy, mx, m
     ${running && !chaos && st === 'warn' ? '<span class="rn__flag s-warn" style="background:var(--g-crypt)">Gargalo · 96%</span>' : ''}`;
   world.append(el);
 }
+}
+nodes();
 
 /* ── arestas + enquadrar ── */
 function layout() {
@@ -619,10 +658,34 @@ function layout() {
   const s = Math.min((c.clientWidth - pad * 2) / W, (c.clientHeight - pad * 2) / H, 1);
   const ox = (c.clientWidth - W * s) / 2, oy = (c.clientHeight - H * s) / 2;
   let tx = ox, ty = oy, sc = s;
+  // paisagem: a gaveta lateral não tem scrim; o desenho se enquadra na parte do canvas que sobra ao lado dela
+  const drawer = land && B.dataset.sheet ? document.querySelector('.sheet--' + B.dataset.sheet) : null;
+  if (drawer) {
+    const cr = c.getBoundingClientRect(), dr = drawer.getBoundingClientRect();
+    const left = ['componentes', 'missao', 'versoes'].includes(B.dataset.sheet);
+    const x0 = left ? Math.max(0, dr.right - cr.left) : 0, x1 = left ? c.clientWidth : Math.min(c.clientWidth, dr.left - cr.left);
+    const fw = x1 - x0;
+    sc = Math.min((fw - pad * 2) / W, (c.clientHeight - pad * 2) / H, 1);
+    tx = x0 + (fw - W * sc) / 2; ty = (c.clientHeight - H * sc) / 2;
+    if (selId) { const e = world.querySelector(`[data-id="${selId}"]`); sc = Math.max(sc, 0.8); tx = x0 + fw / 2 - (e.offsetLeft + e.offsetWidth / 2) * sc; ty = c.clientHeight / 2 - (e.offsetTop + e.offsetHeight / 2) * sc; }
+  }
   // folha do componente aberta no toque: o canvas desliza pra o nó selecionado ficar visível acima da folha
   if (mobile && B.dataset.sheet === 'inspetor' && selId) { const e = world.querySelector(`[data-id="${selId}"]`); sc = Math.max(s, 0.9); tx = c.clientWidth / 2 - (e.offsetLeft + e.offsetWidth / 2) * sc; ty = c.clientHeight * 0.22 - (e.offsetTop + e.offsetHeight / 2) * sc; }
   world.style.transform = `translate(${tx}px, ${ty}px) scale(${sc})`;
   document.getElementById('zoomv').textContent = Math.round(s * 100) + '%';
+  // toque longo e arrastar runa: menu e fantasma presos ao nó selecionado
+  const target = selId && world.querySelector(`[data-id="${selId}"]`);
+  if (target) {
+    const nx = tx + target.offsetLeft * sc, ny = ty + target.offsetTop * sc, nw = target.offsetWidth * sc, nh = target.offsetHeight * sc;
+    const ctx = document.querySelector('.ctx'), ghost = document.querySelector('.ghost'), drop = document.querySelector('.drop');
+    const cw = 196, ch = 4 * 48 + 8;
+    let cx = nx + nw + 10, cy = ny + nh / 2 - ch / 2;
+    if (cx + cw > c.clientWidth - 8) cx = nx - cw - 10;
+    if (cx < 8) { cx = Math.max(8, nx + nw / 2 - cw / 2); cy = ny + nh + 10; }
+    ctx.style.left = cx + 'px'; ctx.style.top = Math.max(8, Math.min(cy, c.clientHeight - ch - 8)) + 'px';
+    ghost.style.left = Math.max(8, nx + nw / 2 - 110) + 'px'; ghost.style.top = Math.min(c.clientHeight - 56, ny + nh + 28) + 'px';
+    drop.style.left = nx - 6 + 'px'; drop.style.top = ny - 6 + 'px'; drop.style.width = nw + 12 + 'px'; drop.style.height = nh + 12 + 'px';
+  }
   // minimapa
   const mini = document.getElementById('mini'); const ms = Math.min(168 / W, 100 / H);
   mini.innerHTML = els.map((e) => `<rect x="${8 + e.offsetLeft * ms}" y="${8 + e.offsetTop * ms}" width="${e.offsetWidth * ms}" height="${e.offsetHeight * ms}" fill="${e.dataset.state === 'warn' ? '#ff9f43' : e.dataset.state === 'hot' ? '#ff5a6e' : '#7d6a92'}" rx="1"/>`).join('')
@@ -631,6 +694,9 @@ function layout() {
 function placePop() { const b = document.getElementById('cargabtn').getBoundingClientRect(), st = document.querySelector('.stage').getBoundingClientRect(), p = document.getElementById('popcarga');
   p.style.left = Math.max(8, Math.min(b.left - st.left, st.width - 328)) + 'px'; p.style.top = (b.bottom - st.top + 6) + 'px'; }
 document.fonts.ready.then(() => { layout(); placePop(); });
+// girar o aparelho: sem reload; seleção, folha/gaveta aberta e estado continuam, só o desenho se reorganiza e reenquadra
+const reflow = () => { mobile = MQ_TALL.matches; land = MQ_LAND.matches; nodes(); layout(); placePop(); };
+MQ_TALL.addEventListener('change', reflow); MQ_LAND.addEventListener('change', reflow);
 </script>
 </body>
 </html>

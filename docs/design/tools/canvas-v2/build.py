@@ -28,6 +28,9 @@ STATES = {
     'm-missao': ('mobile, Missão', dict(state='build', left='missao', panel='inspetor', sheet='missao')),
     'm-caos': ('mobile, Desastre', dict(state='sim chaos', left='off', panel='caos', sheet='caos')),
     'm-versoes': ('mobile, Versões', dict(state='build', left='versoes', panel='inspetor', sheet='versoes')),
+    # gestos no toque (MOBILE.md §5): arrastar runa do Grimório até o canvas e toque longo num nó
+    'm-arrastar': ('toque, arrastando runa do Grimório', dict(state='build', left='grimorio', panel='inspetor', sel='app', drag='cache')),
+    'm-contexto': ('toque, menu do toque longo', dict(state='build', left='grimorio', panel='inspetor', sel='app', ctx='app')),
 }
 
 OUT.mkdir(parents=True, exist_ok=True)

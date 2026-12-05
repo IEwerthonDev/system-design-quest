@@ -341,11 +341,22 @@ body[data-state~='diagram'] .canvas, body[data-state~='diagram'] .hud, body[data
 .diagram__prev .lbl { fill: var(--g-dust); font: 500 11px var(--g-font-mono); }
 
 /* mobile-only blocks */
-.m-only { display: none !important; }
+.m-only, .l-only { display: none !important; }
 .sheet { display: none; }
 
+/* gestos no toque: fantasma da runa arrastada, alvo de soltura e menu do toque longo (pedidos, nunca fixos) */
+.ghost, .drop, .ctx { display: none; position: absolute; z-index: 6; }
+body[data-drag] .ghost { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; background: var(--g-stone); border: 1px solid var(--g-arcane); border-radius: var(--g-r-ctl); box-shadow: var(--g-float); font: 700 14px var(--g-font-body); color: var(--g-bone); transform: rotate(-3deg); pointer-events: none; }
+body[data-drag] .ghost .rn__sock { --rc: var(--g-unique); width: 32px; height: 32px; }
+body[data-drag] .drop { display: block; border: 2px dashed var(--g-arcane-hi); border-radius: 6px; font-size: 0; pointer-events: none; }
+body[data-ctx] .ctx { display: grid; width: 196px; padding: 4px; background: var(--g-crypt); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel); box-shadow: var(--g-float); }
+.ctx button { min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: none; border: 0; border-radius: var(--g-r-ctl); color: var(--g-bone); font: 600 15px var(--g-font-body); text-align: left; cursor: pointer; }
+.ctx button .i { width: 18px; height: 18px; color: var(--g-ash); }
+.ctx button + button { border-top: 1px solid var(--g-line-iron); }
+.ctx .danger-link { color: var(--g-hot); }
+
 /* ── 1101–1279: colunas mais estreitas ── */
-@media (max-width: 1279px) and (min-width: 901px) {
+@media (max-width: 1279px) and (min-width: 901px) and (min-height: 501px) {
   .app { --left: 220px; --right: 316px; }
   body[data-left='off'] .app { --left: 0px; }
   body[data-right='off'] .app { --right: 64px; }
@@ -365,8 +376,8 @@ body[data-state~='diagram'] .canvas, body[data-state~='diagram'] .hud, body[data
   .panel .g-tab { padding: 0 7px; font-size: 13px; }
 }
 
-/* ── ≤900: toque ── */
-@media (max-width: 900px) {
+/* ── ≤900 em pé: toque (paisagem baixa tem bloco próprio no fim) ── */
+@media (max-width: 900px) and (min-height: 501px) {
   .app { grid-template-columns: 1fr; grid-template-rows: 52px minmax(0, 1fr) auto auto; grid-template-areas: 'bar' 'stage' 'msim' 'tabs'; }
   .rail, .left, .side, .hud, .hand, .d-only { display: none !important; }
   .m-only { display: revert !important; }
@@ -389,7 +400,14 @@ body[data-state~='diagram'] .canvas, body[data-state~='diagram'] .hud, body[data
   .msim { grid-area: msim; display: grid !important; grid-template-columns: 44px minmax(0, 1fr) 44px 44px; gap: 4px 8px; align-items: center; padding: 8px 10px; background: var(--g-crypt); border-top: 1px solid var(--g-line-iron); }
   .msim .rps { grid-template-columns: auto minmax(0, 1fr); }
   .msim .rps input[type='range'] { width: 100%; height: 36px; }
-  .msim .rps .field input { width: 64px; }
+  .msim .rps .field { height: 44px; }
+  .msim .rps .field input { width: 72px; font-size: 16px; } /* 16px: o iOS não dá zoom ao focar */
+  .ptabs .g-tab { min-height: 44px; }
+  .sheet .search input, .pop input[type='text'] { min-height: 44px; font-size: 16px; }
+  .diagram__bar { flex-wrap: wrap; }
+  .bar { padding-left: max(4px, env(safe-area-inset-left)); padding-right: max(4px, env(safe-area-inset-right)); }
+  /* Carga no toque: o popover vira folha de baixo */
+  .pop--carga { position: fixed; left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; z-index: 22; border-radius: 8px 8px 0 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
   .msim .readout { grid-column: 1 / -1; padding: 0; border: 0; font-size: 13px; white-space: normal; }
   .tabbar { grid-area: tabs; display: grid !important; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--g-crypt); border-top: 1px solid var(--g-line-iron); }
   .tabbar button { min-height: 52px; display: grid; place-items: center; align-content: center; gap: 2px; padding: 4px 0; background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl); color: var(--g-ash); font: 600 12px var(--g-font-body); position: relative; cursor: pointer; }
@@ -414,4 +432,112 @@ body[data-state~='diagram'] .canvas, body[data-state~='diagram'] .hud, body[data
   .dialog { top: auto; bottom: 0; transform: none; left: 0; width: 100%; max-height: 80dvh; border-radius: 8px 8px 0 0; }
   .dialog--rogue { top: auto; transform: none; }
   .offers { grid-template-columns: 1fr; }
+}
+
+/* tablet em pé (601–900): a folha não precisa da largura toda; fica centrada e o canvas aparece dos lados */
+@media (min-width: 601px) and (max-width: 900px) and (min-height: 501px) {
+  .sheet, .dialog { left: 50%; right: auto; width: min(640px, 100vw - 32px); transform: translateX(-50%); }
+  .pop--carga { left: 50% !important; right: auto; width: min(560px, 100vw - 32px); transform: translateX(-50%); }
+  .sheet .tiles { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* tablet deitado com dedo (901–1279, ponteiro grosso): mesmo layout do desktop estreito, alvos de 44px */
+@media (pointer: coarse) and (min-width: 901px) and (min-height: 501px) {
+  .modes button { min-height: 44px; }
+  .rps .field { height: 44px; } .rps .field input { width: 80px; font-size: 16px; }
+  .speed button { min-width: 44px; min-height: 44px; }
+  .search input { min-height: 44px; font-size: 16px; }
+  .panel .g-tab, .ptabs .g-tab { min-height: 44px; }
+  .hand .g-btn--sm, .side .g-btn--sm, .hud .g-btn--sm, .left .g-btn--sm { min-height: 44px; }
+  .hand .g-btn--icon.g-btn--sm, .side .g-btn--icon.g-btn--sm { width: 44px; }
+  .hint { visibility: hidden; } /* dica de mouse e teclado não vale pro dedo */
+  #rfoot { flex-wrap: wrap; }
+  .school > button { min-height: 44px; }
+}
+
+/* ── paisagem no celular (altura ≤ 500): "mão nas laterais" ──
+   esquerda: trilho de painéis + desfazer/refazer, perto do polegar esquerdo
+   direita: simular, tráfego e Submeter, perto do polegar direito
+   centro: barra fina, linha de status e o canvas; folhas viram gavetas laterais sem scrim */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app { --lw: calc(72px + env(safe-area-inset-left)); --rw: calc(88px + env(safe-area-inset-right));
+    grid-template-columns: var(--lw) minmax(0, 1fr) var(--rw); grid-template-rows: 44px minmax(0, 1fr);
+    grid-template-areas: 'lrail bar rhand' 'lrail stage rhand'; }
+  .rail, .left, .side, .hud, .hand, .d-only, .m-only, .minimap { display: none !important; }
+  .l-only { display: revert !important; }
+  .bar { grid-template-columns: minmax(0, 1fr) auto; padding: 0 4px; gap: 4px; }
+  .bar__c { display: none; }
+  .bar .g-btn--icon { width: 44px; min-height: 44px; }
+  .bar__title { display: flex; align-items: baseline; gap: 8px; }
+  .bar__title b { font-size: 16px; } .bar__title small { font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+  .purse { width: auto; } .purse .g-meter, .purse__label { display: none; }
+  .purse .m-only { display: inline !important; } .purse__row .mono { font-size: 13px; }
+  .stage { grid-template-rows: auto auto minmax(0, 1fr); }
+  .stage > .lstat { grid-row: 1; } .stage > .inc { grid-row: 2; } .stage > .canvas, .stage > .diagram { grid-row: 3; }
+  .lstat { display: flex !important; align-items: center; gap: 10px; min-height: 32px; padding: 0 12px; background: var(--g-crypt); border-bottom: 1px solid var(--g-line-iron); }
+  .lstat .readout { flex: 1; min-width: 0; padding: 0; border: 0; font-size: 13px; }
+  .lstat__round { display: none; align-items: center; gap: 6px; padding-right: 10px; border-right: 1px solid var(--g-line-iron); font-size: 13px; white-space: nowrap; }
+  body[data-state~='rogue'] .lstat__round { display: inline-flex; }
+  .lstat__round .relics { display: flex; gap: 3px; }
+  .lstat__round .relics span { width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid var(--g-line-gold); border-radius: 50%; color: var(--g-unique); }
+  .lstat__round .relics svg { width: 14px; height: 14px; }
+  .inc { padding: 0 8px 0 12px; min-height: 44px; font-size: 14px; }
+  .inc .g-btn { min-height: 44px; }
+  /* cartão compacto, fluxo da esquerda pra direita */
+  .rn { width: 160px; padding: 8px; }
+  .rn__head { grid-template-columns: 30px minmax(0, 1fr); gap: 6px; }
+  .rn__sock { width: 30px; height: 30px; } .rn__sock svg { width: 20px; height: 20px; }
+  .rn__name { font-size: 14px; }
+  .rn__edit { display: none !important; }
+  body[data-state~='sim'] .rn__m { display: none; } body[data-state~='sim'] .rn__line { display: block; }
+  .rn__cfg .g-tag:nth-child(n+2) { display: none; }
+
+  /* mão esquerda */
+  .lrail { grid-area: lrail; display: flex !important; flex-direction: column; gap: 2px; padding: max(6px, env(safe-area-inset-top)) 4px max(6px, env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left)); background: var(--g-crypt); border-right: 1px solid var(--g-line-iron); overflow: auto; }
+  .lrail button { position: relative; flex: none; min-height: 50px; display: grid; place-items: center; align-content: center; gap: 2px; padding: 4px 0; background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl); color: var(--g-ash); font: 600 12px/1 var(--g-font-body); cursor: pointer; }
+  .lrail button svg { width: 22px; height: 22px; }
+  .lrail button[aria-expanded='true'] { color: var(--g-bone); background: var(--g-arcane-night); border-color: var(--g-arcane); }
+  .lrail .g-badge { position: absolute; top: 2px; right: 6px; }
+  .lrail__sep { flex: 1 0 6px; }
+  .lrail .lrail__ico { min-height: 44px; }
+  .lrail [aria-disabled='true'] { opacity: .45; }
+
+  /* mão direita */
+  .rhand { grid-area: rhand; display: flex !important; flex-direction: column; align-items: stretch; gap: 8px; padding: max(8px, env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) 6px; background: var(--g-crypt); border-left: 1px solid var(--g-line-iron); }
+  .rhand__run { min-height: 52px; justify-content: center; padding: 0; }
+  .rhand__run .i { width: 22px; height: 22px; }
+  .rhand__rps { display: grid; grid-template-rows: 44px auto 44px; border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); background: var(--g-stone); }
+  .rhand__rps button { background: none; border: 0; color: var(--g-bone); font: 500 24px/1 var(--g-font-body); cursor: pointer; }
+  .rhand__rps label { display: grid; justify-items: center; padding: 4px 0; border-top: 1px solid var(--g-line-iron); border-bottom: 1px solid var(--g-line-iron); }
+  .rhand__rps input { width: 100%; min-height: 28px; background: none; border: 0; color: var(--g-bone); font: 600 16px var(--g-font-mono); text-align: center; }
+  .rhand__rps span { font: 500 12px var(--g-font-mono); color: var(--g-dust); }
+  .rhand__submit { margin-top: auto; min-height: 64px; display: grid; place-items: center; align-content: center; gap: 4px; background: var(--g-parchment); color: var(--g-ink); border: 0; border-radius: var(--g-r-ctl); font: 700 13px var(--g-font-body); cursor: pointer; }
+  .rhand__submit svg { width: 22px; height: 22px; }
+
+  /* gavetas laterais: Grimório e Missão saem da esquerda; Painéis e Desastre, da direita (lado de quem lê o resultado) */
+  .sheet { position: fixed; top: 44px; bottom: 0; z-index: 22; width: min(360px, 46vw); height: auto; max-height: none; flex-direction: column; background: var(--g-crypt); border: 0; border-top: 1px solid var(--g-line-iron); box-shadow: var(--g-float); padding: 4px 0 env(safe-area-inset-bottom); }
+  .sheet--componentes, .sheet--missao, .sheet--versoes { left: var(--lw); border-right: 1px solid var(--g-line-rune); }
+  .sheet--inspetor, .sheet--caos { right: var(--rw); border-left: 1px solid var(--g-line-rune); }
+  body[data-sheet='componentes'] .sheet--componentes, body[data-sheet='missao'] .sheet--missao, body[data-sheet='inspetor'] .sheet--inspetor, body[data-sheet='caos'] .sheet--caos, body[data-sheet='versoes'] .sheet--versoes { display: flex; }
+  .sheet__head { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 16px; }
+  .sheet__head h2 { flex: 1; }
+  .sheet__body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px 16px 12px; display: grid; gap: 12px; align-content: start; }
+  .sheet__foot { display: flex; gap: 8px; padding: 8px 16px; border-top: 1px solid var(--g-line-iron); }
+  .sheet__foot .g-btn { flex: 1; }
+  .sheet .tiles { grid-template-columns: repeat(3, 1fr); }
+  .sheet .ptabs { margin: 0 16px; }
+  .ptabs .g-tab { min-height: 44px; }
+  .sheet .search input { min-height: 44px; font-size: 16px; }
+  .scrim, body[data-sheet] .scrim { display: none; }
+  body[data-dialog] .scrim { display: block; }
+  .pop--carga { position: fixed; left: auto !important; right: calc(var(--rw) + 8px); top: 8px !important; width: min(340px, 50vw); max-height: calc(100dvh - 16px); overflow: auto; z-index: 22; }
+  .pop--carga input[type='text'] { min-height: 44px; font-size: 16px; }
+  /* diálogos: centrados, altura toda, 3 cartas lado a lado */
+  .dialog { top: 8px; bottom: 8px; transform: translateX(-50%); width: min(760px, 100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)); max-height: calc(100dvh - 16px); }
+  .dialog--rogue { top: 8px; transform: translateX(-50%); height: auto; bottom: auto; }
+  .dialog__head, .dialog__foot { padding: 8px 12px; }
+  .dialog__body { padding: 12px; }
+  .offers { grid-template-columns: repeat(3, 1fr); }
+  .diagram { grid-template-columns: 1fr 1fr; }
+  .diagram__bar { flex-wrap: wrap; }
 }
