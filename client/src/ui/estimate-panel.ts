@@ -129,6 +129,7 @@ function injectStyles(): void {
       .sdq-estimate__actions .sdq-estimate__btn { flex: 1 1 auto; }
     }
     @media (orientation: landscape) and (max-height: 500px) {
+      .sdq-estimate { padding-top: max(12px, env(safe-area-inset-top)); padding-left: calc(104px + env(safe-area-inset-left, 0px)); }
       .sdq-estimate__card { padding: 16px 20px; }
       .sdq-estimate__title { font-size: 24px; }
       .sdq-estimate__sub { margin-bottom: 12px; }
