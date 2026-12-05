@@ -1,8 +1,10 @@
 import {
   checkPredicate,
+  componentDisplayName,
   evaluateMission,
   getChaosEvent,
   getMissionEvent,
+  typesOf,
   type ArchitectureGraph,
   type FollowUp,
   type JudgeResult,
@@ -54,9 +56,14 @@ function setupLine(mission: Mission, fu: FollowUp, locale: Locale): string {
     parts.push(tReplace('interviewer.setup.load', { x: nf.format(fu.setup.loadMultiplier), rps: nf.format(mission.workload.totalRps * fu.setup.loadMultiplier) }));
   }
   if (fu.setup.event) {
-    const named = mission.disasters.find((d) => d.event === fu.setup.event)?.name[locale];
+    const targets = fu.setup.target ? [...typesOf(fu.setup.target)] : [];
+    const named = mission.disasters.find(
+      (d) => d.event === fu.setup.event && (targets.length ? d.target != null && targets.includes(d.target) : d.target == null),
+    )?.name[locale];
     const def = getChaosEvent(fu.setup.event) ?? getMissionEvent(fu.setup.event);
-    const label = named ?? (def ? (locale === 'en' ? def.labelEn : def.labelPt) : fu.setup.event);
+    const base = def ? (locale === 'en' ? def.labelEn : def.labelPt) : fu.setup.event;
+    const on = targets.length ? ` · ${targets.map((ty) => componentDisplayName(ty)).join(' / ')}` : '';
+    const label = named ?? `${base}${on}`;
     parts.push(tReplace('interviewer.setup.event', { name: label }));
   }
   return parts.length ? parts.join(' · ') : t('interviewer.setup.same');

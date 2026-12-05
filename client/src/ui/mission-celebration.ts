@@ -23,6 +23,8 @@ export interface MissionCelebration {
   goalDone(goal: GoalDone): void;
   /** `afterGoal`: the last goal was announced in the same change; the announcement keeps both. */
   objectiveDone(afterGoal?: boolean): void;
+  /** Leaving the canvas: the notice goes away at once. */
+  hide(): void;
   destroy(): void;
 }
 
@@ -129,6 +131,11 @@ export function mountMissionCelebration(host: HTMLElement, options: MissionCeleb
         btn.classList.add('sdq-submit-glow');
         clock.setTimeout(() => btn.classList.remove('sdq-submit-glow'), 1300);
       }
+    },
+    hide() {
+      if (hideHandle != null) clock.clearTimeout(hideHandle);
+      hideHandle = null;
+      toast.hidden = true;
     },
     destroy() {
       if (hideHandle != null) clock.clearTimeout(hideHandle);

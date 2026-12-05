@@ -2060,6 +2060,7 @@ export function mountPhaseNavigation(
       destroyConfirmModal();
     }
 
+    if (phase !== 'canvas') celebration?.hide();
     if (tutorial) {
       setGuidedStep(lastMissionSnap?.evaluation.currentStepId ?? null);
       if (phase === 'canvas' && !tutorialOpened && problemDrawer) {

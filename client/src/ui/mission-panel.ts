@@ -50,6 +50,8 @@ function injectStyles(): void {
   style.id = 'sdq-goals-styles';
   style.textContent = `
     .sdq-goals { display: grid; gap: 16px; font: 15px/1.45 var(--g-font-body); color: var(--g-bone); }
+    section.sdq-goals p, section.sdq-goals li { margin: 0; }
+    section.sdq-goals ul, section.sdq-goals ol { margin: 0; padding: 0; list-style: none; }
     .sdq-goals__id { margin: 0; font-size: 15px; color: var(--g-dust); }
     .sdq-goals__id b { color: var(--g-kind, #e3c27a); font-weight: 700; }
     .sdq-goals__objective { margin: 0; color: var(--g-bone); }
@@ -303,9 +305,10 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
       li.setAttribute('data-testid', `mission-step-${step.id}`);
       const mark = document.createElement('span');
       mark.className = 'sdq-goals__mark';
-      if (st?.done) mark.append(uiIcon('check'));
-      if (st?.done && fresh.includes(step.id)) mark.dataset.fresh = 'true';
-      else mark.textContent = String(i + 1);
+      if (st?.done) {
+        mark.append(uiIcon('check'));
+        if (fresh.includes(step.id)) mark.dataset.fresh = 'true';
+      } else mark.textContent = String(i + 1);
       mark.setAttribute('aria-hidden', 'true');
       const title = document.createElement('p');
       title.className = 'sdq-goals__title';
@@ -407,8 +410,10 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
     }
     parts.push(ref);
 
+    const prevCurrent = root.querySelector<HTMLElement>('[data-testid="mission-current"]')?.parentElement?.dataset.stepId ?? null;
     root.replaceChildren(...parts);
     publishHints();
+    if (current && prevCurrent !== ev.currentStepId) current.scrollIntoView?.({ block: 'nearest' });
   };
 
   armNudge();

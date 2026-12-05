@@ -63,6 +63,9 @@ describe('interviewer questions and stars after the seal (M-16)', () => {
     expect(passing.length).toBeGreaterThan(0);
     expect(q('interviewer-q-ten-x')?.textContent).toContain('Carga 10×: 128.000 RPS');
     expect(q('interviewer-q-cache-down')?.textContent).toContain('Desastre:');
+    expect(q('interviewer-q-cache-down')?.textContent).toContain('Cache');
+    expect(q('interviewer-q-cache-down')?.textContent).not.toContain('Servidor reinicia');
+    expect(q('goal-toast')?.hidden ?? true).toBe(true);
 
     const fu = passing[0]!;
     q(`interviewer-answer-${fu.id}`)!.click();
