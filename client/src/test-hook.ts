@@ -43,6 +43,16 @@ export interface GameState {
   resilienceReport: ResilienceResult[];
   /** Sealed design versions for the current quest (F2). */
   versions?: number;
+  /** Canvas v2 view state (CANVAS-V2 §3): zoom, lock, mode, minimap and the open left panel. */
+  canvasView?: {
+    zoom: number;
+    panX: number;
+    panY: number;
+    locked: boolean;
+    mode?: 'design' | 'disaster' | 'diagram';
+    minimap?: boolean;
+    leftPanel?: string | null;
+  };
   /** Ephemeral incident drill (AD-054); never persisted on the graph. */
   incident?: {
     status: 'calm' | 'active' | 'mitigated' | 'ended';
