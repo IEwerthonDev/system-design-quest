@@ -4,6 +4,7 @@ import {
   applySimulationChange,
   DEFAULT_SIMULATION,
   deriveLiveMetrics,
+  evaluateCostBudget,
   evaluateSimulation,
   findHeadroom,
   getChaosEvent,
@@ -71,6 +72,7 @@ import { mountMentorPanel } from '../ui/mentor-panel';
 import { mountLiveMetricsPanel } from '../ui/live-metrics-panel';
 import { mountQuickChaosToolbar } from '../ui/quick-chaos-toolbar';
 import { mountChaosLabPanel } from '../ui/chaos-lab-panel';
+import { mountBudgetPurse, type BudgetPurse } from '../ui/budget-purse';
 import { mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasPanelTab } from '../ui/canvas-layout';
 import { componentDisplayName } from '@sdq/shared';
 import { t } from '../i18n/t';
@@ -235,6 +237,7 @@ export function mountPhaseNavigation(
 
   let latestFindings: ArchitectureFinding[] = [];
   const canvasLayoutRef: { current: CanvasLayout | null } = { current: null };
+  let budgetPurse: BudgetPurse | null = null;
 
   // Blueprint host survives library ↔ session transitions; always sync so a new
   // challenge never shows the previous problem's drawing.
@@ -575,7 +578,12 @@ export function mountPhaseNavigation(
             }
           : { maxRps: null, currentRps: 0, bottleneck: null },
       );
-      layout.setCost(g.nodes.length > 0 ? evaluateSimulation(g, null).monthlyCostUsd : null);
+      if (problem.costBudget && !isSandbox) {
+        layout.setCost(null);
+        budgetPurse?.update(evaluateCostBudget(problem, g, getLocale()), getLocale());
+      } else {
+        layout.setCost(g.nodes.length > 0 ? evaluateSimulation(g, null).monthlyCostUsd : null);
+      }
     }
     refreshLiveMetrics();
     refreshChaosChrome();
@@ -653,6 +661,18 @@ export function mountPhaseNavigation(
           const copy = problem.copy[getLocale()] ?? problem.copy['pt-BR'];
           return `${copy?.title ?? problem.title} (${problem.company}): ${copy?.description ?? problem.description}`;
         },
+        getBudget: () => {
+          if (isSandbox || !problem.costBudget) return undefined;
+          const r = evaluateCostBudget(problem, getGraph(), getLocale());
+          if (!r) return undefined;
+          return {
+            capUsd: r.capUsd,
+            costUsd: r.costUsd,
+            status: r.status,
+            enforcement: r.enforcement,
+            workloadRps: r.workload.readRps + r.workload.writeRps,
+          };
+        },
       })
     : null;
 
@@ -696,6 +716,7 @@ export function mountPhaseNavigation(
     problemBtn.textContent = t('canvas.problem');
     problemMenuBtn.textContent = t('canvas.problem');
     introLink.textContent = t('canvas.introLink');
+    if (budgetPurse) refreshFindings();
   };
   labelCanvasChrome();
   window.addEventListener(LOCALE_CHANGE_EVENT, labelCanvasChrome);
@@ -746,6 +767,7 @@ export function mountPhaseNavigation(
     onClosePalette: () => palette.close(),
   });
   canvasLayoutRef.current = canvasLayout;
+  if (problem.costBudget && !isSandbox) budgetPurse = mountBudgetPurse(sessionHeader.statusSlot);
   const unbindZoom = blueprint?.onViewChange?.((zoom) => setZoomReadout(canvasLayout, zoom));
   setZoomReadout(canvasLayout, blueprint?.getZoom?.() ?? 1);
   refreshFindings();
@@ -1119,6 +1141,7 @@ export function mountPhaseNavigation(
         if (zoomBar) blueprintRoot.append(zoomBar);
       }
       canvasLayout.destroy();
+      budgetPurse?.destroy();
       simControls.destroy();
       palette.destroy();
       settingsPanel.root.remove();

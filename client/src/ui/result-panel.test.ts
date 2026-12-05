@@ -65,6 +65,23 @@ describe('result panel', () => {
     document.getElementById('sdq-result-styles')?.remove();
   });
 
+  it('leaves the budget slot empty on quests without a cap', () => {
+    mountResultPanel(container, sampleResult, { beginnerMode: false, onToggleBeginner: () => undefined });
+    expect(container.querySelector('[data-testid="result-budget"]')!.childElementCount).toBe(0);
+  });
+
+  it('shows cost vs cap and the soft-cap penalty in the budget slot', () => {
+    mountResultPanel(
+      container,
+      { ...sampleResult, budget: { costUsd: 1650, capUsd: 1500, status: 'over', penalty: 5, enforcement: 'soft', capacityOk: true } },
+      { beginnerMode: false, onToggleBeginner: () => undefined },
+    );
+    const line = container.querySelector<HTMLElement>('[data-testid="result-budget-line"]')!;
+    expect(line.dataset.state).toBe('over');
+    expect(line.textContent).toContain('$1.650 / $1.500');
+    expect(line.textContent).toContain('−5');
+  });
+
   it('renders LLM text as plain text, never as HTML', () => {
     const payload = '<img src=x onerror="window.__xss=1"><b>bold</b>';
     mountResultPanel(

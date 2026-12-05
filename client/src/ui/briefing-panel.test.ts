@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { URL_SHORTENER } from '@sdq/shared';
+import { getProblem, localizeProblem, URL_SHORTENER } from '@sdq/shared';
 import { advancePhase, createSession, getSession, resetSessionStore } from '../session/session-store';
 import {
   buildMetricEntries,
@@ -21,6 +21,17 @@ describe('briefing panel', () => {
 
   afterEach(() => {
     container.remove();
+  });
+
+  it('shows the cost cap and its rule only on budget quests', () => {
+    const panel = mountBriefingPanel(container, { onStart: () => undefined });
+    panel.render(localizeProblem(getProblem('ticketmaster')!, 'pt-BR'));
+    expect(container.querySelector('[data-testid="briefing-budget"]')?.textContent).toContain('$2.750/mês');
+    expect(container.querySelector('[data-testid="briefing-budget-rule"]')?.textContent).toContain('2.200 RPS');
+    expect(container.querySelector('[data-testid="briefing-budget-rule"]')?.textContent).toContain('reprovado');
+    panel.render(localizeProblem(URL_SHORTENER, 'pt-BR'));
+    expect(container.querySelector('[data-testid="briefing-budget"]')).toBeNull();
+    expect(container.querySelector<HTMLElement>('[data-testid="briefing-reward"]')!.hidden).toBe(true);
   });
 
   it('formatCompactNumber abbreviates large scale values', () => {

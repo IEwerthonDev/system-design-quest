@@ -20,6 +20,16 @@ export interface MentorInput {
   question?: string;
   /** Problem statement the player is solving, when there is one. */
   problemBrief?: string;
+  /** Cost cap of the quest at its reference load (AD-051), so hints can weigh cost. */
+  budget?: MentorBudget;
+}
+
+export interface MentorBudget {
+  capUsd: number;
+  costUsd: number;
+  status: 'under' | 'near' | 'over';
+  enforcement: 'hard' | 'soft';
+  workloadRps: number;
 }
 
 export interface MentorResult {

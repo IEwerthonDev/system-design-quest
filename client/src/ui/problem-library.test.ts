@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getProblem } from '@sdq/shared';
+import { formatUsd, getProblem, listProblems } from '@sdq/shared';
 import { mountProblemLibrary, shouldWarnHardSelection, shouldWarnSpeedrunMedium } from './problem-library';
 import { recordCompletion, resetProgress } from '../storage/progress';
 
@@ -95,6 +95,18 @@ describe('problem library UI', () => {
     expect(container.querySelector('[data-testid="problem-card-netflix-streaming"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="problem-card-ticketmaster"]')).toBeTruthy();
     expect(container.querySelectorAll('[data-testid^="problem-card-"]')).toHaveLength(10);
+  });
+
+  it('"Com teto de custo" lists only quests with a cost cap and shows the cap on each row', () => {
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
+    container.querySelector<HTMLButtonElement>('[data-testid="library-filter-budget"]')!.click();
+    const rows = [...container.querySelectorAll<HTMLElement>('[data-testid^="problem-card-"]')];
+    const budgeted = listProblems().filter((p) => p.costBudget).map((p) => p.id).sort();
+    expect(rows.map((r) => r.dataset.testid!.replace('problem-card-', '')).sort()).toEqual(budgeted);
+    expect(container.querySelector('[data-testid="library-filter-budget"]')?.getAttribute('aria-pressed')).toBe('true');
+    const cap = container.querySelector('[data-testid="problem-budget-ticketmaster"]');
+    expect(cap?.textContent).toContain(formatUsd(getProblem('ticketmaster')!.costBudget!.monthlyUsd, 'pt-BR'));
+    expect(container.querySelector('[data-testid="problem-budget-url-shortener"]')).toBeNull();
   });
 
   it('filters easy problems to include url-shortener with tutorial badge', () => {

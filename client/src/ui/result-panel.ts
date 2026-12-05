@@ -1,5 +1,8 @@
-import type { FeedbackItem, JudgeResult, ReqCoverageItem, Verdict } from '@sdq/shared';
+import { formatUsd, type FeedbackItem, type JudgeResult, type ReqCoverageItem, type Verdict } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
+import { getLocale } from '../i18n/locale';
+import { purseScale } from './budget-purse';
+import { uiIcon } from '../theme/runes';
 
 export const VERDICT_LABELS: Record<Verdict, string> = {
   PASS: 'Aprovado',
@@ -41,6 +44,8 @@ export interface ResultPanel {
   attachSection(section: HTMLElement): void;
   /** Inline save status/actions live here (no modal over the verdict). */
   saveSlot: HTMLElement;
+  /** Progression box (F3); empty until the host fills it. */
+  xpSlot: HTMLElement;
   /** Shows "Salvo nas suas Crônicas." after a successful save. */
   setSaved(saved: boolean): void;
   selectTab(tab: ResultTab): void;
@@ -135,6 +140,17 @@ function injectResultStyles(root: HTMLElement): void {
     .sdq-result__saved { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--g-ok); font-size: 14px; }
     .sdq-result__saved[hidden] { display: none; }
     .sdq-result__feature-slot:empty { display: none; }
+    .sdq-result__feature-slot { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--g-line-iron); }
+    .sdq-result__budget { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
+    .sdq-result__budget svg { width: 18px; height: 18px; color: var(--g-unique); }
+    .sdq-result__budget-bar { position: relative; height: 6px; border-radius: 3px; background: var(--g-stone-hi); }
+    .sdq-result__budget-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--g-ok); }
+    .sdq-result__budget[data-state="near"] .sdq-result__budget-fill { background: var(--g-warn); }
+    .sdq-result__budget[data-state="over"] .sdq-result__budget-fill { background: var(--g-hot); }
+    .sdq-result__budget-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--g-bone); }
+    .sdq-result__budget-value { font: 600 14px var(--g-font-mono); color: var(--g-bone); white-space: nowrap; }
+    .sdq-result__budget-note { grid-column: 2 / -1; margin: 0; font-size: 14px; color: var(--g-ash); }
+    .sdq-result__budget[data-state="over"] .sdq-result__budget-note { color: var(--g-hot); }
     .sdq-result__main {
       background: var(--g-crypt);
       border: 1px solid var(--g-line-iron);
@@ -594,6 +610,7 @@ export function mountResultPanel(
     nextStepText.textContent = currentResult.nextStep;
     nextStep.replaceChildren(nextStepLabel, nextStepText);
     beginnerToggle.checked = beginnerMode;
+    renderBudget();
 
     const narrative = currentResult.scaleNarrative?.trim() ?? '';
     if (narrative.length > 0) {
@@ -611,6 +628,40 @@ export function mountResultPanel(
       scaleBlock.hidden = true;
       scaleBlock.replaceChildren();
     }
+  };
+
+  const renderBudget = (): void => {
+    const b = currentResult.budget;
+    budgetSlot.replaceChildren();
+    if (!b) return;
+    const locale = getLocale();
+    const row = document.createElement('div');
+    row.className = 'sdq-result__budget';
+    row.dataset.state = b.status;
+    row.setAttribute('data-testid', 'result-budget-line');
+    const bar = document.createElement('span');
+    bar.className = 'sdq-result__budget-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    const { fillPct, tickPct } = purseScale(b);
+    const fill = document.createElement('span');
+    fill.className = 'sdq-result__budget-fill';
+    fill.style.width = `${fillPct}%`;
+    const tick = document.createElement('span');
+    tick.className = 'sdq-result__budget-tick';
+    tick.style.left = `${tickPct}%`;
+    bar.append(fill, tick);
+    const value = document.createElement('span');
+    value.className = 'sdq-result__budget-value';
+    value.textContent = `${formatUsd(b.costUsd, locale)} / ${formatUsd(b.capUsd, locale)}`;
+    const note = document.createElement('p');
+    note.className = 'sdq-result__budget-note';
+    const parts = [t('budget.result.title'), t(`budget.result.${b.status}`)];
+    if (b.penalty > 0) parts.push(t('budget.result.penalty').replace('{n}', String(b.penalty)));
+    else if (b.status === 'over' && b.enforcement === 'hard') parts.push(t('budget.result.hard'));
+    if (b.capacityOk === false) parts.push(t('budget.purse.capacity'));
+    note.textContent = parts.join(' · ');
+    row.append(uiIcon('coin'), bar, value, note);
+    budgetSlot.append(row);
   };
 
   const titled = (section: HTMLElement, key: string): HTMLElement => {
@@ -682,6 +733,7 @@ export function mountResultPanel(
   return {
     root: panel,
     saveSlot,
+    xpSlot,
     render(nextResult: JudgeResult) {
       currentResult = nextResult;
       renderHeader();

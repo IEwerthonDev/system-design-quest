@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { getGoldenGraph, type ArchitectureGraph, type JudgeResult } from '@sdq/shared';
+import { BUDGET_REFERENCE_GRAPHS, evaluateCostBudget, getGoldenGraph, getProblem, type ArchitectureGraph, type JudgeResult } from '@sdq/shared';
 import { clearCachedJudgePayload } from '../judge/judge-api';
 import { setLocale } from '../i18n/locale';
 import { VERDICT_LABELS } from '../ui/result-panel';
@@ -255,6 +255,26 @@ describe('phase navigation', () => {
       const phaseNavCss = document.getElementById('sdq-phase-nav-styles')?.textContent ?? '';
       expect(phaseNavCss).toContain('phase-back');
       expect(container.querySelector('[data-testid="hints-panel"]')).toBeNull();
+    });
+
+    it('shows the cost purse in the header on budget quests and follows graph changes (AD-051)', () => {
+      const nav = mountPhaseNavigation(container, { problemId: 'pastebin' });
+      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
+      clickAdvanceRequirements(container);
+      const purse = container.querySelector<HTMLElement>('[data-testid="budget-purse"]')!;
+      expect(purse).toBeTruthy();
+      setGraph(BUDGET_REFERENCE_GRAPHS['pastebin']!);
+      const expected = evaluateCostBudget(getProblem('pastebin')!, getGraph(), 'pt-BR')!;
+      expect(purse.hidden).toBe(false);
+      expect(purse.getAttribute('aria-valuenow')).toBe(String(expected.costUsd));
+      expect(container.querySelector<HTMLElement>('[data-testid="canvas-cost"]')!.hidden).toBe(true);
+      nav.destroy();
+      expect(container.querySelector('[data-testid="budget-purse"]')).toBeNull();
+    });
+
+    it('keeps the plain cost/month on quests without a cap', () => {
+      mountPhaseNavigation(container, { problemId: 'url-shortener' });
+      expect(container.querySelector('[data-testid="budget-purse"]')).toBeNull();
     });
 
     it('does not mount hints-panel on study canvas phase', () => {

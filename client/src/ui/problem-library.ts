@@ -1,4 +1,5 @@
 import {
+  formatUsd,
   filterProblems,
   getProblem,
   listProblemsByDifficulty,
@@ -197,7 +198,7 @@ function injectLibraryStyles(root: HTMLElement): void {
     .sdq-library__act-note { margin: 8px 0 0; color: var(--g-dust); font-size: 14px; }
     .sdq-library__rows { list-style: none; margin: 0; padding: 0; }
     .sdq-library__problem {
-      position: relative; display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.6fr) 72px 72px 64px auto;
+      position: relative; display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.4fr) 64px 72px 128px auto;
       gap: 12px; align-items: center; min-height: 56px; padding: 6px 12px;
       border-bottom: 1px solid var(--g-line-iron);
     }
@@ -218,6 +219,10 @@ function injectLibraryStyles(root: HTMLElement): void {
     .sdq-library__tags { margin: 0; font: 400 12px var(--g-font-mono); color: var(--g-dust); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sdq-library__meta { margin: 0; font: 400 13px var(--g-font-mono); color: var(--g-ash); }
     .sdq-library__score { font: 600 13px var(--g-font-mono); color: var(--g-ok); display: inline-flex; align-items: center; gap: 4px; }
+    .sdq-library__status { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+    .sdq-library__budget { font: 600 13px var(--g-font-mono); color: var(--g-unique); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .sdq-library__budget svg, .sdq-library__score svg { width: 16px; height: 16px; flex: none; }
+    .sdq-library__xp { font: 600 13px var(--g-font-mono); color: var(--g-arcane); white-space: nowrap; }
     .sdq-library__actions { position: relative; z-index: 1; display: flex; gap: 4px; justify-content: flex-end; }
     .sdq-library__action {
       min-height: 36px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px;
@@ -283,6 +288,7 @@ export function mountProblemLibrary(
 
   let currentFilter: LibraryFilter = 'all';
   let pendingOnly = false;
+  let budgetOnly = false;
   let warningMessage: string | null = null;
   let warningKind: 'hard' | 'speedrunMedium' | null = null;
   let currentLocale: Locale = getLocale(storage);
@@ -623,9 +629,10 @@ export function mountProblemLibrary(
 
   const renderProgress = (): void => undefined;
 
-  const FILTERS: Array<{ id: 'all' | 'pending'; key: string }> = [
+  const FILTERS: Array<{ id: 'all' | 'pending' | 'budget'; key: string }> = [
     { id: 'all', key: 'library.filter.all' },
     { id: 'pending', key: 'library.filter.pending' },
+    { id: 'budget', key: 'library.filter.budget' },
   ];
 
   const renderFilters = (): void => {
@@ -636,10 +643,13 @@ export function mountProblemLibrary(
       const button = document.createElement('button');
       button.type = 'button';
       const active =
-        (option.id === 'pending' && pendingOnly) || (option.id === 'all' && !pendingOnly && currentFilter === 'all');
+        (option.id === 'pending' && pendingOnly) ||
+        (option.id === 'budget' && budgetOnly) ||
+        (option.id === 'all' && !pendingOnly && !budgetOnly && currentFilter === 'all');
       button.className = `sdq-library__filter${active ? ' sdq-library__filter--active' : ''}`;
       button.setAttribute('aria-pressed', String(active));
       button.setAttribute('data-testid', `library-filter-${option.id}`);
+      if (option.id === 'budget') button.append(uiIcon('coin'));
       button.append(document.createTextNode(t(option.key, currentLocale, storage)));
       if (option.id === 'all') {
         const count = document.createElement('span');
@@ -649,6 +659,7 @@ export function mountProblemLibrary(
       }
       button.addEventListener('click', () => {
         pendingOnly = option.id === 'pending';
+        budgetOnly = option.id === 'budget';
         currentFilter = 'all';
         warningMessage = null;
         warningKind = null;
@@ -798,8 +809,29 @@ export function mountProblemLibrary(
       label.textContent = `${t('library.badge.completed', currentLocale, storage)}: `;
       score.append(label, uiIcon('check'), document.createTextNode(String(completion.score)));
     }
-    const spacer = document.createElement('span');
-    metaGroup.append(meta, score, spacer);
+    const xpCell = document.createElement('span');
+    xpCell.className = 'sdq-library__xp';
+    xpCell.setAttribute('data-testid', `problem-xp-${problem.id}`);
+    const status = document.createElement('span');
+    status.className = 'sdq-library__status';
+    status.append(score);
+    if (problem.costBudget) {
+      const budget = document.createElement('span');
+      budget.className = 'sdq-library__budget';
+      budget.setAttribute('data-testid', `problem-budget-${problem.id}`);
+      const cap = formatUsd(problem.costBudget.monthlyUsd, currentLocale);
+      const label = t('library.budget.cap', currentLocale, storage).replace('{usd}', cap);
+      budget.title = label;
+      const sr = document.createElement('span');
+      sr.className = 'sr-only';
+      sr.textContent = label;
+      const visible = document.createElement('span');
+      visible.setAttribute('aria-hidden', 'true');
+      visible.textContent = cap;
+      budget.append(uiIcon('coin'), visible, sr);
+      status.append(budget);
+    }
+    metaGroup.append(meta, xpCell, status);
 
     const actions = document.createElement('div');
     actions.className = 'sdq-library__actions';
@@ -876,7 +908,9 @@ export function mountProblemLibrary(
       }
       const list = document.createElement('ul');
       list.className = 'sdq-library__rows';
-      const filtered = section.hidden ? [] : pendingOnly ? all.filter((p) => !done.has(p.id)) : all;
+      const filtered = section.hidden
+        ? []
+        : all.filter((p) => (!pendingOnly || !done.has(p.id)) && (!budgetOnly || Boolean(p.costBudget)));
       const expanded = showAll[difficulty] || currentFilter === difficulty;
       filtered.forEach((problem, i) => {
         const row = renderProblemCard(problem);
@@ -978,6 +1012,7 @@ export function mountProblemLibrary(
     setFilter(filter) {
       currentFilter = filter;
       pendingOnly = false;
+      budgetOnly = false;
       renderFilters();
       renderGrid();
     },

@@ -11,6 +11,19 @@ function isMentorAction(value: unknown): value is MentorAction {
   return typeof value === 'string' && (MENTOR_ACTIONS as readonly string[]).includes(value);
 }
 
+function parseBudget(value: unknown): MentorInput['budget'] | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const b = value as Record<string, unknown>;
+  const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e9 ? v : null);
+  const capUsd = num(b.capUsd);
+  const costUsd = num(b.costUsd);
+  const workloadRps = num(b.workloadRps);
+  const status = b.status === 'under' || b.status === 'near' || b.status === 'over' ? b.status : null;
+  const enforcement = b.enforcement === 'hard' || b.enforcement === 'soft' ? b.enforcement : null;
+  if (capUsd == null || costUsd == null || workloadRps == null || !status || !enforcement) return undefined;
+  return { capUsd, costUsd, workloadRps, status, enforcement };
+}
+
 export function parseMentorRequestBody(
   body: unknown,
 ): { ok: true; input: MentorInput } | { ok: false; message: string } {
@@ -36,9 +49,11 @@ export function parseMentorRequestBody(
   if (locale !== undefined && locale !== 'en' && locale !== 'pt-BR') {
     return { ok: false, message: 'locale must be "en" or "pt-BR" when provided' };
   }
+  const budget = parseBudget(record.budget);
   return {
     ok: true,
     input: {
+      ...(budget ? { budget } : {}),
       action: record.action,
       graph: graph as MentorInput['graph'],
       findings: Array.isArray(record.findings)

@@ -1,4 +1,4 @@
-import type { ArchitectureFinding, MentorAction, MentorResult } from '@sdq/shared';
+import type { ArchitectureFinding, MentorAction, MentorInput, MentorResult } from '@sdq/shared';
 import { MENTOR_ACTIONS } from '@sdq/shared';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { describeMentorError, renderMentorError } from '../mentor/mentor-error';
@@ -26,6 +26,7 @@ export interface MountMentorPanelOptions {
   onOpen?: () => void;
   mountVaultFn?: typeof mountVault;
   getProblemBrief?: () => string | undefined;
+  getBudget?: () => MentorInput['budget'] | undefined;
 }
 
 const ACTION_KEYS: Record<MentorAction, string> = {
@@ -287,6 +288,7 @@ export function mountMentorPanel(
         findings: options.getFindings(),
         locale: getLocale(),
         problemBrief: options.getProblemBrief?.(),
+        budget: options.getBudget?.(),
       })
         .then(showResult)
         .catch(showError)
@@ -365,6 +367,7 @@ export function mountMentorPanel(
       locale: getLocale(),
       question: question.value,
       problemBrief: options.getProblemBrief?.(),
+      budget: options.getBudget?.(),
     })
       .then(showResult)
       .catch(showError)

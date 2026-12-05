@@ -1,5 +1,6 @@
 import { t, tReplace } from '../i18n/t';
-import type { Difficulty, Problem, ProblemMetrics } from '@sdq/shared';
+import { formatUsd, type Difficulty, type Problem, type ProblemMetrics } from '@sdq/shared';
+import { getLocale } from '../i18n/locale';
 import { getMetricExplanation } from './glossary';
 
 export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
@@ -10,6 +11,8 @@ export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
 
 export interface BriefingPanelCallbacks {
   onStart: () => void;
+  /** XP the quest is worth on a perfect first PASS (F3); omitted → no XP tile. */
+  xpPreview?: (problem: Problem) => number | null;
 }
 
 export interface BriefingPanel {
@@ -251,6 +254,22 @@ function injectBriefingStyles(root: HTMLElement): void {
       font: 600 20px/1.1 var(--g-font-mono);
       font-variant-numeric: tabular-nums;
     }
+    .sdq-briefing__reward {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 20px;
+      margin: 0 0 18px;
+      padding: 10px 12px;
+      border: 1px solid var(--g-line-iron);
+      border-radius: var(--g-r-panel);
+    }
+    .sdq-briefing__reward[hidden] { display: none; }
+    .sdq-briefing__reward-item { display: inline-flex; align-items: baseline; gap: 6px; }
+    .sdq-briefing__reward-label { font: 500 13px var(--g-font-body); color: var(--g-dust); }
+    .sdq-briefing__reward-value { font: 600 16px var(--g-font-mono); color: var(--g-unique); font-variant-numeric: tabular-nums; }
+    .sdq-briefing__reward-value--xp { color: var(--g-arcane); }
+    .sdq-briefing__reward-rule { flex-basis: 100%; margin: 0; font-size: 14px; line-height: 1.45; color: var(--g-ash); }
     .sdq-briefing__tags {
       display: flex;
       flex-wrap: wrap;
@@ -321,6 +340,11 @@ export function mountBriefingPanel(
   metricsGrid.className = 'sdq-briefing__metrics';
   metricsGrid.setAttribute('data-testid', 'briefing-metrics');
 
+  const reward = document.createElement('div');
+  reward.className = 'sdq-briefing__reward';
+  reward.setAttribute('data-testid', 'briefing-reward');
+  reward.hidden = true;
+
   const tagsTitle = document.createElement('div');
   tagsTitle.className = 'sdq-briefing__section-title';
   tagsTitle.textContent = t('briefing.tags');
@@ -347,6 +371,7 @@ export function mountBriefingPanel(
     description,
     metricsTitle,
     metricsGrid,
+    reward,
     tagsTitle,
     tagsContainer,
     startButton,
@@ -357,6 +382,46 @@ export function mountBriefingPanel(
   startButton.addEventListener('click', () => {
     callbacks.onStart();
   });
+
+  const rewardItem = (labelText: string, valueText: string, testId: string, extraClass = ''): HTMLElement => {
+    const item = document.createElement('span');
+    item.className = 'sdq-briefing__reward-item';
+    item.setAttribute('data-testid', testId);
+    const label = document.createElement('span');
+    label.className = 'sdq-briefing__reward-label';
+    label.textContent = labelText;
+    const value = document.createElement('span');
+    value.className = `sdq-briefing__reward-value ${extraClass}`.trim();
+    value.textContent = valueText;
+    item.append(label, value);
+    return item;
+  };
+
+  const renderReward = (problem: Problem): void => {
+    reward.replaceChildren();
+    const locale = getLocale();
+    const xp = callbacks.xpPreview?.(problem) ?? null;
+    if (xp != null) {
+      reward.append(rewardItem(t('xp.reward'), `+${xp} XP`, 'briefing-xp', 'sdq-briefing__reward-value--xp'));
+    }
+    const budget = problem.costBudget;
+    if (budget) {
+      reward.append(
+        rewardItem(
+          t('budget.briefing.label'),
+          t('budget.briefing.value').replace('{usd}', formatUsd(budget.monthlyUsd, locale)),
+          'briefing-budget',
+        ),
+      );
+      const rule = document.createElement('p');
+      rule.className = 'sdq-briefing__reward-rule';
+      rule.setAttribute('data-testid', 'briefing-budget-rule');
+      const rps = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR').format(budget.workload.readRps + budget.workload.writeRps);
+      rule.textContent = t(budget.enforcement === 'hard' ? 'budget.briefing.rule.hard' : 'budget.briefing.rule.soft').replace('{rps}', rps);
+      reward.append(rule);
+    }
+    reward.hidden = reward.childElementCount === 0;
+  };
 
   const render = (problem: Problem): void => {
     badge.className = `sdq-briefing__badge sdq-briefing__badge--${problem.difficulty}`;
@@ -369,6 +434,8 @@ export function mountBriefingPanel(
     for (const entry of buildMetricEntries(problem.metrics)) {
       metricsGrid.append(createMetricCard(entry));
     }
+
+    renderReward(problem);
 
     tagsContainer.replaceChildren();
     for (const tag of problem.tags) {

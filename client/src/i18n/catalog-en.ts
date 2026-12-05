@@ -2,6 +2,23 @@ import type { Locale } from './locale';
 
 /** Extensible UI chrome string keys (library, sessions, result, continue, share, undo). */
 export type UiStringKey =
+  | 'xp.reward'
+  | 'library.filter.budget'
+  | 'library.budget.cap'
+  | 'budget.purse.label'
+  | 'budget.purse.aria'
+  | 'budget.purse.title'
+  | 'budget.purse.capacity'
+  | 'budget.briefing.label'
+  | 'budget.briefing.value'
+  | 'budget.briefing.rule.hard'
+  | 'budget.briefing.rule.soft'
+  | 'budget.result.title'
+  | 'budget.result.under'
+  | 'budget.result.near'
+  | 'budget.result.over'
+  | 'budget.result.penalty'
+  | 'budget.result.hard'
   | 'notFound.title'
   | 'notFound.body'
   | 'notFound.home'
@@ -944,6 +961,23 @@ export const CATALOG_EN: UiCatalog = {
   'chaos.clearFailure': "Clear failure",
   'chaos.clearReport': "Clear report",
   'sessions.guest': "Guest",
+  'library.filter.budget': "With cost cap",
+  'library.budget.cap': "Cost cap: {usd}/month",
+  'budget.purse.label': "Cost/month",
+  'budget.purse.aria': "Cost per month at the quest load, against the cap",
+  'budget.purse.title': "Cost at the quest load ({rps} RPS) against the {cap} cap. The Traffic slider does not change this number; Metrics shows the cost at the current load.",
+  'budget.purse.capacity': "Does not hold the quest load",
+  'budget.briefing.label': "Cost cap",
+  'budget.briefing.value': "{usd}/month",
+  'budget.briefing.rule.hard': "Your design is costed at {rps} RPS. Over the cap, it fails.",
+  'budget.briefing.rule.soft': "Your design is costed at {rps} RPS. Over the cap, it loses up to 20 points.",
+  'budget.result.title': "Cost at the quest load",
+  'budget.result.under': "Under the cap",
+  'budget.result.near': "Close to the cap",
+  'budget.result.over': "Over the cap",
+  'budget.result.penalty': "Soft cap: −{n} points",
+  'budget.result.hard': "Hard cap: a design over it does not pass",
+  'xp.reward': "Reward",
 };
 
 export type { Locale };
