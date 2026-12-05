@@ -351,6 +351,20 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     onSelect: (edgeId, intentId) => {
       applyIntent(edgeId, intentId);
     },
+    isCelebrity: (edgeId) => graph.edges.some((e) => e.id === edgeId && e.intent === 'celebrity'),
+    onCelebrity: (edgeId, on) => {
+      if (locked) return;
+      graph = {
+        ...graph,
+        edges: graph.edges.map((e) => {
+          if (e.id !== edgeId) return e;
+          const { intent: _drop, ...rest } = e;
+          return on ? { ...rest, intent: 'celebrity' as const } : rest;
+        }),
+      };
+      persist({ recordHistory: true });
+      intentPopover.open(edgeId, graph.edges.find((e) => e.id === edgeId)?.label);
+    },
     onDelete: (edgeId) => {
       clearDbIntentRole(edgeId);
       graph = {

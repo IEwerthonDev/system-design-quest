@@ -68,6 +68,13 @@ export const MISSION_UI_PT_BR: Record<string, string> = {
   'interviewer.setup.load': 'Carga {x}×: {rps} RPS',
   'interviewer.setup.event': 'Desastre: {name}',
   'interviewer.setup.same': 'Mesma carga, outra pergunta',
+  'inspector.replicasExact': 'Réplicas (número exato, até {max})',
+  'inspector.geoIndex': 'Índice geográfico',
+  'inspector.geoIndexNote': 'Guarda posições em células para achar quem está perto.',
+  'inspector.on': 'Ligado',
+  'inspector.off': 'Desligado',
+  'edge.celebrity': 'Leitura de contas grandes',
+  'edge.celebrityNote': 'Posts de contas enormes são lidos por esta seta, fora do fan-out.',
 };
 
 export const MISSION_UI_EN: Record<string, string> = {
@@ -139,4 +146,11 @@ export const MISSION_UI_EN: Record<string, string> = {
   'interviewer.setup.load': 'Load {x}×: {rps} RPS',
   'interviewer.setup.event': 'Disaster: {name}',
   'interviewer.setup.same': 'Same load, a different question',
+  'inspector.replicasExact': 'Replicas (exact number, up to {max})',
+  'inspector.geoIndex': 'Geo index',
+  'inspector.geoIndexNote': 'Keeps positions in cells to find who is nearby.',
+  'inspector.on': 'On',
+  'inspector.off': 'Off',
+  'edge.celebrity': 'Reads for huge accounts',
+  'edge.celebrityNote': 'Posts from huge accounts are read through this connection, outside the fan-out.',
 };

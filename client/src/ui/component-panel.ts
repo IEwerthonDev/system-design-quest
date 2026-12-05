@@ -1,5 +1,7 @@
 import {
   COMPONENT_PROFILES,
+  defaultConfigForType,
+  MAX_REPLICAS,
   evaluateSimulation,
   formatUsd,
   getComponentMeta,
@@ -79,7 +81,17 @@ function injectStyles(): void {
     }
     .sdq-comp__stepper button:hover:not(:disabled) { background: var(--g-stone-hi); }
     .sdq-comp__stepper button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .sdq-comp__stepper output { min-width: 44px; text-align: center; font: 600 16px var(--g-font-mono); }
+    .sdq-comp__stepper output, .sdq-comp__count {
+      width: 72px; min-width: 44px; height: var(--g-touch); box-sizing: border-box; text-align: center; font: 600 16px var(--g-font-mono);
+      background: none; color: var(--g-bone); border: 0; border-left: 1px solid var(--g-line-iron); border-right: 1px solid var(--g-line-iron);
+    }
+    .sdq-comp__count:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: -2px; }
+    .sdq-comp__switch {
+      min-width: 72px; min-height: var(--g-touch); padding: 0 12px; border-radius: var(--g-r-ctl); cursor: pointer;
+      background: var(--g-stone); color: var(--g-ash); border: 1px solid var(--g-line-iron); font: 600 14px var(--g-font-body);
+    }
+    .sdq-comp__switch[aria-checked="true"] { color: var(--g-bone); border-color: var(--g-ok); }
+    .sdq-comp__switch:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: 2px; }
     .sdq-comp__now h4, .sdq-comp__section h4 { margin: 0 0 8px; font: 700 14px var(--g-font-body); color: var(--g-ash); }
     .sdq-comp__now-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     .sdq-comp__stat { padding: 8px 10px; background: var(--g-stone); border-radius: var(--g-r-ctl); display: grid; gap: 2px; }
@@ -283,9 +295,30 @@ export function mountComponentPanel(cb: ComponentPanelCallbacks): ComponentPanel
     minus.setAttribute('aria-label', t('component.fewer'));
     minus.setAttribute('data-testid', 'component-replicas-minus');
     minus.disabled = replicas <= 1;
-    const out = document.createElement('output');
+    const out = document.createElement('input');
+    out.type = 'text';
+    out.inputMode = 'numeric';
+    out.className = 'sdq-comp__count';
     out.setAttribute('data-testid', 'component-replicas');
-    out.textContent = formatCount(replicas);
+    out.setAttribute('aria-label', tReplace('inspector.replicasExact', { max: formatCount(MAX_REPLICAS) }));
+    out.value = String(replicas);
+    const commit = (): void => {
+      const n = Number.parseInt(out.value.replace(/\D/g, ''), 10);
+      if (!Number.isFinite(n)) {
+        out.value = String(replicas);
+        return;
+      }
+      const next = Math.max(1, Math.min(MAX_REPLICAS, n));
+      out.value = String(next);
+      if (next !== replicas) cb.onReplicas(node.id, next);
+    };
+    out.addEventListener('change', commit);
+    out.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        commit();
+      }
+    });
     const plus = document.createElement('button');
     plus.type = 'button';
     plus.textContent = '+';
@@ -307,6 +340,23 @@ export function mountComponentPanel(cb: ComponentPanelCallbacks): ComponentPanel
     (repRow.firstElementChild as HTMLElement).id = repLabelId;
     rows.append(repRow);
     for (const r of configRows(node)) rows.append(row(r.label, r.value));
+    if (node.type === 'cache_redis' && cb.onConfigChange) {
+      const config = (node.config?.kind === 'cache' ? node.config : defaultConfigForType('cache_redis')) as Extract<ComponentConfig, { kind: 'cache' }>;
+      const on = config.geoIndex === true;
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'sdq-comp__switch';
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-checked', String(on));
+      sw.setAttribute('data-testid', 'inspector-geo-index');
+      sw.textContent = on ? t('inspector.on') : t('inspector.off');
+      const labelId = `sdq-comp-geo-${node.id}`;
+      sw.setAttribute('aria-labelledby', labelId);
+      sw.addEventListener('click', () => cb.onConfigChange?.(node.id, { ...config, geoIndex: !on }));
+      const geoRow = row(t('inspector.geoIndex'), sw, t('inspector.geoIndexNote'));
+      (geoRow.firstElementChild as HTMLElement).id = labelId;
+      rows.append(geoRow);
+    }
 
     const parts: HTMLElement[] = [head, desc, rows];
     const live = cb.getLive?.();

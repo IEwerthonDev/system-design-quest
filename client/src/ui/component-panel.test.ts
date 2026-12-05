@@ -51,7 +51,7 @@ describe('Inspetor tab (CANVAS-V2 §1.3)', () => {
     plus.click();
     expect(canvas.getGraph().nodes[0]!.replicas).toBe(3);
     panel.render('app');
-    expect(panel.root.querySelector('[data-testid="component-replicas"]')!.textContent).toBe('3');
+    expect(panel.root.querySelector<HTMLInputElement>('[data-testid="component-replicas"]')!.value).toBe('3');
     expect(canvas.undo()).toBe(true);
     expect(canvas.getGraph().nodes[0]!.replicas).toBe(2);
     panel.root.querySelector<HTMLButtonElement>('[data-testid="component-delete"]')!.click();

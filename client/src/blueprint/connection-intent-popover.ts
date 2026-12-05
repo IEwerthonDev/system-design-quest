@@ -3,11 +3,15 @@ import {
   resolveMenuSelection,
   type ConnectionIntentId,
 } from './connection-intents';
+import { t } from '../i18n/t';
 
 export interface ConnectionIntentPopoverCallbacks {
   onSelect(edgeId: string, intentId: ConnectionIntentId): void;
   onClose(): void;
   onDelete?(edgeId: string): void;
+  /** Edge intent `celebrity` (M2 hybrid feed): read path for huge accounts, outside the fan-out. */
+  isCelebrity?(edgeId: string): boolean;
+  onCelebrity?(edgeId: string, on: boolean): void;
 }
 
 export interface ConnectionIntentAnchor {
@@ -88,6 +92,15 @@ function injectStyles(): void {
     .sdq-connection-intent__short { font-weight: 700; color: var(--sdq-text); }
     .sdq-connection-intent__option-role { color: var(--sdq-text-muted); font-size: 12px; letter-spacing: 0.05em; }
     .sdq-connection-intent__option-desc { color: var(--sdq-text-muted); line-height: 1.35; font-size: 13px; }
+    .sdq-connection-intent__switch {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%; min-height: 44px; margin: 0 0 8px;
+      padding: 8px 10px; text-align: left; cursor: pointer; background: transparent; color: inherit; font: inherit;
+      border: 1px solid var(--sdq-border); border-radius: var(--sdq-radius-sm);
+    }
+    .sdq-connection-intent__switch .sdq-connection-intent__option-desc { grid-column: 1 / -1; }
+    .sdq-connection-intent__switch-state { font-weight: 700; color: var(--sdq-text-muted); }
+    .sdq-connection-intent__switch[aria-checked="true"] { border-color: var(--g-ok, #4fd69c); }
+    .sdq-connection-intent__switch[aria-checked="true"] .sdq-connection-intent__switch-state { color: var(--g-ok, #4fd69c); }
     .sdq-connection-intent__delete {
       display: block; width: 100%; margin-top: 10px; min-height: 44px;
       background: transparent; border: 1px solid var(--sdq-danger);
@@ -182,6 +195,31 @@ export function mountConnectionIntentPopover(
         callbacks.onSelect(currentEdgeId, intent.id);
       });
       root.append(btn);
+    }
+
+    if (callbacks.onCelebrity) {
+      const on = callbacks.isCelebrity?.(edgeId) ?? false;
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'sdq-connection-intent__switch';
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-checked', String(on));
+      sw.setAttribute('data-testid', 'connection-intent-celebrity');
+      const name = document.createElement('span');
+      name.className = 'sdq-connection-intent__short';
+      name.textContent = t('edge.celebrity');
+      const state = document.createElement('span');
+      state.className = 'sdq-connection-intent__switch-state';
+      state.textContent = on ? t('inspector.on') : t('inspector.off');
+      const note = document.createElement('span');
+      note.className = 'sdq-connection-intent__option-desc';
+      note.textContent = t('edge.celebrityNote');
+      sw.append(name, state, note);
+      sw.addEventListener('click', () => {
+        if (!currentEdgeId) return;
+        callbacks.onCelebrity?.(currentEdgeId, !on);
+      });
+      root.append(sw);
     }
 
     if (callbacks.onDelete) {
