@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Efeitos · Systems Grimoire</title>
 <link rel="icon" href="../../marca/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,8 +39,8 @@ body { min-height: 100vh; }
 .events { display: grid; gap: 14px; position: sticky; top: 12px; }
 .events h2 { font: 700 14px/1.2 var(--g-font-body); color: var(--g-dust); margin: 0 0 6px; }
 .events ul { list-style: none; display: grid; gap: 2px; }
-.ev { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; min-height: 40px; padding: 6px 10px; text-align: left; background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl); color: var(--g-bone); cursor: pointer; font: 500 15px/1.2 var(--g-font-body); }
-.ev small { font: 500 11px var(--g-font-mono); color: var(--g-dust); }
+.ev { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; min-height: 44px; padding: 6px 10px; text-align: left; background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl); color: var(--g-bone); cursor: pointer; font: 500 15px/1.2 var(--g-font-body); }
+.ev small { font: 500 12px var(--g-font-mono); color: var(--g-dust); }
 .ev:hover { background: var(--g-stone); border-color: var(--g-line-iron); }
 .ev[aria-current='true'] { background: var(--g-arcane-night); border-color: var(--g-arcane); }
 .ev[aria-current='true'] small { color: var(--g-arcane-hi); }
@@ -64,7 +64,7 @@ body { min-height: 100vh; }
 .slot { position: relative; width: 30px; height: 30px; border-radius: 50%; border: 1px dashed var(--g-line-iron); display: grid; place-items: center; color: var(--g-dust); }
 .slot svg { width: 18px; height: 18px; }
 .slot.full { border-style: solid; }
-.slot .lbl { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 1px; font: 500 10px var(--g-font-mono); color: var(--g-ash); white-space: nowrap; }
+.slot .lbl { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 1px; font: 500 12px var(--g-font-mono); color: var(--g-ash); white-space: nowrap; }
 .wave { margin-left: auto; display: grid; gap: 4px; min-width: 210px; }
 .wave .t { font: 600 13px var(--g-font-body); color: var(--g-ash); display: flex; justify-content: space-between; gap: 10px; }
 .wave .t .mono { color: var(--g-bone); }
@@ -111,7 +111,7 @@ body { min-height: 100vh; }
 .rn__flag.dead { color: var(--g-ash); background: var(--g-stone); }
 .rn__queue { position: absolute; right: 100%; top: 50%; margin-right: 12px; display: flex; flex-direction: row-reverse; align-items: center; gap: 3px; transform: translateY(-50%); }
 .rn__queue i { width: 7px; height: 7px; transform: rotate(45deg); background: var(--g-warn); opacity: .9; }
-.rn__queue b { font: 600 11px var(--g-font-mono); color: var(--g-warn); margin-right: 6px; white-space: nowrap; }
+.rn__queue b { font: 600 12px var(--g-font-mono); color: var(--g-warn); margin-right: 6px; white-space: nowrap; }
 .rn.dead { background: var(--g-abyss); border-style: dashed; border-color: var(--g-line-rune); box-shadow: none; opacity: .45; }
 .rn.dead .rn__sock { color: var(--g-dust); border-color: var(--g-line-iron); }
 .rn.dead .rn__type { color: var(--g-dust); }
@@ -130,10 +130,10 @@ body { min-height: 100vh; }
 
 /* grimório (trilho de runas) */
 .grim { position: absolute; left: 0; top: 52px; bottom: 52px; width: 64px; z-index: 6; background: var(--g-crypt); border-right: 1px solid var(--g-line-iron); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; }
-.grim h3 { font: 600 11px var(--g-font-body); color: var(--g-dust); margin-bottom: 4px; }
+.grim h3 { font: 600 12px var(--g-font-body); color: var(--g-dust); margin-bottom: 4px; }
 .rune-btn { width: 52px; min-height: 60px; display: grid; place-items: center; align-content: center; gap: 2px; background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl); color: var(--rc, var(--g-ash)); cursor: grab; touch-action: none; }
 .rune-btn svg { width: 36px; height: 36px; }
-.rune-btn span { font: 500 11px/1.1 var(--g-font-body); color: var(--g-ash); }
+.rune-btn span { font: 500 12px/1.1 var(--g-font-body); color: var(--g-ash); }
 .rune-btn:hover { background: var(--g-stone); border-color: var(--g-line-iron); }
 .ghost { position: absolute; z-index: 9; width: 48px; height: 48px; margin: -24px 0 0 -24px; display: grid; place-items: center; color: var(--rc); pointer-events: none; filter: drop-shadow(0 6px 14px rgba(0,0,0,.7)); }
 .ghost svg { width: 40px; height: 40px; }
@@ -159,7 +159,7 @@ body { min-height: 100vh; }
 .lvl span { position: absolute; inset: 0; display: grid; place-items: center; }
 .xpbar { width: 180px; display: grid; gap: 3px; }
 .xpbar .g-xp > span { position: absolute; inset: 0 auto 0 0; width: 76%; background: var(--g-arcane); }
-.xpbar .lab { display: flex; justify-content: space-between; font: 500 11px var(--g-font-mono); color: var(--g-dust); }
+.xpbar .lab { display: flex; justify-content: space-between; font: 500 12px var(--g-font-mono); color: var(--g-dust); }
 .xpbar .lab b { color: var(--g-ash); font-weight: 500; }
 
 .status { margin-top: 10px; min-height: 24px; font: 500 15px/1.5 var(--g-font-body); color: var(--g-ash); }
@@ -231,8 +231,8 @@ body { min-height: 100vh; }
 .tl .seg-bar[data-l='GL'] { background: rgba(240,210,100,.14); border-color: var(--g-rare); }
 .tl .seg-bar[data-l='SVG'] { background: rgba(143,157,255,.14); border-color: var(--g-magic); }
 .tl .seg-bar[data-l='CSS'], .tl .seg-bar[data-l='WA'] { background: var(--g-arcane-night); border-color: var(--g-arcane); }
-.tl .seg-bar em { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font: 500 10px var(--g-font-mono); font-style: normal; color: var(--g-ash); }
-.tl .axis { grid-column: 2; display: flex; justify-content: space-between; font: 500 11px var(--g-font-mono); color: var(--g-dust); }
+.tl .seg-bar em { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font: 500 12px var(--g-font-mono); font-style: normal; color: var(--g-ash); }
+.tl .axis { grid-column: 2; display: flex; justify-content: space-between; font: 500 12px var(--g-font-mono); color: var(--g-dust); }
 .tl .head { position: absolute; top: 0; bottom: 18px; width: 2px; background: var(--g-bone); opacity: 0; pointer-events: none; }
 .legend { display: flex; gap: 14px; font-size: 13px; color: var(--g-dust); flex-wrap: wrap; }
 .legend i { display: inline-block; width: 12px; height: 8px; margin-right: 5px; border: 1px solid; vertical-align: 0; }
@@ -277,6 +277,13 @@ body { min-height: 100vh; }
   .card p.eff { display: none; }
   .card .fam { width: 30px; height: 30px; }
   .banner strong { font-size: 24px; }
+}
+
+@media (pointer: coarse) { .seg button { min-height: 44px; } }
+/* celular deitado: o palco cabe na altura da tela, sem cortar a faixa de missão embaixo */
+@media (orientation: landscape) and (max-height: 500px) {
+  .stage { height: calc(100svh - 24px); min-height: 320px; }
+  .top { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
 }
 </style>
 </head>

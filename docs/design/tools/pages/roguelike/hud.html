@@ -109,12 +109,12 @@
   .world.far .node-flag { font-size: 22px; top: -24px; }
   .world.far .edge-label text { font-size: 22px; }
   .world.far .rune-node[aria-selected='true'] { outline-width: 4px; outline-offset: 6px; }
-  @media (max-width: 900px) { .rune-node__foot .stepper { display: none; } } /* toque: réplicas no painel Componente (alvos de 44px), não no nó */
+  @media (max-width: 900px), (orientation: landscape) and (max-height: 500px) { .rune-node__foot .stepper { display: none; } } /* toque: réplicas no painel Componente (alvos de 44px), não no nó */
   /* mobile-only */
   .m-only { display: none !important; }
 
   /* 1101–1279: componentes viram coluna de ícones com tooltip */
-  @media (max-width: 1279px) and (min-width: 901px) {
+  @media (max-width: 1279px) and (min-width: 901px) and (min-height: 501px) {
     .app { grid-template-columns: 64px minmax(0, 1fr) auto; }
     .pal { padding: 8px 6px; }
     .pal h2, .pal input, .pal__hint, .school h3 em, .school h3 .t { display: none; }
@@ -123,7 +123,7 @@
     .school h3 { justify-content: center; border-top: 1px solid var(--g-line-iron); padding-top: 8px; }
   }
   /* ≤1100: painel recolhe para um trilho com rótulo; aberto, ele cobre o canvas com sombra (foi pedido) */
-  @media (max-width: 1100px) and (min-width: 901px) {
+  @media (max-width: 1100px) and (min-width: 901px) and (min-height: 501px) {
     .side { position: relative; }
     .rail { display: flex; flex-direction: column; gap: 6px; width: 64px; padding: 8px 6px; border-left: 1px solid var(--g-line-iron); background: var(--g-crypt); }
     .rail button { min-height: 56px; display: grid; place-items: center; gap: 2px; background: none; border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl); color: var(--g-ash); font: 600 12px var(--g-font-body); cursor: pointer; position: relative; }
@@ -136,7 +136,7 @@
     .bar .d-wide { display: none; }
   }
 
-  @media (max-width: 900px) {
+  @media (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
     .app { grid-template-columns: 1fr; grid-template-rows: 52px auto minmax(0, 1fr) auto auto; grid-template-areas: 'bar' 'inc' 'canvas' 'msim' 'tabs'; }
     .pal, .dock, .bar .d-only { display: none; }
     .m-only { display: revert !important; }
@@ -207,15 +207,47 @@
   .list p { font-size: 14px; color: var(--g-ash); }
   .tabbar .submit { font-weight: 700; }
 
-  @media (max-width: 1100px) and (min-width: 901px) { .hud .d-wide { display: none; } }
-  @media (max-width: 900px) {
+  @media (max-width: 1100px) and (min-width: 901px) and (min-height: 501px) { .hud .d-wide { display: none; } }
+  @media (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
     .app { grid-template-rows: 52px auto minmax(0, 1fr) auto auto; }
     .hud .hud__item { display: none; }
     .hud__int { display: inline-flex; }
     .curses { padding: 6px 10px; }
     .curses__relics, .curse-chip .when { display: none; }
-    .curse-chip { min-height: 36px; }
+    .curse-chip { min-height: 44px; }
   }
+
+  /* paisagem no celular (altura ≤ 500): mão nas laterais, HUD do Ultimato numa linha só (MOBILE.md §4.3)
+     esquerda: Componentes, Painéis, desfazer, refazer · direita: prévia, carga da onda e Iniciar onda
+     centro: barra com rodada + integridade, faixa de maldições em ícones, canvas, linha da prévia */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .app { --lw: calc(84px + env(safe-area-inset-left)); --rw: calc(96px + env(safe-area-inset-right)); background: var(--g-crypt);
+      grid-template-columns: var(--lw) minmax(0, 1fr) var(--rw); grid-template-rows: 44px auto minmax(0, 1fr) auto;
+      grid-template-areas: 'tabs bar rrun' 'tabs inc rload' 'tabs canvas rload' 'tabs rstat rload'; }
+    .bar { padding: 0 4px; }
+    .bar__title { display: flex; align-items: baseline; gap: 8px; }
+    .bar__title small { font-size: 13px; white-space: nowrap; }
+    .bar .g-btn--icon { width: 44px; min-height: 44px; }
+    .curses { padding: 0 12px; min-height: 52px; flex-wrap: nowrap; }
+    .curse-chip { min-height: 44px; min-width: 44px; justify-content: center; }
+    .curse-chip .nm, .curse-chip .when, .curses__relics, .boon-chip .left { display: none; }
+    .msim { display: contents !important; }
+    .msim > .g-btn::after { content: 'Prévia'; font: 600 13px var(--g-font-body); }
+    .msim > .g-btn { grid-area: rrun; gap: 6px; align-self: stretch; width: auto; min-height: 44px; margin: max(4px, env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) 4px 6px; justify-content: center; }
+    .msim .wave-load { grid-area: rload; align-self: stretch; align-content: start; justify-items: center; gap: 4px; padding: 12px calc(6px + env(safe-area-inset-right)) 0 6px; border-left: 1px solid var(--g-line-iron); text-align: center; font-size: 12px; }
+    .msim .wave-load b { font-size: 16px; }
+    .msim .readout { grid-area: rstat; padding: 6px 12px; font-size: 13px; border-top: 1px solid var(--g-line-iron); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tabbar { grid-area: tabs; grid-template-columns: 1fr; grid-auto-rows: min-content; align-content: start; gap: 2px; padding: max(6px, env(safe-area-inset-top)) 4px max(6px, env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left)); border-top: 0; border-right: 1px solid var(--g-line-iron); }
+    .tabbar button { min-height: 50px; }
+    .tabbar .submit { position: fixed; z-index: 5; right: calc(6px + env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); width: 84px; min-height: 72px; }
+    .canvas { border-right: 1px solid var(--g-line-iron); }
+    /* painéis: gaveta da direita, sem scrim, o desenho continua à esquerda dela */
+    .side { top: 44px; left: auto; right: var(--rw); width: min(380px, 50vw); }
+    .panel { height: 100%; border-radius: 0; border-top: 0; border-left: 1px solid var(--g-line-rune); }
+    .panel::before { display: none; }
+    body.sheet .scrim { display: none !important; }
+  }
+  @media (pointer: coarse) { .curse-chip { min-height: 44px; } }
 </style>
 </head>
 <body>

@@ -100,3 +100,8 @@ body[data-mq='parado'] .step[data-done='true']:not([data-fresh]) > div > span { 
   .mq-toast b, .mq-toast div span { white-space: normal; }
   .step__acts .g-btn { flex: 1 1 auto; }
 }
+/* celular deitado: o aviso de meta fica no canto de baixo do canvas, ao lado da mão direita, sem cobrir trilho nem gaveta */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mq-toast, body[data-sheet='missao'] .mq-toast { position: fixed; top: auto; left: auto; right: calc(96px + env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); width: min(360px, 44vw); transform: none; z-index: 30; }
+  body[data-sheet='missao'] .mq-toast, body[data-sheet='componentes'] .mq-toast { width: min(320px, calc(54vw - 192px)); }
+}
