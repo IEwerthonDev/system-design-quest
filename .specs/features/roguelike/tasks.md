@@ -198,7 +198,7 @@ T12 bloqueia a Fase 5 só no que é número (o ruleset pode mudar de valor sem m
 **Arquivos:** `client/src/ui/rogue-wave.ts`, `rogue-crossroads.ts` (+tests)
 **Aceite (RG-12):**
 - [ ] Faixa da onda com segmentos e resultado; movimento reduzido mostra o resultado direto.
-- [ ] 3 cartas como botões com nome acessível completo; setas navegam; "Sacar e encerrar" sempre alcançável.
+- [ ] 3 cartas num `radiogroup` (nome = maldição, descrição = impacto + recompensa); setas navegam; "Sacar e encerrar" sempre alcançável.
 - [ ] Mobile 390 px: lista vertical, ação fixa embaixo, alvos ≥ 44 px.
 - [ ] Raridade e perigo com palavra + ícone, não só cor.
 

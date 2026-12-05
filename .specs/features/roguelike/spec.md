@@ -48,7 +48,7 @@ Os números abaixo são o **ruleset v1** (`ROGUE_RULES_V1`, dados em `libs/share
 ### 5.1 Corrida
 - Uma corrida tem **10 rodadas**. Ciclo = **X = 2** rodadas (`trialEvery`).
 - Estado inicial: desenho inicial (Cliente web → Load Balancer → App Server ×2 → SQL), **Integridade 100/100**, Grimório inicial com 6 tipos desbloqueados (`client_web`, `client_mobile`, `dns`, `load_balancer`, `app_server`, `sql_db`), nenhuma maldição, nenhuma relíquia, Espólio 0.
-- Carga da rodada r: `rps(r) = 1.000 × 1,45^(r−1)` (arredondado a 50), leitura 80 %. Rodada 10 ≈ 28.400 RPS.
+- Carga da rodada r: `rps(r) = 1.000 × 1,45^(r−1)` (arredondado a 50), leitura 80 %. Rodada 10 = 28.350 RPS.
 - SLO base: disponibilidade **99,5 %**, p99 **≤ 300 ms**. Maldições podem apertar.
 - Teto de custo (Tesouro) da rodada r: `600 + 0,9 × rps(r)` USD/mês + bônus permanentes ganhos.
 
@@ -156,7 +156,7 @@ Enquanto uma maldição está ativa, a **âncora** do pré-requisito dela tem de
 2. O servidor incrementa contadores diários por maldição escolhida e por resultado.
 
 ### RG-12 · Acessibilidade e mobile
-1. Cartas da Encruzilhada são botões com nome acessível completo (maldição, grau, recompensa) e navegáveis por setas; Esc não fecha (escolha obrigatória), mas "Sacar e encerrar" está sempre alcançável.
+1. Cartas da Encruzilhada formam um `radiogroup` (cada carta `role="radio"` com nome = maldição e descrição = impacto + recompensa), navegável por setas; a ação principal confirma; Esc não fecha (escolha obrigatória), mas "Sacar e encerrar" está sempre alcançável.
 2. Em 390 × 844 as cartas viram lista vertical rolável com a ação fixa embaixo; alvos ≥ 44 px.
 3. Raridade e perigo nunca só por cor (palavra + ícone).
 

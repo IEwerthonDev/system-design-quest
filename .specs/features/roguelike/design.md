@@ -137,7 +137,8 @@ interface Offer { round: number; cards: [OfferCard, OfferCard, OfferCard]; rerol
 interface OfferCard {
   curseId: CurseId; tier: 1 | 2 | 3; targetNodeId: string | null; targetLabel: string | null;
   reward: Reward; danger: number;                     // perigo × grau
-  preview: { outcome: 'clean' | 'wounded'; damage: number }  // impacto previsto no desenho selado, próxima carga
+  preview: { outcome: 'clean' | 'wounded'; damage: number; marginalDamage: number; hottest: { label: string; utilizationPct: number } | null }
+  // impacto previsto no desenho selado, na carga da próxima rodada, com as maldições ativas + esta
 }
 type Reward =
   | { kind: 'treasure'; usd: number }
@@ -367,9 +368,9 @@ Cartas de uma mesma mão nunca repetem a mesma recompensa exata (dois "Runa: Cac
 
 ### 5.6 Impacto previsto
 
-Para cada uma das 3 cartas, o gerador roda `runWave` no desenho selado, com a carga da **próxima** rodada e as maldições atuais + a candidata, e guarda `{outcome, damage}`. A carta mostra "No seu desenho atual: Limpa" ou "Ferida (−15 de Integridade)". É o que torna a escolha do "mal menor" uma decisão de arquitetura e não sorte: o jogador vê o custo e sabe que pode mudar o desenho antes da onda. A relíquia "Astrolábio" troca o texto qualitativo pelos números (disponibilidade mínima, p99 máximo).
+O gerador roda `runWave` no desenho selado, com a carga da **próxima** rodada, uma vez só com as maldições ativas (a previsão base, que vai para a aba Provação) e uma vez para cada carta com as ativas + a candidata. Guarda `{outcome, damage}`, o dano a mais que a carta causa (`marginalDamage = damage − danoBase`) e o nó mais carregado no pior segmento. A carta mostra "No seu desenho atual: Limpa (SQL chega a 76 % no golpe)" ou "Ferida, −80 (App Server a 132 %)". É o que torna a escolha do "mal menor" uma decisão de arquitetura e não sorte: o jogador vê o custo e sabe que pode mudar o desenho antes da onda. A relíquia "Astrolábio" troca o texto qualitativo pelos números (disponibilidade mínima, p99 máximo).
 
-Custo: 3 ondas extras por Encruzilhada (4 Encruzilhadas por corrida: fim das rodadas 2, 4, 6 e 8).
+Custo: 4 ondas extras por Encruzilhada (4 Encruzilhadas por corrida: fim das rodadas 2, 4, 6 e 8).
 
 ### 5.7 Determinismo entre motores JS
 
@@ -494,6 +495,21 @@ Consequências usadas no ruleset v1:
 - **SLO base 99,5 %**: o desenho inicial fica em 99,89 % (SQL e App com disponibilidade de instância 0,999); com 99,9 % ele já começaria ferido. 99,9 % virou a maldição "Contrato de SLA".
 - **Crescimento ×1,45**: sem mexer, o desenho inicial quebra na rodada 4 (p99) e 5 (disponibilidade); com um cache, aguenta até a 5. O jogador precisa de uma melhoria relevante a cada 1–2 rodadas, o que bate com o ciclo de 2.
 - **Teto `600 + 0,9 × RPS`**: o custo do motor cresce quase linear com o RPS (custo por milhão de requests domina acima de ~2k RPS). Na rodada 1 o teto é $1.500 contra $857 do inicial (sobra para o cache, +$172); na rodada 4, $3.345 contra $1.920.
+
+### 7.1b Exemplo trabalhado (os números dos mockups)
+
+Desenho do fim da rodada 4: Cliente → LB → App Server ×5 → Cache (Redis, hit 90 %) e SQL (2 shards, fator 3, skew 10). Próxima onda: 4.400 RPS. Medido no motor (`ec93706`) com o mesmo script:
+
+| Situação | Disp. | p99 | Nó mais carregado | Dano pela fórmula |
+| -------- | ----- | --- | ----------------- | ----------------- |
+| Base, 4.400 RPS | 99,888 % | 61 ms | SQL 40 %, App 44 % | 0 (budget 22 %) |
+| Viralizou I (6.600 RPS) | 99,888 % | 71 ms | App 66 %, SQL 60 % | 0 |
+| Viralizou I + Avalanche juntos | 99,888 % | 75 ms | SQL 76 % | 0 |
+| Viralizou II (13.200 RPS, 20 s) | 75,673 % | 578 ms | App 132 % | 60 (budget) + 20 (p99) = **80** |
+| Custo/mês | $3.866 contra teto $4.560 (85 %) | | | |
+| Headroom sem maldição | 9.999 RPS (2,27×), App Server satura primeiro | | | |
+
+Dois números dos mockups são **estimativa**, não medição, porque dependem de código que ainda não existe (T2): "Réplica atrasada" grau I com o Viralizou deixaria o SQL perto de 90 % (60 % ÷ 0,667 de capacidade), e o efeito do erro de 0,2 % no budget não foi somado. Pontos previstos da rodada 5: `floor(100 × 5 × 1,75 × 1 × 1,1) = 962`.
 
 ### 7.2 O que ainda precisa de calibragem (T-BAL)
 
