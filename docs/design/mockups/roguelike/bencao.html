@@ -12,7 +12,8 @@
   /* Bênção: mesma estrutura da Encruzilhada (tela própria, cartas num radiogroup, ação que diz
      qual carta vai), mas sem perigo nem Selo. No lugar do perigo, a duração com as ondas cobertas;
      no lugar da recompensa, a lição. A saída secundária é "Seguir sem bênção", com o valor.
-     Números: tools/bencaos/medir-bencaos.mjs no motor atual (design.md §13.8). */
+     Números: tools/bencaos/medir-bencaos.mjs no motor atual, ruleset v1 (teto 600 + 0,9 × RPS,
+     dano linear); limites dos efeitos conforme BALANCEAMENTO.md §8 (design.md §13.2 item 11, §13.8). */
   html, body { height: 100%; }
   body { display: grid; grid-template-rows: auto 1fr auto; min-height: 100dvh; }
 
@@ -209,12 +210,12 @@
       </div>
       <div class="dur" id="b2-dur"><span>1 uso, até 2 ondas</span><span class="waves" aria-label="vale na primeira onda Ferida entre a 6 e a 7"><i class="maybe">6</i><i class="maybe">7</i><i>8</i><i>9</i><i>10</i></span></div>
       <div class="card__body">
-        <p class="card__effect">A primeira onda Ferida das próximas duas não tira Integridade. Ela continua contando como Ferida.</p>
+        <p class="card__effect">A primeira onda Ferida das próximas duas tira até 25 a menos de Integridade. Ela continua contando como Ferida.</p>
         <dl class="facts">
           <dt>Apareceu porque</dt><dd>a previsão da onda 6 é Ferida</dd>
           <dt>Não muda</dt><dd>os pontos da onda Ferida (metade) e o histórico</dd>
         </dl>
-        <div class="impact" id="b2-impact" data-state="partial"><svg class="s-warn"><use href="#ui-shield"/></svg><span class="impact__swap"><span class="was">Ferida −65</span><span class="arrow">→</span><span class="s-warn">Ferida, sem dano</span></span><span>Pontos da onda 6: 577 em vez de 1.155</span></div>
+        <div class="impact" id="b2-impact" data-state="partial"><svg class="s-warn"><use href="#ui-shield"/></svg><span class="impact__swap"><span class="was">Ferida −65</span><span class="arrow">→</span><span class="s-warn">Ferida −40</span></span><span>25 a menos de dano; pontos da onda 6 ficam em 577, metade de 1.155</span></div>
       </div>
       <p class="lesson"><b>Por trás:</b> voltar rápido limita o estrago, mas não apaga o incidente nem o que ele custou.</p>
     </div>
