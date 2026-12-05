@@ -16,15 +16,15 @@ O jogo passa de 27 missões para **5**: duas fáceis, duas médias, uma difícil
 
 ### 0.1 Por que estas cinco
 
-Três listas públicas de preparação para entrevista, consultadas em 2026-12-05, concordam no núcleo: encurtador de links e limitador de taxa abrem quase toda lista como as perguntas mais universais e de escopo mais fechado; chat e feed aparecem como as médias clássicas; corridas por aplicativo fecha a lista como a mais difícil das comuns (uma delas classifica "muito difícil"; outra põe o feed como médio e corridas como difícil). Fontes: [Design Gurus, 30 perguntas por dificuldade](https://designgurus.substack.com/p/30-system-design-interview-questions), [Design Gurus, top 10 de 2025](https://designgurus.substack.com/p/top-10-system-design-interview-questions), [Hello Interview, lista por dificuldade](https://www.hellointerview.com/learn/system-design/in-a-hurry/how-to-prepare). Duas ressalvas: uma das listas põe o limitador de taxa como médio (por isso ele é a F2, a fácil mais exigente), e entrega local aparece como fácil numa delas (por isso a D1 junta corrida **e** entrega, para ter o que difícil pede: geo, despacho, pagamento e pico). A pesquisa completa está sendo feita em outra tarefa (`docs/design/ENTREVISTAS.md`, branch `design/balanceamento`); quando chegar, esta seção se alinha a ela.
+Três listas públicas de preparação para entrevista, consultadas em 2026-12-05, concordam no núcleo: encurtador de links e limitador de taxa abrem quase toda lista como as perguntas mais universais e de escopo mais fechado; chat e feed aparecem como as médias clássicas; corridas por aplicativo fecha a lista como a mais difícil das comuns (uma delas classifica "muito difícil"; outra põe o feed como médio e corridas como difícil). Fontes: [Design Gurus, 30 perguntas por dificuldade](https://designgurus.substack.com/p/30-system-design-interview-questions), [Design Gurus, top 10 de 2025](https://designgurus.substack.com/p/top-10-system-design-interview-questions), [Hello Interview, lista por dificuldade](https://www.hellointerview.com/learn/system-design/in-a-hurry/how-to-prepare). A pesquisa completa está em `docs/design/ENTREVISTAS.md` (branch `design/balanceamento`) e confirma a proposta com dois ajustes, já aplicados aqui: **F2 vira "API que aguenta picos" com o limitador dentro** (o limitador sozinho é pequeno para o canvas, e assim a missão ensina também fila, cache e a diferença entre recusar o abuso com 429 e cair) e **D1 vira "app de entregas"** (pedido com estado, dinheiro e atribuição sem duplicidade; posições continuam no centro). A ordem é linear, F1 → F2 → M1 → M2 → D1: o chat introduz conexão longa e fila, que o feed reusa. Os números de escala de cada ficha são os de ENTREVISTAS §7 e BALANCEAMENTO §8, e as medições de custo citadas nos desenhos de referência vêm de BALANCEAMENTO §8 (custos propostos, desenho dimensionado até 70 % de uso).
 
 | # | Missão | Dif. | Conceito principal | Conceitos de apoio | Não repete |
 |---|---|---|---|---|---|
 | F1 | **Cartório dos Atalhos** · encurtador de links | fácil (tutorial) | cache numa carga de leitura pesada | balanceador, ID curto, banco | — |
-| F2 | **Pedágio de Arkam** · limitador de taxa | fácil | contador compartilhado e descarte (429) | gateway, pico, falhar aberto/fechado | cache volta como **contador**, não como acelerador |
+| F2 | **Pedágio de Arkam** · API que aguenta picos | fácil | descarte de carga: limitar (429) em vez de cair | contador compartilhado, fila que absorve pico, retentativa com espera, SLO | cache volta como **contador**, não como acelerador |
 | M1 | **Correio dos Corvos** · chat em tempo real | médio | conexão persistente e entrega | pub/sub entre gateways, presença, fila offline, histórico particionado | primeira vez com estado de conexão e fila |
 | M2 | **Mural da Cidade** · feed de publicações | médio | fan-out na escrita × na leitura | timeline em cache, ranking, conta gigante | fila volta como **multiplicador de escrita**, cache como **resultado pronto** |
-| D1 | **Carroças do Reino** · corridas e entregas | difícil | localização volátil + despacho + pagamento consistente | índice geográfico, idempotência, pico regional, máquina de estados | junta tudo, e acrescenta consistência forte e geo |
+| D1 | **Carroças do Reino** · app de entregas | difícil | posição volátil + pedido consistente + atribuição sem duplicidade | índice geográfico, idempotência, fila entre serviços, Multi-AZ | junta tudo, e acrescenta consistência forte e geo |
 
 Juntas, cobrem o que mais cai: estimativa, cache, balanceamento, limite, tempo real, fila, fan-out, particionamento, consistência, idempotência e resiliência a pico.
 
@@ -207,47 +207,47 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 
 **Requisitos** (sugestões do painel).
 - Funcionais: criar link curto a partir de um longo · redirecionar o código para o original · (opcional) validade do link.
-- Não funcionais: 100 milhões de links novos por mês · 100 leituras por escrita · redirecionamento com p99 ≤ 80 ms · disponibilidade ≥ 99,9 % · código com no máximo 7 caracteres (prov.).
+- Não funcionais: 100 milhões de links novos por dia · 10 leituras por escrita · redirecionamento com p99 ≤ 80 ms · disponibilidade ≥ 99,9 % · código com no máximo 7 caracteres (prov.).
 
 **Estimativa de guardanapo.**
-1. "100 milhões de links novos por mês. Quantas **escritas por segundo**?" → 100.000.000 ÷ ~2.600.000 s ≈ **40/s**. Dica embutida: "um mês tem uns 2,6 milhões de segundos".
-2. "Cada link é lido 100 vezes. Quantas **leituras por segundo**?" → 40 × 100 = **4.000/s**. **Esta é a carga da missão: 4.000 RPS, 99 % leitura.**
-3. "Em 5 anos, com ~500 bytes por link, quanto espaço?" → 100 mi × 12 × 5 × 500 B ≈ **3 TB**. Comentário depois: "cabe num banco comum; o problema aqui não é espaço, é leitura". E a conta extra que aparece já resolvida: 62⁷ ≈ 3,5 trilhões de códigos de 7 caracteres, muito mais que os 6 bilhões de links.
+1. "100 milhões de links novos por dia. Quantas **escritas por segundo**?" → 100.000.000 ÷ 86.400 ≈ **1.160/s**. Dica embutida: "um dia tem uns 100 mil segundos".
+2. "Cada link é lido 10 vezes mais do que é criado. Quantas **leituras por segundo**?" → **11.600/s**. **Carga da missão: ~12.800 RPS, 90 % leitura.**
+3. "Em 5 anos, com ~500 bytes por link, quanto espaço?" → 100 mi × 365 × 5 ≈ 180 bilhões × 500 B ≈ **90 TB**. Comentário depois: "não cabe num banco só, e 1.160 escritas/s já encostam no limite de um primário SQL do jogo (1.200): vai precisar particionar ou usar NoSQL". E a conta extra já resolvida: 62⁷ ≈ 3,5 trilhões de códigos de 7 caracteres, bem mais que os 180 bilhões de links.
 
-**Objetivo.** Aguentar **4.000 RPS (99 % leitura) com p99 ≤ 80 ms e disponibilidade ≥ 99,9 %** (prov.).
+**Objetivo.** Aguentar **12.800 RPS (90 % leitura) com p99 ≤ 80 ms e disponibilidade ≥ 99,9 %** (prov.).
 
 **Metas.**
 
 | # | Meta | Predicado | Valor ao vivo |
 |---|---|---|---|
 | 1 | **Quem pede** | `has(client_*)` | "Nenhum cliente no canvas" / ✓ |
-| 2 | **Onde mora o link** | `reach(client_* ⇒ app_server)` e `reach(app_server ⇒ sql_db\|nosql_db)` | "Falta: App Server → banco" |
+| 2 | **Onde mora o link** | `reach(client_* ⇒ app_server)` e `reach(app_server ⇒ sql_db\|nosql_db)` e `m(util[sql_db\|nosql_db] < 1)` só nas escritas | "Banco recebe 1.160 escritas/s de 1.200 possíveis" |
 | 3 | **Porta de entrada** | `via(client_* ⇒ app_server : load_balancer)` e `reps(app_server ≥ 2)` | "1 réplica atrás do balanceador · precisa de 2" |
-| 4 | **Lembrar o que é lido** ⚑ | `has(cache_redis)` e `no(CACHE_OFF_PATH)` e `cfg(cache_redis.hitRate ≥ 80)` | "Banco recebe 3.960 leituras/s · com cache cairia para ~800" |
-| 5 | **Aguentar o link espalhado** | `m(cap ≥ 1)` e `m(p99 ≤ 80)` e `m(disp ≥ 99,9)` | "Aguenta 2.000 de 4.000 RPS · gargalo: App Server" |
+| 4 | **Lembrar o que é lido** ⚑ | `has(cache_redis)` e `no(CACHE_OFF_PATH)` e `cfg(cache_redis.hitRate ≥ 80)` | "Banco recebe 11.600 leituras/s · com cache cairia para ~2.300" |
+| 5 | **Aguentar o link espalhado** | `m(cap ≥ 1)` e `m(p99 ≤ 80)` e `m(disp ≥ 99,9)` | "Aguenta 6.000 de 12.800 RPS · gargalo: App Server" |
 
 **Dicas.**
 
 | Meta | 1 · pergunta | 2 · onde olhar | 3 · a forma |
 |---|---|---|---|
 | 1 | "Quem vai clicar no link curto?" | "Escola Cliente, no topo do Grimório." | "Um Web Client no canvas é o começo de toda requisição." |
-| 2 | "Depois que o servidor recebe o código, onde ele procura o endereço original?" | "Escola Dados: algo que guarde o par código → endereço." | "Ligue Cliente → App Server → um banco." |
+| 2 | "Depois que o servidor recebe o código, onde ele procura o endereço original? E 1.160 links novos por segundo cabem num banco só?" | "Escola Dados: algo que guarde o par código → endereço. Configurar no banco: partições." | "Ligue Cliente → App Server → um banco com mais de uma partição (ou um NoSQL)." |
 | 3 | "Se o único App Server reiniciar, o que acontece com quem está clicando?" | "Escola Tráfego tem quem divida as requisições." | "Um Load Balancer na frente de duas ou mais réplicas do App Server." |
 | 4 ⚑ | "De cada 100 cliques, 99 só leem. Precisa ir ao banco toda vez?" | "Escola Dados tem algo que guarda resposta recente na memória. Ele precisa ficar **no caminho** entre {App Server} e {banco}." | "Um Cache entre o App Server e o banco, com taxa de acerto alta, tira a maioria das leituras do banco." |
-| 5 | "Qual peça satura primeiro quando a carga chega a 4.000?" | "A linha de status diz o gargalo: {gargalo}." | "Ou {gargalo} ganha réplicas, ou parte do tráfego deixa de chegar nele." |
+| 5 | "Qual peça satura primeiro quando a carga chega a 12.800?" | "A linha de status diz o gargalo: {gargalo}." | "Ou {gargalo} ganha réplicas, ou parte do tráfego deixa de chegar nele." |
 
 **Bônus.**
 - ★ **Sem ponto único** no caminho de leitura: `no(SPOF @ load_balancer, app_server, cache_redis)`.
-- ★ **Bolsa leve**: `m(custo ≤ 900)` (prov.).
+- ★ **Bolsa leve**: `m(custo ≤ 3500)` (prov.; o desenho bom mediu $3.274 em BALANCEAMENTO §8).
 - ★ **Aguenta o cache esfriar**: `sob(cache_stampede @ cache_redis){ m(disp ≥ 99,5) }`.
 
 **Referências.**
 
 | Nível | Desenho | Por quê |
 |---|---|---|
-| Ruim | Cliente → App Server ×1 → SQL | Aguenta 2.000 RPS: metade da carga. Um servidor só é ponto único. Toda leitura vai ao banco. |
-| Ok | Cliente → LB → App Server ×2 → SQL | Passa raspando (fator 1,0): qualquer pico derruba. O banco recebe 3.960 leituras/s de 5.000. Cumpre metas 1–3, falha a 4 e a 5. |
-| Ótimo | Cliente → LB → App Server ×3 → Cache (acerto 90 %) → SQL com réplica de leitura | Fator ~1,5; banco recebe ~400 leituras/s; p99 baixo porque 9 em 10 cliques param no cache. ID gerado no App Server (base62 de um contador por faixa), sem consulta extra ao banco. |
+| Ruim | Cliente → App Server ×1 → SQL | Aguenta 2.000 RPS de 12.800. Um servidor só é ponto único. Toda leitura vai ao banco, que já está no limite só com as escritas. |
+| Ok | Cliente → LB → App Server ×10 → SQL em 3 partições com réplicas | Aguenta, mas à força: o banco serve todas as leituras e custa ~$4.000/mês (BALANCEAMENTO §8, "sem cache"). Cumpre metas 1–3 e 5, falha a 4 e a estrela de custo. |
+| Ótimo | Cliente → LB → App Server ×9 → Cache (acerto 90 %) → SQL em 2 partições com réplica | ~$3.270/mês, 99,99 %, p99 ~65 ms; 9 em 10 cliques param no cache. ID gerado no App Server (base62 de um contador por faixa), sem consulta extra ao banco. Com CDN de 80 % a folga sobe de 1,6× para 2×: é a resposta para "o link viralizou", não economia. |
 
 **Armadilhas comuns de entrevista.** Gerar o código com hash do endereço e ignorar colisão · usar um contador central no banco para cada código (vira gargalo e ponto único) · esquecer que a carga é de leitura e otimizar a escrita · responder 302 × 301 sem pensar (301 deixa o navegador guardar e você perde a contagem de cliques) · cache solto, sem estar no caminho.
 
@@ -258,7 +258,7 @@ Continuam as 13 (nenhuma some nem é revogada). Mudanças:
 - Diagnóstico do dia planta: cache fora do caminho · App Server com 1 réplica · acerto do cache em 20 %.
 
 **Perguntas do entrevistador.**
-1. **"E se 10×?"** — carga 40.000 RPS. Passa com `m(cap ≥ 1)` e `m(p99 ≤ 120)`. Ensina que cache + réplicas escalam; o banco quase não sente.
+1. **"E se 10×?"** — carga 128.000 RPS, avaliada em segundo plano (acima do slider). Passa com `m(cap ≥ 1)` e `m(p99 ≤ 120)`. Ensina que cache, CDN e réplicas escalam a leitura e que a escrita pede mais partições.
 2. **"E se um link famoso receber metade de todo o tráfego?"** — liga `traffic_surge` só em leitura; passa com `m(util[sql_db] < 0,7)`. Ensina chave quente e por que o cache aguenta.
 3. **"E se o cache cair?"** — `instance_crash @ cache_redis`; passa com `m(disp ≥ 99,5)` e `m(util[sql_db] < 1)`. Ensina que o cache acelera, mas o banco tem que sobreviver sem ele (réplica de leitura ou réplica do cache).
 
