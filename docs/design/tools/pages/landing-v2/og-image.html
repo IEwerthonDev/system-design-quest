@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1200" />
+<title>SDQ · OG image 1200×630</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../grimoire.css" />
+<style>
+  /* Cartão 1200×630: mesma composição do hero (título à esquerda, horda subindo, grafo quebrando à direita).
+     Zona segura: nada essencial a menos de 40px da borda (o X e o LinkedIn cortam/arredondam as pontas). */
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: #050408; }
+  .card { position: relative; width: 1200px; height: 630px; overflow: hidden; }
+  .floor { position: absolute; inset: 0; background-image: linear-gradient(rgba(125,106,146,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(125,106,146,.08) 1px, transparent 1px); background-size: 32px 32px; -webkit-mask-image: linear-gradient(90deg, transparent 28%, #000 60%); mask-image: linear-gradient(90deg, transparent 28%, #000 60%); }
+  svg.layer { position: absolute; inset: 0; width: 1200px; height: 630px; }
+  .brand { position: absolute; left: 56px; top: 44px; display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 30px; height: 30px; color: var(--g-arcane); }
+  .brand b { font: 700 26px/1 var(--g-font-display); }
+  h1 { position: absolute; left: 56px; top: 104px; font: 700 100px/.9 var(--g-font-display); color: var(--g-bone); text-shadow: 0 0 24px #050408; }
+  h1 span { display: block; }
+  .tag { position: absolute; left: 56px; bottom: 48px; display: grid; gap: 8px; }
+  .tag p { font: 500 24px/1.2 var(--g-font-body); color: var(--g-ash); }
+  .tag p b { color: var(--g-bone); }
+  .tag .url { font: 600 18px var(--g-font-mono); color: var(--g-arcane); }
+  .rune-node { width: 150px; padding: 8px; }
+  .rune-node__name { font-size: 14px; white-space: nowrap; }
+  .rune-node__type { display: none; }
+  .rune-node__socket { width: 28px; height: 28px; } .rune-node__socket svg { width: 18px; height: 18px; }
+  .rune-node__vigor { margin-top: 6px; }
+  .rune-node__vigor .mono { font-size: 11px; white-space: nowrap; }
+  .rune-node[data-state='hot'] { background: #1b0d15; }
+  .node-flag { position: absolute; top: -12px; right: 6px; }
+  .rune-node__status { font-size: 11px; padding: 3px 5px; }
+  .hot-t { color: var(--g-hot) !important; }
+  .edge { fill: none; stroke: var(--g-line-rune); stroke-width: 1.6; stroke-dasharray: 2 5; }
+  .edge--hot { stroke: #8a3b55; }
+  .crack { fill: none; stroke: var(--g-hot); stroke-width: 1.2; stroke-linecap: round; opacity: .8; }
+  .rps { position: absolute; right: 40px; top: 44px; font: 600 22px var(--g-font-mono); color: var(--g-bone); padding: 8px 12px; border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel); background: var(--g-crypt); }
+  .rps b { font-weight: 600; }
+  .rps span { color: var(--g-dust); font-size: 15px; margin-right: 8px; font-family: var(--g-font-body); font-weight: 700; }
+</style>
+</head>
+<body>
+{{sprite}}
+<div class="card" id="card">
+  <div class="floor"></div>
+  <svg class="layer" id="back"></svg>
+  <div class="brand"><svg aria-hidden="true"><use href="#ui-spiral"/></svg><b>System Design Quest</b></div>
+  <div class="rps"><span data-en="Traffic">Tráfego</span><b id="rpsv">8.000 RPS</b></div>
+  <h1><span data-en="Build the system.">Monte o sistema.</span><span data-en="Survive the horde.">Aguente a horda.</span></h1>
+  <div class="tag">
+    <p data-en="A <b>system design</b> game<br>in your browser. Free, no sign-up.">Jogo de <b>system design</b><br>no navegador. Grátis, sem login.</p>
+    <span class="url">system-design-quest.vercel.app</span>
+  </div>
+  <svg class="layer" id="front"></svg>
+</div>
+<script>
+  // Números reais do motor a 8.000 RPS (mesma tabela do landing.html).
+  const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'pt';
+  if (lang === 'en') { document.documentElement.lang = 'en'; for (const el of document.querySelectorAll('[data-en]')) el.innerHTML = el.dataset.en; }
+  const fmt = new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: 1 });
+  document.getElementById('rpsv').textContent = `${fmt.format(8000)} RPS`;
+  const flag = lang === 'en' ? 'Bottleneck' : 'Gargalo';
+  const N = [
+    { id: 'web', type: 'client_web', name: 'Web', r: 'normal', x: 440, y: 418 },
+    { id: 'lb', type: 'load_balancer', name: 'Load Balancer', r: 'magic', x: 626, y: 404, s: [16, .6, 'ok'] },
+    { id: 'app', type: 'app_server', name: 'App Server ×3', r: 'rare', x: 812, y: 404, s: [133, 204.7, 'hot'] },
+    { id: 'redis', type: 'cache_redis', name: 'Redis', r: 'unique', x: 998, y: 252, s: [6, .5, 'ok'] },
+    { id: 'db', type: 'sql_db', name: 'Postgres', r: 'unique', x: 998, y: 404, s: [110, 400, 'hot'] },
+    { id: 'mq', type: 'message_queue', name: lang === 'en' ? 'Queue' : 'Fila', r: 'rare', x: 998, y: 520, s: [12, 4, 'hot'] },
+  ];
+  const card = document.getElementById('card'), back = document.getElementById('back'), front = document.getElementById('front'), NS = 'http://www.w3.org/2000/svg';
+  for (const n of N) {
+    const el = document.createElement('div'); el.className = 'rune-node'; el.dataset.rarity = n.r; el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+    if (n.s) el.dataset.state = n.s[2];
+    el.innerHTML = `${n.s && n.s[2] === 'hot' ? `<span class="node-flag"><span class="rune-node__status s-hot"><svg style="width:11px;height:11px"><use href="#ui-flame"/></svg>${flag}</span></span>` : ''}
+      <div class="rune-node__head"><span class="rune-node__socket"><svg><use href="#rune-${n.type}"/></svg></span><div class="rune-node__name">${n.name}</div></div>
+      ${n.s ? `<div class="rune-node__vigor"><div class="g-meter" style="--v:${Math.min(100, Math.max(4, n.s[0]))}%;--c:var(--g-${n.s[2] === 'hot' ? 'hot' : 'ok'})"><span></span></div><span class="mono ${n.s[0] > 100 ? 'hot-t' : ''}">${fmt.format(n.s[0])}% · ${fmt.format(n.s[1])} ms</span></div>` : ''}`;
+    card.insertBefore(el, front); n.el = el;
+  }
+  const B = (id) => { const n = N.find((m) => m.id === id); return { x: n.x, y: n.y, w: n.el.offsetWidth, h: n.el.offsetHeight }; };
+  const path = (d, cls, parent = back) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', cls); parent.append(p); return p; };
+  for (const [f, t] of [['web', 'lb'], ['lb', 'app'], ['app', 'redis'], ['app', 'db'], ['app', 'mq']]) {
+    const A = B(f), C = B(t), a = { x: A.x + A.w, y: A.y + A.h / 2 }, b = { x: C.x, y: C.y + C.h / 2 }, dx = (b.x - a.x) * .45;
+    path(`M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`, 'edge' + (['app', 'db', 'mq'].includes(t) ? ' edge--hot' : ''));
+  }
+  let seed = 11; const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (const id of ['app', 'db']) {
+    const A = B(id), cx = A.x + A.w / 2, cy = A.y + A.h / 2, n = id === 'app' ? 7 : 4;
+    for (let i = 0; i < n; i++) { const ang = i / n * Math.PI * 2 + R() * .6; let x = cx + Math.cos(ang) * A.w * .5, y = cy + Math.sin(ang) * A.h * .6, d = `M ${x} ${y}`; const len = 28 + R() * 36; for (let k = 0; k < 4; k++) { x += Math.cos(ang + (R() - .5)) * len / 4; y += Math.sin(ang + (R() - .5)) * len / 4; d += ` L ${x} ${y}`; } path(d, 'crack'); }
+  }
+  // a horda subindo do canto de baixo até o nó Web
+  const W = B('web'), T = { x: W.x - 4, y: W.y + W.h / 2 };
+  for (let i = 0; i < 260; i++) {
+    const lane = (R() - .5) * 2, t = R(), x0 = 590 + lane * 110, y0 = 650, cx = x0 - 20, cy = T.y + 70, u = 1 - t;
+    const x = u * u * x0 + 2 * u * t * cx + t * t * T.x, y = u * u * y0 + 2 * u * t * cy + t * t * T.y;
+    const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', .9 + R() * 1.8); c.setAttribute('fill', 'var(--g-arcane)'); c.setAttribute('opacity', (Math.min(1, t * 3) * (.3 + .7 * t)).toFixed(2)); back.append(c);
+  }
+  const A = B('app');
+  for (let i = 0; i < 22; i++) { const t = R(), c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', A.x + A.w / 2 + (R() - .3) * 60 * t); c.setAttribute('cy', A.y + A.h + 6 + t * t * 90); c.setAttribute('r', 1.2 + R() * 1.4); c.setAttribute('fill', 'var(--g-hot)'); c.setAttribute('opacity', (1 - t).toFixed(2)); back.append(c); }
+</script>
+</body>
+</html>

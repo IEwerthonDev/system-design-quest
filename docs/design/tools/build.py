@@ -7,6 +7,11 @@ M = ROOT / 'mockups'
 sprite = (M / '_sprite.html').read_text()
 for p in (ROOT / 'tools' / 'pages').glob('*.html'):
     (M / p.name).write_text(p.read_text().replace('{{sprite}}', sprite))
+for sub in (ROOT / 'tools' / 'pages').iterdir():
+    if sub.is_dir():
+        (M / sub.name).mkdir(exist_ok=True)
+        for p in sub.glob('*.html'):
+            (M / sub.name / p.name).write_text(p.read_text().replace('{{sprite}}', sprite))
 # runes gallery
 meta = json.loads((M / 'runes.json').read_text())
 cats = {}
