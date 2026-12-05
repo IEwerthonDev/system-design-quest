@@ -117,7 +117,7 @@ Gradiente: nenhum em superfície, botão ou medidor. Única exceção: hachura d
 | selecionado / pressionado | `aria-selected/pressed=true` → fundo arcane-night + borda ametista; nó selecionado com contorno de 2px arcane-hi |
 | desabilitado | 45% + `aria-disabled`, texto ≥3:1 |
 | nó ok / aviso / quente | barra verde / laranja / vermelha + `%` + `ms`; quente ganha borda + contorno vermelho e bandeira "Gargalo" (sem glow difuso) |
-| nó amaldiçoado (alvo do caos) | contorno tracejado vermelho 6px fora + ícone de corrente quebrada na bandeira |
+| nó amaldiçoado (alvo do Flagelo) | contorno tracejado vermelho 6px fora + ícone de corrente quebrada na bandeira |
 | carregando (juízes) | texto de progresso + anel enchendo; movimento reduzido → anel parado + texto |
 
 Movimento: 150–250ms `cubic-bezier(.22,1,.36,1)`, só opacity/transform/cor. Pacotes nas arestas: movimento reduzido → sem pacote, aresta tracejada parada. Na landing a única animação é o canvas vivo (pacotes + reação ao slider). Level-up: brilho único de 600ms; reduzido → nada.
@@ -198,7 +198,7 @@ Desktop ≥1280 (grid, nada `position: fixed` sobre o desenho):
 - **Barra da sessão** = o que é da sessão. Esquerda: voltar, título (ellipsis com `title`), Problema (diálogo com enunciado + requisitos; substitui a aba vertical "PROBLEM"), desfazer/refazer com atalho no tooltip. Direita: status (custo/mês, cronômetro no Speedrun) e ações (Versões, ⋯ com Compartilhar/Configurações/Exportar/Ver apresentação, **Submeter** como botão principal no canto fixo).
 - **Faixa da simulação** (embaixo do canvas, `dockSlot`): Simular/Parar, velocidade (botão que alterna 1×/2×/5×), slider de tráfego com valor em mono, botão Carga (popover com leitura/escrita, usuários, SLO), **leitura de capacidade** (`findHeadroom`: "Aguenta até N RPS; gargalo: X", vermelho "Acima da capacidade" quando passa) em `aria-live="polite"`, e zoom (− % + enquadrar).
 - **Faixa do incidente** (`incidentSlot`, só durante incidente): empurra o canvas, nunca cobre nó; clique abre a aba Incidente.
-- **Painel à direita** (380px, `panelSlot`), abas: Caos (vira **Incidente** durante um) · **Achados** (com contador; antes "Presságios" dentro de outro drawer) · Métricas · Mentor. Selecionar um nó abre a aba **Componente** (réplicas com stepper de 44px, config, apagar). Recolhe com ✕ e reabre pelo trilho. Carga saiu do trilho (foi pra faixa).
+- **Painel à direita** (380px, `panelSlot`), abas: Flagelo (antes "Caos"; vira **Incidente** durante um) · **Achados** (com contador; antes "Presságios" dentro de outro drawer) · Métricas · Mentor. Selecionar um nó abre a aba **Componente** (réplicas com stepper de 44px, config, apagar). Recolhe com ✕ e reabre pelo trilho. Carga saiu do trilho (foi pra faixa).
 - **Grimório** (paleta): título temático, contagem "26 componentes", busca "Buscar componente (ex.: cache)", escolas com a palavra da raridade, itens de 40px, dica de teclado no rodapé.
 - **Nó-runa:** soquete + glifo · nome (cor da raridade) · tipo em caixa de frase · vigor `62% · 12ms` · stepper `− ×3 +` (só com ponteiro fino) · tag de config. Quente = borda + contorno vermelho + bandeira "Gargalo". Selecionado = contorno arcane-hi.
 - **Rótulo de aresta:** uma pílula por aresta com intenção + RPS ("READ 7.2k/s"), deslocada pela normal (§B.6); corda curta → só intenção.
@@ -302,7 +302,7 @@ Rule (AD-024): industry jargon stays English in both locales (Load Balancer, p99
 | Rarity | Normal / Mágica / Rara / Única | Normal / Magic / Rare / Unique | — | — | `rarity.*` |
 | Findings | Achados | Findings | — (v2: aba "Achados"; "Presságios" saiu) | — | `findings.title` |
 | Live metrics | Métricas | Metrics | Oráculo | Oracle | `metrics.title` |
-| Chaos Lab | Caos | Chaos | Câmara do Caos | Chaos Chamber | `chaos.title` |
+| Chaos Lab | Flagelo | Scourge | — (o nome já é temático; antes "Caos" / "Chaos", ver CANVAS-V2 §9) | — | `chaos.fab`, `panel.chaos`, `chaos.labTitle` |
 | Workload | Carga | Load | — | — | existing |
 | Mentor | Mentor | Mentor | Sábio | Sage | `mentor.title` |
 | Submit | Submeter | Submit | — (v2: o botão diz só "Submeter") | — | `submit.cta` |
@@ -363,7 +363,7 @@ Voz: segunda pessoa, curta, informal-precisa, fato concreto. Sem "solução comp
 | `result.saved` | Salvo nas suas Crônicas. | Saved to your Chronicles. |
 | `result.xp.details` | ver a conta | see the math |
 
-Ajustes de copy existente: eventos de caos em PT usam `labelPt` sempre ("Queda de instância", não "Instance Crash"); feedback nunca mostra nome de campo de código ("topologyRole"); conquistas em caixa de frase ("Mão leve no tesouro"); nada de abreviação em rótulo ("Requisições com erro", não "Req. falhas").
+Ajustes de copy existente: eventos do Flagelo em PT usam `labelPt` sempre ("Queda de instância", não "Instance Crash"); feedback nunca mostra nome de campo de código ("topologyRole"); conquistas em caixa de frase ("Mão leve no tesouro"); nada de abreviação em rótulo ("Requisições com erro", não "Req. falhas").
 
 ---
 

@@ -48,7 +48,7 @@
     </div>
     <nav class="modes bar__c" role="tablist" aria-label="Modo do canvas">
       <button role="tab" data-mode="desenho" aria-selected="true"><svg><use href="#x-draw"/></svg>Desenho <kbd>1</kbd></button>
-      <button role="tab" data-mode="caos" aria-selected="false"><svg><use href="#ui-flame"/></svg>Caos <kbd>2</kbd></button>
+      <button role="tab" data-mode="caos" aria-selected="false"><svg><use href="#ui-flame"/></svg>Flagelo <kbd>2</kbd></button>
       <button role="tab" data-mode="diagrama" aria-selected="false"><svg><use href="#x-diagram"/></svg>Diagrama <kbd>3</kbd></button>
     </nav>
     <div class="bar__r">
@@ -251,7 +251,7 @@
             <button class="fcard" aria-pressed="false"><svg><use href="#x-surge"/></svg><b>Pico de tráfego</b><span>Um lançamento ou viral multiplica o tráfego de entrada por 5x.</span></button>
             <button class="fcard" aria-pressed="false"><svg><use href="#x-clock"/></svg><b>Alta latência</b><span>Toda ida e volta entre usuários e a origem fica 200 ms mais lenta.</span></button>
           </div>
-          <p class="dust" style="font-size:13px">Mais 12 em Infra e Rede. Uma falha por vez; o caos muda o sistema, nunca a nota.</p>
+          <p class="dust" style="font-size:13px">Mais 12 em Infra e Rede. Uma falha por vez; o Flagelo muda o sistema, nunca a nota.</p>
         </div>
         <!-- incidente -->
         <div class="rp rp--incidente">
@@ -289,7 +289,7 @@
     <button data-sheet="componentes" aria-expanded="false"><svg><use href="#ui-grimoire"/></svg>Componentes</button>
     <button data-sheet="missao" aria-expanded="false"><svg><use href="#ui-scroll"/></svg>Missão</button>
     <button data-sheet="inspetor" aria-expanded="false"><svg><use href="#ui-eye"/></svg>Painéis<span class="g-badge">3</span></button>
-    <button data-sheet="caos" aria-expanded="false"><svg><use href="#ui-flame"/></svg>Caos</button>
+    <button data-sheet="caos" aria-expanded="false"><svg><use href="#ui-flame"/></svg>Flagelo</button>
     <button class="submit"><svg><use href="#ui-scales"/></svg>Submeter</button>
   </nav>
 
@@ -324,8 +324,8 @@
     </div>
     <div class="sheet__foot"><button class="g-btn"><svg class="i"><use href="#x-gear"/></svg>Configurar</button><button class="g-btn g-btn--ghost danger-link">Apagar</button></div>
   </section>
-  <section class="sheet sheet--caos" role="dialog" aria-label="Caos">
-    <div class="sheet__head"><h2 class="g-h3">Caos</h2><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></div>
+  <section class="sheet sheet--caos" role="dialog" aria-label="Flagelo">
+    <div class="sheet__head"><h2 class="g-h3">Flagelo</h2><button class="g-btn g-btn--ghost g-btn--icon" aria-label="Fechar"><svg class="i"><use href="#ui-x"/></svg></button></div>
     <div class="sheet__body">
       <div class="target"><svg class="i s-hot"><use href="#ui-chain-broken"/></svg><span>Alvo: <b>Redis</b> (toque num cartão pra trocar)</span></div>
       <div class="stats2">
@@ -511,7 +511,7 @@ if (!has('empty')) for (let [id, rune, name, type, rar, reps, cfg, dx, dy, mx, m
     <div class="rn__line"><b>${m[0]}/s</b> · p99 <b class="${st === 'warn' ? 's-warn' : st === 'hot' ? 's-hot' : ''}">${p99}</b></div>
     <div class="rn__load"><div class="g-meter" style="--v:${Math.min(load, 100)}%;--c:var(--g-${st === 'hot' ? 'hot' : st === 'warn' ? 'warn' : 'ok'})"><span></span></div><span class="mono">${load}%${m[6] ? ' · ' + m[6] : ''}</span></div>` : `<div class="rn__m" style="grid-template-columns:1fr"><div><span>Saída (origem do tráfego)</span><b>${m[1]}</b></div></div>`}
     ${reps ? `<div class="rn__edit"><div class="stepper"><button aria-label="Menos réplicas">−</button><span>×${reps}</span><button aria-label="Mais réplicas">+</button></div><button class="g-btn g-btn--sm g-btn--ghost g-btn--icon" aria-label="Configurar ${name}" title="Configurar (Enter)"><svg class="i"><use href="#x-gear"/></svg></button></div>` : ''}
-    ${chaos && id === 'redis' ? '<span class="rn__flag s-hot"><svg><use href="#ui-chain-broken"/></svg>Alvo do caos</span>' : ''}
+    ${chaos && id === 'redis' ? '<span class="rn__flag s-hot"><svg><use href="#ui-chain-broken"/></svg>Alvo do Flagelo</span>' : ''}
     ${running && !chaos && st === 'warn' ? '<span class="rn__flag s-warn" style="background:var(--g-crypt)">Gargalo · 96%</span>' : ''}`;
   world.append(el);
 }
