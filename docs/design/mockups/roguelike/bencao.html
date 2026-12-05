@@ -103,7 +103,7 @@
 
   .dur { display: flex; align-items: center; gap: 10px; font: 500 14px var(--g-font-body); color: var(--g-ash); }
   .waves { display: inline-flex; gap: 3px; }
-  .waves i { display: grid; place-items: center; width: 22px; height: 20px; font: 600 11px/1 var(--g-font-mono); font-style: normal; color: var(--g-dust); border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl); }
+  .waves i { display: grid; place-items: center; width: 22px; height: 20px; font: 600 12px/1 var(--g-font-mono); font-style: normal; color: var(--g-dust); border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl); }
   .waves i.on { color: var(--g-ink); background: var(--g-ok); border-color: var(--g-ok); }
   .waves i.maybe { color: var(--g-bone); border-color: var(--g-ok); border-style: dashed; }
   .impact__swap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-weight: 700; font-size: 15px; }
@@ -146,6 +146,40 @@
     .foot__cash p { font-size: 13px; }
     .left-out { font-size: 13px; }
     .foot .g-btn--primary { order: 1; width: 100%; }
+  }
+
+  /* paisagem no celular (altura ≤ 500): as três cartas lado a lado, introdução numa faixa curta,
+     rodapé numa linha com a escolha à direita (polegar direito) e sacar à esquerda (MOBILE.md §4.4) */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .bar { min-height: 44px; padding: 0 max(12px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)); }
+    .bar__title { display: flex; align-items: baseline; gap: 8px; }
+    main { width: auto; margin: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); padding: 8px 0; gap: 8px; }
+    .intro { display: block; position: relative; }
+    .intro > div:first-child { display: contents; }
+    .intro h1 { font-size: 26px; margin-bottom: 2px; }
+    .active { position: absolute; top: 0; left: 150px; right: 0; height: 34px; }
+    .active .g-chip { flex: none; }
+    .intro p { font-size: 14px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: none; }
+    .active { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .card { padding: 10px; gap: 8px; min-width: 0; overflow-x: clip; }
+    .danger { flex-wrap: wrap; row-gap: 4px; } .card__target { flex-basis: 100%; margin-left: 0; }
+    .dur { flex-wrap: wrap; row-gap: 4px; font-size: 13px; } .dur .card__target { flex-basis: 100%; }
+    .card[aria-checked='true'] { padding: 9px; }
+    .card__sigil { width: 36px; height: 36px; } .card__sigil svg { width: 22px; height: 22px; }
+    .card__name { font-size: 17px; }
+    .card__meta, .danger { font-size: 13px; }
+    .card__effect { font-size: 14px; line-height: 1.35; }
+    .facts { display: none; } /* detalhes no toque longo / na carta aberta; o efeito e o impacto ficam */
+    .impact { padding: 6px 8px; } .impact b { font-size: 14px; } .impact span, .impact > span:last-child { font-size: 13px; }
+    .reward { padding-top: 8px; font-size: 14px; }
+    .card__picked { top: -10px; }
+    .track { display: none; }
+    .foot { flex-wrap: nowrap; gap: 12px; padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+    .foot__cash { order: 0; width: auto; justify-content: flex-start; }
+    .foot__cash p { font-size: 13px; max-width: 24ch; }
+    .foot__risk { display: none; }
+    .foot .g-btn--primary { order: 2; width: auto; margin-left: auto; min-width: 280px; }
   }
 </style>
 </head>
