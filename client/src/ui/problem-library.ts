@@ -32,6 +32,7 @@ import {
 import { mountAuthUi, type AuthUi, type MountAuthUiOptions } from '../auth/auth-ui';
 import { mountLeaderboardPanel } from './leaderboard-panel';
 import { uiIcon } from '../theme/runes';
+import { BRAND_NAME, brandLogo } from './brand-logo';
 import { nextQuest } from '../storage/next-quest';
 import { loadProgressState } from '../storage/progress';
 import { isProgressSynced, syncProgress } from '../progress/progress-sync';
@@ -144,7 +145,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       display: inline-flex; align-items: center; gap: 10px; min-height: var(--g-touch);
       color: var(--g-bone); text-decoration: none; font: 700 26px/1 var(--g-font-display);
     }
-    .sdq-library__brand svg { width: 22px; height: 22px; color: var(--g-arcane); }
+    .sdq-library__brand img { display: block; height: 40px; width: auto; }
     .sdq-library__header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .sdq-library__crest {
       display: inline-grid; grid-template-columns: 40px minmax(120px, 160px); grid-template-rows: auto auto auto; column-gap: 10px; align-items: center;
@@ -282,7 +283,6 @@ function injectLibraryStyles(root: HTMLElement): void {
       .sdq-library__filter, .sdq-library__action, .sdq-library__locale-btn { min-height: var(--g-touch); }
       .sdq-library__action--icon { width: var(--g-touch); }
       .sdq-library__filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-      .sdq-library__brand { font-size: 21px; }
       .sdq-library__meter { width: 72px; }
       .sdq-library__speedrun-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     }
@@ -337,9 +337,7 @@ export function mountProblemLibrary(
   brand.className = 'sdq-library__brand';
   brand.href = '/?intro=1';
   brand.setAttribute('data-testid', 'library-brand');
-  const brandText = document.createElement('span');
-  brandText.textContent = 'System Design Quest';
-  brand.append(uiIcon('spiral'), brandText);
+  brand.append(brandLogo('sdq-library__logo'));
 
   const headerActions = document.createElement('div');
   headerActions.className = 'sdq-library__header-actions';
@@ -725,7 +723,7 @@ export function mountProblemLibrary(
     incidentBtn.disabled = edgeFlags.maintenance;
     introLink.textContent = t('library.introLink', currentLocale, storage);
     repoLink.textContent = t('library.repoLink', currentLocale, storage);
-    brand.setAttribute('aria-label', `System Design Quest · ${t('library.introLink', currentLocale, storage)}`);
+    brand.setAttribute('aria-label', `${BRAND_NAME} · ${t('library.introLink', currentLocale, storage)}`);
     const all = filterProblems({ difficulty: 'all' });
     const done = all.filter((p) => isProblemCompleted(p.id, storage)).length;
     totalCount.textContent = t('library.doneCount', currentLocale, storage)

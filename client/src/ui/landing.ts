@@ -10,6 +10,7 @@ import { getLocale, LOCALE_CHANGE_EVENT, setLocale } from '../i18n/locale';
 import { t } from '../i18n/t';
 import { markIntroSeen } from '../storage/intro';
 import { runeIcon, uiIcon } from '../theme/runes';
+import { brandLogo } from './brand-logo';
 import { mountLandingStage, type LandingStage } from '../landing/landing-stage';
 
 export interface LandingOptions {
@@ -44,7 +45,7 @@ function injectStyles(): void {
     .sdq-landing__in { width: min(1240px, 100%); margin: 0 auto; padding: 0 32px; }
     .sdq-landing__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; }
     .sdq-landing__brand { display: inline-flex; align-items: center; gap: 10px; font: 700 26px/1 var(--g-font-display); color: var(--g-bone); }
-    .sdq-landing__brand svg { width: 22px; height: 22px; color: var(--g-arcane); }
+    .sdq-landing__brand img { display: block; height: 40px; width: auto; }
     .sdq-landing__top-actions { display: flex; align-items: center; gap: 8px; }
     .sdq-landing__locale { display: inline-flex; border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); }
     .sdq-landing__locale button {
@@ -109,7 +110,7 @@ function injectStyles(): void {
     @media (max-width: 640px) {
       .sdq-landing__in { padding: 0 16px; }
       .sdq-landing__stage { margin: 0 -16px; }
-      .sdq-landing__brand { font-size: 20px; }
+      .sdq-landing__brand img { height: 36px; }
       .sdq-landing__signin-top { display: none; }
       .sdq-landing__h1 { font-size: 44px; }
       .sdq-landing__lede { font-size: 17px; }
@@ -149,7 +150,7 @@ export function mountLanding(container: HTMLElement, options: LandingOptions): L
   /* top */
   const top = el('header', 'sdq-landing__top');
   const brand = el('span', 'sdq-landing__brand');
-  brand.append(uiIcon('spiral'), document.createTextNode('System Design Quest'));
+  brand.append(brandLogo('sdq-landing__logo'));
   const topActions = el('div', 'sdq-landing__top-actions');
   const locale = el('div', 'sdq-landing__locale');
   locale.setAttribute('role', 'group');

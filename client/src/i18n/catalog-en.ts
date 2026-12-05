@@ -699,7 +699,7 @@ export type UiCatalog = Record<UiStringKey, string>;
 
 export const CATALOG_EN: UiCatalog = {
   'notFound.title': 'Page not found',
-  'notFound.body': 'This address does not exist in System Design Quest.',
+  'notFound.body': 'This address does not exist in Systems Grimoire.',
   'notFound.home': 'Go to the quest board',
   'share.copyFailed': 'Could not copy automatically. Copy the link below:',
   'share.linkLabel': 'Share link',

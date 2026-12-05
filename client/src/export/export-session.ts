@@ -76,7 +76,7 @@ async function maybeUpload(
 function baseFilename(problemId: string, ext: string, now: Date): string {
   const stamp = now.toISOString().replace(/[:.]/g, '-');
   const safe = problemId.replace(/[^a-zA-Z0-9_-]+/g, '-');
-  return `sdq-${safe}-${stamp}.${ext}`;
+  return `systems-grimoire-${safe}-${stamp}.${ext}`;
 }
 
 /** Download session/graph JSON; optional Blob upload when uploadBlob is provided. */
