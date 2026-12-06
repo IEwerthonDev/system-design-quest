@@ -182,7 +182,7 @@ const PRIVACY: Record<PageLocale, PageCopy> = {
         ul: [
           'identificador da conta Google, e-mail, nome e foto do perfil;',
           'o apelido público que você escolher;',
-          'desenhos que você salvar (apagados depois de 90 dias sem atualização), progresso (XP e conquistas) e resultados no ranking (apelido, missão, tempo e nota);',
+          'desenhos que você salvar (apagados depois de 90 dias sem atualização), progresso (XP e conquistas) e resultados no ranking do Ultimato (apelido, pontuação, resultado, rodadas e semente; o ranking do dia some depois de 30 dias e o de semente livre depois de 90). Resultados antigos do ranking por tempo continuam guardados, mas o jogo não recebe mais novos;',
           'um cookie de sessão (<code>sdq_session</code>, HttpOnly, 30 dias) para você continuar logado.',
         ],
       },
@@ -237,7 +237,7 @@ const PRIVACY: Record<PageLocale, PageCopy> = {
         ul: [
           'your Google account identifier, email, name and profile picture;',
           'the public nickname you choose;',
-          'designs you save (deleted after 90 days without an update), progress (XP and achievements) and leaderboard results (nickname, mission, time and score);',
+          'designs you save (deleted after 90 days without an update), progress (XP and achievements) and Ultimatum leaderboard results (nickname, score, outcome, rounds and seed; daily boards expire after 30 days and free-seed boards after 90). Older results from the time-based leaderboard are still kept, but no new ones are accepted;',
           'a session cookie (<code>sdq_session</code>, HttpOnly, 30 days) so you stay signed in.',
         ],
       },
