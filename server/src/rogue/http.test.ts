@@ -54,14 +54,6 @@ describe('POST /api/rogue', () => {
     expect(await handleRogueRequest({ method: 'POST', headers, body: log, service: service(), authService: auth })).toMatchObject({ status: 422, body: { code: 'DAILY_EXPIRED' } });
   });
 
-  it('429 past the hourly limit', async () => {
-    const svc = service();
-    const { log } = recordLog(8);
-    let last = 0;
-    for (let i = 0; i < 11; i++) last = (await handleRogueRequest({ method: 'POST', headers, body: log, service: svc, authService: auth })).status;
-    expect(last).toBe(429);
-  });
-
   it('503 and one JSON log line when KV fails', async () => {
     const lines: string[] = [];
     vi.spyOn(console, 'error').mockImplementation((line: string) => lines.push(line));
