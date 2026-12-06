@@ -5,6 +5,7 @@ import {
   INTRA_DC_HOP_MS,
   NOSQL_REPLICATION_FACTOR,
   profileOf,
+  REDUNDANCY_CEILING,
 } from './component-profiles';
 import {
   massOf,
@@ -52,6 +53,8 @@ export interface PathInputs {
   edgeLoad?: Record<string, Rw>;
   /** Attempts per request each gateway actually sent downstream in the flow (1 = no retries). */
   attempts?: Record<string, number>;
+  /** Only the steady-state availability of each node counts (no load shedding, errors, losses, timeouts or retries). */
+  steadyOnly?: boolean;
 }
 
 /** Extra attempts per request too few to be worth another pass of the flow (0.1 % of the traffic). */
@@ -82,21 +85,31 @@ export function nodeServiceMs(node: ComponentNode, kind: OpKind): number {
   return ms;
 }
 
+/** Share of a lone primary's downtime left when a replica takes over on its own (minutes of failover, not hours of repair). */
+export const PRIMARY_FAILOVER_DOWNTIME_SHARE = 0.1;
+
+/**
+ * Steady-state availability of a node from its redundancy (MTBF/MTTR, not disasters): one instance
+ * falls in deploys and host failures; copies behind a health check hold, up to the zone ceiling.
+ */
 export function nodeAvailability(node: ComponentNode, kind: OpKind, failover: boolean): number {
   const a = profileOf(node.type).instanceAvailability;
   const c = node.config;
   if (c?.kind === 'sql_db') {
     if (kind === 'write') {
-      return c.replicationFactor > 1 && failover ? 1 - (1 - a) * 0.1 : a;
+      return c.replicationFactor > 1 && failover ? Math.min(REDUNDANCY_CEILING, 1 - (1 - a) * PRIMARY_FAILOVER_DOWNTIME_SHARE) : a;
     }
-    return redundantAvailability(a, Math.max(1, c.replicationFactor) * Math.max(1, node.replicas ?? 1), failover);
+    return redundantAvailability(a, Math.max(1, c.replicationFactor) * Math.max(1, node.replicas ?? 1), failover, REDUNDANCY_CEILING);
   }
   if (c?.kind === 'nosql_db') {
     if (c.consistency === 'all') return Math.pow(a, NOSQL_REPLICATION_FACTOR);
-    if (c.consistency === 'quorum') return 3 * a * a - 2 * a * a * a;
-    return redundantAvailability(a, NOSQL_REPLICATION_FACTOR, true);
+    if (c.consistency === 'quorum') return Math.min(REDUNDANCY_CEILING, 3 * a * a - 2 * a * a * a);
+    return redundantAvailability(a, NOSQL_REPLICATION_FACTOR, true, REDUNDANCY_CEILING);
   }
-  return redundantAvailability(a, Math.max(1, node.replicas ?? 1), failover);
+  if (c?.kind === 'kafka') {
+    return redundantAvailability(a, Math.max(node.replicas ?? 1, Math.ceil(c.replicationFactor)), true, REDUNDANCY_CEILING);
+  }
+  return redundantAvailability(a, Math.max(1, node.replicas ?? 1), failover, REDUNDANCY_CEILING);
 }
 
 function effectiveServiceMs(inputs: PathInputs, node: ComponentNode, kind: OpKind): number {
@@ -119,6 +132,7 @@ function ownDistribution(inputs: PathInputs, node: ComponentNode, kind: OpKind):
   const flow = inputs.flows[node.id]!;
   const service = effectiveServiceMs(inputs, node, kind);
   const dist = nodeTimeDistribution(service, queueWaitMs(node, flow, service));
+  if (inputs.steadyOnly) return scale(dist, nodeAvailability(node, kind, inputs.failoverEnabled));
   const servedFrac = roleOf(node) === 'queue' ? 1 : legitServedFraction(flow);
   const writeFailing = kind === 'write' ? Math.min(1, inputs.writeErrorRate?.[node.id] ?? 0) : 0;
   const failing = (1 - Math.min(1, inputs.errorRate[node.id] ?? 0)) * (1 - writeFailing);
@@ -142,7 +156,7 @@ function hopMs(inputs: PathInputs, from: ComponentNode, to: ComponentNode): numb
 
 function hopDistribution(inputs: PathInputs, from: ComponentNode, to: ComponentNode): LatencyDistribution {
   const ms = hopMs(inputs, from, to);
-  const loss = inputs.hopLossRate;
+  const loss = inputs.steadyOnly ? 0 : inputs.hopLossRate;
   if (loss <= 0) return point(ms);
   const rto = Math.max(TCP_MIN_RTO_MS, ms * 2);
   return [
@@ -175,6 +189,16 @@ function withRetries(dist: LatencyDistribution, retries: number, timeoutMs: numb
   const k = allowed / extra;
   for (const b of retried) out.push({ p: b.p * k, ms: b.ms });
   return out;
+}
+
+/**
+ * A retry lands again on whatever is down for minutes or hours (deploy, dead host, lone primary): it only
+ * brings back transient failures. `steadyUp` is the steady-state share of the path below.
+ */
+function retryTransient(dist: LatencyDistribution, steadyUp: number, retries: number, timeoutMs: number, attempts: number): LatencyDistribution {
+  if (retries <= 0 || steadyUp <= 0) return dist;
+  const up = Math.min(1, steadyUp);
+  return scale(withRetries(scale(dist, 1 / up), retries, timeoutMs, attempts), up);
 }
 
 /**
@@ -213,6 +237,14 @@ export function createPathEvaluator(inputs: PathInputs) {
 
   const syncEdges = (id: string) => forwardEdges(ctx, id).filter((e) => roleOf(nodeOf(e.to)) !== 'sink');
 
+  let steady: ReturnType<typeof createPathEvaluator> | null = null;
+  /** Chance the path below a gateway is up in steady state: what a retry can never bring back. */
+  const steadyBelow = (gateway: ComponentNode, kind: OpKind): number => {
+    steady ??= createPathEvaluator({ ...inputs, steadyOnly: true });
+    const own = nodeAvailability(gateway, kind, inputs.failoverEnabled);
+    return own > 0 ? Math.min(1, massOf(steady.path(gateway.id, kind)) / own) : 0;
+  };
+
   const routed = (from: ComponentNode, edges: ConnectionEdge[], kind: OpKind): LatencyDistribution => {
     if (edges.length === 0) return point(0);
     return mixture(edges.map((e) => ({ weight: 1 / edges.length, dist: via(from, e, kind) })));
@@ -234,12 +266,12 @@ export function createPathEvaluator(inputs: PathInputs) {
     for (const e of counters) dist = sequence(dist, bestEffort(via(node, e, 'write')));
     let below = routed(node, edges.filter((e) => !counters.includes(e)), kind);
     const cfg = node.config;
-    if (cfg?.kind === 'api_gateway') {
+    if (cfg?.kind === 'api_gateway' && !inputs.steadyOnly) {
       if (cfg.timeoutMs > 0) below = truncateAt(below, cfg.timeoutMs);
       attemptSuccess.set(`${node.id}:${kind}`, Math.min(1, massOf(below)));
       const budget = 1 + (cfg.retryBudgetPct ?? 0) / 100;
       const sent = Math.min(budget, (inputs.attempts?.[node.id] ?? 1) + RETRY_ATTEMPTS_TOLERANCE);
-      below = withRetries(below, cfg.retryMax, cfg.timeoutMs, sent);
+      below = retryTransient(below, steadyBelow(node, kind), cfg.retryMax, cfg.timeoutMs, sent);
     }
     return sequence(dist, below);
   };
