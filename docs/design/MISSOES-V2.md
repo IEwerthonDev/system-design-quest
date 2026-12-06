@@ -4,7 +4,7 @@ Status: **fichas implementadas · 2026-12-05** (M-04..M-08: `libs/shared/src/mis
 
 Mockups: `mockups/missoes/painel-missao.html` (painel Missão, desktop e mobile) e `mockups/missoes/trilha.html` (as cinco missões no Quadro). Gerados por `python3 docs/design/tools/missoes/build.py`, que reaproveita o template do canvas v2 (`tools/canvas-v2/page.html`) e troca só o painel e a folha Missão.
 
-**Números.** As escalas de entrevista vêm de `ENTREVISTAS.md` §7 e as contas e medições de `BALANCEAMENTO.md` §8, com os custos propostos em BALANCEAMENTO §10 (DNS $0/milhão, LB $0,05/milhão + $20, CDN $0,10/milhão, serverless $0,40/milhão) e duas regras novas do motor que as missões **pressupõem**: Cache indisponível vira miss (§10 item 9) e 429 de excedente fica fora do SLI (§10 item 10). Capacidades: as de `component-profiles.ts` (App Server 2.000 RPS por réplica, SQL 5.000 leituras e 1.200 escritas, Worker 400, WebSocket Gateway 10.000 RPS, Cache 100.000). Os números de p99, tetos e desenhos de referência foram medidos na task M-08 (§10) com os **preços atuais** do motor: os custos propostos de BALANCEAMENTO §10 itens 1–4 **não** foram aplicados (a leva não mexe em preços), por isso os custos medidos ficam acima das estimativas daquela seção.
+**Números.** As escalas de entrevista vêm de `ENTREVISTAS.md` §7 e as contas e medições de `BALANCEAMENTO.md` §8, com os custos propostos em BALANCEAMENTO §10 (DNS $0/milhão, LB $0,05/milhão + $20, CDN $0,10/milhão, serverless $0,40/milhão) e duas regras novas do motor que as missões **pressupõem**: Cache indisponível vira miss (§10 item 9) e 429 de excedente fica fora do SLI (§10 item 10). Capacidades: as de `component-profiles.ts` (App Server 2.000 RPS por réplica, SQL 5.000 leituras e 1.200 escritas, Worker 400, WebSocket Gateway 10.000 RPS, Cache 100.000). Os números de p99, tetos e desenhos de referência foram medidos na task M-08 e **re-medidos** (§10) depois que os preços de BALANCEAMENTO §10 itens 1–4 e o novo preço do API Gateway entraram no motor (AD-064).
 
 Nomes: modo roguelike = **Ultimato**; a aba de injeção de falhas = **Desastre**. Missões têm **tipo real + nome fantasia** (§0.2): o tipo ("Encurtador de links") vem sempre primeiro e em destaque; o nome fantasia ("Atalhos do Escriba") dá o tema. Nenhuma marca real no nome, no pedido nem no enunciado. No texto pode aparecer "como os apps de mensagem que você usa".
 
@@ -930,32 +930,47 @@ Cada task é um commit atômico com teste (AGENTS.md). Ordem sugerida. **Pré-re
 - **Cinco é pouco para quem já terminou?** As perguntas do entrevistador (15), as estrelas (15), o Diagnóstico do dia e o Ultimato são o conteúdo de volta. Se faltar, a próxima missão nasce já neste formato, nunca no antigo.
 - **Ranking das 4 missões de id mantido**: quebrar em "v2" é mais justo, mas some com o topo antigo da vista principal. Decisão do dono.
 
-## 10. Medições (M-08)
+## 10. Medições (M-08, re-medidas com os preços da AD-064)
 
-`node --no-warnings --experimental-transform-types --import ./ts-loader.mjs sim-missoes.mjs fichas` (em `docs/design/tools/balanceamento/`) avalia os desenhos de referência de cada ficha na carga da missão, com os preços atuais do motor (BALANCEAMENTO §10 itens 1–4 não aplicados). O teste `missions/fichas/reference-designs.test.ts` garante as metas e estrelas de cada nível, e `problems/catalog.test.ts` garante os tetos em 1,2–1,3× o ótimo.
+`node --no-warnings --experimental-transform-types --import ./ts-loader.mjs sim-missoes.mjs fichas --fatias` (em `docs/design/tools/balanceamento/`) avalia os desenhos de referência de cada ficha na carga da missão e mostra a fatia de cada tipo de componente na conta; `--preco-antigo` mede com os preços de antes. Preços (AD-064): DNS $0/milhão + $1, LB $0,05/milhão + $20, CDN $0,10/milhão, serverless $0,40/milhão, **API Gateway $0,10/milhão + $30 por réplica** (era $1/milhão + $10). O teste `missions/fichas/reference-designs.test.ts` garante metas e estrelas de cada nível e a lição de custo (ruim ≥ 1,2× o ótimo e acima do teto em F2 e M2; banco à força > ótimo na F1; nenhum LB/Gateway/DNS/CDN acima de 50 % da conta do ótimo), e `problems/catalog.test.ts` garante os tetos em 1,2–1,3× o ótimo.
 
-| Missão | Nível | Custo/mês | p99 | p99 leitura | Disp. | Folga | Gargalo | Metas | Estrelas |
-|---|---|---|---|---|---|---|---|---|---|
-| F1 | ruim | $252 | 2.752 ms | 2.750 ms | 15,6 % | 0,16× | App Server | 2/5 | 0/3 |
-| F1 | ok | $8.991 | 62 ms | 49 ms | 99,989 % | 1,56× | App Server | 4/5 | 0/3 |
-| F1 | ótimo | $8.604 | 66 ms | 51 ms | 99,999 % | 1,41× | App Server | 5/5 | 3/3 |
-| F2 | ruim | $7.537 | 59 ms | 46 ms | 99,989 % | 6× | App Server | 1/6 | 0/3 |
-| F2 | ok | $14.168 | 69 ms | 57 ms | 100 % | 2× | App Server | 5/6 | 1/3 |
-| F2 | ótimo | $14.847 | 75 ms | 58 ms | 100 % | 2× | App Server | 6/6 | 3/3 |
-| M1 | ruim | $13.452 | 535 ms | 187 ms | 18,6 % | 0,19× | SQL | 0/6 | 0/3 |
-| M1 | ok | $37.226 | 65 ms | 51 ms | 99,95 % | 1,46× | Worker | 4/6 | 1/3 |
-| M1 | ótimo | $54.748 | 76 ms | 54 ms | 99,95 % | 1,46× | Worker | 6/6 | 3/3 |
-| M2 | ruim | $377.533 | 55 ms | 48 ms | 100 % | 1,44× | App Server | 1/5 | 0/3 |
-| M2 | ok | $205.532 | 58 ms | 50 ms | 99,998 % | 1,18× | App Server | 4/5 | 1/3 |
-| M2 | ótimo | $205.780 | 58 ms | 50 ms | 99,998 % | 1,18× | App Server | 5/5 | 3/3 |
-| D1 | ruim | $24.970 | 115 ms | 87 ms | 99,98 % | 1,07× | App Server | 0/6 | 0/3 |
-| D1 | ok | $10.710 | 64 ms | 46 ms | 99,996 % | 3,2× | WebSocket Gateway | 3/6 | 1/3 |
-| D1 | ótimo | $23.049 | 84 ms | 59 ms | 100 % | 3,07× | Worker de posição | 6/6 | 3/3 |
+| Missão | Nível | Custo/mês | p99 | p99 leitura | Disp. | Folga | Gargalo | Metas | Estrelas | Fatias da conta (≥ 3 %) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| F1 | ruim | $252 | 2.752 ms | 2.750 ms | 15,6 % | 0,16× | App Server | 2/5 | 0/3 | SQL 75 %, App 25 % |
+| F1 | ok | $4.009 | 62 ms | 49 ms | 99,989 % | 1,56× | App Server | 4/5 | 0/3 | SQL 43 %, LB 42 %, App 15 % |
+| F1 | ótimo | $3.617 | 66 ms | 51 ms | 99,999 % | 1,41× | App Server | 5/5 | 3/3 | LB 47 %, SQL 32 %, App 15 %, Cache 6 % |
+| F2 | ruim | $5.588 | 59 ms | 46 ms | 99,989 % | 6× | App Server | 0/6 | 0/3 | SQL 71 %, App 17 %, LB 12 % |
+| F2 | ok | $2.564 | 69 ms | 57 ms | 100 % | 2× | App Server | 5/6 | 1/3 | Gateway 54 %, SQL 30 %, App 10 % |
+| F2 | ótimo | $3.243 | 75 ms | 58 ms | 100 % | 2× | App Server | 6/6 | 3/3 | Gateway 43 %, SQL 23 %, Fila 14 %, App 8 %, Cache 7 % |
+| M1 | ruim | $4.505 | 535 ms | 187 ms | 18,6 % | 0,19× | SQL | 0/6 | 0/3 | LB 67 %, SQL 17 %, App 17 % |
+| M1 | ok | $37.226 | 65 ms | 51 ms | 99,95 % | 1,46× | Worker | 4/6 | 1/3 | NoSQL 42 %, Notificação 41 %, Worker 7 % |
+| M1 | ótimo | $45.796 | 76 ms | 54 ms | 99,95 % | 1,46× | Worker | 6/6 | 3/3 | Notificação 33 %, Pub/Sub 26 %, NoSQL 20 %, LB 7 % |
+| M2 | ruim | $258.516 | 55 ms | 48 ms | 100 % | 1,44× | App Server | 1/5 | 0/3 | NoSQL 79 %, LB 15 %, App 5 % |
+| M2 | ok | $86.514 | 58 ms | 50 ms | 99,998 % | 1,18× | App Server | 4/5 | 1/3 | LB 46 %, Worker 19 %, NoSQL 16 %, App 16 % |
+| M2 | ótimo | $86.762 | 58 ms | 50 ms | 99,998 % | 1,18× | App Server | 5/5 | 3/3 | LB 46 %, Worker 19 %, NoSQL 16 %, App 16 % |
+| D1 | ruim | $14.079 | 115 ms | 87 ms | 99,98 % | 1,07× | App Server | 0/6 | 0/3 | SQL 67 %, LB 26 %, App 7 % |
+| D1 | ok | $9.534 | 64 ms | 46 ms | 99,996 % | 3,2× | WebSocket Gateway | 3/6 | 1/3 | SQL 36 %, Notificação 26 %, Fila 20 % |
+| D1 | ótimo | $16.090 | 84 ms | 59 ms | 100 % | 3,07× | Worker de posição | 6/6 | 3/3 | SQL 43 %, Kafka 16 %, Notificação 15 %, Worker 12 %, Gateway 5 % |
 
-Metas de p99 (ficha · ótimo medido): F1 80 ms · 66; F2 100 ms · 75; M1 200 ms · 76; M2 leitura 150 ms · 50; D1 300 ms · 84. As metas ficam nos números de entrevista, que os desenhos ótimos cumprem com folga.
+Metas de p99 (ficha · ótimo medido): F1 80 ms · 66; F2 100 ms · 75; M1 200 ms · 76; M2 leitura 150 ms · 50; D1 300 ms · 84. Os preços não mexem em latência nem capacidade.
 
-Tetos (soft, AD-051, 1,25× o ótimo arredondado a $500): F2 **$18.500** · M1 **$68.500** · M2 **$257.000** · D1 **$29.000**. F1 não tem teto; a estrela Bolsa leve é $8.800.
+Tetos (soft, AD-051, 1,25× o ótimo arredondado a $500): F2 **$4.000** · M1 **$57.000** · M2 **$108.500** · D1 **$20.000**. F1 não tem teto; a estrela Bolsa leve é **$3.800**. Estrelas atreladas ao teto: F2 Bolsa leve ≤ 85 % ($3.400), M2 Híbrido ≤ 83 % ($90.055).
 
-O que a medição mostrou sobre os preços atuais (para a leva de preços): o API Gateway a $1/milhão é ~90 % da conta da F2 (o desenho ruim sem gateway sai mais barato que o ótimo, $7,5 mil × $14,8 mil); o LB a $0,20/milhão é ~77 % da F1 e ~$159 mil dos $206 mil da M2; Pub/Sub e Notificação por requisição dobram a M1. Com BALANCEAMENTO §10 itens 1–4 os tetos precisam ser medidos de novo com o mesmo comando.
+Antes × depois (preços antigos → AD-064):
 
-Regras do motor que as fichas fixaram (M-05): fluxo nomeado por aresta (`simulation.flows`), conexões por réplica no WebSocket (`ws.connectionsPerReplica` + `concurrentUsers`), seta Rate Limiter → Cache como contador compartilhado (não divide tráfego, falha aberta) e Pub/Sub que entrega de volta ao gateway (seta que fecha ciclo) contado como consumidor. Um Cache na frente do banco em série (App → Cache → banco) não repassa escritas ao banco; as fichas usam cache-aside (App → Cache e App → banco).
+| Missão | Ótimo | Ruim/caro | Teto (ou estrela) | Maior fatia do ótimo | Separação ruim ÷ ótimo |
+|---|---|---|---|---|---|
+| F1 | $8.604 → $3.617 | ok $8.991 → $4.009 | Bolsa leve $8.800 → $3.800 | LB 78 % → 47 % | 1,04× → 1,11× |
+| F2 | $14.847 → $3.243 | ruim $7.537 → $5.588 | $18.500 → $4.000 | Gateway 87 % → 43 % | 0,51× (passava no teto) → 1,72× (estoura) |
+| M1 | $54.748 → $45.796 | ok $37.226 → $37.226 | $68.500 → $57.000 | Notificação 28 % → 33 % (LB 22 % → 7 %) | lição não é custo |
+| M2 | $205.780 → $86.762 | ruim $377.533 → $258.516 | $257.000 → $108.500 | LB 77 % → 46 % | 1,83× → 2,98× |
+| D1 | $23.049 → $16.090 | ruim $24.970 → $14.079 | $29.000 → $20.000 | Gateway 34 % → SQL 43 % (Gateway 5 %) | lição não é custo (ruim falha 0/6 por capacidade/p99) |
+
+O que a medição mostra:
+
+- **F2** era o caso torto: o gateway a $1/milhão fazia o desenho ruim (sem gateway) custar metade do ótimo e passar no teto. Agora o ruim estoura o teto (1,72× o ótimo) e perde a meta "Dentro do teto".
+- **M2**: o pull fica 3× o push; o LB ainda é a maior fatia (306 mil RPS × $0,05/milhão ≈ $40 mil), mas abaixo de metade da conta.
+- **F1**: a separação entre o banco à força (ok) e o desenho com cache é só ~11 %. LB e App Server custam igual nos dois, e o cache economiza 3 réplicas de SQL ao preço de 2 Caches; o ótimo ainda mantém RF 3 para a estrela "Aguenta o cache esfriar". Um banco à força mais enxuto (3 partições × RF 2, 10 App Servers) custa $3.439, segura a carga e também levaria a Bolsa leve. Para a Bolsa leve virar lição de custo de verdade falta cobrar saída de dados (BALANCEAMENTO §10 item 15) ou repensar a estrela (pedir cache, ou ser incompatível com RF 3).
+- **M1**: Notificação ($0,50/milhão) e Pub/Sub ($0,40/milhão) por requisição são ~60 % da conta; não entraram nesta leva.
+
+Regras do motor que as fichas fixaram (M-05): fluxo nomeado por aresta (`simulation.flows`), conexões por réplica no WebSocket (`ws.connectionsPerReplica` + `concurrentUsers`), seta Rate Limiter → Cache como contador compartilhado (não divide tráfego, falha aberta) e Pub/Sub que entrega de volta ao gateway (seta que fecha ciclo) contado como consumidor. Um Cache na frente do banco em série (App → Cache → banco) repassa as escritas ao banco (write-through) quando o App não tem seta própria para o banco; com as duas setas é write-around e a escrita vai só pela seta do App (AD-063, AD-064). As fichas continuam em cache-aside (App → Cache e App → banco).

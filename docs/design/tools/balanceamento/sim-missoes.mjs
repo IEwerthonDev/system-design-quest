@@ -1,5 +1,7 @@
 // Uso (Node ≥ 22.18): node --no-warnings --experimental-transform-types --import ./ts-loader.mjs sim-missoes.mjs [fichas|missoes|teto|bots|dano|fila] [--proposta] [--surto=2]
 // fichas: mede os desenhos de referência das 5 fichas v2 (libs/shared/src/missions/fichas) na carga da missão: custo, p99, folga, metas e estrelas, e o teto ≈ 1,25 × ótimo.
+//   fichas --fatias: acrescenta, por desenho, a fatia de cada tipo de componente na conta (fixo + por requisição).
+//   --preco-antigo: mede com os preços de antes da AD-064 (DNS $0,40/M, LB $0,20/M + $25, CDN $0,75/M, serverless $3,50/M, API Gateway $1/M + $10).
 import { COMPONENT_PROFILES } from '../../../../libs/shared/src/simulation/component-profiles.ts';
 import { evaluateSimulation } from '../../../../libs/shared/src/simulation/evaluate-simulation.ts';
 import { findHeadroom } from '../../../../libs/shared/src/simulation/headroom.ts';
@@ -14,9 +16,37 @@ const PROPOSTA = {
   dns: { costPerMillionRequestsUsd: 0, monthlyCostUsd: 1 },
   cdn: { costPerMillionRequestsUsd: 0.1 },
   serverless: { costPerMillionRequestsUsd: 0.4 },
-  api_gateway: { costPerMillionRequestsUsd: 1 },
+  api_gateway: { costPerMillionRequestsUsd: 0.1, monthlyCostUsd: 30 },
 };
 if (proposal) for (const [t, patch] of Object.entries(PROPOSTA)) Object.assign(COMPONENT_PROFILES[t], patch);
+const PRECO_ANTIGO = {
+  load_balancer: { costPerMillionRequestsUsd: 0.2, monthlyCostUsd: 25 },
+  dns: { costPerMillionRequestsUsd: 0.4, monthlyCostUsd: 1 },
+  cdn: { costPerMillionRequestsUsd: 0.75 },
+  serverless: { costPerMillionRequestsUsd: 3.5 },
+  api_gateway: { costPerMillionRequestsUsd: 1, monthlyCostUsd: 10 },
+};
+if (process.argv.includes('--preco-antigo')) for (const [t, patch] of Object.entries(PRECO_ANTIGO)) Object.assign(COMPONENT_PROFILES[t], patch);
+const SECONDS_PER_MONTH = 2_592_000;
+function costSlices(g, ev) {
+  const byType = {};
+  for (const n of g.nodes) {
+    const p = COMPONENT_PROFILES[n.type];
+    const c = n.config;
+    let units = Math.max(1, n.replicas ?? 1);
+    if (c?.kind === 'sql_db') units *= Math.max(1, c.shardCount) * Math.max(1, c.replicationFactor);
+    if (c?.kind === 'nosql_db' || c?.kind === 'search') units *= Math.max(1, c.shardCount);
+    if (c?.kind === 'kafka') units *= Math.max(1, Math.ceil(c.replicationFactor));
+    const served = ev.runtime[n.id]?.servedRps ?? 0;
+    byType[n.type] = (byType[n.type] ?? 0) + p.monthlyCostUsd * units + (served * SECONDS_PER_MONTH * p.costPerMillionRequestsUsd) / 1e6;
+  }
+  const total = Object.values(byType).reduce((a, b) => a + b, 0) || 1;
+  return Object.entries(byType)
+    .sort((a, b) => b[1] - a[1])
+    .filter(([, v]) => v / total >= 0.03)
+    .map(([t, v]) => `${t} ${Math.round((100 * v) / total)} %`)
+    .join(', ');
+}
 
 const rps = (r) => Math.round((1000 * 1.45 ** (r - 1)) / 50) * 50;
 const tetoAtual = (r) => 600 + 0.9 * rps(r);
@@ -233,8 +263,9 @@ if (mode === 'fichas') {
   const { MISSIONS, MISSION_FIXTURES } = await import('../../../../libs/shared/src/missions/fichas/index.ts');
   const { evaluateMission, MissionContext } = await import('../../../../libs/shared/src/missions/evaluate-mission.ts');
   const usd = (v) => `$${Math.round(v).toLocaleString('pt-BR')}`;
-  console.log('| Missão | Nível | Custo/mês | p99 | p99 leitura | Disp. | Folga | Gargalo | Metas | Estrelas |');
-  console.log('|---|---|---|---|---|---|---|---|---|---|');
+  const fatias = process.argv.includes('--fatias');
+  console.log(`| Missão | Nível | Custo/mês | p99 | p99 leitura | Disp. | Folga | Gargalo | Metas | Estrelas |${fatias ? ' Fatias da conta (≥ 3 %) |' : ''}`);
+  console.log(`|---|---|---|---|---|---|---|---|---|---|${fatias ? '---|' : ''}`);
   for (const m of MISSIONS) {
     let great = 0;
     for (const ref of m.references) {
@@ -246,7 +277,7 @@ if (mode === 'fichas') {
       if (ref.level === 'great') great = ev.monthlyCostUsd;
       const steps = r.steps.filter((s) => s.done).length;
       const stars = r.bonuses.filter((b) => b.done).length;
-      console.log(`| ${m.tier} | ${ref.level} | ${usd(ev.monthlyCostUsd)} | ${ev.p99LatencyMs} ms | ${ev.readLatency.p99} ms | ${ev.availability} % | ${h?.factor}× | ${h?.bottleneckLabel ?? '—'} | ${steps}/${r.steps.length} | ${stars}/3 |`);
+      console.log(`| ${m.tier} | ${ref.level} | ${usd(ev.monthlyCostUsd)} | ${ev.p99LatencyMs} ms | ${ev.readLatency.p99} ms | ${ev.availability} % | ${h?.factor}× | ${h?.bottleneckLabel ?? '—'} | ${steps}/${r.steps.length} | ${stars}/3 |${fatias ? ` ${costSlices(normalizeGraph(g), ev)} |` : ''}`);
     }
     const cap = m.problem.costBudget?.monthlyUsd;
     const suggested = Math.round((great * 1.25) / 500) * 500;
