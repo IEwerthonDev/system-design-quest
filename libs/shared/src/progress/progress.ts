@@ -193,11 +193,6 @@ export function emptyProgress(): ProgressState {
   return { v: 2, quests: {}, incidents: {}, achievements: {}, counters: { comparisons: 0, survivedEvents: [] } };
 }
 
-/** Records saved before AD-066 say `speedrun`; they count as interview attempts. */
-function normalizeModes(modes: readonly unknown[]): GameMode[] {
-  return union([], modes.map((m) => parseGameMode(m)).filter((m): m is GameMode => m !== null));
-}
-
 function union<T extends string>(a: readonly T[], b: readonly T[]): T[] {
   return [...new Set([...a, ...b])].sort();
 }
@@ -413,7 +408,7 @@ function mergeQuest(a: QuestRecord, b: QuestRecord): QuestRecord {
     bestVerdict: bestVerdict(a.bestVerdict, b.bestVerdict),
     bestXp: Math.max(a.bestXp, b.bestXp),
     updatedAt: maxIso(a.updatedAt, b.updatedAt),
-    modes: union(normalizeModes(a.modes), normalizeModes(b.modes)),
+    modes: union(a.modes, b.modes),
     locales: union(a.locales, b.locales),
     ...(firstPassAt ? { firstPassAt } : {}),
     ...mergeSealed(a, b),
@@ -612,7 +607,7 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
       bestVerdict: x.bestVerdict as Verdict,
       bestXp: Math.round(x.bestXp),
       updatedAt: x.updatedAt,
-      modes: normalizeModes(x.modes),
+      modes: union([], x.modes as GameMode[]),
       locales: union([], x.locales as Locale[]),
       ...(x.firstPassAt ? { firstPassAt: x.firstPassAt as string } : {}),
       ...(typeof x.sealed === 'boolean' ? { sealed: x.sealed } : {}),

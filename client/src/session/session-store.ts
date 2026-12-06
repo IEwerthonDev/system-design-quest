@@ -154,10 +154,7 @@ export function createSession(
   return activeSession;
 }
 
-/**
- * Mode a saved session reopens in. Its interview clock is long gone, so an interview (or a
- * Speedrun saved before AD-066) comes back as practice; the lab stays the lab.
- */
+/** Mode a saved session reopens in. Its interview clock is long gone, so it comes back as practice; the lab stays the lab. */
 export function reopenMode(mode: unknown): GameMode {
   return parseGameMode(mode) === 'sandbox' ? 'sandbox' : 'study';
 }

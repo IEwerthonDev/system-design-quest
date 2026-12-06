@@ -79,9 +79,10 @@ describe('session routes', () => {
 describe('parseSessionUpsertBody mode (AD-066)', () => {
   const body = (mode: unknown) => ({ id: 's1', problemId: 'url-shortener', playerNickname: 'alice', status: 'in_progress', graph: emptyGraph, mode });
 
-  it('keeps interview and reads an old speedrun session as interview', () => {
+  it('keeps interview; the retired speedrun is a mode it does not know', () => {
     expect(parseSessionUpsertBody(body('interview'), 's1')).toMatchObject({ ok: true, input: { mode: 'interview' } });
-    expect(parseSessionUpsertBody(body('speedrun'), 's1')).toMatchObject({ ok: true, input: { mode: 'interview' } });
+    const parsed = parseSessionUpsertBody(body('speedrun'), 's1');
+    expect(parsed.ok && parsed.input.mode).toBeUndefined();
   });
 
   it('drops a mode it does not know instead of storing it', () => {
