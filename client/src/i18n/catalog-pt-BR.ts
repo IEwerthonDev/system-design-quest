@@ -62,7 +62,6 @@ export const CATALOG_PT_BR: UiCatalog = {
   'result.judgePragmatic': 'Juiz pragmático',
   'result.consensus': 'Consenso',
   'result.nextStep': "Próximo passo",
-  'result.beginner': 'Modo iniciante',
   'confirm.approved.title': 'Design aprovado',
   'confirm.approved.body': 'Confirmar salva esta sessão como aprovada no seu histórico.',
   'confirm.rejected.title': 'Design reprovado',

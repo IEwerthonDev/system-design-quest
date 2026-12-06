@@ -107,7 +107,6 @@ async function main(): Promise<void> {
     judge: await load('judge'),
     mentor: await load('mentor'),
     auth: await load('auth'),
-    leaderboard: await load('leaderboard'),
     progress: await load('progress'),
     sessions: await load('sessions'),
   };
@@ -126,7 +125,6 @@ async function main(): Promise<void> {
       fn = 'auth';
       query.action = 'health';
     } else if (fn === 'auth' && parts[2]) query.action = parts[2];
-    else if (fn === 'leaderboard' && parts[2]) query.problemId = parts[2];
     else if (fn === 'sessions' && parts[2]) query.id = parts[2];
     const handler = fn ? routes[fn] : undefined;
     if (parts[0] !== 'api' || !handler) {

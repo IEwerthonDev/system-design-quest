@@ -162,7 +162,7 @@ export interface Mission {
   pitfalls: MissionText[];
   disasters: MissionDisaster[];
   followUps: [FollowUp, FollowUp, FollowUp];
-  unlocks: { requires: MissionId[]; legacyUnlock?: string[] };
+  unlocks: { requires: MissionId[] };
   problem: ProblemDefinition;
 }
 

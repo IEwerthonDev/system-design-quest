@@ -22,10 +22,6 @@ export const CATEGORY_RARITY: Readonly<Record<ComponentCategory, RuneRarity>> = 
   data: 'unique',
 };
 
-export function rarityOfCategory(category: ComponentCategory): RuneRarity {
-  return CATEGORY_RARITY[category];
-}
-
 const TIER_CATALOG: Partial<Record<CatalogTier, readonly ComponentTypeMeta[]>> = {
   1: TIER_1_COMPONENTS,
   2: [...TIER_1_COMPONENTS, ...TIER_2_ADDITIONS],

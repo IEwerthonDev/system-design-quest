@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bootstrapApp, clearAppUi } from './bootstrap';
-import { completeOnboardingExperienced, resetPreferences } from './storage/preferences';
+import { PREFERENCES_STORAGE_KEY, resetPreferences } from './storage/preferences';
 import { recordCompletion } from './storage/progress';
 import { dailySeed } from '@sdq/shared';
 
@@ -87,7 +87,7 @@ describe('bootstrapApp', () => {
   });
 
   it('opens problem library for returning users', () => {
-    completeOnboardingExperienced(storage);
+    storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ onboardingCompleted: true, soundEnabled: true }));
     bootstrapApp(container, null, { storage });
 
     expect(mountProblemLibrary).toHaveBeenCalled();

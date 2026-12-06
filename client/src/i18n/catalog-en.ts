@@ -337,7 +337,6 @@ export type UiStringKey =
   | 'result.judgePragmatic'
   | 'result.consensus'
   | 'result.nextStep'
-  | 'result.beginner'
   | 'confirm.approved.title'
   | 'confirm.approved.body'
   | 'confirm.rejected.title'
@@ -904,7 +903,6 @@ export const CATALOG_EN: UiCatalog = {
   'result.judgePragmatic': 'Pragmatic judge',
   'result.consensus': 'Consensus',
   'result.nextStep': "Next step",
-  'result.beginner': 'Beginner mode',
   'confirm.approved.title': 'Design approved',
   'confirm.approved.body': 'Confirm saves this session as approved in your history.',
   'confirm.rejected.title': 'Design failed',

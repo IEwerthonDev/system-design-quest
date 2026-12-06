@@ -603,29 +603,6 @@ describe('phase navigation', () => {
       expect(storage.getItem('sdq-sessions')).toContain(getSession()!.id);
     });
 
-    it('defaults beginner mode from session experienceLevel', async () => {
-      mountPhaseNavigation(container, {
-        experienceLevel: 'beginner',
-        submitForJudging: vi.fn().mockResolvedValue(sampleJudgeResult),
-      });
-
-      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-
-      container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
-      clickAdvanceRequirements(container);
-      setGraph(sampleGraph);
-      container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
-      sendAnywayIfGoalsOpen(container);
-
-      await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
-
-      const toggle = container.querySelector<HTMLInputElement>('[data-testid="result-beginner-toggle"]');
-      expect(toggle?.checked).toBe(true);
-      expect(container.querySelector('[data-testid="result-summary"]')?.textContent).toBe(
-        sampleJudgeResult.summary,
-      );
-    });
-
     it('renders FAIL verdict in result panel for bad golden graph via mocked fetch', async () => {
       const badGoldenResult: JudgeResult = {
         verdict: 'FAIL',

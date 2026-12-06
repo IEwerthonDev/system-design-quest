@@ -22,8 +22,6 @@ export const REQUIREMENT_TYPE_LABELS: Record<ReqCoverageItem['type'], string> = 
 };
 
 export interface ResultPanelOptions {
-  beginnerMode: boolean;
-  onToggleBeginner: (enabled: boolean) => void;
   onOpenSessions?: () => void | Promise<void>;
   /** Primary action: next not-completed quest (hidden in the free lab or when unknown). */
   nextQuest?: { title: string; onSelect: () => void } | null;
@@ -41,7 +39,6 @@ export type ResultTab = 'summary' | 'critical' | 'improvements' | 'requirements'
 export interface ResultPanel {
   root: HTMLElement;
   render(result: JudgeResult): void;
-  setBeginnerMode(enabled: boolean): void;
   isDetailsExpanded(): boolean;
   attachSection(section: HTMLElement): void;
   /** Inline save status/actions live here (no modal over the verdict). */
@@ -57,11 +54,7 @@ export interface ResultPanel {
   selectTab(tab: ResultTab): void;
 }
 
-export function getCollapsedSummary(result: JudgeResult, beginnerMode: boolean): string {
-  if (beginnerMode) {
-    return result.summary;
-  }
-
+export function getCollapsedSummary(result: JudgeResult): string {
   return result.judgeDebate.consensus || result.summary;
 }
 
@@ -141,8 +134,6 @@ function injectResultStyles(root: HTMLElement): void {
       text-underline-offset: 3px; cursor: pointer;
     }
     .sdq-result__links button:hover { color: var(--g-arcane-hi); }
-    .sdq-result__controls { color: var(--g-ash); font-size: 14px; }
-    .sdq-result__controls label { display: inline-flex; align-items: center; gap: 8px; min-height: var(--g-touch); cursor: pointer; }
     .sdq-result__saved { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--g-ok); font-size: 14px; }
     .sdq-result__saved[hidden] { display: none; }
     .sdq-result__feature-slot:empty { display: none; }
@@ -396,7 +387,6 @@ export function mountResultPanel(
 ): ResultPanel {
   injectResultStyles(document.head);
 
-  let beginnerMode = options.beginnerMode;
   let currentResult = result;
   let selectedTab: ResultTab = 'summary';
 
@@ -500,18 +490,6 @@ export function mountResultPanel(
   libraryLink.addEventListener('click', () => void options.onOpenLibrary?.());
   nav.append(navPrimary, navRow, links);
 
-  const controls = document.createElement('div');
-  controls.className = 'sdq-result__controls';
-  const toggleLabel = document.createElement('label');
-  const beginnerToggle = document.createElement('input');
-  beginnerToggle.type = 'checkbox';
-  beginnerToggle.className = 'sdq-result__toggle';
-  beginnerToggle.setAttribute('data-testid', 'result-beginner-toggle');
-  beginnerToggle.checked = beginnerMode;
-  const toggleText = document.createElement('span');
-  toggleLabel.append(beginnerToggle, toggleText);
-  controls.append(toggleLabel);
-
   /* Slots for the next features (XP, cost cap); empty until they ship. */
   const xpSlot = document.createElement('div');
   xpSlot.className = 'sdq-result__feature-slot';
@@ -526,7 +504,7 @@ export function mountResultPanel(
 
   const noticeSlot = document.createElement('div');
   noticeSlot.className = 'sdq-result__notice-slot';
-  card.append(corners, header, noticeSlot, summary, quoteBy, saved, saveSlot, nav, controls, xpSlot, missionSlot, budgetSlot);
+  card.append(corners, header, noticeSlot, summary, quoteBy, saved, saveSlot, nav, xpSlot, missionSlot, budgetSlot);
 
   const main = document.createElement('section');
   main.className = 'sdq-result__main';
@@ -607,7 +585,6 @@ export function mountResultPanel(
     libraryLink.textContent = t('result.nav.library');
     sessionsBtn.textContent = t('result.nav.sessions');
     incidentLink.textContent = t('result.incident');
-    toggleText.textContent = t('result.beginner');
     saved.textContent = t('result.saved');
     tablist.setAttribute('aria-label', t('result.title'));
   };
@@ -623,14 +600,13 @@ export function mountResultPanel(
     scoreLabel.className = 'sdq-result__score-label';
     scoreLabel.textContent = '/100';
     score.replaceChildren(scoreValue, scoreLabel);
-    summary.textContent = getCollapsedSummary(currentResult, beginnerMode);
+    summary.textContent = getCollapsedSummary(currentResult);
     const nextStepLabel = document.createElement('span');
     nextStepLabel.className = 'sdq-result__next-step-label';
     nextStepLabel.textContent = t('result.nextStep');
     const nextStepText = document.createElement('span');
     nextStepText.textContent = currentResult.nextStep;
     nextStep.replaceChildren(nextStepLabel, nextStepText);
-    beginnerToggle.checked = beginnerMode;
     renderBudget();
 
     const narrative = currentResult.scaleNarrative?.trim() ?? '';
@@ -741,12 +717,6 @@ export function mountResultPanel(
     selectTab(selectedTab);
   };
 
-  beginnerToggle.addEventListener('change', () => {
-    beginnerMode = beginnerToggle.checked;
-    renderHeader();
-    options.onToggleBeginner(beginnerMode);
-  });
-
   applyLabels();
   renderHeader();
   renderDetails();
@@ -761,11 +731,6 @@ export function mountResultPanel(
       currentResult = nextResult;
       renderHeader();
       renderDetails();
-    },
-    setBeginnerMode(enabled: boolean) {
-      beginnerMode = enabled;
-      beginnerToggle.checked = enabled;
-      renderHeader();
     },
     isDetailsExpanded() {
       return true;

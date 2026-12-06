@@ -4,7 +4,6 @@ import { mountPhaseNavigation } from '../session/phase-navigation';
 import { resetSessionStore, setGraph } from '../session/session-store';
 import { manualClock, type ManualClock } from './manual-clock';
 import { toCanvas } from './test-fixtures';
-import { isProblemLibraryUnlocked, loadPreferences } from '../storage/preferences';
 import { setLocale } from '../i18n/locale';
 
 const GREAT = MISSION_FIXTURES['url-shortener/great']!;
@@ -33,7 +32,7 @@ describe('F1 tutorial through the goals (M-15)', () => {
   });
   afterEach(() => document.body.replaceChildren());
 
-  it('completes with graph events alone: the current goal walks the 5 goals and the library unlocks at the end', () => {
+  it('completes with graph events alone: the current goal walks the 5 goals', () => {
     mountPhaseNavigation(container, { problemId: 'url-shortener', mode: 'study', guidedMode: true, missionClock: clock });
     toCanvas(container);
     expect(q('guided-overlay')).toBeNull();
@@ -48,11 +47,9 @@ describe('F1 tutorial through the goals (M-15)', () => {
       setGraph(upTo(ids));
       clock.advance(250);
       seen.push(window.__GAME_STATE__.guidedStep);
-      expect(isProblemLibraryUnlocked(loadPreferences())).toBe(window.__GAME_STATE__.guidedStep === null);
     }
     expect(seen[0]).toBe('store');
     expect(seen.at(-1)).toBeNull();
-    expect(isProblemLibraryUnlocked(loadPreferences())).toBe(true);
     expect(container.querySelector('[data-tutorial-target]')).toBeNull();
   });
 });

@@ -41,20 +41,6 @@ export const API_POLICIES = {
     ipLimits: [minute(60)],
     userLimits: [minute(40), hour(600)],
   },
-  leaderboardRead: {
-    name: 'leaderboard',
-    methods: ['GET', 'HEAD'],
-    maxBodyBytes: 1 * KB,
-    ipLimits: [minute(60)],
-    publicCache: { sMaxAgeSec: 30, staleWhileRevalidateSec: 300 },
-  },
-  leaderboardWrite: {
-    name: 'leaderboard-post',
-    methods: ['POST'],
-    maxBodyBytes: 256 * KB,
-    ipLimits: [minute(20), hour(200)],
-    userLimits: [minute(10), hour(120)],
-  },
   progress: {
     name: 'progress',
     methods: ['GET', 'PUT'],
