@@ -144,6 +144,7 @@ export const INTERLUDE_CSS = `
 
   .sdq-ri__veil, .sdq-ri__bar, .sdq-ri__scroll, .sdq-ri__foot > * { transition: opacity 180ms var(--g-ease); }
   .sdq-ri[data-peek] { pointer-events: none; }
+  body:has(.sdq-ri:not([data-peek])) .sdq-rwave { visibility: hidden; }
   .sdq-ri[data-peek] .sdq-ri__veil, .sdq-ri[data-peek] .sdq-ri__bar, .sdq-ri[data-peek] .sdq-ri__scroll, .sdq-ri[data-peek] .sdq-ri__foot > :not(.sdq-ri__peek) { opacity: 0; }
   .sdq-ri[data-peek] .sdq-ri__foot { background: transparent; border-color: transparent; }
   .sdq-ri[data-peek] .sdq-ri__peek { pointer-events: auto; }

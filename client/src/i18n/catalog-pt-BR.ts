@@ -541,7 +541,6 @@ export const CATALOG_PT_BR: UiCatalog = {
   'board.diagnosis.today': "{date} · do {kind}",
   'board.diagnosis.prompt': "Depois de uma mudança, o sistema deixou de cumprir a meta da missão. Ache a causa mudando o mínimo possível.",
   'board.diagnosis.cta': "Diagnosticar",
-  'board.diagnosis.notice': "Diagnóstico do dia ({kind}): depois de uma mudança, o sistema deixou de cumprir a meta. Ache a causa mudando o mínimo possível.",
   'board.unlocks.diagnosis': "Selar esta libera {kind} e o Diagnóstico do dia.",
   'board.ult.title': "Ultimato",
   'board.ult.soon': "Em breve",

@@ -784,7 +784,6 @@ export function mountProblemLibrary(
         mode: 'sandbox',
         graph: today.graph,
         diagnosis: today,
-        notice: tl('board.diagnosis.notice').replace('{kind}', ref.kind),
       }),
     );
     diagnosisBox.replaceChildren(h, box, cta);

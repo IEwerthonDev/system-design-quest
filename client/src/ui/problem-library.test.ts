@@ -204,7 +204,7 @@ describe('problem library UI', () => {
     const sel = onSelect.mock.calls[0]![0];
     expect(sel).toMatchObject({ problemId: '__sandbox__', mode: 'sandbox' });
     expect(sel.graph.nodes.length).toBeGreaterThan(0);
-    expect(sel.notice).toContain('Encurtador de links');
+    expect(sel.notice).toBeUndefined();
     expect(sel.diagnosis).toMatchObject({ date: '2026-12-05', missionId: 'url-shortener' });
     expect(q('[data-testid="library-diagnosis-streak"]')).toBeNull();
   });

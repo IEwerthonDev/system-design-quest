@@ -238,7 +238,6 @@ export type UiStringKey =
   | 'board.diagnosis.today'
   | 'board.diagnosis.prompt'
   | 'board.diagnosis.cta'
-  | 'board.diagnosis.notice'
   | 'board.unlocks.diagnosis'
   | 'board.ult.title'
   | 'board.ult.soon'
@@ -1388,7 +1387,6 @@ export const CATALOG_EN: UiCatalog = {
   'board.diagnosis.today': "{date} · {kind}",
   'board.diagnosis.prompt': "After a change, the system stopped meeting the quest goal. Find the cause with as few changes as you can.",
   'board.diagnosis.cta': "Diagnose",
-  'board.diagnosis.notice': "Daily diagnosis ({kind}): after a change, the system stopped meeting the goal. Find the cause with as few changes as you can.",
   'board.unlocks.diagnosis': "Sealing this one unlocks {kind} and the daily diagnosis.",
   'board.ult.title': "Ultimatum",
   'board.ult.soon': "Coming soon",
