@@ -1,21 +1,11 @@
-export type ExperienceLevel = 'beginner' | 'experienced';
-
 import { PREFERENCES_STORAGE_KEY } from './keys';
 export { PREFERENCES_STORAGE_KEY };
 
 export interface UserPreferences {
-  onboardingCompleted: boolean;
-  experienceLevel: ExperienceLevel | null;
-  guidedModeRequested: boolean;
-  libraryUnlocked: boolean;
   soundEnabled: boolean;
 }
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
-  onboardingCompleted: false,
-  experienceLevel: null,
-  guidedModeRequested: false,
-  libraryUnlocked: false,
   soundEnabled: true,
 };
 
@@ -66,79 +56,6 @@ export function savePreferences(
 
 export function resetPreferences(storage?: Storage): void {
   resolveStorage(storage).removeItem(PREFERENCES_STORAGE_KEY);
-}
-
-export function shouldShowOnboarding(preferences?: UserPreferences): boolean {
-  const prefs = preferences ?? loadPreferences();
-  return !prefs.onboardingCompleted;
-}
-
-export function completeOnboardingSkip(storage?: Storage): UserPreferences {
-  return savePreferences(
-    {
-      onboardingCompleted: true,
-      experienceLevel: 'experienced',
-      guidedModeRequested: false,
-    },
-    storage,
-  );
-}
-
-export function completeOnboardingBeginner(storage?: Storage): UserPreferences {
-  return savePreferences(
-    {
-      onboardingCompleted: true,
-      experienceLevel: 'beginner',
-      guidedModeRequested: true,
-    },
-    storage,
-  );
-}
-
-export function completeOnboardingExperienced(storage?: Storage): UserPreferences {
-  return savePreferences(
-    {
-      onboardingCompleted: true,
-      experienceLevel: 'experienced',
-      guidedModeRequested: false,
-    },
-    storage,
-  );
-}
-
-export function unlockProblemLibrary(storage?: Storage): UserPreferences {
-  return savePreferences({ libraryUnlocked: true }, storage);
-}
-
-export function isProblemLibraryUnlocked(preferences?: UserPreferences): boolean {
-  const prefs = preferences ?? loadPreferences();
-  return prefs.libraryUnlocked;
-}
-
-/** Prepare prefs so the next bootstrap starts the guided URL Shortener tutorial. */
-export function requestRedoTutorial(storage?: Storage): UserPreferences {
-  return savePreferences(
-    {
-      onboardingCompleted: true,
-      experienceLevel: 'beginner',
-      guidedModeRequested: true,
-      libraryUnlocked: false,
-    },
-    storage,
-  );
-}
-
-/** Clear onboarding completion so the next bootstrap shows onboarding. */
-export function requestReplayOnboarding(storage?: Storage): UserPreferences {
-  return savePreferences(
-    {
-      onboardingCompleted: false,
-      experienceLevel: null,
-      guidedModeRequested: false,
-      libraryUnlocked: false,
-    },
-    storage,
-  );
 }
 
 export function setSoundEnabled(enabled: boolean, storage?: Storage): UserPreferences {

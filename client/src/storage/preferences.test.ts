@@ -60,4 +60,10 @@ describe('preferences soundEnabled', () => {
     );
     expect(loadPreferences(storage).soundEnabled).toBe(true);
   });
+
+  it('keeps legacy fields it no longer reads when saving, so the intro still knows an old player', () => {
+    storage.setItem('sdq-user-preferences', JSON.stringify({ onboardingCompleted: true }));
+    savePreferences({ soundEnabled: false }, storage);
+    expect(JSON.parse(storage.getItem('sdq-user-preferences')!)).toMatchObject({ onboardingCompleted: true, soundEnabled: false });
+  });
 });

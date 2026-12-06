@@ -26,7 +26,6 @@ describe('__GAME_STATE__ test hook', () => {
       graph: { nodes: [], edges: [] },
       requirements: { functional: [], nonFunctional: [] },
       guidedMode: false,
-      experienceLevel: null,
       guidedStep: null,
       elapsedMs: null,
       activeChaosEvent: null,
