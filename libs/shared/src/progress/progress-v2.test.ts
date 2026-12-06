@@ -21,7 +21,7 @@ const T0 = '2026-11-01T00:00:00.000Z';
 const NOW = '2026-12-05T12:00:00.000Z';
 
 function q(problemId: string, bestVerdict: QuestRecord['bestVerdict'], bestScore: number, bestXp: number, extra: Partial<QuestRecord> = {}): QuestRecord {
-  return { problemId, bestScore, bestVerdict, bestXp, updatedAt: T0, modes: ['study'], locales: ['pt-BR'], ...(bestVerdict === 'PASS' ? { firstPassAt: T0 } : {}), ...extra };
+  return { problemId, bestScore, bestVerdict, bestXp, updatedAt: T0, modes: ['study'], locales: ['pt-BR'], ...(bestVerdict === 'PASS' ? { firstPassAt: T0 } : {}), ...(bestVerdict === 'PASS' && bestScore >= 80 ? { sealed: true } : {}), ...extra };
 }
 
 function profile(quests: QuestRecord[], achievements: AchievementId[] = [], incidents = 0): ProgressState {

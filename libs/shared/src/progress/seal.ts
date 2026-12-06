@@ -58,11 +58,7 @@ export function sealGap(r: SealCheck): SealGap {
   return { sealed, almost, scoreShort: needsPass ? Math.max(0, SEAL_MIN_SCORE - r.score) : 0, needsPass, objectiveOpen, goalsOpen };
 }
 
-/**
- * Seal of a saved quest record. `sealed` is written by every judged attempt since AD-067; a record
- * without it was saved before the rule and keeps the seal its PASS gave it (grandfathered).
- */
-export function isQuestSealed(q: { bestVerdict: Verdict; sealed?: boolean } | null | undefined): boolean {
-  if (!q) return false;
-  return q.sealed ?? q.bestVerdict === 'PASS';
+/** Seal of a saved quest record: only what a judged attempt wrote (`sealed`). */
+export function isQuestSealed(q: { sealed?: boolean } | null | undefined): boolean {
+  return q?.sealed === true;
 }

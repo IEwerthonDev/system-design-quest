@@ -87,7 +87,7 @@ describe('/api/progress (F3 AC7)', () => {
   it('missions v2: archived records are accepted, kept with their XP, marked legacy, and veteran is granted', async () => {
     const store = new InMemoryProgressStore();
     const body = emptyProgress();
-    body.quests.pastebin = { problemId: 'pastebin', bestScore: 88, bestVerdict: 'PASS', bestXp: 98, updatedAt: '2026-10-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], firstPassAt: '2026-10-01T00:00:00.000Z' };
+    body.quests.pastebin = { problemId: 'pastebin', bestScore: 88, bestVerdict: 'PASS', bestXp: 98, updatedAt: '2026-10-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], firstPassAt: '2026-10-01T00:00:00.000Z', sealed: true };
     body.achievements.first_seal = '2026-10-01T00:00:00.000Z';
     const before = totalXp(body);
     const now = () => '2026-12-05T00:00:00.000Z';

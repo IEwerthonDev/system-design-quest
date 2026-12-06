@@ -119,7 +119,7 @@ export interface QuestRecord {
   hintL3?: boolean;
   /** Record of a mission that moved to the Archive (read-only, no new XP). */
   legacy?: true;
-  /** A submission met the seal rule (`isSealed`, AD-067). Absent on records saved before it: see `isQuestSealed`. */
+  /** A submission met the seal rule (`isSealed`, AD-067). Absent = not sealed (e.g. a record with only stars). */
   sealed?: boolean;
 }
 
@@ -399,7 +399,6 @@ function v2Extras(a: Partial<QuestRecord>, b: Partial<QuestRecord>): Partial<Que
   };
 }
 
-/** Both records from before AD-067 stay without `sealed`; otherwise either seal counts. */
 function mergeSealed(a: QuestRecord, b: QuestRecord): Partial<QuestRecord> {
   if (a.sealed === undefined && b.sealed === undefined) return {};
   return { sealed: isQuestSealed(a) || isQuestSealed(b) };
