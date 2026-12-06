@@ -17,7 +17,7 @@ import { tReplace } from './i18n/t';
 import { ULTIMATUM_ENABLED } from './landing/facts';
 import { createRogueController, type RogueController, type RogueStart } from './rogue/rogue-controller';
 import { readUltimatoParam, withUltimatoParam } from './rogue/rogue-start';
-import { showUltimatoIntro } from './ui/ultimato-intro';
+import { claimUltimatoIntro, showUltimatoIntro } from './ui/ultimato-intro';
 
 export interface BootstrapOptions {
   storage?: Storage;
@@ -97,7 +97,7 @@ function startRogue(
     },
     onRogueEnded: () => syncPlayUrl(PLAY_PATH),
   });
-  if (!controller.resumed) {
+  if (!controller.resumed && claimUltimatoIntro(optionsStorage)) {
     showUltimatoIntro(container, {
       locale: getLocale(optionsStorage),
       onMissions: () => returnHome(container, blueprintHost, preferences),

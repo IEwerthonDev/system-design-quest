@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { showUltimatoIntro, ULTIMATO_INTRO_MS } from './ultimato-intro';
+import { claimUltimatoIntro, showUltimatoIntro, ULTIMATO_INTRO_COUNT_KEY, ULTIMATO_INTRO_MS } from './ultimato-intro';
 
 function fakeTimers() {
   let next = 1;
@@ -74,5 +74,24 @@ describe('Ultimato intro notice (AD-067)', () => {
     expect(root.dataset.leaving).toBe('true');
     timers.fire(300);
     expect(root.isConnected).toBe(false);
+  });
+});
+
+describe('claimUltimatoIntro: only the first 3 fresh runs get the notice', () => {
+  const memory = (seed: Record<string, string> = {}) => {
+    const map = new Map(Object.entries(seed));
+    return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), map };
+  };
+
+  it('says yes three times, counting each, and no from the 4th on', () => {
+    const storage = memory();
+    expect([1, 2, 3, 4, 5].map(() => claimUltimatoIntro(storage))).toEqual([true, true, true, false, false]);
+    expect(storage.map.get(ULTIMATO_INTRO_COUNT_KEY)).toBe('3');
+  });
+
+  it('a garbled counter starts over; no storage or a throwing one still shows', () => {
+    expect(claimUltimatoIntro(memory({ [ULTIMATO_INTRO_COUNT_KEY]: 'x' }))).toBe(true);
+    expect(claimUltimatoIntro(null)).toBe(true);
+    expect(claimUltimatoIntro({ getItem: () => { throw new Error('denied'); }, setItem: () => undefined })).toBe(true);
   });
 });
