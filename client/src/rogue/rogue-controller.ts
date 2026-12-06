@@ -86,6 +86,14 @@ export interface RogueController {
 
 export class RogueModeError extends Error {}
 
+/** The saved run, replayed: what the board shows on "Continuar corrida". */
+export function savedRunSummary(storage?: Storage): { seed: number; mode: 'daily' | 'free'; dailyDate: string | null; round: number; ended: boolean } | null {
+  const stored = loadStoredRun(storage);
+  const state = stored ? replay(stored) : null;
+  if (!state) return null;
+  return { seed: state.seed, mode: state.mode, dailyDate: state.dailyDate, round: state.round, ended: state.status === 'ended' };
+}
+
 function replay(stored: StoredRun): RunState | null {
   const rules = getRuleset(stored.rules);
   if (!rules) return null;

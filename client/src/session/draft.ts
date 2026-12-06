@@ -39,7 +39,7 @@ export function hasUnsavedWork(session: Session | null): boolean {
 }
 
 export function buildDraft(session: Session, now: () => number = Date.now): SessionDraft | null {
-  if (!hasUnsavedWork(session)) {
+  if (!DRAFT_MODES.has(session.mode) || !hasUnsavedWork(session)) {
     return null;
   }
   return {

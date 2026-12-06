@@ -258,19 +258,21 @@ describe('problem library UI', () => {
   it('M-19: with the flag off the Ultimato says "Em breve", has no button and names what will open it', () => {
     recordCompletion('url-shortener', 'PASS', 88, storage);
     recordCompletion('rate-limiter', 'PASS', 88, storage);
-    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, ultimatumEnabled: false, onOpenUltimatum: vi.fn() }, storage);
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, ultimatumEnabled: false }, storage);
     expect(q('[data-testid="library-ultimatum"]')!.dataset.status).toBe('soon');
     expect(q('[data-testid="library-ultimatum-soon"]')!.textContent).toBe('Em breve');
     expect(q('[data-testid="library-ultimatum-why"]')!.textContent).toBe('Quando chegar, abre para quem selar a API que aguenta picos.');
-    expect(q('[data-testid="library-ultimatum-cta"]')).toBeNull();
+    expect(q('[data-testid="library-ultimatum-daily"]')).toBeNull();
+    expect(q('[data-testid="library-ultimatum-new"]')).toBeNull();
   });
 
   it('M-19: with the flag on the Ultimato stays locked until F2 is sealed, and the Quadro says why', () => {
     recordCompletion('url-shortener', 'PASS', 88, storage);
-    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, ultimatumEnabled: true, onOpenUltimatum: vi.fn() }, storage);
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, ultimatumEnabled: true }, storage);
     expect(q('[data-testid="library-ultimatum"]')!.dataset.status).toBe('locked');
     expect(q('[data-testid="library-ultimatum-lock"]')!.textContent).toBe('Sele a API que aguenta picos para liberar.');
-    expect(q('[data-testid="library-ultimatum-cta"]')).toBeNull();
+    expect(q('[data-testid="library-ultimatum-daily"]')).toBeNull();
+    expect(q('[data-testid="library-ultimatum-free"]')).toBeNull();
     expect(q('[data-testid="problem-unlocks-rate-limiter"]')!.textContent).toBe('Selar esta libera o Chat em tempo real e o Ultimato.');
   });
 
@@ -280,12 +282,54 @@ describe('problem library UI', () => {
     expect(q('[data-testid="library-ultimatum"]')!.dataset.status).toBe('locked');
     container.replaceChildren();
     recordCompletion('rate-limiter', 'PASS', 85, storage);
-    const onOpenUltimatum = vi.fn();
-    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, ultimatumEnabled: true, onOpenUltimatum }, storage);
+    const onSelect = vi.fn();
+    mountProblemLibrary(container, { onSelect, skipAuthUi: true, ultimatumEnabled: true, now: () => new Date('2026-12-06T10:00:00Z') }, storage);
     expect(q('[data-testid="library-ultimatum"]')!.dataset.status).toBe('open');
     expect(q('[data-testid="library-ultimatum-ready"]')!.textContent).toContain('cache, réplicas e limite de taxa');
-    q<HTMLButtonElement>('[data-testid="library-ultimatum-cta"]')!.click();
-    expect(onOpenUltimatum).toHaveBeenCalledTimes(1);
+    q<HTMLButtonElement>('[data-testid="library-ultimatum-daily"]')!.click();
+    expect(onSelect).toHaveBeenLastCalledWith({ problemId: '__sandbox__', mode: 'rogue', rogue: { kind: 'daily', date: '2026-12-06' } });
+  });
+
+  it('RG-01.1: the open Ultimato card has "Jogar o do dia", "Semente livre" and the "Modo novo" tag', () => {
+    recordCompletion('rate-limiter', 'PASS', 85, storage);
+    const onSelect = vi.fn();
+    mountProblemLibrary(container, { onSelect, skipAuthUi: true, ultimatumEnabled: true }, storage);
+    expect(q('[data-testid="library-ultimatum-new"]')!.textContent).toBe('Modo novo');
+    expect(q('[data-testid="library-ultimatum-daily"]')!.textContent).toBe('Jogar o do dia');
+    expect(q('[data-testid="library-ultimatum-free"]')!.textContent).toBe('Semente livre');
+    const field = q<HTMLInputElement>('[data-testid="library-ultimatum-seed"]')!;
+    field.value = '123';
+    q<HTMLButtonElement>('[data-testid="library-ultimatum-free"]')!.click();
+    expect(onSelect).toHaveBeenLastCalledWith({ problemId: '__sandbox__', mode: 'rogue', rogue: { kind: 'free', seed: 123 } });
+    field.value = '';
+    q<HTMLButtonElement>('[data-testid="library-ultimatum-free"]')!.click();
+    const random = onSelect.mock.calls.at(-1)![0].rogue;
+    expect(random.kind).toBe('free');
+    expect(Number.isInteger(random.seed) && random.seed >= 0 && random.seed <= 0xffffffff).toBe(true);
+  });
+
+  it('RG-01.3: an invalid free seed shows an error and opens nothing', () => {
+    recordCompletion('rate-limiter', 'PASS', 85, storage);
+    const onSelect = vi.fn();
+    mountProblemLibrary(container, { onSelect, skipAuthUi: true, ultimatumEnabled: true }, storage);
+    q<HTMLInputElement>('[data-testid="library-ultimatum-seed"]')!.value = '-4';
+    q<HTMLButtonElement>('[data-testid="library-ultimatum-free"]')!.click();
+    expect(onSelect).not.toHaveBeenCalled();
+    const error = q('[data-testid="library-ultimatum-seed-error"]')!;
+    expect(error.hidden).toBe(false);
+    expect(error.textContent).toContain('Semente inválida');
+    expect(q('[data-testid="library-ultimatum-seed"]')!.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('a saved run in progress shows "Continuar corrida" with its round', () => {
+    recordCompletion('rate-limiter', 'PASS', 85, storage);
+    storage.setItem('sdq-rogue-run', JSON.stringify({ v: 1, rules: 'v2', seed: 9, mode: 'free', dailyDate: null, commands: [], draft: null }));
+    const onSelect = vi.fn();
+    mountProblemLibrary(container, { onSelect, skipAuthUi: true, ultimatumEnabled: true }, storage);
+    const resume = q<HTMLButtonElement>('[data-testid="library-ultimatum-resume"]')!;
+    expect(resume.textContent).toBe('Continuar corrida · rodada 1');
+    resume.click();
+    expect(onSelect).toHaveBeenLastCalledWith({ problemId: '__sandbox__', mode: 'rogue', rogue: { kind: 'resume' } });
   });
 
   it('F3: the crest shows level and XP from local progress and opens the profile', () => {

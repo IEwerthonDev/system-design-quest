@@ -131,6 +131,7 @@ import { loadProgress } from '../storage/progress';
 import { nextQuest } from '../storage/next-quest';
 import { isTouchLayout } from '../ui/breakpoints';
 import { CANVAS_ADD_HERE_EVENT } from '../blueprint/blueprint-canvas';
+import { rogueTestState, type RogueController } from '../rogue/rogue-controller';
 
 export interface PhaseLayerVisibility {
   briefing: boolean;
@@ -142,6 +143,8 @@ export interface PhaseLayerVisibility {
 }
 
 export interface MountPhaseNavigationOptions {
+  /** Ultimato run to play (mode `rogue`); its drawing replaces the lab's empty canvas. */
+  rogue?: RogueController;
   /** Free lab: load a starter design and start an incident drill right away (F4). */
   startIncident?: boolean;
   /** Game clock for incident drills (tests pass a manual clock). */
@@ -256,9 +259,12 @@ export function mountPhaseNavigation(
 ): PhaseNavigation {
   const problemId = options.problemId ?? URL_SHORTENER_ID;
   const mode = options.mode ?? 'study';
+  const rogue = mode === 'rogue' ? (options.rogue ?? null) : null;
+  const isRogue = rogue !== null;
   /** The judge and the saved sessions only know the mission modes; an Ultimato run is never judged. */
   const judgedMode = mode === 'rogue' ? 'sandbox' : mode;
-  const isSandbox = mode === 'sandbox' || problemId === SANDBOX_PROBLEM_ID;
+  if (mode === 'rogue' && !options.rogue) throw new Error('Ultimato needs a run controller');
+  const isSandbox = mode === 'sandbox' || mode === 'rogue' || problemId === SANDBOX_PROBLEM_ID;
   const guidedMode = options.guidedMode ?? false;
   const experienceLevel = options.experienceLevel ?? null;
   const problem = getProblem(isSandbox ? SANDBOX_PROBLEM_ID : problemId);
@@ -279,7 +285,7 @@ export function mountPhaseNavigation(
   } else {
     createSession(
       isSandbox ? SANDBOX_PROBLEM_ID : problemId,
-      isSandbox ? 'sandbox' : mode,
+      isRogue ? 'rogue' : isSandbox ? 'sandbox' : mode,
       { guidedMode, experienceLevel },
       now,
     );
@@ -304,6 +310,11 @@ export function mountPhaseNavigation(
   const bootBlueprint = (
     window as Window & { __BLUEPRINT__?: import('../blueprint/blueprint-canvas').BlueprintCanvas }
   ).__BLUEPRINT__;
+  if (rogue) {
+    window.__GAME_STATE__.rogue = rogueTestState(rogue.state());
+    const start = rogue.workingGraph();
+    setGraph({ ...start, simulation: applySimulationChange(start.simulation ?? DEFAULT_SIMULATION, { running: false, rps: rogue.nextWave().rps, readRatio: rogue.rules.load.readRatio }) });
+  }
   if (bootBlueprint) {
     bootBlueprint.setGraph(getGraph());
     bootBlueprint.resetHistory();
@@ -536,13 +547,18 @@ export function mountPhaseNavigation(
     placeNear: placeNearSelection,
   });
 
-  const sessionHeader = mountSessionHeader(shell, localizeProblem(problem, getLocale()).title);
+  const sessionTitle = (): string => {
+    if (!rogue) return localizeProblem(problem, getLocale()).title;
+    const run = rogue.state();
+    return run.mode === 'daily' ? t('rogue.title.daily') : tReplace('rogue.title.free', { seed: run.seed });
+  };
+  const sessionHeader = mountSessionHeader(shell, sessionTitle());
   const refreshSessionTitle = (): void => {
     if (!shell.isConnected) {
       window.removeEventListener(LOCALE_CHANGE_EVENT, refreshSessionTitle);
       return;
     }
-    sessionHeader.setTitle(localizeProblem(problem, getLocale()).title);
+    sessionHeader.setTitle(sessionTitle());
   };
   window.addEventListener(LOCALE_CHANGE_EVENT, refreshSessionTitle);
 
@@ -637,7 +653,9 @@ export function mountPhaseNavigation(
   let chaosLabPanel: ReturnType<typeof mountChaosLabPanel> | null = null;
   let quickChaos: ReturnType<typeof mountQuickChaosToolbar> | null = null;
 
-  const chaosEnabled = mode !== 'speedrun';
+  /** The Ultimato's curses are its chaos: no Desastre, Incidente or Mentor there (design §11.1). */
+  const chaosEnabled = mode !== 'speedrun' && !isRogue;
+  const metricsEnabled = mode !== 'speedrun';
   const designChrome = mode !== 'speedrun';
 
   const resolveSloTargets = (): SloTargets => {
@@ -712,7 +730,7 @@ export function mountPhaseNavigation(
   };
 
   const refreshLiveMetrics = (): void => {
-    if (!chaosEnabled) return;
+    if (!metricsEnabled) return;
     const g = getGraph();
     const state = getGameState();
     const chaos =
@@ -992,7 +1010,7 @@ export function mountPhaseNavigation(
       })
     : null;
 
-  mentorPanel = designChrome
+  mentorPanel = designChrome && !isRogue
     ? mountMentorPanel(shell, {
         getFindings: () => latestFindings,
         onOpen: () => closeOverlaysExcept('mentor'),
@@ -1016,10 +1034,12 @@ export function mountPhaseNavigation(
       })
     : null;
 
-  if (chaosEnabled) {
+  if (metricsEnabled) {
     liveMetricsPanel = mountLiveMetricsPanel(shell, {
       onOpen: () => closeOverlaysExcept('metrics'),
     });
+  }
+  if (chaosEnabled) {
     chaosLabPanel = mountChaosLabPanel(shell, {
       onRun: (eventId) => applyChaosEvent(eventId),
       onClearReport: () => {
@@ -1552,7 +1572,7 @@ export function mountPhaseNavigation(
     menuItems: [
       ...(isSandbox ? [] : [{ element: problemMenuBtn, phoneOnly: true }]),
       { element: versionsMenuBtn, phoneOnly: true },
-      { element: shareBtn },
+      ...(isRogue ? [] : [{ element: shareBtn }]),
       { element: settingsPanel.root },
       { element: introLink },
     ],
@@ -1871,6 +1891,7 @@ export function mountPhaseNavigation(
   let unsubscribeGraphChanges: (() => void) | null = null;
 
   unsubscribeGraphChanges = subscribeGraphChanges((graph) => {
+    rogue?.saveDraft(graph);
     minimap?.refresh();
     diagramView.refresh();
     if (incident) {
