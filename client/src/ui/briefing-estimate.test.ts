@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { getProblem, localizeProblem } from '@sdq/shared';
+import { DEFAULT_SIMULATION, getMission, getProblem, localizeProblem, resolveIngressRps } from '@sdq/shared';
 import { mountPhaseNavigation } from '../session/phase-navigation';
-import { resetSessionStore } from '../session/session-store';
+import { getGraph, resetSessionStore } from '../session/session-store';
 import { manualClock } from '../mission/manual-clock';
 import { setLocale } from '../i18n/locale';
 import { mountBriefingPanel } from './briefing-panel';
@@ -57,5 +57,28 @@ describe('o briefing não entrega a Estimativa (MISSOES-V2 §2.1)', () => {
     mountPhaseNavigation(container, { problemId: 'pastebin', mode: 'study', missionClock: manualClock() });
     expect(q(container, 'briefing-scale-hidden')?.hidden).toBe(true);
     expect(container.querySelectorAll('[data-testid^="briefing-metric-"]:not([data-testid*="help"]):not([data-testid*="explanation"])').length).toBeGreaterThan(0);
+  });
+});
+
+describe('a Estimativa alimenta a carga (MISSOES-V2 §2.1)', () => {
+  let container: HTMLDivElement;
+  beforeEach(() => {
+    localStorage.clear();
+    resetSessionStore();
+    setLocale('pt-BR');
+    container = document.createElement('div');
+    document.body.append(container);
+  });
+  afterEach(() => document.body.replaceChildren());
+
+  it.each(['estimate-continue', 'estimate-skip'])('depois de %s o slider fica no pico e no mix da missão', (button) => {
+    const f1 = getMission('url-shortener')!;
+    mountPhaseNavigation(container, { problemId: 'url-shortener', mode: 'study', missionClock: manualClock() });
+    expect(resolveIngressRps(getGraph().simulation ?? DEFAULT_SIMULATION)).not.toBe(f1.workload.totalRps);
+    q(container, 'briefing-start')!.click();
+    q(container, button)!.click();
+    const sim = getGraph().simulation!;
+    expect(resolveIngressRps(sim)).toBe(f1.workload.totalRps);
+    expect(sim.readRatio).toBe(f1.workload.readRatio);
   });
 });

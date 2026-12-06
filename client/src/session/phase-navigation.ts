@@ -441,6 +441,7 @@ export function mountPhaseNavigation(
             if (!skipped && allOk) recordProgress({ kind: 'estimate', problemId, at: new Date(now()).toISOString() });
             estimateDone = true;
             renderBriefing();
+            applySimPartial({ rps: mission.workload.totalRps, readRatio: mission.workload.readRatio });
             advancePhase();
             sync();
           },
@@ -1179,7 +1180,14 @@ export function mountPhaseNavigation(
     if (budgetPurse) refreshFindings();
   };
   labelCanvasChrome();
-  window.addEventListener(LOCALE_CHANGE_EVENT, labelCanvasChrome);
+  const onCanvasChromeLocale = (): void => {
+    if (!shell.isConnected) {
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onCanvasChromeLocale);
+      return;
+    }
+    labelCanvasChrome();
+  };
+  window.addEventListener(LOCALE_CHANGE_EVENT, onCanvasChromeLocale);
   problemBtn.addEventListener('click', () => problemDrawer?.toggle());
   problemMenuBtn.addEventListener('click', () => {
     canvasLayout.closeMenu();
@@ -2133,7 +2141,7 @@ export function mountPhaseNavigation(
       blueprint?.root?.removeEventListener(CANVAS_ADD_HERE_EVENT, onAddHere);
       clearTutorialTarget();
       unbindZoom?.();
-      window.removeEventListener(LOCALE_CHANGE_EVENT, labelCanvasChrome);
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onCanvasChromeLocale);
       if (blueprintRoot) {
         if (historyBar) blueprintRoot.append(historyBar);
         if (zoomBar) blueprintRoot.append(zoomBar);
