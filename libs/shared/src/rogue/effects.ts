@@ -1,6 +1,6 @@
 import { composeChaosEffects, neutralChaosEffects, resolveChaosEffects, scaleChaosEffects, type ChaosEffects } from '../resilience/chaos-modifiers';
 import type { ArchitectureGraph, ComponentConfig, ComponentNode, SimulationSettings } from '../schema/architecture-graph';
-import { resolveIngressRps } from '../schema/normalize-graph';
+import { resolveIngressRps, withHitRate } from '../schema/normalize-graph';
 import { roleOf } from '../simulation/traffic-flow';
 import { getCurse, type CurseDef, type CurseId, type Tier } from './curses';
 import type { RelicId } from './relics';
@@ -71,7 +71,7 @@ function setHitRate(node: ComponentNode, target: (hit: number) => number, s: num
   const c = node.config;
   if (c?.kind !== 'cache' && c?.kind !== 'cdn') return;
   const full = floor == null ? target(c.hitRate) : Math.max(Math.min(c.hitRate, floor), target(c.hitRate));
-  node.config = { ...c, hitRate: lerp(c.hitRate, full, s) };
+  node.config = withHitRate(c, lerp(c.hitRate, full, s));
 }
 
 /** Config and workload changes of a curse, on a copy of the drawing (the player's drawing never changes). */
@@ -286,7 +286,7 @@ export function applyRelicTransform(g: ArchitectureGraph, relics: ReadonlySet<Re
 /** Relic changes that come before the curses act (a better edge cache). */
 export function applyRelicPreTransform(g: ArchitectureGraph, relics: ReadonlySet<RelicId>): ArchitectureGraph {
   if (!relics.has('edge_amulet')) return g;
-  for (const n of g.nodes) if (n.config?.kind === 'cdn') n.config = { ...n.config, hitRate: Math.min(100, n.config.hitRate + 5) };
+  for (const n of g.nodes) if (n.config?.kind === 'cdn') n.config = withHitRate(n.config, Math.min(100, n.config.hitRate + 5));
   return g;
 }
 

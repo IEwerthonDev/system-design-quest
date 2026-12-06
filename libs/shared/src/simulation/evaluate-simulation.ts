@@ -10,13 +10,15 @@ import {
   hasAbsoluteWorkload,
   normalizeGraph,
   resolveIngressRps,
+  withHitRate,
 } from '../schema/normalize-graph';
 import type { ChaosContext, ChaosEffects } from '../resilience/chaos-modifiers';
 import { resolveChaosEffects } from '../resilience/chaos-modifiers';
 import { CELEBRITY_WINDOW_SECONDS } from '../resilience/mission-events';
+import { cacheMonthlyCostUsd } from './cache-hit-rate';
 import { profileOf, SECONDS_PER_MONTH } from './component-profiles';
 import { massOf, meanOf, mixture, percentileOf, type LatencyDistribution } from './latency-distribution';
-import { attemptsPerRequest, createPathEvaluator, nodeOwnMeanMs } from './request-paths';
+import { attemptsPerRequest, createPathEvaluator, nodeOwnMeanMs, RETRY_ATTEMPTS_TOLERANCE } from './request-paths';
 import { forwardEdges, hitRateOf, propagate, roleOf, shedsExcessPerKey, type FlowContext, type FlowResult, type NodeFlow } from './traffic-flow';
 
 export type { PressureLevel };
@@ -97,7 +99,7 @@ function reasonFor(node: ComponentNode, level: PressureLevel, flow: NodeFlow, ca
     return 'Consumidores não acompanham a fila — o lag cresce a cada segundo';
   }
   if (isDb && cacheHit !== null && cacheHit < 70 && writeShare < 0.5) {
-    return 'Muitas leituras chegam ao DB (hit rate baixo no cache)';
+    return 'Muitas leituras chegam ao DB: o cache guarda poucas chaves (memória) ou elas vencem cedo (TTL)';
   }
   if (c?.kind === 'sql_db' && level === 'hot' && writeShare >= 0.5) {
     return 'Escritas saturam o primário SQL — réplicas de leitura não ajudam; particione ou enfileire';
@@ -144,7 +146,7 @@ function applyChaosToGraph(graph: ArchitectureGraph, effects: ChaosEffects): Arc
   }
   const nodes = normalized.nodes.map((node) => {
     if (effects.hitRateOverride != null && (node.config?.kind === 'cache' || node.config?.kind === 'cdn')) {
-      return { ...node, config: { ...node.config, hitRate: effects.hitRateOverride } };
+      return { ...node, config: withHitRate(node.config, effects.hitRateOverride) };
     }
     return { ...node };
   });
@@ -172,7 +174,6 @@ function ingressSplit(sim: SimulationSettings): { r: number; w: number } {
 }
 
 const RETRY_FIXED_POINT_MAX_ITERATIONS = 24;
-const RETRY_FIXED_POINT_TOLERANCE = 1e-3;
 
 /** Attempts per request each gateway would send given how often one attempt succeeds, held to its retry budget. */
 function retryAttempts(ctx: FlowContext, flows: Record<string, NodeFlow>, paths: ReturnType<typeof createPathEvaluator>): Record<string, number> {
@@ -189,7 +190,7 @@ function retryAttempts(ctx: FlowContext, flows: Record<string, NodeFlow>, paths:
       total;
     const budget = 1 + (c.retryBudgetPct ?? DEFAULT_RETRY_BUDGET_PCT) / 100;
     const value = Math.min(wanted, budget);
-    if (value > 1 + 1e-9) attempts[node.id] = value;
+    if (value > 1 + RETRY_ATTEMPTS_TOLERANCE) attempts[node.id] = value;
   }
   return attempts;
 }
@@ -207,7 +208,7 @@ function settled(a: Record<string, number>, b: Record<string, number>): boolean 
   for (const id of ids) {
     const x = a[id] ?? 1;
     const y = b[id] ?? 1;
-    if (Math.abs(x - y) > RETRY_FIXED_POINT_TOLERANCE * Math.max(x, y)) return false;
+    if (Math.abs(x - y) > RETRY_ATTEMPTS_TOLERANCE * Math.max(x, y)) return false;
   }
   return true;
 }
@@ -252,7 +253,8 @@ function monthlyCost(graph: ArchitectureGraph, flows: Record<string, NodeFlow>):
     if (c?.kind === 'kafka') units *= Math.max(1, Math.ceil(c.replicationFactor));
     const f = flows[node.id]!;
     const requests = (f.served.r + f.served.w) * SECONDS_PER_MONTH;
-    const cost = p.monthlyCostUsd * units + (requests / 1_000_000) * p.costPerMillionRequestsUsd;
+    const unitUsd = c?.kind === 'cache' ? cacheMonthlyCostUsd(c.maxMemoryGb) : p.monthlyCostUsd;
+    const cost = unitUsd * units + (requests / 1_000_000) * p.costPerMillionRequestsUsd;
     byNode[node.id] = Math.round(cost * 100) / 100;
     total += cost;
   }

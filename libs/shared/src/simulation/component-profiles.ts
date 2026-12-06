@@ -1,4 +1,5 @@
 import type { ComponentType } from '../schema/component-types';
+import { CACHE_NODE_BASE_USD } from './cache-hit-rate';
 
 export type FlowRole =
   | 'source'
@@ -60,7 +61,7 @@ export const COMPONENT_PROFILES: Record<ComponentType, ComponentProfile> = {
   auth_service: uniform('compute', 3, 5_000, 0.999, 62),
   websocket_gateway: uniform('compute', 2, 10_000, 0.999, 62),
   worker: uniform('consumer', 40, 100, 0.999, 62),
-  cache_redis: { ...uniform('cache', 0.5, 100_000, 0.999, 110), writeServiceMs: 0.6 },
+  cache_redis: { ...uniform('cache', 0.5, 100_000, 0.999, CACHE_NODE_BASE_USD), writeServiceMs: 0.6 },
   sql_db: {
     role: 'store',
     readServiceMs: 2,

@@ -148,6 +148,10 @@ export const CATALOG_PT_BR: UiCatalog = {
   'config.notesPlaceholder':
     'ex.: cache-aside; TTL 5m; eviction LRU; invalidar na escrita',
   'config.hitRate': 'Hit rate',
+  'config.hitRate.result': 'Hit rate resultante',
+  'config.hitRate.cacheHint': 'Cabem {k} de {n} chaves na memória. Mais memória ou TTL maior sobem o acerto; ele não é mais digitado.',
+  'config.hitRate.cdnHint': 'Vem do TTL: cada expiração devolve uma requisição à origem.',
+  'config.cacheTtl': 'TTL das entradas (s)',
   'config.ttl': 'TTL (segundos)',
   'config.shardCount': 'Shard count',
   'config.partitioning': 'Estratégia de particionamento',

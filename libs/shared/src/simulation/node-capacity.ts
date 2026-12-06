@@ -31,8 +31,6 @@ function configModifier(node: ComponentNode): number {
       return Math.max(c.shardCount, 1);
     case 'object_storage':
       return c.storageClass === 'hot' ? 1 : 0.4;
-    case 'cache':
-      return clamp(Math.log10(Math.max(c.maxMemoryGb, 1) + 1) / Math.log10(5), 0.5, 1.5);
     case 'cdn':
       return clamp(c.edgeRegions / 10, 0.3, 3);
     default:

@@ -36,7 +36,7 @@ export const BUDGET_REFERENCE_GRAPHS: Record<string, ArchitectureGraph> = {
       node('app', 'app_server', 440, 0, { label: 'App Server', replicas: 2 }),
       node('cache', 'cache_redis', 660, -120, {
         label: 'Redis',
-        config: { kind: 'cache', hitRate: 90, eviction: 'lru', maxMemoryGb: 4 },
+        config: { kind: 'cache', hitRate: 90.2, eviction: 'lru', maxMemoryGb: 16, ttlSeconds: 3600 },
       }),
       node('blob', 'object_storage', 660, 120, { label: 'Object Storage' }),
     ],
@@ -48,7 +48,7 @@ export const BUDGET_REFERENCE_GRAPHS: Record<string, ArchitectureGraph> = {
       node('client', 'client_web', 0, 0, { label: 'Web' }),
       node('cdn', 'cdn', 220, 0, {
         label: 'CDN',
-        config: { kind: 'cdn', hitRate: 95, ttlSeconds: 86_400, edgeRegions: 3 },
+        config: { kind: 'cdn', hitRate: 99, ttlSeconds: 86_400, edgeRegions: 3 },
       }),
       node('lb', 'load_balancer', 440, 0, { label: 'Load Balancer' }),
       node('app', 'app_server', 660, 0, { label: 'App Server', replicas: 2 }),
@@ -74,7 +74,7 @@ export const BUDGET_REFERENCE_GRAPHS: Record<string, ArchitectureGraph> = {
       node('app', 'app_server', 440, 0, { label: 'App Server', replicas: 3 }),
       node('cache', 'cache_redis', 660, -120, {
         label: 'Redis',
-        config: { kind: 'cache', hitRate: 90, eviction: 'lru', maxMemoryGb: 4 },
+        config: { kind: 'cache', hitRate: 90.2, eviction: 'lru', maxMemoryGb: 16, ttlSeconds: 3600 },
       }),
       node('db', 'sql_db', 880, -120, {
         label: 'Postgres',

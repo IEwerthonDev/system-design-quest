@@ -64,7 +64,7 @@ describe('evaluateSimulation', () => {
   it('marks sql hot under high traffic when cache hitRate is low', () => {
     const low = evaluateSimulation(urlShortenerFixture(10, 5, 50));
     expect(low.nodes.db).toBe('hot');
-    expect(low.reasons.db).toContain('hit rate baixo');
+    expect(low.reasons.db).toContain('o cache guarda poucas chaves');
   });
 
   it('includes a PT-BR reason for QUEUEING (warn) pressure', () => {
@@ -183,10 +183,9 @@ describe('evaluateSimulation', () => {
         simulation: { running: true, speed: 1, traffic: 5, readRatio: 90 },
       };
     }
-    const order = { ok: 0, warn: 1, hot: 2 } as const;
     const lowTtl = evaluateSimulation(cdnGraph(60));
     const defaultTtl = evaluateSimulation(cdnGraph(3600));
-    expect(order[lowTtl.nodes.origin!]).toBeGreaterThan(order[defaultTtl.nodes.origin!]);
+    expect(lowTtl.runtime.origin!.utilization).toBeGreaterThan(defaultTtl.runtime.origin!.utilization * 2);
   });
 
   it('gives an in-memory broker more throughput headroom than a durable one (JR-19)', () => {

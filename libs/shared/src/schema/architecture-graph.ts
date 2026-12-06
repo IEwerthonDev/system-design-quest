@@ -13,22 +13,30 @@ export type CacheEviction = 'lru' | 'lfu' | 'ttl';
 
 export interface CacheConfig {
   kind: 'cache';
+  /** Percent. Derived by normalizeGraph from memory, working set and TTL; never an input. */
   hitRate: number;
   /** Eviction policy — interview signal for cache design */
   eviction: CacheEviction;
-  /** Working-set / memory budget in GB */
+  /** Memory per node in GB: decides how many keys fit, and the bill. */
   maxMemoryGb: number;
+  /** Entry lifetime in seconds. Default 3600 via normalize. */
+  ttlSeconds?: number;
   /** Geospatial index (cells / geohash) for proximity queries. */
   geoIndex?: boolean;
+  /** Multiplier on the derived hit rate while something empties or warms the cache (curses, boons, chaos). */
+  hitRateScale?: number;
 }
 
 export interface CdnConfig {
   kind: 'cdn';
+  /** Percent. Derived by normalizeGraph from the TTL; never an input. */
   hitRate: number;
   /** Cache TTL at the edge (seconds). Default 3600 via normalize. */
   ttlSeconds: number;
   /** Approximate edge PoP / region count */
   edgeRegions: number;
+  /** Multiplier on the derived hit rate while something empties the edge (curses, chaos). */
+  hitRateScale?: number;
 }
 
 /** How the store is used in the design (CQRS / read replicas). */
@@ -228,6 +236,8 @@ export interface SimulationSettings {
   /** Expected growth multiplier, e.g. 10 */
   growthFactor?: number;
   dailyDataGb?: number;
+  /** Distinct keys the reads touch (N of the cache hit-rate law); default 100 million. */
+  workingSetKeys?: number;
   /** Fraction of the ingress (0–1) that is excess traffic from abusive keys; 429s on it stay out of the SLI. */
   excessShare?: number;
   /** Fan-out: each message on a connection between these types becomes `factor` messages. */

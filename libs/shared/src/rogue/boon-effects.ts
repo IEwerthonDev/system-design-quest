@@ -1,5 +1,6 @@
 import { neutralChaosEffects, type ChaosEffects } from '../resilience/chaos-modifiers';
 import type { ArchitectureGraph } from '../schema/architecture-graph';
+import { withHitRate } from '../schema/normalize-graph';
 import type { SimulationEvaluation } from '../simulation/evaluate-simulation';
 import { roleOf } from '../simulation/traffic-flow';
 import { getBoon, type BoonId } from './boons';
@@ -138,7 +139,7 @@ export function boonWaveHooks(boons: readonly ActiveBoon[], round: number, rules
         ? [
             (g: ArchitectureGraph) => {
               for (const n of g.nodes) {
-                if (readCaches.has(n.id) && n.config?.kind === 'cache') n.config = { ...n.config, hitRate: 100 - (100 - n.config.hitRate) * (1 - 0.25 * strength(warm)) };
+                if (readCaches.has(n.id) && n.config?.kind === 'cache') n.config = withHitRate(n.config, 100 - (100 - n.config.hitRate) * (1 - 0.25 * strength(warm)));
               }
               return g;
             },

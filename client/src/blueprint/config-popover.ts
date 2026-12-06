@@ -35,6 +35,10 @@ import {
   type WorkerConfig,
   type WsConfig,
   TRAFFIC_MAX_RPS,
+  cacheHitRate,
+  cdnHitRate,
+  percent1,
+  type CacheWorkload,
 } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
@@ -43,6 +47,8 @@ export interface ConfigPopoverCallbacks {
   onClose(): void;
   onNotesChange(id: string, notes: string): void;
   onConfigChange(id: string, config: ComponentConfig): void;
+  /** Workload the derived readouts use (working set of the cache hit rate); engine defaults when absent. */
+  getWorkload?(): CacheWorkload | undefined;
 }
 
 export interface ConfigPopover {
@@ -207,6 +213,40 @@ function appendHint(root: HTMLElement, text: string, testId: string): void {
   root.append(hint);
 }
 
+/** A value the engine derives from the fields above: shown, never typed. */
+function appendReadout(root: HTMLElement, opts: { label: string; testId: string; value: string; hint: string }): { set(value: string, hint: string): void } {
+  const field = document.createElement('div');
+  field.className = 'sdq-config-popover__field';
+  const row = document.createElement('div');
+  row.className = 'sdq-config-popover__readout';
+  const label = document.createElement('span');
+  label.textContent = opts.label;
+  const value = document.createElement('strong');
+  value.setAttribute('data-testid', opts.testId);
+  value.setAttribute('role', 'status');
+  value.textContent = opts.value;
+  row.append(label, value);
+  const hint = document.createElement('p');
+  hint.className = 'sdq-config-popover__hint';
+  hint.setAttribute('data-testid', `${opts.testId}-hint`);
+  hint.textContent = opts.hint;
+  field.append(row, hint);
+  root.append(field);
+  return {
+    set(next, nextHint) {
+      value.textContent = next;
+      hint.textContent = nextHint;
+    },
+  };
+}
+
+function compactCount(n: number): string {
+  if (n >= 1e9) return `${Math.round(n / 1e8) / 10} bi`;
+  if (n >= 1e6) return `${Math.round(n / 1e5) / 10} mi`;
+  if (n >= 1e3) return `${Math.round(n / 100) / 10} mil`;
+  return String(n);
+}
+
 function appendSelectField<T extends string>(
   root: HTMLElement,
   opts: {
@@ -352,6 +392,7 @@ function renderConfigFields(
   advancedExpanded: boolean,
   setAdvancedExpanded: (v: boolean) => void,
   onConfigChange: (config: ComponentConfig) => void,
+  workload?: CacheWorkload,
 ): void {
   const config = node.config;
   if (!config) {
@@ -366,19 +407,37 @@ function renderConfigFields(
   switch (config.kind) {
     case 'cache': {
       let cfg: CacheConfig = { ...config };
+      const derived = () => cacheHitRate(cfg, workload);
+      const hitText = () => `${percent1(derived().hitRate)}%`;
+      const hintText = () => {
+        const d = derived();
+        return t('config.hitRate.cacheHint').replace('{k}', compactCount(d.cachedKeys)).replace('{n}', compactCount(d.workingSetKeys));
+      };
+      let readout: { set(value: string, hint: string): void } | null = null;
       const patch = (patch: Partial<CacheConfig>): void => {
         cfg = { ...cfg, ...patch };
+        cfg = { ...cfg, hitRate: percent1(derived().hitRate) };
+        readout?.set(hitText(), hintText());
         onConfigChange(cfg);
       };
       appendRangeField(root, {
-        label: t('config.hitRate'),
-        testId: 'config-hit-rate',
-        min: 0,
-        max: 100,
-        value: cfg.hitRate,
-        format: (v) => `${v}%`,
-        onChange: (hitRate) => patch({ hitRate }),
+        label: t('config.maxMemoryGb'),
+        testId: 'config-cache-max-memory',
+        min: 1,
+        max: 1024,
+        value: cfg.maxMemoryGb,
+        format: (v) => `${v} GB`,
+        onChange: (maxMemoryGb) => patch({ maxMemoryGb }),
       });
+      appendRangeField(root, {
+        label: t('config.cacheTtl'),
+        testId: 'config-cache-ttl',
+        min: 1,
+        max: 86400,
+        value: cfg.ttlSeconds ?? 3600,
+        onChange: (ttlSeconds) => patch({ ttlSeconds }),
+      });
+      readout = appendReadout(root, { label: t('config.hitRate.result'), testId: 'config-hit-rate', value: hitText(), hint: hintText() });
       mountAdvanced((section) => {
         appendSelectField(section, {
           label: t('config.eviction'),
@@ -388,33 +447,19 @@ function renderConfigFields(
           labelKey: (v) => t(`config.eviction.${v}`),
           onChange: (eviction) => patch({ eviction }),
         });
-        appendRangeField(section, {
-          label: t('config.maxMemoryGb'),
-          testId: 'config-cache-max-memory',
-          min: 1,
-          max: 1024,
-          value: cfg.maxMemoryGb,
-          format: (v) => `${v} GB`,
-          onChange: (maxMemoryGb) => patch({ maxMemoryGb }),
-        });
       });
       break;
     }
     case 'cdn': {
       let cfg: CdnConfig = { ...config };
+      const hitText = () => `${percent1(cdnHitRate(cfg.ttlSeconds))}%`;
+      let readout: { set(value: string, hint: string): void } | null = null;
       const patch = (patch: Partial<CdnConfig>): void => {
         cfg = { ...cfg, ...patch };
+        cfg = { ...cfg, hitRate: percent1(cdnHitRate(cfg.ttlSeconds)) };
+        readout?.set(hitText(), t('config.hitRate.cdnHint'));
         onConfigChange(cfg);
       };
-      appendRangeField(root, {
-        label: t('config.hitRate'),
-        testId: 'config-hit-rate',
-        min: 0,
-        max: 100,
-        value: cfg.hitRate,
-        format: (v) => `${v}%`,
-        onChange: (hitRate) => patch({ hitRate }),
-      });
       appendRangeField(root, {
         label: t('config.ttl'),
         testId: 'config-cdn-ttl',
@@ -423,6 +468,7 @@ function renderConfigFields(
         value: cfg.ttlSeconds,
         onChange: (ttlSeconds) => patch({ ttlSeconds }),
       });
+      readout = appendReadout(root, { label: t('config.hitRate.result'), testId: 'config-hit-rate', value: hitText(), hint: t('config.hitRate.cdnHint') });
       mountAdvanced((section) => {
         appendRangeField(section, {
           label: t('config.edgeRegions'),
@@ -1004,6 +1050,7 @@ export function mountConfigPopover(
         currentNode = { ...node, config };
         callbacks.onConfigChange(node.id, config);
       },
+      callbacks.getWorkload?.(),
     );
 
     const notesTitle = document.createElement('div');

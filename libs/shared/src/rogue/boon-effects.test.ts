@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { CacheConfig } from '../schema/architecture-graph';
 import { normalizeGraph } from '../schema/normalize-graph';
 import { evaluateSimulation } from '../simulation/evaluate-simulation';
 import type { BoonId } from './boons';
@@ -69,10 +70,11 @@ describe('boon effects on the wave', () => {
     expect(w.peakPct).toBeLessThan(plain.peakPct);
   });
 
-  it('Cache quente: misses ×0.75 (90 % → 92.5 %), nothing during a stampede', () => {
+  it('Cache quente: misses ×0.75, and the warmer rate survives normalizing; nothing during a stampede', () => {
     const { out, g0 } = stretchOf([boon('warm_cache')]);
-    const g = out.preTransforms![0]!(normalizeGraph(g0));
-    expect(g.nodes.find((n) => n.id === 'cache')!.config).toMatchObject({ hitRate: 92.5 });
+    const before = (g0.nodes.find((n) => n.id === 'cache')!.config as CacheConfig).hitRate;
+    const g = normalizeGraph(out.preTransforms![0]!(normalizeGraph(g0)));
+    expect((g.nodes.find((n) => n.id === 'cache')!.config as CacheConfig).hitRate).toBeCloseTo(100 - (100 - before) * 0.75, 0);
     const w = wave([boon('warm_cache')], [{ curseId: 'cache_stampede', tier: 2, targetNodeId: 'cache', since: 2 }]);
     const p = wave([], [{ curseId: 'cache_stampede', tier: 2, targetNodeId: 'cache', since: 2 }]);
     const struck = (x: typeof w) => x.segments.find((s) => s.active.includes('cache_stampede'))!;

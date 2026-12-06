@@ -13,7 +13,7 @@ const QUEUE = ['message_queue', 'kafka'] as const;
  * same per-second burst (2 million writes/s on top of the 600 thousand of normal fan-out).
  */
 export const M2_CELEBRITY_MESSAGES = 120_000_000;
-export const M2_TARGETS = { p99Read: 150, capUsd: 108_500, lagSec: 5 } as const;
+export const M2_TARGETS = { p99Read: 150, capUsd: 116_000, lagSec: 5 } as const;
 
 const WORKLOAD: MissionWorkload = {
   totalRps: 306_000,
@@ -55,7 +55,7 @@ const push = (hybrid: boolean): ArchitectureGraph =>
       n('client', 'client_mobile', 1, undefined, 'Mobile'),
       n('lb', 'load_balancer', 9, undefined, 'Load Balancer'),
       n('app', 'app_server', 220, undefined, 'App Server'),
-      n('timeline', 'cache_redis', 13, cache(95, { maxMemoryGb: 64 }), 'Timelines'),
+      n('timeline', 'cache_redis', 14, cache(64), 'Timelines'),
       n('posts', 'nosql_db', 1, nosql(4), 'Publicações'),
       n('stream', 'kafka', 1, kafka(12), 'Fan-out'),
       n('worker', 'worker', 270, worker(128, true), 'Worker'),
@@ -232,7 +232,7 @@ export const M2_MISSION: Mission = {
       hints: hints(
         t('Montar a timeline juntando 100 pessoas na hora de abrir: quantas consultas são?', 'Building the timeline from 100 people when it opens: how many queries is that?'),
         t('Escola Dados: algo que guarde a timeline de cada pessoa já pronta.', 'The Data school: something that keeps each person’s timeline ready.'),
-        t('Uma lista de IDs por pessoa num Cache na frente do banco; abrir a timeline lê uma lista só.', 'A list of IDs per person in a Cache in front of the database; opening the timeline reads one list.'),
+        t('Uma lista de IDs por pessoa num Cache na frente do banco; abrir a timeline lê uma lista só. O acerto vem da memória: com 8 GB ele passa de 85 %.', 'A list of IDs per person in a Cache in front of the database; opening the timeline reads one list. The hit rate comes from memory: 8 GB takes it past 85%.'),
         { type: 'cache_redis' },
       ),
     },

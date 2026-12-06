@@ -347,6 +347,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     onConfigChange: (id, config) => {
       updateNode(id, (n) => ({ ...n, config }));
     },
+    getWorkload: () => ({ workingSetKeys: graph.simulation?.workingSetKeys, avgObjectKb: graph.simulation?.avgObjectKb }),
   });
 
   const intentPopover = mountConnectionIntentPopover(document.body, {

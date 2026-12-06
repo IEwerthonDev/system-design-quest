@@ -1,11 +1,21 @@
 import { DEFAULT_CLIENT_RTT_MS, profileOf, TRAFFIC_TIER_RPS } from '../simulation/component-profiles';
 import { MAX_CONFIG_RATE, MAX_INGRESS_RPS, MAX_REPLICAS } from '../simulation/traffic-scale';
 import { MAX_WORKER_CONCURRENCY } from '../simulation/node-capacity';
+import {
+  cacheHitRate,
+  cdnHitRate,
+  DEFAULT_CACHE_TTL_SECONDS,
+  sizingForHitRate,
+  percent1,
+  type CacheWorkload,
+} from '../simulation/cache-hit-rate';
 import type { ComponentType } from './component-types';
 import type {
   AccessPattern,
   ArchitectureGraph,
+  CacheConfig,
   CacheEviction,
+  CdnConfig,
   ComponentConfig,
   ComponentNode,
   ConnectionEdge,
@@ -163,6 +173,24 @@ export const DEFAULT_WS_FAN_OUT = 10_000;
 export const DEFAULT_WS_CONNECTIONS_PER_REPLICA = 100_000;
 export const MAX_WS_CONNECTIONS_PER_REPLICA = 1_000_000;
 export const DEFAULT_CACHE_MEMORY_GB = 4;
+export const MAX_CACHE_MEMORY_GB = 1024;
+export const MAX_CACHE_TTL_SECONDS = 86_400;
+const MAX_HIT_RATE_SCALE = 100;
+
+function hitRateScaleOf(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value !== 1 ? Math.min(MAX_HIT_RATE_SCALE, value) : undefined;
+}
+
+function scaledPercent(rate: number, scale: number | undefined): number {
+  return percent1(rate * (scale ?? 1));
+}
+
+/** A cache or CDN config with its hit rate set to `targetPct` through the runtime scale, so normalizing again keeps it. */
+export function withHitRate<T extends CacheConfig | CdnConfig>(config: T, targetPct: number): T {
+  const target = clamp(targetPct, 0, 100);
+  if (config.hitRate <= 0) return config;
+  return { ...config, hitRate: target, hitRateScale: ((config.hitRateScale ?? 1) * target) / config.hitRate };
+}
 export const DEFAULT_RETRY_BUDGET_PCT = 20;
 export const MAX_RETRY_BUDGET_PCT = 1000;
 export const DEFAULT_KAFKA_RETENTION_HOURS = 168;
@@ -225,19 +253,20 @@ function normalizeChannels(value: unknown): NotificationChannel[] {
   return next.length > 0 ? next : ['push'];
 }
 
-export function defaultConfigForType(type: ComponentType): ComponentConfig | undefined {
+export function defaultConfigForType(type: ComponentType, workload: CacheWorkload = {}): ComponentConfig | undefined {
   if (type === 'cache_redis') {
     return {
       kind: 'cache',
-      hitRate: 90,
+      hitRate: percent1(cacheHitRate({ maxMemoryGb: DEFAULT_CACHE_MEMORY_GB, ttlSeconds: DEFAULT_CACHE_TTL_SECONDS }, workload).hitRate),
       eviction: 'lru',
       maxMemoryGb: DEFAULT_CACHE_MEMORY_GB,
+      ttlSeconds: DEFAULT_CACHE_TTL_SECONDS,
     };
   }
   if (type === 'cdn') {
     return {
       kind: 'cdn',
-      hitRate: 99,
+      hitRate: percent1(cdnHitRate(DEFAULT_CDN_TTL_SECONDS)),
       ttlSeconds: DEFAULT_CDN_TTL_SECONDS,
       edgeRegions: 8,
     };
@@ -347,8 +376,8 @@ export function defaultConfigForType(type: ComponentType): ComponentConfig | und
   return undefined;
 }
 
-function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
-  const fallback = defaultConfigForType(node.type);
+function normalizeConfig(node: ComponentNode, workload: CacheWorkload): ComponentConfig | undefined {
+  const fallback = defaultConfigForType(node.type, workload);
   const raw = node.config;
   if (!raw) {
     return fallback;
@@ -368,16 +397,24 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
 
   if (raw.kind === 'cache') {
     const r = asRecord(raw);
+    const legacy = typeof r.ttlSeconds !== 'number';
+    const given = {
+      maxMemoryGb: clamp(Math.round(typeof r.maxMemoryGb === 'number' ? r.maxMemoryGb : DEFAULT_CACHE_MEMORY_GB), 1, MAX_CACHE_MEMORY_GB),
+      ttlSeconds: clamp(Math.round(legacy ? DEFAULT_CACHE_TTL_SECONDS : Number(r.ttlSeconds)), 1, MAX_CACHE_TTL_SECONDS),
+    };
+    const typed = legacy && typeof r.hitRate === 'number' && Number.isFinite(r.hitRate);
+    const { maxMemoryGb, ttlSeconds } = typed
+      ? sizingForHitRate(clamp(Number(r.hitRate), 0, 100), given, workload, { maxMemoryGb: MAX_CACHE_MEMORY_GB, maxTtlSeconds: MAX_CACHE_TTL_SECONDS })
+      : given;
+    const hitRateScale = hitRateScaleOf(r.hitRateScale);
     return {
       kind: 'cache',
-      hitRate: clamp(raw.hitRate, 0, 100),
+      hitRate: scaledPercent(cacheHitRate({ maxMemoryGb, ttlSeconds }, workload).hitRate, hitRateScale),
       eviction: pick(r.eviction, CACHE_EVICTIONS, 'lru'),
-      maxMemoryGb: clamp(
-        Math.round(typeof r.maxMemoryGb === 'number' ? r.maxMemoryGb : DEFAULT_CACHE_MEMORY_GB),
-        1,
-        1024,
-      ),
+      maxMemoryGb,
+      ttlSeconds,
       ...(r.geoIndex === true ? { geoIndex: true } : {}),
+      ...(hitRateScale != null ? { hitRateScale } : {}),
     };
   }
 
@@ -385,15 +422,18 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
     const r = asRecord(raw);
     const ttlRaw =
       typeof r.ttlSeconds === 'number' ? r.ttlSeconds : DEFAULT_CDN_TTL_SECONDS;
+    const ttlSeconds = clamp(Math.round(ttlRaw), 1, 86_400);
+    const hitRateScale = hitRateScaleOf(r.hitRateScale);
     return {
       kind: 'cdn',
-      hitRate: clamp(raw.hitRate, 0, 100),
-      ttlSeconds: clamp(Math.round(ttlRaw), 1, 86_400),
+      hitRate: scaledPercent(cdnHitRate(ttlSeconds), hitRateScale),
+      ttlSeconds,
       edgeRegions: clamp(
         Math.round(typeof r.edgeRegions === 'number' ? r.edgeRegions : 8),
         1,
         200,
       ),
+      ...(hitRateScale != null ? { hitRateScale } : {}),
     };
   }
 
@@ -541,9 +581,10 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
   return fallback;
 }
 
-export function normalizeNode(node: ComponentNode): ComponentNode {
+/** `workload` feeds the derived fields (cache hit rate); without it the engine defaults apply. */
+export function normalizeNode(node: ComponentNode, workload?: CacheWorkload | number): ComponentNode {
   const notes = node.implementationNotes ?? node.note;
-  const config = normalizeConfig(node);
+  const config = normalizeConfig(node, typeof workload === 'object' && workload ? workload : {});
   const normalized: ComponentNode = {
     id: node.id,
     type: node.type,
@@ -660,6 +701,8 @@ export function normalizeSimulation(
   if (growthFactor != null) result.growthFactor = growthFactor;
   const dailyDataGb = optionalPositive(simulation?.dailyDataGb, 1_000_000);
   if (dailyDataGb != null) result.dailyDataGb = dailyDataGb;
+  const workingSetKeys = optionalPositive(simulation?.workingSetKeys, 1_000_000_000_000);
+  if (workingSetKeys != null && workingSetKeys >= 1) result.workingSetKeys = Math.round(workingSetKeys);
   const excessShare = optionalPositive(simulation?.excessShare, 0.99);
   if (excessShare != null && excessShare > 0) result.excessShare = excessShare;
   const fanOut = normalizeFanOut(simulation?.fanOut);
@@ -677,9 +720,11 @@ export function normalizeEdge(edge: ConnectionEdge): ConnectionEdge {
 
 /** Fill defaults for legacy graphs missing replicas / simulation / notes. */
 export function normalizeGraph(graph: ArchitectureGraph): ArchitectureGraph {
+  const simulation = normalizeSimulation(graph.simulation);
+  const workload: CacheWorkload = { workingSetKeys: simulation.workingSetKeys, avgObjectKb: simulation.avgObjectKb };
   return {
-    nodes: graph.nodes.map(normalizeNode),
+    nodes: graph.nodes.map((node) => normalizeNode(node, workload)),
     edges: graph.edges.map(normalizeEdge),
-    simulation: normalizeSimulation(graph.simulation),
+    simulation,
   };
 }

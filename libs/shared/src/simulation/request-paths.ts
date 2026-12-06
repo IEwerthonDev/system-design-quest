@@ -53,6 +53,9 @@ export interface PathInputs {
   attempts?: Record<string, number>;
 }
 
+/** Extra attempts per request too few to be worth another pass of the flow (0.1 % of the traffic). */
+export const RETRY_ATTEMPTS_TOLERANCE = 1e-3;
+
 /** Attempts per request when each one succeeds with probability `s` and up to `retries` retries follow a failure. */
 export function attemptsPerRequest(s: number, retries: number): number {
   if (retries <= 0 || s >= 1) return 1;
@@ -233,7 +236,9 @@ export function createPathEvaluator(inputs: PathInputs) {
     if (cfg?.kind === 'api_gateway') {
       if (cfg.timeoutMs > 0) below = truncateAt(below, cfg.timeoutMs);
       attemptSuccess.set(`${node.id}:${kind}`, Math.min(1, massOf(below)));
-      below = withRetries(below, cfg.retryMax, cfg.timeoutMs, inputs.attempts?.[node.id] ?? 1);
+      const budget = 1 + (cfg.retryBudgetPct ?? 0) / 100;
+      const sent = Math.min(budget, (inputs.attempts?.[node.id] ?? 1) + RETRY_ATTEMPTS_TOLERANCE);
+      below = withRetries(below, cfg.retryMax, cfg.timeoutMs, sent);
     }
     return sequence(dist, below);
   };

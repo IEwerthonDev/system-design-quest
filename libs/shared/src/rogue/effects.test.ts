@@ -36,7 +36,7 @@ describe('curse effects in the engine', () => {
   it('cache_stampede empties only the target cache; the CDN keeps its hit rate', () => {
     const out = resolveStretch(EDGE, { curses: [inst('cache_stampede', 'cache')], relics: relicSet() });
     expect(hit(out.graph, 'cache')).toBe(0);
-    expect(hit(out.graph, 'cdn')).toBe(80);
+    expect(hit(out.graph, 'cdn')).toBe(hit(EDGE, 'cdn'));
     const ev = evaluateSimulation(out.graph, out.chaos);
     expect(ev.runtime.sql!.utilization).toBeGreaterThan(evaluateSimulation(EDGE).runtime.sql!.utilization);
   });
@@ -129,7 +129,7 @@ describe('relic effects', () => {
 
   it('Amuleto da borda: CDN +5 pp and extra network delay halved with a CDN', () => {
     const out = resolveStretch(EDGE, { curses: [inst('bad_peering', null, 1)], relics: relicSet('edge_amulet') });
-    expect(hit(out.graph, 'cdn')).toBe(85);
+    expect(hit(out.graph, 'cdn')).toBe(Math.min(100, hit(EDGE, 'cdn') + 5));
     expect(out.chaos.extraRttMs).toBe(40);
   });
 

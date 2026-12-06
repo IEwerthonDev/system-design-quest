@@ -249,7 +249,7 @@ export const HOTEL_BOOKING: ProblemDefinition = {
 
 export const YOUTUBE: ProblemDefinition = {
   id: 'youtube',
-  costBudget: { monthlyUsd: 1900, enforcement: 'soft', workload: { readRps: 3000, writeRps: 60 } },
+  costBudget: { monthlyUsd: 1700, enforcement: 'soft', workload: { readRps: 3000, writeRps: 60 } },
   company: 'YouTube',
   title: 'Streaming de Vídeo',
   difficulty: 'medium',

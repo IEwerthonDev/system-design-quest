@@ -187,7 +187,7 @@ describe('config popover basic vs advanced', () => {
     popover.destroy();
   });
 
-  it('patching cache hitRate preserves eviction and maxMemoryGb', () => {
+  it('patching the cache TTL preserves eviction and memory, and rewrites the derived hit rate', () => {
     const onConfigChange = vi.fn();
     const popover = mountConfigPopover(host, {
       onClose: () => undefined,
@@ -211,16 +211,17 @@ describe('config popover basic vs advanced', () => {
 
     popover.open(node, new DOMRect(20, 20, 40, 40));
     const slider = popover.root.querySelector(
-      '[data-testid="config-hit-rate"]',
+      '[data-testid="config-cache-ttl"]',
     ) as HTMLInputElement;
-    slider.value = '75';
+    slider.value = '30';
     slider.dispatchEvent(new Event('input', { bubbles: true }));
 
     expect(onConfigChange).toHaveBeenCalledWith('cache-1', {
       kind: 'cache',
-      hitRate: 75,
+      hitRate: 45,
       eviction: 'lfu',
       maxMemoryGb: 16,
+      ttlSeconds: 30,
     });
     popover.destroy();
   });

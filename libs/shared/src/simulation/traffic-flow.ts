@@ -51,13 +51,10 @@ export function roleOf(node: ComponentNode): FlowRole {
   return profileOf(node.type).role;
 }
 
+/** The derived hit rate normalizeGraph wrote on the node (memory, working set and TTL), 0–1. */
 export function hitRateOf(node: ComponentNode): number {
   const c = node.config;
-  if (c?.kind === 'cache') return clamp01(c.hitRate / 100);
-  if (c?.kind === 'cdn') {
-    const ttlFactor = Math.min(1, Math.max(0.25, Math.log10(Math.max(c.ttlSeconds, 1)) / Math.log10(3600)));
-    return clamp01((c.hitRate / 100) * ttlFactor);
-  }
+  if (c?.kind === 'cache' || c?.kind === 'cdn') return clamp01(c.hitRate / 100);
   return 0.9;
 }
 

@@ -48,7 +48,7 @@ export const M1_FIXTURES: Record<'bad' | 'ok' | 'great', ArchitectureGraph> = {
       n('ws', 'websocket_gateway', 30, ws(250_000), 'WebSocket Gateway'),
       n('app', 'app_server', 17, undefined, 'App Server'),
       n('ps', 'pub_sub', 2, undefined, 'Pub/Sub'),
-      n('presence', 'cache_redis', 2, cache(85), 'Presença'),
+      n('presence', 'cache_redis', 2, cache(8), 'Presença'),
       n('db', 'nosql_db', 1, nosql(4), 'Histórico'),
       n('queue', 'kafka', 1, kafka(), 'Fila offline'),
       n('worker', 'worker', 42, worker(16, true), 'Worker'),

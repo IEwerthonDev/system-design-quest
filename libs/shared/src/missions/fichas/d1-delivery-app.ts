@@ -57,7 +57,7 @@ export const D1_FIXTURES: Record<'bad' | 'ok' | 'great', ArchitectureGraph> = {
     [
       n('client', 'client_mobile', 1, undefined, 'Mobile'),
       n('ws', 'websocket_gateway', 8, ws(), 'WebSocket Gateway'),
-      n('positions', 'cache_redis', 2, cache(95), 'Posições'),
+      n('positions', 'cache_redis', 2, cache(16), 'Posições'),
       n('lb', 'load_balancer', 2, undefined, 'Load Balancer'),
       n('app', 'app_server', 6, undefined, 'App Server'),
       n('db', 'sql_db', 1, sql(6, 3), 'Pedidos e pagamentos'),
@@ -82,7 +82,7 @@ export const D1_FIXTURES: Record<'bad' | 'ok' | 'great', ArchitectureGraph> = {
       n('ws', 'websocket_gateway', 8, ws(), 'WebSocket Gateway'),
       n('stream', 'kafka', 2, kafka(12), 'Posições'),
       n('pos-worker', 'worker', 24, worker(128, true), 'Worker de posição'),
-      n('geo', 'cache_redis', 2, cache(95, { geoIndex: true }), 'Índice geográfico'),
+      n('geo', 'cache_redis', 2, cache(16, { geoIndex: true }), 'Índice geográfico'),
       n('gw', 'api_gateway', 2, gateway(2), 'API Gateway'),
       n('app', 'app_server', 6, undefined, 'App Server'),
       n('assign', 'microservice', 4, undefined, 'Atribuição'),

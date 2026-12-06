@@ -79,6 +79,18 @@ export {
   TRAFFIC_SLIDER_STEPS,
   trafficPositionToRps,
 } from './simulation/traffic-scale';
+export {
+  cacheHitRate,
+  cacheMonthlyCostUsd,
+  cdnHitRate,
+  DEFAULT_CACHE_TTL_SECONDS,
+  DEFAULT_WORKING_SET_KEYS,
+  percent1,
+  ttlFreshness,
+  zipfCoverage,
+} from './simulation/cache-hit-rate';
+export type { CacheHitRate, CacheWorkload } from './simulation/cache-hit-rate';
+export { MAX_WORKER_CONCURRENCY, serversOf, workerRpsPerReplica } from './simulation/node-capacity';
 export { findHeadroom } from './simulation/headroom';
 export type { Headroom } from './simulation/headroom';
 export { analyzeTopology } from './simulation/analyze-topology';
