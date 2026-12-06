@@ -54,6 +54,9 @@ const SQL_REPLICATED: NodeFilter = { type: 'sql_db', config: { kind: 'sql_db', r
 const WORKER_AFTER_QUEUE: Pred = { downstreamOf: { type: ['message_queue', 'kafka', 'pub_sub'] }, target: { type: 'worker' } };
 const ALWAYS: Pred = { always: true };
 
+/** A zone outage always takes the same share of a fleet spread over 3 zones; a worse one only lasts longer. */
+export const AZ_OUTAGE_SECONDS: readonly [number, number, number] = [10, 20, 40];
+
 export const UNIVERSAL_CURSES: readonly CurseId[] = ['traffic_surge', 'bad_peering', 'latency_slo', 'cfo_audit'];
 
 export const CURSES: readonly CurseDef[] = [
@@ -226,10 +229,10 @@ export const CURSES: readonly CurseDef[] = [
     counterPt: 'Folga abaixo do gateway; relíquia Disjuntor (devolve o orçamento de retry).', counterEn: 'Headroom below the gateway; Circuit breaker relic (brings the retry budget back).',
   },
   {
-    id: 'az_outage', family: 'network', rarity: 'rare', danger: 4, timing: 'strike', maxTier: 3, minRound: 5,
+    id: 'az_outage', family: 'network', rarity: 'rare', danger: 4, timing: 'strike', strikeSeconds: AZ_OUTAGE_SECONDS, maxTier: 3, minRound: 5,
     prereq: { anchor: { any: [{ has: { category: 'compute', replicasMin: 3 } }, { has: { type: 'sql_db', config: { kind: 'sql_db', replicationFactorMin: 3 } } }] } },
     namePt: 'Zona fora do ar', nameEn: 'Zone outage',
-    effectPt: 'Uma zona de disponibilidade cai por 20 s: quem não está em 3 zonas perde a parte dela.', effectEn: 'One availability zone goes down for 20 s: anything not spread over 3 zones loses its share.',
+    effectPt: 'Uma das 3 zonas cai por 10 / 20 / 40 s e leva um terço de cada frota; o grau muda o tempo, nunca a fração. Quem tem 1 réplica perde tudo.', effectEn: 'One of the 3 zones goes down for 10 / 20 / 40 s and takes a third of every fleet; the tier changes how long, never how much. A single replica loses everything.',
     counterPt: '3 ou mais réplicas em tudo que tem estado; serviços gerenciados.', counterEn: '3+ replicas on everything stateful; managed services.',
   },
   {

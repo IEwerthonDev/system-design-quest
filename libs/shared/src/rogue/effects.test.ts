@@ -5,7 +5,9 @@ import { evaluateSimulation } from '../simulation/evaluate-simulation';
 import { CURSES, getCurse, type CurseId, type Tier } from './curses';
 import { curseCapMultiplier, effectiveSlo, relicCostByNode, resolveStretch, type CurseInstance } from './effects';
 import type { RelicId } from './relics';
+import { ROGUE_RULES_V2 } from './rules';
 import { drawing } from './test-graphs';
+import { strikeLength } from './wave';
 
 function inst(id: CurseId, targetId: string | null = null, tier: Tier = 2, scale = 1): CurseInstance {
   return { def: getCurse(id)!, tier, targetId, scale, third: 0 };
@@ -145,5 +147,37 @@ describe('relic effects', () => {
     expect(plain.chaos.capacityMultiplierByNode.app).toBe(0.5);
     expect(sigil.chaos.capacityMultiplierByNode.app).toBeCloseTo(2 / 3, 10);
     expect(sigil.chaos.capacityMultiplierByNode.sql).toBeCloseTo(2 / 3, 10);
+  });
+});
+
+describe('zone outage: always a third of a fleet in 3 zones; the tier only changes how long', () => {
+  const FLEET = normalizeGraph(
+    drawing(
+      [['client', 'client_web'], ['lb', 'load_balancer'], ['app', 'app_server', 6], ['auth', 'auth_service', 3], ['solo', 'microservice', 1], ['sql', 'sql_db', 1, { kind: 'sql_db', replicationFactor: 3 }]],
+      ['client>lb', 'lb>app', 'app>auth', 'app>solo', 'app>sql'],
+    ),
+  );
+  const outage = (tier: Tier) => resolveStretch(FLEET, { curses: [inst('az_outage', null, tier)], relics: relicSet() }).chaos.capacityMultiplierByNode;
+
+  it('a fleet of 3 or 6 keeps two thirds at every tier, and a single replica is gone', () => {
+    for (const tier of [1, 2, 3] as const) {
+      const cap = outage(tier);
+      expect(cap.app).toBeCloseTo(2 / 3, 10);
+      expect(cap.auth).toBeCloseTo(2 / 3, 10);
+      expect(cap.sql).toBeCloseTo(2 / 3, 10);
+      expect(cap.solo).toBe(0);
+      expect(cap.lb).toBeUndefined();
+    }
+  });
+
+  it('tier III loses exactly what tier I loses', () => {
+    expect(outage(3)).toEqual(outage(1));
+  });
+
+  it('the tier sets the duration: 10, 20 and 40 s', () => {
+    const def = getCurse('az_outage')!;
+    expect(def.strikeSeconds).toEqual([10, 20, 40]);
+    const seconds = ([1, 2, 3] as const).map((tier) => strikeLength({ def, tier, targetId: null, scale: 1, third: 0 }, ROGUE_RULES_V2));
+    expect(seconds).toEqual([10, 20, 40]);
   });
 });

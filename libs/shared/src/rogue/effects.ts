@@ -233,7 +233,7 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
           if (two && az.capacityMultiplierByNode[n.id] != null) az.capacityMultiplierByNode[n.id] = 2 / 3;
         }
       }
-      fx = scaleChaosEffects(az, k);
+      fx = az;
       break;
     }
     case 'region_outage':
