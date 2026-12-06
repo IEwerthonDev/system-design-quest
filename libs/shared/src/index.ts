@@ -143,15 +143,7 @@ export type { MentorAction, MentorBudget, MentorInput, MentorResult } from './sc
 export { MENTOR_ACTIONS, MENTOR_REQUEST_ACTIONS } from './schema/mentor';
 export { buildMentorPrompt } from './mentor/mentor-prompt';
 export { SANDBOX_PROBLEM } from './problems/index';
-export type { LeaderboardEntry, LeaderboardSeason, LeaderboardSubmitInput } from './schema/leaderboard';
-export {
-  isQualifyingForLeaderboard,
-  isValidNickname,
-  LEADERBOARD_DEFAULT_LIMIT,
-  normalizeNickname,
-  NICKNAME_MAX_LENGTH,
-  NICKNAME_MIN_LENGTH,
-} from './schema/leaderboard';
+export { isValidNickname, normalizeNickname, NICKNAME_MAX_LENGTH, NICKNAME_MIN_LENGTH } from './schema/nickname';
 export type {
   AuthMeResponse,
   AuthMergeInput,

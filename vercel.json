@@ -38,8 +38,12 @@
       "destination": "/api/sessions?id=:id"
     },
     {
-      "source": "/api/leaderboard/:problemId",
-      "destination": "/api/leaderboard?problemId=:problemId"
+      "source": "/api/leaderboard",
+      "destination": "/api/auth?action=leaderboard-gone"
+    },
+    {
+      "source": "/api/leaderboard/:path*",
+      "destination": "/api/auth?action=leaderboard-gone"
     },
     {
       "source": "/en",
