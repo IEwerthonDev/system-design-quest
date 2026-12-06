@@ -46,6 +46,7 @@ describe('interviewer questions and stars after the seal (M-16)', () => {
     toCanvas(container);
     setGraph(graph);
     q('submit-button')!.click();
+    if (q('submit-goals-confirm')?.hidden === false) q('submit-goals-send')!.click();
     await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
   };
 

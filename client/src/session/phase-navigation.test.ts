@@ -27,6 +27,12 @@ import {
   setRequirements,
 } from './session-store';
 
+/** Open mission goals ask before sending (MISSOES-V2 §2.5); these flows send anyway. */
+function sendAnywayIfGoalsOpen(root: ParentNode): void {
+  const confirm = root.querySelector<HTMLElement>('[data-testid="submit-goals-confirm"]');
+  if (confirm && !confirm.hidden) root.querySelector<HTMLButtonElement>('[data-testid="submit-goals-send"]')!.click();
+}
+
 function clickAdvanceRequirements(root: ParentNode = document): void {
   const advance = root.querySelector<HTMLButtonElement>('[data-testid="requirements-advance"]')!;
   advance.click();
@@ -289,6 +295,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
       const stored = JSON.parse(localStorage.getItem('sdq-versions:url-shortener') ?? '{}') as { versions: Array<{ name: string; judge?: { score: number; verdict: string } }> };
       expect(stored.versions.at(-1)?.name).toBe('Submetida');
@@ -306,6 +313,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
       const box = container.querySelector('[data-testid="result-xp"] [data-testid="result-xp-box"]')!;
       expect(box).toBeTruthy();
@@ -387,6 +395,7 @@ describe('phase navigation', () => {
 
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
 
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
@@ -429,6 +438,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
       container.querySelector<HTMLButtonElement>('[data-testid="session-confirm-confirm"]')!.click();
@@ -459,6 +469,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
       container.querySelector<HTMLButtonElement>('[data-testid="session-confirm-confirm"]')!.click();
       await vi.waitFor(() =>
@@ -486,6 +497,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
       container.querySelector<HTMLButtonElement>('[data-testid="session-confirm-confirm"]')!.click();
@@ -518,6 +530,7 @@ describe('phase navigation', () => {
 
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
       const bar = container.querySelector<HTMLElement>('[data-testid="result-bar"]')!;
@@ -550,6 +563,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
       container.querySelector<HTMLButtonElement>('[data-testid="result-nav-canvas"]')!.click();
@@ -580,6 +594,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
       container.querySelector<HTMLButtonElement>('[data-testid="session-confirm-confirm"]')!.click();
@@ -601,6 +616,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
 
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
@@ -653,6 +669,7 @@ describe('phase navigation', () => {
         clickAdvanceRequirements(container);
         setGraph(getGoldenGraph('bad'));
         container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+        sendAnywayIfGoalsOpen(container);
 
         await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
@@ -693,6 +710,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
       expect(container.querySelector('[data-testid="session-confirm-modal"]')).not.toBeNull();
 
@@ -722,6 +740,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
       container.querySelector<HTMLButtonElement>('[data-testid="session-confirm-confirm"]')!.click();
@@ -756,6 +775,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
       container.querySelector<HTMLButtonElement>('[data-testid="result-open-sessions"]')!.click();
@@ -797,6 +817,7 @@ describe('phase navigation', () => {
         clickAdvanceRequirements(container);
         setGraph(getGoldenGraph('good'));
         container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+        sendAnywayIfGoalsOpen(container);
 
         await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
         const body = JSON.parse(fetchMock.mock.calls[0]![1].body as string) as {
@@ -860,6 +881,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
       await vi.waitFor(() => expect(submitLeaderboardScoreFn).toHaveBeenCalled());
@@ -892,6 +914,7 @@ describe('phase navigation', () => {
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
       await vi.waitFor(() => expect(onLeaderboardSkipped).toHaveBeenCalledWith('unauthenticated'));
@@ -915,6 +938,7 @@ describe('phase navigation', () => {
       expect(findings().hidden).toBe(true);
 
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
 
       expect(findings().hidden).toBe(false);

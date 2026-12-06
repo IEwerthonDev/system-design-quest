@@ -356,6 +356,7 @@ describe('reopen persisted design session (PP-08)', () => {
 
     setGraph(savedGraph);
     container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+    container.querySelector<HTMLButtonElement>('[data-testid="submit-goals-send"]:not([hidden] *)')?.click();
 
     await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
     expect(getSession()?.id).toBe('sess-reopen-confirm');

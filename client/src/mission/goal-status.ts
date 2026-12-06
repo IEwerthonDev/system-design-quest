@@ -25,3 +25,9 @@ export function goalStatusText(mission: Mission, evaluation: MissionEvaluation, 
   const head = tReplace('goals.status.current', { n: goal.index, m: goal.total, title: goal.title });
   return goal.live ? `${head}: ${goal.live}` : head;
 }
+
+/** Titles of the goals still open, in order (submit warning, MISSOES-V2 §2.5). */
+export function openGoalTitles(mission: Mission, evaluation: MissionEvaluation, locale: Locale): string[] {
+  const done = new Set(evaluation.steps.filter((s) => s.done).map((s) => s.id));
+  return mission.steps.filter((s) => !done.has(s.id)).map((s) => s.title[locale]);
+}

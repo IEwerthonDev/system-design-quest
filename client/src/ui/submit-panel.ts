@@ -1,4 +1,4 @@
-import { t } from '../i18n/t';
+import { t, tReplace } from '../i18n/t';
 import type { ArchitectureGraph, JudgeInput, JudgeResult } from '@sdq/shared';
 import { validateGraph } from '@sdq/shared';
 import {
@@ -24,6 +24,8 @@ export interface SubmitPanelCallbacks {
   onSubmitStart?: () => void;
   submitForJudging?: typeof defaultSubmitForJudging;
   retryLastJudging?: typeof defaultRetryLastJudging;
+  /** v2 mission: titles of the goals still open; the button asks before sending, never blocks (MISSOES-V2 §2.5). */
+  getOpenGoals?: () => string[];
 }
 
 export interface SubmitPanel {
@@ -85,6 +87,26 @@ function injectSubmitStyles(root: HTMLElement): void {
       opacity: 0.6;
       cursor: not-allowed;
     }
+    .sdq-submit-confirm {
+      position: fixed; inset: 0; z-index: 40; display: grid; place-items: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      background: var(--sdq-bg-overlay, rgba(6, 5, 9, 0.8));
+    }
+    .sdq-submit-confirm[hidden] { display: none; }
+    .sdq-submit-confirm__card {
+      width: min(440px, 100%); box-sizing: border-box; padding: 20px;
+      background: var(--g-crypt); border: 1px solid var(--g-line-gold); border-radius: var(--g-r-panel);
+      color: var(--g-bone); font: 15px/1.5 var(--g-font-body);
+    }
+    .sdq-submit-confirm__title { margin: 0 0 6px; font: 700 20px/1.2 var(--g-font-body); }
+    .sdq-submit-confirm__text { margin: 0 0 16px; color: var(--g-ash); }
+    .sdq-submit-confirm__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    .sdq-submit-confirm__actions button {
+      flex: 1 1 auto; min-height: 44px; padding: 0 16px; cursor: pointer; border-radius: var(--g-r-ctl);
+      font: 600 15px var(--g-font-body); border: 1px solid var(--g-line-iron); background: none; color: var(--g-bone);
+    }
+    .sdq-submit-confirm__actions button:hover { border-color: var(--g-ash); }
+    .sdq-submit-confirm__actions .sdq-submit-confirm__send { background: var(--g-parchment); border-color: var(--g-parchment); color: var(--g-ink); }
     .sdq-submit-bar__error {
       max-width: 320px;
       text-align: center;
@@ -200,7 +222,79 @@ export function mountSubmitPanel(
       judgeSubmit(callbacks.buildJudgeInput(graph), onProgress),
     );
 
+  const confirm = document.createElement('div');
+  confirm.className = 'sdq-submit-confirm';
+  confirm.setAttribute('data-testid', 'submit-goals-confirm');
+  confirm.hidden = true;
+  const confirmCard = document.createElement('div');
+  confirmCard.className = 'sdq-submit-confirm__card';
+  confirmCard.setAttribute('role', 'alertdialog');
+  confirmCard.setAttribute('aria-modal', 'true');
+  confirmCard.setAttribute('aria-labelledby', 'sdq-submit-confirm-title');
+  confirmCard.setAttribute('aria-describedby', 'sdq-submit-confirm-text');
+  const confirmTitle = document.createElement('h2');
+  confirmTitle.id = 'sdq-submit-confirm-title';
+  confirmTitle.className = 'sdq-submit-confirm__title';
+  const confirmText = document.createElement('p');
+  confirmText.id = 'sdq-submit-confirm-text';
+  confirmText.className = 'sdq-submit-confirm__text';
+  confirmText.setAttribute('data-testid', 'submit-goals-text');
+  const confirmActions = document.createElement('div');
+  confirmActions.className = 'sdq-submit-confirm__actions';
+  const backBtn = document.createElement('button');
+  backBtn.type = 'button';
+  backBtn.setAttribute('data-testid', 'submit-goals-back');
+  const sendBtn = document.createElement('button');
+  sendBtn.type = 'button';
+  sendBtn.className = 'sdq-submit-confirm__send';
+  sendBtn.setAttribute('data-testid', 'submit-goals-send');
+  confirmActions.append(backBtn, sendBtn);
+  confirmCard.append(confirmTitle, confirmText, confirmActions);
+  confirm.append(confirmCard);
+  container.append(confirm);
+
+  const closeConfirm = (): void => {
+    if (confirm.hidden) return;
+    confirm.hidden = true;
+    button.focus({ preventScroll: true });
+  };
+  const askAboutGoals = (goals: string[]): void => {
+    confirmTitle.textContent = t('goals.submit.title');
+    confirmText.textContent =
+      goals.length === 1
+        ? tReplace('goals.submit.one', { goals: goals[0]! })
+        : tReplace('goals.submit.many', { n: goals.length, goals: goals.join(', ') });
+    backBtn.textContent = t('goals.submit.back');
+    sendBtn.textContent = t('goals.submit.send');
+    confirm.hidden = false;
+    sendBtn.focus({ preventScroll: true });
+  };
+  backBtn.addEventListener('click', closeConfirm);
+  sendBtn.addEventListener('click', () => {
+    confirm.hidden = true;
+    void submit();
+  });
+  confirm.addEventListener('click', (ev) => {
+    if (ev.target === confirm) closeConfirm();
+  });
+  confirm.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      closeConfirm();
+    } else if (ev.key === 'Tab') {
+      const order = [backBtn, sendBtn];
+      const i = order.indexOf(document.activeElement as HTMLButtonElement);
+      ev.preventDefault();
+      order[(i + (ev.shiftKey ? -1 : 1) + order.length) % order.length]!.focus();
+    }
+  });
+
   button.addEventListener('click', () => {
+    const open = callbacks.getOpenGoals?.() ?? [];
+    if (open.length > 0 && validateLocalSubmit(callbacks.getGraph()).success) {
+      askAboutGoals(open);
+      return;
+    }
     void submit();
   });
 

@@ -78,7 +78,7 @@ import { mountMissionPanel, type MissionPanel } from '../ui/mission-panel';
 import { mountMissionCelebration } from '../ui/mission-celebration';
 import { renderResultMission } from '../ui/result-mission';
 import { loadProgressState } from '../storage/progress';
-import { currentGoal, goalStatusText } from '../mission/goal-status';
+import { currentGoal, goalStatusText, openGoalTitles } from '../mission/goal-status';
 import { createMissionTracker, type MissionChange, type MissionClock, type MissionSnapshot, type MissionTracker } from '../mission/mission-tracker';
 import { mountFindingsPanel } from '../ui/findings-panel';
 import { mountWorkloadPanel } from '../ui/workload-panel';
@@ -1818,6 +1818,14 @@ export function mountPhaseNavigation(
     ? null
     : mountSubmitPanel(shell, {
         getGraph,
+        ...(missionTracker && mission
+          ? {
+              getOpenGoals: () => {
+                missionTracker.flush();
+                return openGoalTitles(mission, missionTracker.snapshot().evaluation, getLocale());
+              },
+            }
+          : {}),
         buildJudgeInput: (graph) => ({
           problemId,
           requirements: getRequirements(),
