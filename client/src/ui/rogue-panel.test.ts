@@ -4,7 +4,7 @@ import { setLocale } from '../i18n/locale';
 import { bottleneckText } from './rogue-panel';
 
 function wave(curses: ActiveCurse[]) {
-  return runWave(ROGUE_START_GRAPH, { seed: 1234, round: 4, curses, relics: [], bonusCapUsd: 0 }, ROGUE_RULES_V3, { withBottleneck: true });
+  return runWave(ROGUE_START_GRAPH, { seed: 1234, round: 3, curses, relics: [], bonusCapUsd: 0 }, ROGUE_RULES_V3, { withBottleneck: true });
 }
 
 const INDEX: ActiveCurse = { curseId: 'missing_index', tier: 1, targetNodeId: 'sql', since: 2 };
