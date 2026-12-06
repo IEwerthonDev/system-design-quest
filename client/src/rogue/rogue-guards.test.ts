@@ -1,3 +1,4 @@
+import { playWaveNow } from './rogue-run.test-helper';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { brokenAnchors, type ArchitectureGraph } from '@sdq/shared';
 import { setLocale } from '../i18n/locale';
@@ -32,8 +33,8 @@ function runWithCurseOnApp(): { c: RogueController; graph: ArchitectureGraph } {
   for (let seed = 1; seed < 200; seed++) {
     const c = createRogueController({ start: { kind: 'free', seed }, mode: 'rogue', storage: memoryStorage(), trackFn: () => undefined, testHook: false });
     const g = c.workingGraph();
-    c.startWave(g);
-    c.startWave(g);
+    playWaveNow(c, g);
+    playWaveNow(c, g);
     const cards = c.state().offer?.cards ?? [];
     const index = cards.findIndex((card) => brokenAnchors(without(g, 'app'), [{ curseId: card.curseId, tier: card.tier, targetNodeId: null, since: 2 }]).length > 0);
     if (index < 0) continue;

@@ -16,6 +16,7 @@ import {
   type ConnectionEdge,
   type ConnectionPairStatus,
   type PressureLevel,
+  type SimulationEvaluation,
   type SimulationSettings,
 } from '@sdq/shared';
 import { createGraphHistory } from '../canvas/history';
@@ -50,6 +51,11 @@ export interface BlueprintCanvas {
   resetHistory(): void;
   setShortcutsEnabled(enabled: boolean): void;
   refreshPressures(): void;
+  /**
+   * Ultimato live wave: the heat on the cards comes from this evaluation (the drawing with the curses that act now)
+   * instead of the plain drawing; while it is set the board counts as running. null goes back to normal.
+   */
+  setPressureSource?(source: ((graph: ArchitectureGraph) => SimulationEvaluation | null) | null): void;
   undo(): boolean;
   redo(): boolean;
   /** Zoom by a step (+0.1 / −0.1), clamped to 0.4–2. */
@@ -694,6 +700,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     }
   };
 
+  let pressureSource: ((graph: ArchitectureGraph) => SimulationEvaluation | null) | null = null;
   const applyPressures = (): void => {
     const sim = graph.simulation ?? DEFAULT_SIMULATION;
     const gameState = getGameState();
@@ -705,7 +712,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
           }
         : null;
     applyChaosHighlight(chaos);
-    if (!sim.running && !chaos) {
+    const sourced = pressureSource && graph.nodes.length > 0 ? pressureSource(graph) : null;
+    if (!sim.running && !chaos && !sourced) {
       lastPressures = null;
       lastLatencyMs = null;
       lastEdgeRps = null;
@@ -720,7 +728,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       publishFx({ kind: 'sim.stopped' });
       return;
     }
-    const result = evaluateSimulation(graph, chaos);
+    const result = sourced ?? evaluateSimulation(graph, chaos);
     lastPressures = result.nodes;
     lastLatencyMs = result.latencyMs;
     lastEdgeRps = result.edgeRps;
@@ -752,7 +760,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
           : null,
       );
     }
-    if (sim.running) {
+    if (sim.running || sourced) {
       publishFx({
         kind: 'sim.tick',
         edgeRps: result.edgeRps,
@@ -1580,6 +1588,9 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
           });
         }
       }
+    },
+    setPressureSource(source) {
+      pressureSource = source;
     },
     updateSimulation(partial) {
       graph = {

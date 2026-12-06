@@ -1,3 +1,4 @@
+import { playWaveNow } from './rogue-run.test-helper';
 import { describe, expect, it } from 'vitest';
 import type { ArchitectureGraph } from '@sdq/shared';
 import type { AnalyticsProps } from '../analytics/track';
@@ -47,7 +48,7 @@ function playRun(c: RogueController, cashOutAt: number | null): void {
     if (status === 'building') {
       const g = c.workingGraph();
       const sturdier: ArchitectureGraph = { ...g, nodes: g.nodes.map((n) => (n.type === 'app_server' ? { ...n, replicas: 3 } : n)) };
-      if (!c.startWave(sturdier).ok) c.startWave(g);
+      if (!playWaveNow(c, sturdier).ok) playWaveNow(c, g);
     } else if (status === 'crossroads') {
       crossroads++;
       if (cashOutAt !== null && crossroads >= cashOutAt) c.cashout();
@@ -83,7 +84,7 @@ describe('Ultimato telemetry (RG-11, design §8 / §13.13)', () => {
   it('the daily run says only its kind, too', () => {
     const calls: Array<[string, AnalyticsProps | undefined]> = [];
     const c = createRogueController({ start: { kind: 'daily', date: '2026-12-06' }, mode: 'rogue', storage: memoryStorage(), trackFn: (name, props) => calls.push([name, props]) });
-    expect(calls[0]).toEqual(['rogue_start', { seedKind: 'daily', rules: 'v2' }]);
+    expect(calls[0]).toEqual(['rogue_start', { seedKind: 'daily', rules: 'v3' }]);
     expect(JSON.stringify(calls)).not.toContain(String(c.state().seed));
   });
 

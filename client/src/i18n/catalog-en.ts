@@ -688,6 +688,8 @@ export type UiStringKey =
   | 'shortcuts.pan'
   | 'shortcuts.panKeys'
   | 'shortcuts.fit'
+  | 'shortcuts.waveSpeed'
+  | 'shortcuts.wavePause'
   | 'shortcuts.lock'
   | 'shortcuts.map'
   | 'shortcuts.search'
@@ -1287,6 +1289,8 @@ export const CATALOG_EN: UiCatalog = {
   'shortcuts.pan': "Pan the view",
   'shortcuts.panKeys': "Space + drag · middle button",
   'shortcuts.fit': "Fit the drawing",
+  'shortcuts.waveSpeed': "Ultimato: start the wave, then speed up / normal speed",
+  'shortcuts.wavePause': "Ultimato: pause or resume the wave",
   'shortcuts.lock': "Lock or unlock editing",
   'shortcuts.map': "Minimap",
   'shortcuts.search': "Search the Grimório",

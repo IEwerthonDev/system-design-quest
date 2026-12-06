@@ -118,6 +118,8 @@ const SHORTCUT_ROWS: ReadonlyArray<{ labelKey: string; keys: string | (() => str
   { labelKey: 'shortcuts.delete', keys: 'Del' },
   { labelKey: 'shortcuts.panels', keys: 'Ctrl+B · ]' },
   { labelKey: 'shortcuts.help', keys: '?' },
+  { labelKey: 'shortcuts.waveSpeed', keys: 'V' },
+  { labelKey: 'shortcuts.wavePause', keys: 'P' },
 ];
 
 export interface ShortcutsDialog {

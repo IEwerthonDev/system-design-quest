@@ -144,7 +144,7 @@ import { bindDraftAutosave, type SessionDraft } from './draft';
 import { isTouchLayout } from '../ui/breakpoints';
 import { CANVAS_ADD_HERE_EVENT } from '../blueprint/blueprint-canvas';
 import { rogueTestState, type RogueController, type RogueStart } from '../rogue/rogue-controller';
-import { mountRogueChrome, type RogueTimer } from '../rogue/rogue-session';
+import { mountRogueChrome, type RogueChrome, type RogueTimer } from '../rogue/rogue-session';
 import type { RogueScreens } from '../ui/rogue-screens';
 import type { RogueWaveOptions } from '../ui/rogue-wave';
 import { mountVfx } from '../vfx/mount-vfx';
@@ -171,6 +171,8 @@ export interface MountPhaseNavigationOptions {
   rogueTimer?: RogueTimer;
   /** Ultimato: wave strip timing (tests). */
   rogueWave?: RogueWaveOptions;
+  /** Ultimato: hands the chrome over once mounted (tests drive the live wave clock with it). */
+  onRogueChrome?: (chrome: RogueChrome) => void;
   /** Free lab: load a starter design and start an incident drill right away (F4). */
   startIncident?: boolean;
   /** Free lab: today's diagnosis, checked on the player's drawing from a card over the canvas. */
@@ -1381,9 +1383,16 @@ export function mountPhaseNavigation(
         screens: options.rogueScreens,
         timer: options.rogueTimer,
         wave: options.rogueWave,
+        canvas: blueprint
+          ? {
+              setPressureSource: (source) => blueprint.setPressureSource?.(source),
+              refreshPressures: () => blueprint.refreshPressures(),
+            }
+          : undefined,
       })
     : null;
   /* test doubles of the canvas have no DOM root: no stage to draw on, no effects */
+  if (rogueChrome) options.onRogueChrome?.(rogueChrome);
   const vfx = blueprint?.root instanceof HTMLElement ? mountVfx({ canvas: blueprint, rogue, storage: options.storage }) : null;
   if (rogueChrome) {
     panelTabs.push({ id: 'rogue', labelKey: 'rogue.tab', root: rogueChrome.panel.root });

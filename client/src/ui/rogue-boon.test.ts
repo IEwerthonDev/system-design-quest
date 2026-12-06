@@ -1,3 +1,4 @@
+import { playWaveNow } from '../rogue/rogue-run.test-helper';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getBoon, ROGUE_START_GRAPH } from '@sdq/shared';
 import { setLocale } from '../i18n/locale';
@@ -28,7 +29,7 @@ function atBlessing(storage: Storage = memoryStorage(), seed = 123): RogueContro
   const c = createRogueController({ start: { kind: 'free', seed }, mode: 'rogue', storage, trackFn: () => undefined });
   for (let i = 0; i < 12 && c.status() !== 'blessing'; i++) {
     if (c.status() === 'crossroads') c.choose(0);
-    else c.startWave(ROGUE_START_GRAPH);
+    else playWaveNow(c, ROGUE_START_GRAPH);
   }
   expect(c.status()).toBe('blessing');
   return c;
@@ -173,6 +174,8 @@ describe('Pato de borracha on the canvas (T29)', () => {
     expect(window.__GAME_STATE__.rogue!.duck).toBe(expected.nodeId);
     expect(document.querySelector('[data-testid="rogue-duck"]')!.textContent).toMatch(/^Pato de borracha: .+ (cede primeiro na próxima onda, (aos \d+ s|já no começo)|é o nó mais carregado)/);
     document.querySelector<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
+    expect(document.querySelector('.sdq-node[data-duck]')).toBeNull();
+    c.finishWave();
     expect(c.state().boons.some((b) => b.boonId === 'rubber_duck')).toBe(false);
     if (c.status() === 'crossroads') c.choose(0);
     expect(document.querySelector('.sdq-node[data-duck]')).toBeNull();

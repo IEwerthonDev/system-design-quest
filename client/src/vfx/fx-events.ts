@@ -59,6 +59,9 @@ export type FxEvent =
   | { kind: 'rogue.relic.gained'; relicId: string; name: string }
   | { kind: 'rogue.wave.started'; round: number; rps: number; durationMs: number; beats: WaveBeat[]; labels: Record<string, string> }
   | { kind: 'rogue.wave.cleared'; round: number; points: number }
+  | { kind: 'rogue.wave.fixed'; nodeId: string; label: string; nextId: string | null; nextLabel: string | null; text: string }
+  | { kind: 'rogue.wave.strike'; round: number; name: string; targets: string[] }
+  | { kind: 'rogue.wave.peak'; round: number; text: string }
   | { kind: 'rogue.wave.wounded'; round: number; damage: number; causes: WoundCause[]; absorbed: number; culprit: string | null; culpritLabel: string | null; pct: number }
   | { kind: 'rogue.run.broken'; score: number }
   | { kind: 'rogue.run.victory'; score: number }
@@ -91,6 +94,12 @@ export function fxKey(e: FxEvent): string {
     case 'rogue.boon.applied':
     case 'rogue.boon.expired':
       return `${e.kind}:${e.boonId}`;
+    case 'rogue.wave.fixed':
+      return `${e.kind}:${e.nodeId}`;
+    case 'rogue.wave.strike':
+      return `${e.kind}:${e.round}:${e.name}`;
+    case 'rogue.wave.peak':
+      return `${e.kind}:${e.round}:${e.text}`;
     case 'rogue.wave.started':
     case 'rogue.wave.cleared':
     case 'rogue.wave.wounded':

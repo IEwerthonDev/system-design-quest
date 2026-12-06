@@ -49,6 +49,10 @@ function phrase(e: FxEvent): Tone[] | null {
       ];
     case 'rogue.wave.cleared':
       return arpeggio([523, 659, 784], 0.07, 0.22, 0.05);
+    case 'rogue.wave.fixed':
+      return arpeggio([440, 659], 0.07, 0.18, 0.04);
+    case 'rogue.wave.strike':
+      return [{ freq: 90, dur: 0.18, gain: 0.08 }];
     case 'rogue.wave.wounded':
       return arpeggio([220, 196, 147], 0.11, 0.26, 0.06);
     case 'rogue.run.victory':

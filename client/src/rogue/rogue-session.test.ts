@@ -7,6 +7,7 @@ import { mountPhaseNavigation, type PhaseNavigation } from '../session/phase-nav
 import { getGraph, getSession, resetSessionStore, setGraph } from '../session/session-store';
 import { initGameState } from '../test-hook';
 import { createRogueController, type RogueController } from './rogue-controller';
+import type { RogueChrome } from './rogue-session';
 import { rogueEndScreen } from '../ui/rogue-screens';
 import { loadStoredRun } from './rogue-storage';
 import { DRAFT_STORAGE_KEY } from '../storage/keys';
@@ -125,12 +126,21 @@ describe('Ultimato HUD, tab and waves (T18)', () => {
   let nav: PhaseNavigation | null = null;
   let pending: (() => void) | null = null;
   const timer = { setTimeout: (fn: () => void) => ((pending = fn), 1), clearTimeout: () => void (pending = null) };
+  /** The wave clock never runs by itself here: the test moves it with chrome.advance (1 s real = the whole wave). */
+  const still = { setTimeout: () => 0, clearTimeout: () => undefined };
+  const live = { reducedMotion: () => true, timer: still, realMs: 1000, lingerMs: 0 };
+  let chrome: RogueChrome | null = null;
   const q = <T extends Element = HTMLElement>(sel: string): T | null => document.querySelector<T>(sel);
   const mountRun = (seed: number): RogueController => {
     const storage = memoryStorage();
     const c = createRogueController({ start: { kind: 'free', seed }, mode: 'rogue', storage });
-    nav = mountPhaseNavigation(container, { mode: 'rogue', problemId: '__sandbox__', storage, rogue: c, rogueTimer: timer });
+    nav = mountPhaseNavigation(container, { mode: 'rogue', problemId: '__sandbox__', storage, rogue: c, rogueTimer: timer, rogueWave: live, onRogueChrome: (ch) => (chrome = ch) });
     return c;
+  };
+  /** "Iniciar onda", then the wave runs to its last second. */
+  const wholeWave = (): void => {
+    q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
+    chrome!.advance(1100);
   };
   beforeEach(() => {
     setLocale('pt-BR');
@@ -187,11 +197,11 @@ describe('Ultimato HUD, tab and waves (T18)', () => {
 
   it('a whole cycle: two waves, the Crossroads placeholder, a choice, and the curse shows in the HUD', () => {
     const c = mountRun(24);
-    q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
+    wholeWave();
     expect(window.__GAME_STATE__.rogue).toMatchObject({ round: 2, status: 'building', lastWave: { round: 1 } });
     expect(q('[data-testid="rogue-wave-result"]')!.textContent).toContain('Onda 1');
     expect(getGraph().simulation?.rps).toBe(1450);
-    q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
+    wholeWave();
     expect(c.status()).toBe('crossroads');
     const screen = q('[data-testid="rogue-crossroads"]')!;
     expect(screen.getAttribute('role')).toBe('dialog');
@@ -222,12 +232,14 @@ describe('Ultimato HUD, tab and waves (T18)', () => {
       storage,
       rogue: c,
       rogueTimer: timer,
+      rogueWave: live,
+      onRogueChrome: (ch) => (chrome = ch),
       onRogueRestart: restart,
       onExitToLibrary: exit,
       rogueScreens: { end: rogueEndScreen({ api, recordProgress: () => null, track: vi.fn() }, () => 'ana') },
     });
-    q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
-    q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
+    wholeWave();
+    wholeWave();
     q<HTMLButtonElement>('[data-testid="rogue-crossroads-cashout"]')!.click();
     expect(c.state()).toMatchObject({ status: 'ended', result: 'cashout' });
     expect(q('[data-testid="rogue-end"]')).not.toBeNull();
@@ -239,25 +251,68 @@ describe('Ultimato HUD, tab and waves (T18)', () => {
     expect(exit).toHaveBeenCalledTimes(1);
   });
 
-  it('the wave strip plays before the Crossroads opens; "Iniciar onda" waits for it', () => {
-    const storage = memoryStorage();
-    const c = createRogueController({ start: { kind: 'free', seed: 24 }, mode: 'rogue', storage });
-    let fire: (() => void) | null = null;
-    const waveTimer = { setTimeout: (fn: () => void) => ((fire = fn), 1), clearTimeout: () => void (fire = null) };
-    nav = mountPhaseNavigation(container, { mode: 'rogue', problemId: '__sandbox__', storage, rogue: c, rogueTimer: timer, rogueWave: { reducedMotion: () => false, timer: waveTimer, lingerMs: 0 } });
+  it('live wave (AD-110): one button starts it, then toggles Acelerar ↔ Velocidade normal; the speed only changes how fast it runs', () => {
+    const c = mountRun(24);
     const start = q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!;
     start.click();
-    expect(q('[data-testid="rogue-wave"]')!.hidden).toBe(false);
-    expect(start.disabled).toBe(true);
-    expect(q('[data-testid="rogue-wave-result"]')).toBeNull();
-    fire!();
+    expect(c.status()).toBe('wave');
     expect(start.disabled).toBe(false);
-    expect(q('[data-testid="rogue-wave-result"]')!.textContent).toContain('Onda 1');
+    expect(start.textContent).toBe('Acelerar');
+    expect(q<HTMLButtonElement>('[data-testid="rogue-wave-pause"]')!.hidden).toBe(false);
+    chrome!.advance(250);
+    expect(window.__GAME_STATE__.rogue!.live).toMatchObject({ speed: 'normal', paused: false });
+    expect(window.__GAME_STATE__.rogue!.live!.clock).toBeCloseTo(15, 0);
     start.click();
-    expect(c.status()).toBe('crossroads');
-    expect(q('[data-testid="rogue-crossroads"]')).toBeNull();
-    q<HTMLButtonElement>('[data-testid="rogue-wave-skip"]')!.click();
-    expect(q('[data-testid="rogue-crossroads"]')).not.toBeNull();
+    expect(start.textContent).toBe('Velocidade normal');
+    chrome!.advance(50);
+    expect(window.__GAME_STATE__.rogue!.live!.clock).toBeCloseTo(33, 0);
+    start.click();
+    expect(start.textContent).toBe('Acelerar');
+    q<HTMLButtonElement>('[data-testid="rogue-wave-pause"]')!.click();
+    chrome!.advance(500);
+    expect(window.__GAME_STATE__.rogue!.live).toMatchObject({ paused: true });
+    expect(window.__GAME_STATE__.rogue!.live!.clock).toBeCloseTo(33, 0);
+    expect(q('[data-testid="rogue-wave-clock"]')!.textContent).toContain('pausada');
+    q<HTMLButtonElement>('[data-testid="rogue-wave-pause"]')!.click();
+    chrome!.advance(1000);
+    expect(c.status()).not.toBe('wave');
+    expect(start.textContent).toBe('Iniciar onda');
+    expect(q('[data-testid="rogue-wave-pause"]')!.hidden).toBe(true);
+    expect(c.speed()).toBe('normal');
+  });
+
+  it('the speed choice stays for the next wave of the run, and V is the shortcut', () => {
+    const c = mountRun(27);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }));
+    expect(c.status()).toBe('wave');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }));
+    expect(c.speed()).toBe('fast');
+    chrome!.advance(200);
+    expect(c.status()).not.toBe('wave');
+    q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
+    expect(q('[data-testid="rogue-start-wave"]')!.textContent).toBe('Velocidade normal');
+  });
+
+  it('fixing the bottleneck in the middle of the wave: the fix enters at that second, the damage stops growing and the status says it held', () => {
+    const c = mountRun(28);
+    const wounding = { ...c.state(), round: 4 };
+    void wounding;
+    const g = getGraph();
+    setGraph({ ...g, nodes: g.nodes.map((n) => (n.id === 'app' ? { ...n, replicas: 1 } : n)) });
+    pending?.();
+    q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
+    chrome!.advance(300);
+    const before = window.__GAME_STATE__.rogue!.live!.damageSoFar;
+    const now = getGraph();
+    setGraph({ ...now, nodes: now.nodes.map((n) => (n.id === 'app' ? { ...n, replicas: 4 } : n)) });
+    chrome!.flush();
+    expect(c.log().commands.filter((cmd) => cmd.kind === 'edit')).toEqual([expect.objectContaining({ kind: 'edit', at: 18 })]);
+    expect(window.__GAME_STATE__.rogue!.live!.resolved).toBe('Gargalo resolvido: App Server aguentou.');
+    const after = window.__GAME_STATE__.rogue!.live!.damageSoFar;
+    expect(after).toBeGreaterThanOrEqual(before);
+    chrome!.advance(800);
+    expect(c.lastRound()!.wave.segments.some((s) => s.rev === 1)).toBe(true);
+    expect(c.lastRound()!.damage).toBeLessThanOrEqual(after);
   });
 
   it('a refused wave tells why (locked type in the drawing)', () => {
