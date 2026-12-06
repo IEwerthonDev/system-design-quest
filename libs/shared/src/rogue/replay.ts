@@ -2,7 +2,7 @@ import type { BoonId } from './boons';
 import type { CurseId } from './curses';
 import { dailySeed, isUtcDate, parseSeed } from './daily';
 import type { RelicId } from './relics';
-import { getRuleset, type RulesetId } from './rules';
+import { getRuleset, isRetiredRuleset, type RulesetId } from './rules';
 import { applyRunCommand, initialRun, type RejectionCode, type RunCommand, type RunMode, type RunState } from './run';
 import type { RunResult } from './score';
 
@@ -21,6 +21,7 @@ export type ReplayCode =
   | RejectionCode
   | 'BAD_LOG'
   | 'UNKNOWN_RULES'
+  | 'RETIRED_RULES'
   | 'BAD_SEED'
   | 'BAD_DAILY_DATE'
   | 'DAILY_SEED_MISMATCH'
@@ -53,7 +54,7 @@ export function parseRunLog(input: unknown): { ok: true; log: RunLog } | { ok: f
   const raw = input as Record<string, unknown>;
   if (raw.v !== 1 || !Array.isArray(raw.commands) || (raw.mode !== 'daily' && raw.mode !== 'free')) return { ok: false, code: 'BAD_LOG' };
   const rules = typeof raw.rules === 'string' ? getRuleset(raw.rules) : null;
-  if (!rules) return { ok: false, code: 'UNKNOWN_RULES' };
+  if (!rules) return { ok: false, code: typeof raw.rules === 'string' && isRetiredRuleset(raw.rules) ? 'RETIRED_RULES' : 'UNKNOWN_RULES' };
   const seed = typeof raw.seed === 'number' ? parseSeed(raw.seed) : null;
   if (seed == null) return { ok: false, code: 'BAD_SEED' };
   const commands = raw.commands as unknown[];

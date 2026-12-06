@@ -8,6 +8,7 @@ const NOW = new Date('2026-12-06T12:00:00Z');
 describe('Ultimato links (RG-01.3)', () => {
   it('reads ?ultimato=<seed>, with or without rules', () => {
     expect(readUltimatoParam('?ultimato=123', NOW)).toEqual({ present: true, raw: '123', start: { kind: 'free', seed: 123 } });
+    expect(readUltimatoParam('?ultimato=123&rules=v3', NOW)).toMatchObject({ start: { kind: 'free', seed: 123 } });
     expect(readUltimatoParam('?ultimato=123&rules=v2', NOW)).toMatchObject({ start: { kind: 'free', seed: 123 } });
     expect(readUltimatoParam('?other=1', NOW)).toEqual({ present: false });
   });
@@ -25,15 +26,15 @@ describe('Ultimato links (RG-01.3)', () => {
   });
 
   it('writes the run into the URL and removes it again, keeping other params', () => {
-    expect(withUltimatoParam('?auth=ok', { mode: 'free', seed: 9, dailyDate: null })).toBe('?auth=ok&ultimato=9&rules=v2');
+    expect(withUltimatoParam('?auth=ok', { mode: 'free', seed: 9, dailyDate: null })).toBe('?auth=ok&ultimato=9&rules=v3');
     expect(withUltimatoParam('', { mode: 'daily', seed: 1, dailyDate: '2026-12-06' })).toBe('?ultimato=daily&date=2026-12-06');
-    expect(withUltimatoParam('?ultimato=9&rules=v2&auth=ok', null)).toBe('?auth=ok');
+    expect(withUltimatoParam('?ultimato=9&rules=v3&auth=ok', null)).toBe('?auth=ok');
   });
 
   it('the share link of the end screen opens the same run', () => {
-    const free = { mode: 'free' as const, seed: 987654, dailyDate: null, rules: 'v2' as const };
+    const free = { mode: 'free' as const, seed: 987654, dailyDate: null, rules: 'v3' as const };
     expect(readUltimatoParam(new URL(rogueSeedLink('https://g.test', free)).search, NOW)).toMatchObject({ start: { kind: 'free', seed: 987654 } });
-    const today = { mode: 'daily' as const, seed: dailySeed('2026-12-06'), dailyDate: '2026-12-06', rules: 'v2' as const };
+    const today = { mode: 'daily' as const, seed: dailySeed('2026-12-06'), dailyDate: '2026-12-06', rules: 'v3' as const };
     expect(readUltimatoParam(new URL(rogueSeedLink('https://g.test', today)).search, NOW)).toMatchObject({ start: { kind: 'daily', date: '2026-12-06' } });
     const past = { ...today, seed: dailySeed('2026-12-01'), dailyDate: '2026-12-01' };
     expect(readUltimatoParam(new URL(rogueSeedLink('https://g.test', past)).search, NOW)).toMatchObject({ start: { kind: 'free', seed: dailySeed('2026-12-01') } });

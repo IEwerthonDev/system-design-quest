@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ActiveBoon } from './boon-effects';
 import { rollBoon } from './boon-offer';
 import { replayRun } from './replay';
-import { ROGUE_RULES_V2 as R } from './rules';
+import { ROGUE_RULES_V3 as R } from './rules';
 import { applyRunCommand, initialRun, ROGUE_START_GRAPH, type RunCommand, type RunState, type RunStep } from './run';
 import { CACHED } from './test-graphs';
 
@@ -125,7 +125,7 @@ describe('blessing in the reducer (RG-13, RG-15)', () => {
       const { state, commands } = play(seed, () => false, (s) => (seed % 2 ? null : 0), true);
       if (!commands.some((c) => c.kind === 'bless')) continue;
       checked++;
-      const out = replayRun(JSON.parse(JSON.stringify({ v: 1, rules: 'v2', seed, mode: 'free', commands })));
+      const out = replayRun(JSON.parse(JSON.stringify({ v: 1, rules: 'v3', seed, mode: 'free', commands })));
       expect(out.ok).toBe(true);
       if (!out.ok) continue;
       expect(out.summary.score).toBe(state.finalScore);

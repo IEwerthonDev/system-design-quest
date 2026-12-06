@@ -5,7 +5,7 @@ import { evaluateSimulation } from '../simulation/evaluate-simulation';
 import { CURSES, getCurse, type CurseId, type Tier } from './curses';
 import { curseCapMultiplier, effectiveSlo, relicCostByNode, resolveStretch, type ActiveCurse, type CurseInstance } from './effects';
 import type { RelicId } from './relics';
-import { ROGUE_RULES_V2 } from './rules';
+import { ROGUE_RULES_V3 } from './rules';
 import { drawing } from './test-graphs';
 import { runWave, strikeLength } from './wave';
 
@@ -182,7 +182,7 @@ describe('zone outage: always a third of a fleet in 3 zones; the tier only chang
   it('the tier sets the duration: 10, 20 and 40 s', () => {
     const def = getCurse('az_outage')!;
     expect(def.strikeSeconds).toEqual([10, 20, 40]);
-    const seconds = ([1, 2, 3] as const).map((tier) => strikeLength({ def, tier, targetId: null, scale: 1, third: 0 }, ROGUE_RULES_V2));
+    const seconds = ([1, 2, 3] as const).map((tier) => strikeLength({ def, tier, targetId: null, scale: 1, third: 0 }, ROGUE_RULES_V3));
     expect(seconds).toEqual([10, 20, 40]);
   });
 });
@@ -226,14 +226,14 @@ describe('replica lag is stale reads (consistency), never an availability error'
     const lag: ActiveCurse[] = [{ curseId: 'replica_lag', tier: 3, targetNodeId: 'sql', since: 2 }];
     const plain = (extra: object) =>
       normalizeGraph(drawing([['client', 'client_web'], ['lb', 'load_balancer'], ['app', 'app_server', 3], ['sql', 'sql_db', 1, { kind: 'sql_db', replicationFactor: 3, ...extra }]], ['client>lb', 'lb>app', 'app>sql']));
-    const calm = runWave(plain({}), state([]), ROGUE_RULES_V2);
-    const stale = runWave(plain({}), state(lag), ROGUE_RULES_V2);
+    const calm = runWave(plain({}), state([]), ROGUE_RULES_V3);
+    const stale = runWave(plain({}), state(lag), ROGUE_RULES_V3);
     expect(stale.budgetUsedPct).toBe(calm.budgetUsedPct);
-    expect(stale.staleReadPct).toBeGreaterThan(ROGUE_RULES_V2.consistency.staleReadSloPct);
+    expect(stale.staleReadPct).toBeGreaterThan(ROGUE_RULES_V3.consistency.staleReadSloPct);
     expect(stale.damage.stale).toBeGreaterThan(0);
     expect(stale.outcome).toBe('wounded');
     expect(stale.staleReadPct).toBeCloseTo((100 * 0.5 * 2) / 3, 0);
-    const safe = runWave(plain({ readYourWrites: true }), state(lag), ROGUE_RULES_V2);
+    const safe = runWave(plain({ readYourWrites: true }), state(lag), ROGUE_RULES_V3);
     expect(safe.staleReadPct).toBe(0);
     expect(safe.damage.stale).toBeUndefined();
   });

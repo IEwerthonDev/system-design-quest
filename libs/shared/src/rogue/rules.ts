@@ -1,13 +1,27 @@
 import type { ComponentType } from '../schema/component-types';
+import { SIMULATION_ENGINE_VERSION } from '../simulation/engine-version';
 
-export type RulesetId = 'v2';
+export type RulesetId = 'v3';
+
+/**
+ * Rulesets whose simulation engine no longer exists (v2: before the realism pass of the engine). A run
+ * played under one cannot be replayed, so it is turned away as retired, never as a mismatched log.
+ */
+export const RETIRED_RULESET_IDS: readonly string[] = ['v2'];
+
+export function isRetiredRuleset(id: string): boolean {
+  return RETIRED_RULESET_IDS.includes(id);
+}
 
 /**
  * Numbers of the Ultimato (spec §5 with BALANCEAMENTO §10 items 5–8). A ruleset is frozen once
  * published: replays of old runs use the ruleset they were played with, so changes create a new id.
+ * A change in the engine that moves any wave result is such a change too.
  */
 export interface Ruleset {
   id: RulesetId;
+  /** Version of the simulation engine the ruleset was published with; replays only run on that engine. */
+  engine: number;
   rounds: number;
   crossroadsEvery: number;
   load: { baseRps: number; growth: number; roundTo: number; readRatio: number };
@@ -35,8 +49,9 @@ export interface Ruleset {
   limits: { maxCommands: number; maxSeals: number; maxNodes: number; maxEdges: number };
 }
 
-export const ROGUE_RULES_V2: Ruleset = {
-  id: 'v2',
+export const ROGUE_RULES_V3: Ruleset = {
+  id: 'v3',
+  engine: SIMULATION_ENGINE_VERSION,
   rounds: 10,
   crossroadsEvery: 2,
   load: { baseRps: 1000, growth: 1.45, roundTo: 50, readRatio: 80 },
@@ -63,24 +78,24 @@ export const ROGUE_RULES_V2: Ruleset = {
   limits: { maxCommands: 40, maxSeals: 10, maxNodes: 200, maxEdges: 600 },
 };
 
-export const ROGUE_RULES: Readonly<Record<RulesetId, Ruleset>> = { v2: ROGUE_RULES_V2 };
-export const CURRENT_RULES_ID: RulesetId = 'v2';
+export const ROGUE_RULES: Readonly<Record<RulesetId, Ruleset>> = { v3: ROGUE_RULES_V3 };
+export const CURRENT_RULES_ID: RulesetId = 'v3';
 
 export function getRuleset(id: string): Ruleset | null {
   return Object.prototype.hasOwnProperty.call(ROGUE_RULES, id) ? ROGUE_RULES[id as RulesetId] : null;
 }
 
 /** Load of round r: base × growth^(r−1), rounded to the nearest 50 RPS. */
-export function roundRps(round: number, rules: Ruleset = ROGUE_RULES_V2): number {
+export function roundRps(round: number, rules: Ruleset = ROGUE_RULES_V3): number {
   const { baseRps, growth, roundTo } = rules.load;
   return Math.round((baseRps * Math.pow(growth, round - 1)) / roundTo) * roundTo;
 }
 
 /** Monthly cost ceiling of round r before curse and boon multipliers (Tesouro). */
-export function roundCapUsd(round: number, bonusUsd: number, rules: Ruleset = ROGUE_RULES_V2): number {
+export function roundCapUsd(round: number, bonusUsd: number, rules: Ruleset = ROGUE_RULES_V3): number {
   return rules.cap.baseUsd + rules.cap.perRpsUsd * roundRps(round, rules) + bonusUsd;
 }
 
-export function isCrossroadsRound(round: number, rules: Ruleset = ROGUE_RULES_V2): boolean {
+export function isCrossroadsRound(round: number, rules: Ruleset = ROGUE_RULES_V3): boolean {
   return round % rules.crossroadsEvery === 0 && round < rules.rounds;
 }
