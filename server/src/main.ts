@@ -5,6 +5,7 @@ import { registerMentorRoutes } from './routes/mentor';
 import { registerLeaderboardRoutes } from './routes/leaderboard';
 import { registerSessionRoutes } from './routes/sessions';
 import { registerProgressRoutes } from './routes/progress';
+import { registerRogueRoutes } from './routes/rogue';
 import type { LlmClient } from './judge/mock-llm-client';
 import type { LeaderboardStore } from './leaderboard/store';
 import type { SessionStore } from './sessions/store';
@@ -29,6 +30,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
   await registerLeaderboardRoutes(app, { store: options.leaderboardStore });
   await registerSessionRoutes(app, { env, store: options.sessionStore });
   await registerProgressRoutes(app, { env });
+  await registerRogueRoutes(app, { env });
   return app;
 }
 

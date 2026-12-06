@@ -17,6 +17,7 @@ bundle_api server/src/vercel/api-cron.ts api/cron.js
 bundle_api server/src/vercel/api-auth.ts api/auth.js
 bundle_api server/src/vercel/api-mentor.ts api/mentor.js
 bundle_api server/src/vercel/api-progress.ts api/progress.js
+bundle_api server/src/vercel/api-rogue.ts api/rogue.js
 npx nx run client:build
 # `/` precisa de index.html: sem ele a Vercel resolve `/` para outro index.*.html (servia o EN).
 cp dist/client/index.pt.html dist/client/index.html
