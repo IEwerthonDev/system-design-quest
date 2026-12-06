@@ -188,9 +188,8 @@ describe('session store', () => {
     expect(window.__GAME_STATE__.judgeResult).toEqual(judgeResult);
   });
 
-  it('a saved interview (or an old speedrun) reopens as practice: its clock is over (AD-066)', () => {
+  it('a saved interview reopens as practice: its clock is over (AD-066)', () => {
     expect(reopenMode('interview')).toBe('study');
-    expect(reopenMode('speedrun')).toBe('study');
     expect(reopenMode('sandbox')).toBe('sandbox');
     expect(reopenMode(undefined)).toBe('study');
     const session = hydrateFromDesignSession({
@@ -199,7 +198,7 @@ describe('session store', () => {
       playerNickname: 'alice',
       status: 'approved',
       graph: sampleGraph,
-      mode: 'speedrun' as never,
+      mode: 'interview',
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
     });

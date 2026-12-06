@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bootstrapApp, clearAppUi } from './bootstrap';
 import { PREFERENCES_STORAGE_KEY, resetPreferences } from './storage/preferences';
+import { ULTIMATO_INTRO_COUNT_KEY } from './ui/ultimato-intro';
 import { dailySeed } from '@sdq/shared';
 
 vi.mock('./session/phase-navigation', () => ({
@@ -86,7 +87,7 @@ describe('bootstrapApp', () => {
   });
 
   it('opens problem library for returning users', () => {
-    storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ onboardingCompleted: true, soundEnabled: true }));
+    storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ soundEnabled: true }));
     bootstrapApp(container, null, { storage });
 
     expect(mountProblemLibrary).toHaveBeenCalled();
@@ -351,6 +352,18 @@ describe('bootstrapApp', () => {
       container.replaceChildren();
       at('?ultimato=77');
       expect(container.querySelector('[data-testid="ultimato-intro"]')).toBeNull();
+    });
+
+    it('AD-067: the intro greets only the first 3 fresh runs (closing on × counts); the 4th starts without it', () => {
+      at('?ultimato=101');
+      container.querySelector<HTMLButtonElement>('[data-testid="ultimato-intro-close"]')!.click();
+      for (const seed of [102, 103, 104]) {
+        container.replaceChildren();
+        at(`?ultimato=${seed}`);
+      }
+      expect(vi.mocked(mountPhaseNavigation).mock.calls.at(-1)![1]!.rogue!.state()).toMatchObject({ seed: 104, round: 1 });
+      expect(container.querySelector('[data-testid="ultimato-intro"]')).toBeNull();
+      expect(storage.getItem(ULTIMATO_INTRO_COUNT_KEY)).toBe('3');
     });
 
     it('picking "Jogar o do dia" on the board opens the daily run and puts its seed in the URL', () => {

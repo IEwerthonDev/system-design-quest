@@ -231,7 +231,7 @@ describe('landing v2 (LANDING-V2 §3–§10)', () => {
   it('facts show counted numbers', async () => {
     await mount();
     const nums = [...host.querySelectorAll('[data-testid="landing-facts"] dt')].map((d) => d.textContent);
-    expect(nums).toEqual(['5', '26', '18', '24', 'PT/EN', 'MIT']);
+    expect(nums).toEqual(['5', '26', '18', '23', 'PT/EN', 'MIT']);
   });
 
   it('hydrates prerendered HTML instead of rendering it again', async () => {

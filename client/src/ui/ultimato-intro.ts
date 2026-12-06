@@ -4,6 +4,32 @@ import { t } from '../i18n/t';
 /** How long the notice stays up when nobody touches it. */
 export const ULTIMATO_INTRO_MS = 5000;
 const STYLE_ID = 'sdq-ult-intro-styles';
+export const ULTIMATO_INTRO_COUNT_KEY = 'sdq-ultimato-intro-count';
+/** The notice only greets the first few fresh runs; after that the player knows the way. */
+export const ULTIMATO_INTRO_MAX_SHOWS = 3;
+
+type CountStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
+function defaultStorage(): CountStorage | null {
+  return typeof localStorage === 'undefined' ? null : localStorage;
+}
+
+/**
+ * True while the notice is still owed (fewer than `ULTIMATO_INTRO_MAX_SHOWS` shown) and counts this
+ * showing. Closing it early still counts. Without storage it always shows.
+ */
+export function claimUltimatoIntro(storage: CountStorage | null = defaultStorage()): boolean {
+  if (!storage) return true;
+  try {
+    const shown = Number.parseInt(storage.getItem(ULTIMATO_INTRO_COUNT_KEY) ?? '0', 10);
+    const count = Number.isFinite(shown) && shown > 0 ? shown : 0;
+    if (count >= ULTIMATO_INTRO_MAX_SHOWS) return false;
+    storage.setItem(ULTIMATO_INTRO_COUNT_KEY, String(count + 1));
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 function ensureStyles(): void {
   if (document.getElementById(STYLE_ID)) return;

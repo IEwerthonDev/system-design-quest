@@ -26,7 +26,6 @@ export interface StationView extends MissionRef {
   teaches: string;
   open: boolean;
   sealed: boolean;
-  veteran: boolean;
   /** First open, unsealed mission: the one the board puts forward. */
   current: boolean;
   starsEarned: number;
@@ -68,7 +67,6 @@ export function missionStations(state: ProgressState, locale: Locale): StationVi
       teaches: mission.teaches.main[locale],
       open: entry.open,
       sealed: entry.sealed,
-      veteran: entry.veteran,
       current: entry.id === current,
       starsEarned: Math.min(mission.bonuses.length, record?.stars?.length ?? 0),
       starsTotal: mission.bonuses.length,

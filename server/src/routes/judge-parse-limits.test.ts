@@ -34,9 +34,9 @@ describe('entrada do juiz', () => {
     expect(parseJudgeRequestBody({ ...base(), problemId: 'p'.repeat(500) }).ok).toBe(false);
   });
 
-  it('aceita o modo entrevista e lê o speedrun de cliente antigo como entrevista (AD-066)', () => {
+  it('aceita o modo entrevista e recusa o speedrun aposentado (AD-066)', () => {
     expect(parseJudgeRequestBody({ ...base(), mode: 'interview' })).toMatchObject({ ok: true, input: { mode: 'interview' } });
-    expect(parseJudgeRequestBody({ ...base(), mode: 'speedrun' })).toMatchObject({ ok: true, input: { mode: 'interview' } });
+    expect(parseJudgeRequestBody({ ...base(), mode: 'speedrun' })).toMatchObject({ ok: false });
     expect(parseJudgeRequestBody({ ...base(), mode: 'rogue' })).toMatchObject({ ok: false });
   });
 });

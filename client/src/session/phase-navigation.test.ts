@@ -328,7 +328,6 @@ describe('phase navigation', () => {
       expect(stored.v).toBe(2);
       expect(stored.quests['url-shortener']!.bestXp).toBe(expected);
       expect(stored.quests['url-shortener']!.sealed).toBe(false);
-      expect('completions' in stored).toBe(false);
       nav.sync();
       expect(JSON.parse(localStorage.getItem('sdq-progress')!).quests['url-shortener'].bestXp).toBe(expected);
       expect(container.querySelectorAll('[data-testid="result-xp-box"]')).toHaveLength(1);

@@ -48,22 +48,12 @@ describe('preferences soundEnabled', () => {
     expect(loadPreferences(storage).soundEnabled).toBe(true);
   });
 
-  it('fills soundEnabled true when legacy prefs omit the field', () => {
-    storage.setItem(
-      'sdq-user-preferences',
-      JSON.stringify({
-        onboardingCompleted: true,
-        experienceLevel: 'experienced',
-        guidedModeRequested: false,
-        libraryUnlocked: true,
-      }),
-    );
-    expect(loadPreferences(storage).soundEnabled).toBe(true);
-  });
-
-  it('keeps legacy fields it no longer reads when saving, so the intro still knows an old player', () => {
-    storage.setItem('sdq-user-preferences', JSON.stringify({ onboardingCompleted: true }));
+  it('reads only soundEnabled: a missing or wrong field falls back to on, and unknown fields are not kept', () => {
+    storage.setItem('sdq-user-preferences', JSON.stringify({ soundEnabled: 'no', extra: 1 }));
+    expect(loadPreferences(storage)).toEqual({ soundEnabled: true });
     savePreferences({ soundEnabled: false }, storage);
-    expect(JSON.parse(storage.getItem('sdq-user-preferences')!)).toMatchObject({ onboardingCompleted: true, soundEnabled: false });
+    expect(JSON.parse(storage.getItem('sdq-user-preferences')!)).toEqual({ soundEnabled: false });
+    storage.setItem('sdq-user-preferences', 'null');
+    expect(loadPreferences(storage)).toEqual({ soundEnabled: true });
   });
 });

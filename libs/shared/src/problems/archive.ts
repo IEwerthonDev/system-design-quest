@@ -64,10 +64,3 @@ export function isV2MissionId(id: string): id is V2MissionId {
   return V2.has(id);
 }
 
-/** Pre-v2 difficulty of a mission whose record can predate v2 (archived or kept id). */
-export function legacyDifficulty(id: string): Difficulty | undefined {
-  if (isArchivedProblemId(id)) return ARCHIVED_PROBLEM_DIFFICULTY[id];
-  if (id === 'url-shortener' || id === 'rate-limiter') return 'easy';
-  if (id === 'chat-system' || id === 'news-feed') return 'medium';
-  return undefined;
-}

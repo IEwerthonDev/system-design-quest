@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { emptyProgress, formatUsd, getProblem, listArchivedProblems, listProblems, type ProgressState } from '@sdq/shared';
+import { emptyProgress, formatUsd, getProblem, listArchivedProblems, listProblems, questXp, type ProgressState } from '@sdq/shared';
 import { mountProblemLibrary } from './problem-library';
-import { PROGRESS_STORAGE_KEY, resetProgress, saveProgressState } from '../storage/progress';
+import { loadProgressState, resetProgress, saveProgressState } from '../storage/progress';
 import { sealVersion } from '../storage/versions';
 import { ARCHIVE_BRAND_PATTERN } from './mission-board-model';
 
@@ -33,11 +33,23 @@ class MemoryStorage implements Storage {
   }
 }
 
-/** Seeds progress the way an older build left it (v1 `completions`); the next load migrates it once. */
+/** Seeds a judged quest record: XP from its verdict and score, sealed when the PASS reaches the seal score. */
 function recordCompletion(id: string, verdict: 'PASS' | 'PARTIAL', score: number, storage: Storage): void {
-  const raw = JSON.parse(storage.getItem(PROGRESS_STORAGE_KEY) ?? '{}') as { completions?: Record<string, unknown> };
-  raw.completions = { ...(raw.completions ?? {}), [id]: { problemId: id, verdict, score, completedAt: '2026-12-01T00:00:00.000Z' } };
-  storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(raw));
+  const state = loadProgressState(storage);
+  const { difficulty } = (getProblem(id) ?? listArchivedProblems().find((p) => p.id === id))!;
+  const at = '2026-12-01T00:00:00.000Z';
+  state.quests[id] = {
+    problemId: id,
+    bestScore: score,
+    bestVerdict: verdict,
+    bestXp: questXp({ problem: { difficulty }, verdict, score }).xp,
+    updatedAt: at,
+    modes: ['study'],
+    locales: ['pt-BR'],
+    ...(verdict === 'PASS' ? { firstPassAt: at } : {}),
+    sealed: verdict === 'PASS' && score >= 80,
+  };
+  saveProgressState(state, storage);
 }
 
 const TRACK = ['url-shortener', 'rate-limiter', 'chat-system', 'news-feed', 'delivery-app'];
@@ -53,6 +65,7 @@ function seedQuest(storage: Storage, id: string, patch: Partial<ProgressState['q
     firstPassAt: '2026-12-01T00:00:00.000Z',
     modes: ['study'],
     locales: ['pt-BR'],
+    sealed: true,
     ...patch,
   };
   saveProgressState(state, storage);
@@ -143,11 +156,11 @@ describe('problem library UI', () => {
     expect(q('[data-testid="library-total-progress"]')!.textContent).toBe('1 de 5 seladas · 2 de 15 estrelas');
   });
 
-  it('M-17: a pre-v2 seal opens F2 as veteran, without F1', () => {
+  it('M-17: a seal in the Archive opens nothing on the track', () => {
     recordCompletion('pastebin', 'PASS', 90, storage);
     mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
-    expect(card('rate-limiter').dataset.open).toBe('true');
-    expect(q('[data-testid="problem-veteran-rate-limiter"]')!.textContent).toBe('Veterano');
+    expect(card('rate-limiter').dataset.open).toBe('false');
+    expect(container.querySelector('[data-testid^="problem-veteran-"]')).toBeNull();
   });
 
   it('starts the guided tutorial on the first visit; practice without the guide is the other button', () => {
@@ -365,7 +378,7 @@ describe('problem library UI', () => {
     const panel = document.querySelector('[data-testid="profile-panel"]')!;
     expect(panel.querySelector('[data-testid="profile-ach-first_seal"]')!.getAttribute('data-locked')).toBe('false');
     expect(panel.querySelector('[data-testid="profile-ach-rogue_victory"]')!.getAttribute('data-locked')).toBe('true');
-    expect(panel.querySelectorAll('[data-testid^="profile-ach-"]')).toHaveLength(24);
+    expect(panel.querySelectorAll('[data-testid^="profile-ach-"]')).toHaveLength(23);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(document.querySelector('[data-testid="profile-panel"]')).toBeNull();
   });

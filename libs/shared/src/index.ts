@@ -244,8 +244,7 @@ export {
   isRogueRunKey,
   emptyProgress,
   mergeProgress,
-  migrateMissionsV2,
-  migrateV1,
+  settleAchievements,
   missionTrack,
   nextMission,
   nextMissionAfter,
@@ -262,7 +261,6 @@ export type {
   ProgressState,
   QuestRecord,
   RogueRecord,
-  V1Completion,
 } from './progress/progress';
 export {
   ARCHIVED_PROBLEM_DIFFICULTY,
@@ -272,7 +270,6 @@ export {
   V2_MISSION_TIER,
   isArchivedProblemId,
   isV2MissionId,
-  legacyDifficulty,
 } from './problems/archive';
 export type { ArchivedProblemId, V2MissionId, V2MissionTier } from './problems/archive';
 export { mulberry32 } from './incident/prng';

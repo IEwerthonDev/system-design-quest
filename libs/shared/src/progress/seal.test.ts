@@ -59,15 +59,14 @@ describe('one seal rule (AD-067): PASS, score ≥ 80, objective and every goal',
     expect(worse.state.quests['url-shortener']!.sealed).toBe(true);
   });
 
-  it('records saved before the rule keep the seal their PASS gave them (grandfathered)', () => {
-    const old: QuestRecord = { problemId: 'url-shortener', bestScore: 85, bestVerdict: 'PASS', bestXp: 85, updatedAt: AT, modes: ['study'], locales: ['pt-BR'], firstPassAt: AT };
+  it('only `sealed` written by a judged attempt counts: a PASS record without it is not sealed', () => {
+    const bare: QuestRecord = { problemId: 'url-shortener', bestScore: 85, bestVerdict: 'PASS', bestXp: 85, updatedAt: AT, modes: ['study'], locales: ['pt-BR'], firstPassAt: AT };
     const s = emptyProgress();
-    s.quests['url-shortener'] = old;
-    expect(isQuestSealed(old)).toBe(true);
-    expect(missionTrack(s).find((m) => m.id === 'rate-limiter')!.open).toBe(true);
-    expect(isQuestSealed({ ...old, bestVerdict: 'PARTIAL' })).toBe(false);
-    const again = judged(s, 'url-shortener', 'PASS', 90, TWO_OPEN);
-    expect(again.state.quests['url-shortener']!.sealed).toBe(true);
+    s.quests['url-shortener'] = bare;
+    expect(isQuestSealed(bare)).toBe(false);
+    expect(isQuestSealed(undefined)).toBe(false);
+    expect(missionTrack(s).find((m) => m.id === 'rate-limiter')!.open).toBe(false);
+    expect(isQuestSealed({ ...bare, sealed: true })).toBe(true);
   });
 
   it('sanitize keeps `sealed`, rejects a non-boolean, and merge keeps any seal', () => {

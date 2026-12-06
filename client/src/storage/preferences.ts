@@ -31,11 +31,8 @@ export function loadPreferences(storage?: Storage): UserPreferences {
   }
 
   try {
-    const parsed = JSON.parse(raw) as Partial<UserPreferences>;
-    return {
-      ...DEFAULT_PREFERENCES,
-      ...parsed,
-    };
+    const parsed = JSON.parse(raw) as Partial<UserPreferences> | null;
+    return { soundEnabled: typeof parsed?.soundEnabled === 'boolean' ? parsed.soundEnabled : DEFAULT_PREFERENCES.soundEnabled };
   } catch {
     return clonePreferences(DEFAULT_PREFERENCES);
   }

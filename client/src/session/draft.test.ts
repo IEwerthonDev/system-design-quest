@@ -183,14 +183,14 @@ describe('session draft', () => {
     expect(loadDraft(storage)).toBeNull();
   });
 
-  it('a draft saved as speedrun before AD-066 resumes as an interview with its time', () => {
+  it('an interview draft resumes with its time; a draft with an unknown mode (the retired speedrun) is dropped', () => {
     storage.setItem(
       DRAFT_STORAGE_KEY,
       JSON.stringify({
         v: 1,
         sessionId: 'old',
         problemId: 'url-shortener',
-        mode: 'speedrun',
+        mode: 'interview',
         phase: 'canvas',
         requirements: { functional: [], nonFunctional: [] },
         graph: { nodes: [appNode], edges: [] },
@@ -199,6 +199,9 @@ describe('session draft', () => {
       }),
     );
     expect(loadDraft(storage)).toMatchObject({ mode: 'interview', elapsedMs: 120_000 });
+    storage.setItem(DRAFT_STORAGE_KEY, storage.getItem(DRAFT_STORAGE_KEY)!.replace('"interview"', '"speedrun"'));
+    expect(loadDraft(storage)).toBeNull();
+    expect(storage.getItem(DRAFT_STORAGE_KEY)).toBeNull();
   });
 });
 

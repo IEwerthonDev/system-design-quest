@@ -9,14 +9,15 @@ const SIZES = [
   { name: 'mobile em pé', width: 390, height: 844 },
 ];
 
-async function fresh(page: Page, introSeen = true): Promise<void> {
-  await page.addInitScript((seen) => {
+async function fresh(page: Page, introSeen = true, ultimatoIntroShown = 0): Promise<void> {
+  await page.addInitScript(({ seen, shown }) => {
     if (!sessionStorage.getItem('sdq-e2e-init')) {
       localStorage.clear();
       if (seen) localStorage.setItem('sdq-intro-seen', '1');
+      if (shown) localStorage.setItem('sdq-ultimato-intro-count', String(shown));
       sessionStorage.setItem('sdq-e2e-init', '1');
     }
-  }, introSeen);
+  }, { seen: introSeen, shown: ultimatoIntroShown });
 }
 
 async function sideBySide(page: Page, a: string, b: string, stacked: boolean): Promise<void> {
@@ -82,6 +83,20 @@ for (const size of SIZES) {
       await page.getByTestId('ultimato-intro-missions').click();
       await expect(page.getByTestId('problem-library')).toBeVisible();
       await expect(page.getByTestId('library-ultimatum-resume')).toBeVisible();
+    });
+
+    test('aviso: só nas 3 primeiras corridas novas; a 4ª começa sem ele', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await fresh(page, true, 2);
+      await page.goto('/play?ultimato=5151');
+      await expect(page.getByTestId('rogue-hud')).toBeVisible().catch(() => test.skip(true, 'Ultimato desligado neste build'));
+      await page.getByTestId('ultimato-intro-close').click();
+      await expect(page.getByTestId('ultimato-intro')).toHaveCount(0);
+      await page.goto('/play?ultimato=5252');
+      await expect(page.getByTestId('rogue-hud')).toBeVisible();
+      await expect(page.getByTestId('rogue-start-wave')).toBeEnabled();
+      await expect(page.getByTestId('ultimato-intro')).toHaveCount(0);
+      expect(await page.evaluate(() => localStorage.getItem('sdq-ultimato-intro-count'))).toBe('3');
     });
   });
 }

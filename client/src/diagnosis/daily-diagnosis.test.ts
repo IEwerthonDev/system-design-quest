@@ -5,7 +5,7 @@ import { dailyDiagnosis, dailySeed, diagnosisPool, plantFault, utcDay } from './
 function sealed(...ids: string[]): ProgressState {
   const state = emptyProgress();
   for (const id of ids) {
-    state.quests[id] = { problemId: id, bestScore: 90, bestVerdict: 'PASS', bestXp: 100, updatedAt: '2026-12-01T00:00:00.000Z', modes: [], locales: [] };
+    state.quests[id] = { problemId: id, bestScore: 90, bestVerdict: 'PASS', bestXp: 100, updatedAt: '2026-12-01T00:00:00.000Z', modes: [], locales: [], sealed: true };
   }
   return state;
 }

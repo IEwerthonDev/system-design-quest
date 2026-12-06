@@ -5,12 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
  * Phone upright = carousel with scroll-snap and position marks; sideways and tablet = the cards side by side.
  * Picking is by tap, "Ver o desenho" hides the offer, the way out stays outside the cards.
  */
-const SEALED_F2 = JSON.stringify({
-  completions: {
-    'url-shortener': { problemId: 'url-shortener', verdict: 'PASS', score: 90, completedAt: '2026-12-01T00:00:00.000Z' },
-    'rate-limiter': { problemId: 'rate-limiter', verdict: 'PASS', score: 88, completedAt: '2026-12-01T00:00:00.000Z' },
-  },
-});
+const SEALED_F2 = JSON.stringify({ v: 2, quests: { 'url-shortener': { problemId: 'url-shortener', bestScore: 90, bestVerdict: 'PASS', bestXp: 90, updatedAt: '2026-12-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], firstPassAt: '2026-12-01T00:00:00.000Z', sealed: true }, 'rate-limiter': { problemId: 'rate-limiter', bestScore: 88, bestVerdict: 'PASS', bestXp: 88, updatedAt: '2026-12-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], firstPassAt: '2026-12-01T00:00:00.000Z', sealed: true } }, incidents: {}, achievements: {}, counters: { comparisons: 0, survivedEvents: [] } });
 
 const rogue = (page: Page) => page.evaluate(() => window.__SDQ_E2E__!.getGameState().rogue ?? null);
 const carousel = (page: Page): boolean => {

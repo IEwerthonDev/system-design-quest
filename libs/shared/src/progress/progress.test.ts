@@ -7,7 +7,6 @@ import {
   applyProgressEvent,
   emptyProgress,
   mergeProgress,
-  migrateV1,
   sanitizeProgress,
   SWIFT_INTERVIEW_MS,
   totalXp,
@@ -75,15 +74,10 @@ describe('XP rules (F3)', () => {
     expect(applyProgressEvent(emptyProgress(), judged(shortener, 'PASS', 90, { elapsedMs: 60_000 })).unlocked).not.toContain('swift');
   });
 
-  it('records saved as speedrun before AD-066 still load and merge, as interview attempts', () => {
-    const old = emptyProgress();
-    old.quests['url-shortener'] = { problemId: 'url-shortener', bestScore: 90, bestVerdict: 'PASS', bestXp: 150, updatedAt: '2026-01-01T00:00:00.000Z', modes: ['speedrun' as never, 'study'], locales: ['pt-BR'] };
-    old.achievements.swift = '2026-01-01T00:00:00.000Z';
-    const clean = sanitizeProgress(JSON.parse(JSON.stringify(old)))!;
-    expect(clean.quests['url-shortener']!.modes).toEqual(['interview', 'study']);
-    expect(clean.quests['url-shortener']!.bestXp).toBe(150);
-    expect(clean.achievements.swift).toBe('2026-01-01T00:00:00.000Z');
-    expect(mergeProgress(old, clean).quests['url-shortener']!.modes).toEqual(['interview', 'study']);
+  it('sanitize refuses a record with a mode it does not know (such as the retired speedrun)', () => {
+    const s = applyProgressEvent(emptyProgress(), judged(shortener, 'PASS', 90)).state;
+    const bad = { ...s, quests: { 'url-shortener': { ...s.quests['url-shortener']!, modes: ['speedrun'] } } };
+    expect(sanitizeProgress(bad)).toBeNull();
   });
 
   it('budget quest at ≤ 85% of the cap earns +10% and light_purse', () => {
@@ -202,13 +196,7 @@ describe('mergeProgress (AC5)', () => {
   });
 });
 
-describe('migrateV1 (AC6) and sanitizeProgress', () => {
-  it('turns completions into quest records with XP from score and verdict', () => {
-    const s = migrateV1({ completions: { 'url-shortener': { verdict: 'PASS', score: 88 } } });
-    expect(s.quests['url-shortener']!.bestXp).toBe(88);
-    expect(s.quests['url-shortener']!.bestVerdict).toBe('PASS');
-  });
-
+describe('sanitizeProgress', () => {
   it('drops a bogus xp field, rejects bad shapes and oversized states', () => {
     const s = applyProgressEvent(emptyProgress(), judged(shortener, 'PASS', 85)).state;
     const clean = sanitizeProgress({ ...s, xp: 999_999 });
@@ -222,11 +210,11 @@ describe('migrateV1 (AC6) and sanitizeProgress', () => {
 });
 
 describe('parseGameMode (AD-066)', () => {
-  it('keeps the three mission modes, opens an old speedrun as an interview and refuses the rest', () => {
+  it('keeps the three mission modes and refuses the rest, the retired speedrun included', () => {
     expect(parseGameMode('study')).toBe('study');
     expect(parseGameMode('interview')).toBe('interview');
     expect(parseGameMode('sandbox')).toBe('sandbox');
-    expect(parseGameMode('speedrun')).toBe('interview');
+    expect(parseGameMode('speedrun')).toBeNull();
     expect(parseGameMode('rogue')).toBeNull();
     expect(parseGameMode(undefined)).toBeNull();
   });

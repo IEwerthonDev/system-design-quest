@@ -7,7 +7,6 @@ import { listProblems, getProblem } from '../problems/index';
 import {
   isArchivedProblemId,
   isV2MissionId,
-  legacyDifficulty,
   V2_MISSION_DIFFICULTY,
   V2_MISSION_IDS,
   V2_MISSION_TIER,
@@ -52,7 +51,6 @@ export type AchievementId =
   | 'full_sky'
   | 'unaided'
   | 'interviewer'
-  | 'veteran'
   | 'rogue_cashout'
   | 'rogue_victory'
   | 'rogue_daily'
@@ -81,7 +79,6 @@ export const ACHIEVEMENT_XP: Record<AchievementId, number> = {
   full_sky: 150,
   unaided: 75,
   interviewer: 100,
-  veteran: 25,
   rogue_cashout: 25,
   rogue_victory: 100,
   rogue_daily: 50,
@@ -117,9 +114,7 @@ export interface QuestRecord {
   estimateOk?: boolean;
   /** A level-3 hint was opened on this mission (blocks `unaided`). */
   hintL3?: boolean;
-  /** Record of a mission that moved to the Archive (read-only, no new XP). */
-  legacy?: true;
-  /** A submission met the seal rule (`isSealed`, AD-067). Absent on records saved before it: see `isQuestSealed`. */
+  /** A submission met the seal rule (`isSealed`, AD-067). Absent = not sealed (e.g. a record with only stars). */
   sealed?: boolean;
 }
 
@@ -193,11 +188,6 @@ export function emptyProgress(): ProgressState {
   return { v: 2, quests: {}, incidents: {}, achievements: {}, counters: { comparisons: 0, survivedEvents: [] } };
 }
 
-/** Records saved before AD-066 say `speedrun`; they count as interview attempts. */
-function normalizeModes(modes: readonly unknown[]): GameMode[] {
-  return union([], modes.map((m) => parseGameMode(m)).filter((m): m is GameMode => m !== null));
-}
-
 function union<T extends string>(a: readonly T[], b: readonly T[]): T[] {
   return [...new Set([...a, ...b])].sort();
 }
@@ -230,8 +220,6 @@ function earnedAchievements(state: ProgressState, trigger: AchievementId[]): Ach
   if (Object.values(state.quests).some((q) => q.locales.includes('en') && q.locales.includes('pt-BR'))) out.add('polyglot');
   if (state.counters.comparisons > 0) out.add('cartographer');
   if (state.counters.survivedEvents.length >= 5) out.add('chaos_tamer');
-  const quests = Object.values(state.quests);
-  if (quests.some((q) => isQuestSealed(q) && isArchivedProblemId(q.problemId))) out.add('veteran');
   const v2 = V2_MISSION_IDS.map((id) => state.quests[id]);
   if (v2.some((q) => (q?.stars?.length ?? 0) >= STARS_PER_MISSION)) out.add('constellation');
   if (v2.every((q) => (q?.stars?.length ?? 0) >= STARS_PER_MISSION)) out.add('full_sky');
@@ -395,11 +383,9 @@ function v2Extras(a: Partial<QuestRecord>, b: Partial<QuestRecord>): Partial<Que
     ...(followUps.length ? { followUps } : {}),
     ...(a.estimateOk || b.estimateOk ? { estimateOk: true } : {}),
     ...(a.hintL3 || b.hintL3 ? { hintL3: true } : {}),
-    ...(a.legacy || b.legacy ? { legacy: true as const } : {}),
   };
 }
 
-/** Both records from before AD-067 stay without `sealed`; otherwise either seal counts. */
 function mergeSealed(a: QuestRecord, b: QuestRecord): Partial<QuestRecord> {
   if (a.sealed === undefined && b.sealed === undefined) return {};
   return { sealed: isQuestSealed(a) || isQuestSealed(b) };
@@ -414,7 +400,7 @@ function mergeQuest(a: QuestRecord, b: QuestRecord): QuestRecord {
     bestVerdict: bestVerdict(a.bestVerdict, b.bestVerdict),
     bestXp: Math.max(a.bestXp, b.bestXp),
     updatedAt: maxIso(a.updatedAt, b.updatedAt),
-    modes: union(normalizeModes(a.modes), normalizeModes(b.modes)),
+    modes: union(a.modes, b.modes),
     locales: union(a.locales, b.locales),
     ...(firstPassAt ? { firstPassAt } : {}),
     ...mergeSealed(a, b),
@@ -487,53 +473,13 @@ export function mergeProgress(a: ProgressState, b: ProgressState): ProgressState
   };
 }
 
-export interface V1Completion {
-  problemId?: string;
-  verdict: Verdict;
-  score: number;
-  completedAt?: string;
-}
-
-/** The old `{ completions }` store becomes quest records with XP from the stored score/verdict. */
-export function migrateV1(v1: { completions: Record<string, V1Completion> }): ProgressState {
-  const state = emptyProgress();
-  for (const [id, c] of Object.entries(v1.completions ?? {})) {
-    const difficulty = getProblem(id)?.difficulty ?? legacyDifficulty(id);
-    if (!difficulty || typeof c?.score !== 'number') continue;
-    const problem = { difficulty, estimatedMinutes: { study: 0 } };
-    const at = c.completedAt ?? '1970-01-01T00:00:00.000Z';
-    const { xp } = questXp({ problem, verdict: c.verdict, score: c.score });
-    state.quests[id] = {
-      problemId: id,
-      bestScore: c.score,
-      bestVerdict: c.verdict,
-      bestXp: xp,
-      updatedAt: at,
-      modes: [],
-      locales: [],
-      ...(c.verdict === 'PASS' ? { firstPassAt: at } : {}),
-    };
-  }
-  const earliest = Object.values(state.quests).reduce<string | undefined>((m, q) => minIso(m, q.updatedAt), undefined);
-  if (earliest) for (const id of earnedAchievements(state, [])) state.achievements[id] = earliest;
-  return state;
-}
-
 /**
- * Missions v2 migration (MISSOES-V2 §6.2), run on every load: idempotent and lossless. Records of
- * archived missions stay as they are (so total XP never drops) and get `legacy: true`; achievements
- * are never revoked; ones that now hold (such as `veteran`) unlock at `at`.
+ * Unlocks, at `at`, the achievements whose condition holds on a state that did not come from one
+ * event (a load, or two devices merged: each half can miss what the union earns). Idempotent; never
+ * revokes.
  */
-export function migrateMissionsV2(s: ProgressState, at: string): { state: ProgressState; unlocked: AchievementId[] } {
-  let quests = s.quests;
-  for (const [id, q] of Object.entries(s.quests)) {
-    if (isArchivedProblemId(id) && !q.legacy) {
-      if (quests === s.quests) quests = { ...s.quests };
-      quests[id] = { ...q, legacy: true };
-    }
-  }
-  const state = quests === s.quests ? s : { ...s, quests };
-  const out = unlock(state, earnedAchievements(state, []), at);
+export function settleAchievements(s: ProgressState, at: string): { state: ProgressState; unlocked: AchievementId[] } {
+  const out = unlock(s, earnedAchievements(s, []), at);
   return { state: out.state, unlocked: out.unlocked };
 }
 
@@ -545,33 +491,21 @@ export interface MissionTrackEntry {
   requires: V2MissionId | null;
   open: boolean;
   sealed: boolean;
-  /** Open only thanks to pre-v2 seals (§6.2 items 4–5), not the track. */
-  veteran: boolean;
 }
 
 const sealed = (state: ProgressState, id: string): boolean => isQuestSealed(state.quests[id]);
 
-/** Linear track F1 → F2 → M1 → M2 → D1 with the veteran exceptions of §6.2. */
+/** Linear track F1 → F2 → M1 → M2 → D1: each mission opens when the one before it is sealed. */
 export function missionTrack(state: ProgressState): MissionTrackEntry[] {
-  const legacySeals = Object.values(state.quests).filter((q) => isQuestSealed(q)).map((q) => legacyDifficulty(q.problemId));
-  const veteranOpen: Record<V2MissionId, boolean> = {
-    'url-shortener': false,
-    'rate-limiter': legacySeals.includes('easy'),
-    'chat-system': legacySeals.includes('medium'),
-    'news-feed': legacySeals.includes('medium'),
-    'delivery-app': sealed(state, 'uber-ride') || sealed(state, 'doordash-delivery'),
-  };
   return V2_MISSION_IDS.map((id, i) => {
     const requires = i === 0 ? null : V2_MISSION_IDS[i - 1]!;
-    const byTrack = requires === null || sealed(state, requires);
     return {
       id,
       tier: V2_MISSION_TIER[id],
       difficulty: V2_MISSION_DIFFICULTY[id],
       requires,
-      open: byTrack || veteranOpen[id],
+      open: requires === null || sealed(state, requires),
       sealed: sealed(state, id),
-      veteran: !byTrack && veteranOpen[id],
     };
   });
 }
@@ -606,9 +540,8 @@ function n(v: unknown, max: number): v is number {
 
 /**
  * Shape check for a client-sent state. Unknown fields (such as a bogus `xp`) are dropped:
- * totals are always recomputed. Returns null when the shape or sizes are wrong. Records of
- * archived missions are kept and marked `legacy`; v2 bonuses on them are dropped, and `legacy`
- * on any other id is ignored.
+ * totals are always recomputed. Returns null when the shape or sizes are wrong. v2 bonuses on
+ * archived missions are dropped.
  */
 export function sanitizeProgress(raw: unknown): ProgressState | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -631,12 +564,12 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
     const ids = (v: unknown, max: number) => v === undefined || (Array.isArray(v) && v.length <= max && v.every((e) => str(e, 60)));
     if (!ids(x.stars, STARS_PER_MISSION) || !ids(x.followUps, FOLLOW_UPS_PER_MISSION)) return null;
     if (x.sealed !== undefined && typeof x.sealed !== 'boolean') return null;
-    for (const flag of ['estimateOk', 'hintL3', 'legacy'] as const) if (x[flag] !== undefined && typeof x[flag] !== 'boolean') return null;
+    for (const flag of ['estimateOk', 'hintL3'] as const) if (x[flag] !== undefined && typeof x[flag] !== 'boolean') return null;
     const archived = isArchivedProblemId(id);
     out.quests[id] = {
       ...v2Extras(
         archived
-          ? { hintL3: x.hintL3 === true, legacy: true }
+          ? { hintL3: x.hintL3 === true }
           : { stars: x.stars as string[] | undefined, followUps: x.followUps as string[] | undefined, estimateOk: x.estimateOk === true, hintL3: x.hintL3 === true },
         {},
       ),
@@ -645,7 +578,7 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
       bestVerdict: x.bestVerdict as Verdict,
       bestXp: Math.round(x.bestXp),
       updatedAt: x.updatedAt,
-      modes: normalizeModes(x.modes),
+      modes: union([], x.modes as GameMode[]),
       locales: union([], x.locales as Locale[]),
       ...(x.firstPassAt ? { firstPassAt: x.firstPassAt as string } : {}),
       ...(typeof x.sealed === 'boolean' ? { sealed: x.sealed } : {}),
