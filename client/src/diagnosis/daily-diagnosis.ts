@@ -79,7 +79,19 @@ export function plantFault(graph: ArchitectureGraph, fault: DiagnosisFault): Arc
 }
 
 /** Faults that really break the mission objective when planted in this drawing (the symptom is always visible). */
+const eligibleCache = new Map<string, ReadonlyArray<{ fault: DiagnosisFault; graph: ArchitectureGraph }>>();
+
 export function eligibleFaults(missionId: V2MissionId, base: 'great' | 'ok'): Array<{ fault: DiagnosisFault; graph: ArchitectureGraph }> {
+  const key = `${missionId}/${base}`;
+  let found = eligibleCache.get(key);
+  if (!found) {
+    found = computeEligibleFaults(missionId, base);
+    eligibleCache.set(key, found);
+  }
+  return found.map(({ fault, graph }) => ({ fault, graph: structuredClone(graph) }));
+}
+
+function computeEligibleFaults(missionId: V2MissionId, base: 'great' | 'ok'): Array<{ fault: DiagnosisFault; graph: ArchitectureGraph }> {
   const mission = getMission(missionId);
   const reference = MISSION_FIXTURES[`${missionId}/${base}`];
   if (!mission || !reference) return [];

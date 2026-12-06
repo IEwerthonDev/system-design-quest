@@ -253,7 +253,7 @@ describe('blueprint canvas', () => {
     connectForTest(canvas, app, cache, 'CACHE');
     connectForTest(canvas, cache, db, 'DB');
     connectForTest(canvas, app, db, 'DB');
-    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 10 });
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', maxMemoryGb: 1, ttlSeconds: 3 });
     setReplicasForTest(canvas, app, 50);
     canvas.updateSimulation({ running: true, traffic: 5, readRatio: 90, speed: 2 });
     expect(canvas.getGraph().simulation?.running).toBe(true);
@@ -276,7 +276,7 @@ describe('blueprint canvas', () => {
     connectForTest(canvas, app, cache, 'CACHE');
     connectForTest(canvas, cache, db, 'DB');
     connectForTest(canvas, app, db, 'DB');
-    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 10 });
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', maxMemoryGb: 1, ttlSeconds: 3 });
     setReplicasForTest(canvas, app, 50);
 
     canvas.updateSimulation({ running: true, traffic: 5, readRatio: 90, speed: 1 });
@@ -308,7 +308,7 @@ describe('blueprint canvas', () => {
     expect(gs.latencyMs?.[db]).toBeGreaterThan(20);
     expect(gs.pressureReasons?.[db]).toContain('o cache guarda poucas chaves');
 
-    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 80 });
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', maxMemoryGb: 4, ttlSeconds: 3600 });
     canvas.updateSimulation({ running: true, traffic: 3, readRatio: 90, speed: 1 });
     const warnCard = host.querySelector(`[data-testid="blueprint-node-${db}"]`) as HTMLElement;
     const warnLabel = warnCard.querySelector('[data-testid="load-label"]') as HTMLElement;
@@ -329,7 +329,7 @@ describe('blueprint canvas', () => {
     expect(warnState.latencyMs?.[db]).toBeLessThan(hotMs);
     expect(warnBar.dataset.latency).toBe(String(warnState.latencyMs?.[db] ?? ''));
 
-    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 95 });
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', maxMemoryGb: 64, ttlSeconds: 86400 });
     canvas.updateSimulation({ running: true, traffic: 1, readRatio: 90, speed: 1 });
     const okCard = host.querySelector(`[data-testid="blueprint-node-${cache}"]`) as HTMLElement;
     const okLabel = okCard.querySelector('[data-testid="load-label"]') as HTMLElement | null;
