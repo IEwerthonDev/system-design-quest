@@ -14,7 +14,6 @@ import {
   type ProgressEvent,
   type ProgressOutcome,
   evaluateSimulation,
-  findHeadroom,
   getChaosEvent,
   getMission,
   getProblem,
@@ -25,6 +24,7 @@ import {
   pickChaosTarget,
   runResilienceProbe,
   SANDBOX_PROBLEM_ID,
+  statusHeadroom,
   URL_SHORTENER_ID,
   verdictToSessionStatus,
 } from '@sdq/shared';
@@ -713,9 +713,14 @@ export function mountPhaseNavigation(
     const layout = canvasLayoutRef.current;
     if (layout) {
       layout.setBadge('findings', latestFindings.length);
-      const headroom = g.nodes.length > 0 && g.edges.length > 0 ? findHeadroom(g) : null;
+      const headroom = g.nodes.length > 0 && g.edges.length > 0 ? statusHeadroom(g, mission) : null;
       const budgetReport = problem.costBudget && !isSandbox ? evaluateCostBudget(problem, g, getLocale()) : null;
-      const missionRps = budgetReport ? budgetReport.workload.readRps + budgetReport.workload.writeRps : null;
+      const missionRps = mission
+        ? mission.workload.totalRps
+        : budgetReport
+          ? budgetReport.workload.readRps + budgetReport.workload.writeRps
+          : null;
+      const missionOk = mission ? (headroom ? headroom.factor >= 1 : null) : (budgetReport?.capacityOk ?? null);
       layout.setCapacity(
         headroom
           ? {
@@ -724,7 +729,7 @@ export function mountPhaseNavigation(
               bottleneck: headroom.bottleneckLabel ?? (headroom.bottleneckId ? componentDisplayName(headroom.bottleneckId) : null),
               ceiling: headroom.bottleneckId === null,
               missionRps,
-              missionOk: budgetReport?.capacityOk ?? null,
+              missionOk,
             }
           : { maxRps: null, currentRps: 0, bottleneck: null },
       );
@@ -1251,7 +1256,7 @@ export function mountPhaseNavigation(
           onNotesChange: (id, notes) => blueprint.setNodeNotes?.(id, notes),
           getOverview: () => {
             const g = getGraph();
-            const headroom = g.nodes.length > 0 && g.edges.length > 0 ? findHeadroom(g) : null;
+            const headroom = g.nodes.length > 0 && g.edges.length > 0 ? statusHeadroom(g, mission) : null;
             return {
               costUsd:
                 g.nodes.length === 0
