@@ -1,7 +1,7 @@
 import {
   applyProgressEvent,
   emptyProgress,
-  migrateMissionsV2,
+  settleAchievements,
   sanitizeProgress,
   type ProgressEvent,
   type ProgressOutcome,
@@ -33,7 +33,7 @@ function readRaw(target: Storage): Record<string, unknown> {
 /** Progression state v2 from `sdq-progress`; anything else (missing, corrupt) is a fresh start. */
 export function loadProgressState(storage?: Storage, now: () => string = () => new Date().toISOString()): ProgressState {
   const raw = readRaw(resolveStorage(storage));
-  return migrateMissionsV2(sanitizeProgress(raw) ?? emptyProgress(), now()).state;
+  return settleAchievements(sanitizeProgress(raw) ?? emptyProgress(), now()).state;
 }
 
 export function saveProgressState(state: ProgressState, storage?: Storage): ProgressState {

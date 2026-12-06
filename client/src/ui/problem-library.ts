@@ -700,14 +700,6 @@ export function mountProblemLibrary(
     if (s.current) tierParts.push(tl('board.tier.next'));
     else if (s.sealed) tierParts.push(tl('board.tier.sealed'));
     tier.append(pip, document.createTextNode(tierParts.join(' · ')));
-    if (s.veteran) {
-      const tag = document.createElement('span');
-      tag.className = 'sdq-library__tag';
-      tag.setAttribute('data-testid', `problem-veteran-${s.id}`);
-      tag.textContent = tl('board.veteran');
-      tag.title = tl('board.veteran.why');
-      tier.append(tag);
-    }
     if (edgeFlags.newProblemIds.includes(s.id)) {
       const neu = document.createElement('span');
       neu.className = 'sdq-library__tag';

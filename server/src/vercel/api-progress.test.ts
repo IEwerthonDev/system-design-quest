@@ -84,21 +84,24 @@ describe('/api/progress (F3 AC7)', () => {
     expect(g.body.state).toEqual(state);
   });
 
-  it('missions v2: archived records are accepted, kept with their XP, marked legacy, and veteran is granted', async () => {
+  it('a merge settles achievements that only the union earns; the retired veteran is refused', async () => {
     const store = new InMemoryProgressStore();
-    const body = emptyProgress();
-    body.quests.pastebin = { problemId: 'pastebin', bestScore: 88, bestVerdict: 'PASS', bestXp: 98, updatedAt: '2026-10-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], firstPassAt: '2026-10-01T00:00:00.000Z', sealed: true };
-    body.achievements.first_seal = '2026-10-01T00:00:00.000Z';
-    const before = totalXp(body);
+    const seal = (id: string) => ({ problemId: id, bestScore: 90, bestVerdict: 'PASS' as const, bestXp: 90, updatedAt: '2026-10-01T00:00:00.000Z', modes: ['study' as const], locales: ['pt-BR' as const], firstPassAt: '2026-10-01T00:00:00.000Z', sealed: true });
+    const first = emptyProgress();
+    first.quests['url-shortener'] = seal('url-shortener');
+    first.achievements.first_seal = '2026-10-01T00:00:00.000Z';
     const now = () => '2026-12-05T00:00:00.000Z';
-    const r = await handleProgressRequest({ method: 'PUT', headers: { cookie }, body, store, authService, now });
+    await handleProgressRequest({ method: 'PUT', headers: { cookie }, body: first, store, authService, now });
+    const second = emptyProgress();
+    second.quests['rate-limiter'] = seal('rate-limiter');
+    second.achievements.first_seal = '2026-11-01T00:00:00.000Z';
+    const r = await handleProgressRequest({ method: 'PUT', headers: { cookie }, body: second, store, authService, now });
     expect(r.status).toBe(200);
     const state = r.body.state as ProgressState;
-    expect(state.quests.pastebin).toMatchObject({ bestXp: 98, legacy: true });
-    expect(state.achievements).toMatchObject({ first_seal: '2026-10-01T00:00:00.000Z', veteran: '2026-12-05T00:00:00.000Z' });
-    expect(r.body.xp).toBe(before + 25);
-    const g = await handleProgressRequest({ method: 'GET', headers: { cookie }, store, authService, now: () => '2027-01-01T00:00:00.000Z' });
-    expect(g.body.state).toEqual(state);
+    expect(state.achievements).toEqual({ first_seal: '2026-10-01T00:00:00.000Z', act_1: '2026-12-05T00:00:00.000Z' });
+    expect(r.body.xp).toBe(totalXp(state));
+    const bad = await handleProgressRequest({ method: 'PUT', headers: { cookie }, body: { ...second, achievements: { veteran: '2026-10-01T00:00:00.000Z' } }, store, authService, now });
+    expect(bad.status).toBe(400);
   });
 
   it('oversized body → 413; malformed body → 400', async () => {

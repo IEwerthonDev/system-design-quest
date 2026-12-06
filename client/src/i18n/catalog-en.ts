@@ -170,8 +170,6 @@ export type UiStringKey =
   | 'ach.unaided.desc'
   | 'ach.interviewer.name'
   | 'ach.interviewer.desc'
-  | 'ach.veteran.name'
-  | 'ach.veteran.desc'
   | 'profile.title'
   | 'profile.open'
   | 'profile.track'
@@ -229,8 +227,6 @@ export type UiStringKey =
   | 'board.tier.tutorial'
   | 'board.tier.next'
   | 'board.tier.sealed'
-  | 'board.veteran'
-  | 'board.veteran.why'
   | 'board.lock'
   | 'board.unlocks'
   | 'board.stars'
@@ -1340,8 +1336,6 @@ export const CATALOG_EN: UiCatalog = {
   'board.tier.tutorial': "Tutorial",
   'board.tier.next': "up next",
   'board.tier.sealed': "sealed",
-  'board.veteran': "Veteran",
-  'board.veteran.why': "Open thanks to the seals you earned before v2.",
   'board.lock': "Seal {kind} to unlock.",
   'board.unlocks': "Sealing this one unlocks {kind}.",
   'board.stars': "{n} of {m} stars",
@@ -1482,8 +1476,6 @@ export const CATALOG_EN: UiCatalog = {
   'ach.unaided.desc': "Sealed all 5 missions without opening a level-3 hint.",
   'ach.interviewer.name': "Interviewer",
   'ach.interviewer.desc': "Answered all 15 interviewer questions.",
-  'ach.veteran.name': "Veteran",
-  'ach.veteran.desc': "Passed a mission that is now in the Archive.",
   'profile.title': "Profile and achievements",
   'profile.open': "Open profile: {level}, {xp} XP",
   'profile.track': "Level up at {next} XP",

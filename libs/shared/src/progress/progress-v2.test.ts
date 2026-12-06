@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { getProblem } from '../problems/index';
-import { ARCHIVED_PROBLEM_IDS, V2_MISSION_IDS, legacyDifficulty } from '../problems/archive';
+import { ARCHIVED_PROBLEM_DIFFICULTY, ARCHIVED_PROBLEM_IDS, V2_MISSION_IDS } from '../problems/archive';
 import {
   ACHIEVEMENT_IDS,
   ACHIEVEMENT_XP,
   applyProgressEvent,
   emptyProgress,
   mergeProgress,
-  migrateMissionsV2,
   missionTrack,
   nextMission,
   sanitizeProgress,
+  settleAchievements,
   totalXp,
   type AchievementId,
   type ProgressState,
@@ -36,8 +36,7 @@ const PROFILES: Record<string, ProgressState> = {
   empty: emptyProgress(),
   newcomer: profile([q('url-shortener', 'PASS', 85, 85)], ['first_seal', 'no_spof']),
   keptOnly: profile([q('url-shortener', 'PASS', 90, 90), q('rate-limiter', 'PARTIAL', 75, 90), q('chat-system', 'PASS', 82, 164)], ['first_seal'], 1),
-  archiveVeteran: profile([q('pastebin', 'PASS', 88, 98), q('youtube', 'PARTIAL', 72, 86), q('url-shortener', 'PASS', 95, 95)], ['first_seal', 'flawless', 'light_purse'], 2),
-  rideVeteran: profile([q('uber-ride', 'PASS', 81, 162), q('instagram', 'FAIL', 40, 0)], ['first_seal', 'cartographer']),
+  archiveSeals: profile([q('pastebin', 'PASS', 88, 98), q('youtube', 'PARTIAL', 72, 86), q('url-shortener', 'PASS', 95, 95)], ['first_seal', 'flawless', 'light_purse'], 2),
   archiveFailsOnly: profile([q('ticketmaster', 'FAIL', 30, 0), q('google-docs', 'PARTIAL', 70, 147)], ['polyglot'], 3),
 };
 
@@ -49,42 +48,36 @@ describe('archive lists (MISSOES-V2 §6.1)', () => {
     for (const id of V2_MISSION_IDS) expect(ARCHIVED_PROBLEM_IDS).not.toContain(id);
     for (const id of [...ARCHIVED_PROBLEM_IDS, 'url-shortener', 'rate-limiter', 'chat-system', 'news-feed']) {
       const p = getProblem(id);
-      if (p) expect(legacyDifficulty(id)).toBe(p.difficulty);
+      if (p && ARCHIVED_PROBLEM_IDS.includes(id as never)) expect(ARCHIVED_PROBLEM_DIFFICULTY[id as keyof typeof ARCHIVED_PROBLEM_DIFFICULTY]).toBe(p.difficulty);
     }
   });
 });
 
-describe('migrateMissionsV2 (§6.2)', () => {
+describe('settleAchievements (load and merge)', () => {
   for (const [name, before] of Object.entries(PROFILES)) {
-    it(`${name}: total XP before = after, nothing lost, idempotent`, () => {
-      const { state, unlocked } = migrateMissionsV2(before, NOW);
+    it(`${name}: records untouched, old unlocks kept, only XP of new unlocks added, idempotent`, () => {
+      const { state, unlocked } = settleAchievements(before, NOW);
       const gained = unlocked.reduce((sum, id) => sum + ACHIEVEMENT_XP[id], 0);
       expect(totalXp(state) - gained).toBe(totalXp(before));
-      expect(Object.keys(state.quests).sort()).toEqual(Object.keys(before.quests).sort());
-      for (const [id, r] of Object.entries(before.quests)) {
-        expect(state.quests[id]).toMatchObject({ bestXp: r.bestXp, bestScore: r.bestScore, bestVerdict: r.bestVerdict });
-        expect(state.quests[id]!.legacy).toBe(ARCHIVED_PROBLEM_IDS.includes(id as never) ? true : undefined);
-      }
+      expect(state.quests).toEqual(before.quests);
       for (const [id, atOld] of Object.entries(before.achievements)) expect(state.achievements[id as AchievementId]).toBe(atOld);
-      expect(state.incidents).toEqual(before.incidents);
-      const again = migrateMissionsV2(state, '2027-01-01T00:00:00.000Z');
+      for (const id of unlocked) expect(state.achievements[id]).toBe(NOW);
+      const again = settleAchievements(state, '2027-01-01T00:00:00.000Z');
       expect(again.state).toEqual(state);
       expect(again.unlocked).toEqual([]);
     });
   }
 
-  it('veteran (25 XP) only for a seal in the Archive; without one the total is strictly equal', () => {
-    expect(migrateMissionsV2(PROFILES.archiveVeteran!, NOW).unlocked).toContain('veteran');
-    expect(migrateMissionsV2(PROFILES.rideVeteran!, NOW).unlocked).toContain('veteran');
-    for (const name of ['empty', 'newcomer', 'keptOnly', 'archiveFailsOnly']) {
-      const { state, unlocked } = migrateMissionsV2(PROFILES[name]!, NOW);
-      expect(unlocked).toEqual([]);
-      expect(totalXp(state)).toBe(totalXp(PROFILES[name]!));
-    }
+  it('two devices that each sealed part of the track earn act_1 once merged', () => {
+    const a = profile([q('url-shortener', 'PASS', 90, 90)], ['first_seal']);
+    const b = profile([q('rate-limiter', 'PASS', 90, 90)], ['first_seal']);
+    expect(settleAchievements(a, NOW).unlocked).toEqual([]);
+    expect(settleAchievements(b, NOW).unlocked).toEqual([]);
+    expect(settleAchievements(mergeProgress(a, b), NOW).unlocked).toEqual(['act_1']);
   });
 
   it('a judged event on an archived mission changes nothing and gives no XP', () => {
-    const before = migrateMissionsV2(PROFILES.archiveVeteran!, NOW).state;
+    const before = PROFILES.archiveSeals!;
     const out = applyProgressEvent(before, { kind: 'judged', problem: getProblem('pastebin')!, result: { verdict: 'PASS', score: 100 }, mode: 'study', findings: [], locale: 'en', at: NOW });
     expect(out.xpGained).toBe(0);
     expect(out.state).toBe(before);
@@ -143,13 +136,14 @@ describe('v2 XP lines (§3.1)', () => {
     expect(t.achievements.unaided).toBe(NOW);
   });
 
-  it('24 achievements (18 + 6 of the Ultimato); the 13 originals keep their XP', () => {
-    expect(ACHIEVEMENT_IDS).toHaveLength(24);
-    expect(ACHIEVEMENT_XP).toMatchObject({ first_seal: 25, act_3: 100, polyglot: 25, constellation: 50, full_sky: 150, unaided: 75, interviewer: 100, veteran: 25 });
+  it('23 achievements (17 + 6 of the Ultimato); the originals keep their XP', () => {
+    expect(ACHIEVEMENT_IDS).toHaveLength(23);
+    expect(ACHIEVEMENT_IDS).not.toContain('veteran');
+    expect(ACHIEVEMENT_XP).toMatchObject({ first_seal: 25, act_3: 100, polyglot: 25, constellation: 50, full_sky: 150, unaided: 75, interviewer: 100 });
   });
 });
 
-describe('mission track (§3.2, §6.2 items 4–5)', () => {
+describe('mission track (§3.2)', () => {
   const open = (s: ProgressState) => missionTrack(s).filter((m) => m.open).map((m) => m.id);
 
   it('linear for new players', () => {
@@ -162,13 +156,10 @@ describe('mission track (§3.2, §6.2 items 4–5)', () => {
     expect(nextMission(all)).toBeNull();
   });
 
-  it('veterans: old easy seal opens F2, old medium opens M1 and M2, ride/delivery opens D1', () => {
-    const easy = missionTrack(profile([q('pastebin', 'PASS', 80, 80)]));
-    expect(easy.find((m) => m.id === 'rate-limiter')).toMatchObject({ open: true, veteran: true });
-    expect(open(profile([q('youtube', 'PASS', 80, 160)]))).toEqual(['url-shortener', 'chat-system', 'news-feed']);
-    const d1 = missionTrack(PROFILES.rideVeteran!).find((m) => m.id === 'delivery-app')!;
-    expect(d1).toMatchObject({ open: true, veteran: true, sealed: false, requires: 'news-feed', tier: 'D1', difficulty: 'hard' });
-    expect(open(profile([q('doordash-delivery', 'PARTIAL', 75, 157)]))).toEqual(['url-shortener']);
+  it('linear for everyone: seals in the Archive open nothing', () => {
+    expect(open(profile([q('pastebin', 'PASS', 80, 80), q('youtube', 'PASS', 80, 160), q('uber-ride', 'PASS', 81, 162)]))).toEqual(['url-shortener']);
+    const d1 = missionTrack(emptyProgress()).find((m) => m.id === 'delivery-app')!;
+    expect(d1).toEqual({ id: 'delivery-app', tier: 'D1', difficulty: 'hard', requires: 'news-feed', open: false, sealed: false });
   });
 });
 
@@ -191,7 +182,6 @@ describe('merge and sync of the new fields', () => {
         ...(rand() < 0.5 ? { followUps: pick(['1', '2', '3']).sort() } : {}),
         ...(rand() < 0.3 ? { estimateOk: true } : {}),
         ...(rand() < 0.3 ? { hintL3: true } : {}),
-        ...(id === 'pastebin' || id === 'uber-ride' ? { legacy: true as const } : {}),
       });
       if (s.quests[id]!.stars?.length === 0) delete s.quests[id]!.stars;
       if (s.quests[id]!.followUps?.length === 0) delete s.quests[id]!.followUps;
@@ -214,10 +204,10 @@ describe('merge and sync of the new fields', () => {
 
   it('union of stars, OR of estimateOk/hintL3 across devices; old achievements survive the merge', () => {
     const a = profile([q('url-shortener', 'PASS', 90, 90, { stars: ['a'], hintL3: true })], ['act_1']);
-    const b = profile([q('url-shortener', 'PARTIAL', 70, 42, { stars: ['b'], estimateOk: true })], ['veteran']);
+    const b = profile([q('url-shortener', 'PARTIAL', 70, 42, { stars: ['b'], estimateOk: true })], ['polyglot']);
     const m = mergeProgress(a, b);
     expect(m.quests['url-shortener']).toMatchObject({ stars: ['a', 'b'], estimateOk: true, hintL3: true, bestXp: 90 });
-    expect(Object.keys(m.achievements).sort()).toEqual(['act_1', 'veteran']);
+    expect(Object.keys(m.achievements).sort()).toEqual(['act_1', 'polyglot']);
   });
 
   it('sanitizeProgress round-trips the new fields and rejects bad ones', () => {
@@ -229,12 +219,9 @@ describe('merge and sync of the new fields', () => {
     expect(bad({ estimateOk: 'yes' })).toBeNull();
   });
 
-  it('sanitizeProgress accepts archived records, marks them legacy and drops v2 bonuses on them', () => {
-    const s = profile([q('pastebin', 'PASS', 88, 98, { stars: ['a'], estimateOk: true }), q('url-shortener', 'PASS', 90, 90, { legacy: true })], ['veteran']);
-    const clean = sanitizeProgress(s)!;
-    expect(clean.quests.pastebin).toEqual(q('pastebin', 'PASS', 88, 98, { legacy: true }));
-    expect(clean.quests['url-shortener']!.legacy).toBeUndefined();
-    expect(clean.achievements.veteran).toBe(T0);
-    for (const id of ARCHIVED_PROBLEM_IDS) expect(sanitizeProgress(profile([q(id, 'FAIL', 10, 0)]))!.quests[id]!.legacy).toBe(true);
+  it('sanitizeProgress drops v2 bonuses on archived records and refuses the retired veteran achievement', () => {
+    const s = profile([q('pastebin', 'PASS', 88, 98, { stars: ['a'], estimateOk: true })]);
+    expect(sanitizeProgress(s)!.quests.pastebin).toEqual(q('pastebin', 'PASS', 88, 98));
+    expect(sanitizeProgress({ ...s, achievements: { veteran: T0 } })).toBeNull();
   });
 });
