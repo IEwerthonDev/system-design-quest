@@ -1,5 +1,7 @@
 import {
   checkPredicate,
+  dailySeed,
+  utcDay,
   getMission,
   missionTrack,
   mulberry32,
@@ -29,21 +31,7 @@ export interface DailyDiagnosis {
   graph: ArchitectureGraph;
 }
 
-export function utcDay(now: Date): string {
-  return now.toISOString().slice(0, 10);
-}
-
-/** Same day, same seed, for everyone: xmur3 over the UTC date (the Ultimato do dia shares it). */
-export function dailySeed(date: string): number {
-  let h = 1779033703 ^ date.length;
-  for (let i = 0; i < date.length; i++) {
-    h = Math.imul(h ^ date.charCodeAt(i), 3432918353);
-    h = (h << 13) | (h >>> 19);
-  }
-  h = Math.imul(h ^ (h >>> 16), 2246822507);
-  h = Math.imul(h ^ (h >>> 13), 3266489909);
-  return (h ^ (h >>> 16)) >>> 0;
-}
+export { dailySeed, utcDay };
 
 /** Missions the draw can pick: only the sealed ones, in track order; with no seal, the F1 only (locked). */
 export function diagnosisPool(state: ProgressState): { open: boolean; missions: V2MissionId[] } {

@@ -322,3 +322,4 @@ export type {
   RubricItemId,
 } from './incident/postmortem-rubric';
 export * from './missions';
+export * from './rogue';
