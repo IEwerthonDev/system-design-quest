@@ -255,7 +255,7 @@ out(`${SEEDS} sementes por bot (sementes \`7919 × i\`), ${BOTS.length} bots, ma
 out();
 out('## Bots');
 out();
-out('- `idle`: sela o desenho inicial (Cliente → LB → App ×2 → SQL) todas as rodadas.');
+out('- `idle`: sela o desenho inicial (Cliente → LB → App ×3 de 2 vCPU → SQL com réplica) todas as rodadas.');
 out('- `greedy`: soma uma unidade no nó mais quente (réplica; no SQL, réplica de leitura até 3 e depois shard) enquanto a previsão da onda está Ferida e o custo cabe no Tesouro.');
 out('- `cache-first`: põe Cache assim que a runa existe e depois faz o `greedy`.');
 out('- `textbook`: (o LB já vem no desenho inicial) tenta Cache → réplicas do SQL → fila → CDN → shards, guarda cada passo que cabe no Tesouro e não piora a previsão, depois `greedy`.');
