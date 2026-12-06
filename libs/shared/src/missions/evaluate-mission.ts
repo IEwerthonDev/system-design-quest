@@ -324,6 +324,23 @@ function fillLive(ctx: MissionContext, live: LiveReadout, value: number | null |
   return live.text[locale].replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
 }
 
+/** A proof step runs the engine (capacity, p99, a disaster, a higher load) instead of reading the drawing's shape. */
+export function isProofPredicate(p: Predicate): boolean {
+  switch (p.kind) {
+    case 'metric':
+    case 'atLoad':
+    case 'underDisaster':
+      return true;
+    case 'all':
+    case 'any':
+      return p.of.some(isProofPredicate);
+    case 'not':
+      return isProofPredicate(p.of);
+    default:
+      return false;
+  }
+}
+
 const CACHE_SIZE = 16;
 const cache = new Map<string, MissionEvaluation>();
 

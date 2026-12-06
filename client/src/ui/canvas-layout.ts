@@ -114,6 +114,10 @@ export interface CanvasLayout {
   /** Phone: a one-time badge on Painéis without opening the sheet (incident start). */
   flagPanels(on: boolean): void;
   setCapacity(readout: CapacityReadout): void;
+  /** v2 mission: the current goal at the end of the HUD status line (MISSOES-V2 §5.4); null hides it. */
+  setMissionGoal(text: string | null): void;
+  /** v2 mission: "3/5" on the Missão button of the phone bars (MISSOES-V2 §5.4); null hides it. */
+  setMissionProgress(progress: { done: number; total: number } | null): void;
   setCost(monthlyUsd: number | null): void;
   /** Submeter: header corner on desktop, last tab-bar slot on phones. */
   attachSubmit(el: HTMLElement): void;
@@ -584,6 +588,24 @@ function injectStyles(): void {
     .sdq-cv-capacity[data-over="true"], .sdq-cv-capacity [data-short="true"] { color: var(--g-hot); }
     .sdq-cv-capacity b { font: 600 13px var(--g-font-mono); color: inherit; }
     .sdq-cv-capacity__mission { color: var(--g-dust); }
+    .sdq-cv-capacity__goal { color: var(--g-bone); }
+    .sdq-cv-capacity__goal[hidden] { display: none; }
+    .sdq-cv-count {
+      min-width: 28px;
+      height: 18px;
+      padding: 0 4px;
+      display: inline-grid;
+      place-items: center;
+      box-sizing: border-box;
+      font: 700 11px var(--g-font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--g-bone);
+      background: var(--g-stone-hi);
+      border: 1px solid var(--g-line-iron);
+      border-radius: var(--g-r-badge);
+    }
+    .sdq-cv-count[data-done="true"] { color: var(--g-ok); border-color: color-mix(in srgb, var(--g-ok) 55%, transparent); }
+    .sdq-cv-count[hidden] { display: none; }
     .sdq-cv-dock .sdq-blueprint-zoom {
       position: static;
       flex: none;
@@ -848,7 +870,7 @@ function injectStyles(): void {
       .sdq-cv-status-cost span { display: none; }
       html.${CANVAS_LAYOUT_CLASS} .sdq-blueprint-link-hint { top: calc(var(--cv-top) + var(--cv-hud) + 8px); }
       html.${CANVAS_LAYOUT_CLASS} .sdq-minimap { display: none !important; }
-      .sdq-cv-capacity__mission { display: none; }
+      .sdq-cv-capacity__mission, .sdq-cv-capacity__goal { display: none; }
       .sdq-cv-tabbar > button[aria-expanded="true"], .sdq-cv-land__btn[aria-expanded="true"] {
         color: var(--g-bone); background: var(--g-arcane-night); border-color: var(--g-arcane);
       }
@@ -1009,6 +1031,7 @@ function injectStyles(): void {
         margin: 0 2px;
       }
       .sdq-cv-tabbar .sdq-cv-badge { position: absolute; top: 2px; right: calc(50% - 26px); }
+      .sdq-cv-tabbar .sdq-cv-count { position: absolute; top: 2px; left: calc(50% + 13px); }
     }
 
     /* Upright tablet: sheets centred so the canvas shows on the sides. */
@@ -1078,6 +1101,7 @@ function injectStyles(): void {
       }
       .sdq-cv-land__btn svg { width: 22px; height: 22px; }
       .sdq-cv-land .sdq-cv-badge { position: absolute; top: 2px; right: 6px; }
+      .sdq-cv-land .sdq-cv-count { height: 16px; min-width: 26px; font-size: 11px; }
       .sdq-cv-land__sep { flex: 1 0 6px; }
       .sdq-cv-land .sdq-blueprint-history { position: static; display: flex; flex-direction: column; gap: 2px; }
       .sdq-cv-land .sdq-blueprint-history button {
@@ -1391,7 +1415,11 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
   const capacityMission = document.createElement('span');
   capacityMission.className = 'sdq-cv-capacity__mission';
   capacityMission.setAttribute('data-testid', 'canvas-capacity-mission');
-  capacity.append(capacityMain, capacityMission);
+  const capacityGoal = document.createElement('span');
+  capacityGoal.className = 'sdq-cv-capacity__goal';
+  capacityGoal.setAttribute('data-testid', 'canvas-capacity-goal');
+  capacityGoal.hidden = true;
+  capacity.append(capacityMain, capacityMission, capacityGoal);
   const zoomValue = document.createElement('span');
   zoomValue.className = 'sdq-cv-zoom-value';
   zoomValue.setAttribute('data-testid', 'canvas-zoom-value');
@@ -1635,7 +1663,8 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     panels: 'canvas.panels',
     disaster: 'panel.chaos',
   };
-  const handButtons: Array<{ id: HandId; btn: HTMLButtonElement; label: HTMLSpanElement; badge?: HTMLSpanElement }> = [];
+  const handButtons: Array<{ id: HandId; btn: HTMLButtonElement; label: HTMLSpanElement; badge?: HTMLSpanElement; count?: HTMLSpanElement }> = [];
+  let missionProgress: { done: number; total: number } | null = null;
   const isHandOpen = (id: HandId): boolean => {
     if (id === 'components') return leftPanels.find((p) => p.id === 'grimoire')?.isOpen() ?? false;
     if (id === 'mission') return leftPanels.find((p) => p.id === 'mission')?.isOpen() ?? false;
@@ -1694,9 +1723,18 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
       badge.hidden = true;
       btn.append(badge);
     }
+    let count: HTMLSpanElement | undefined;
+    if (id === 'mission') {
+      count = document.createElement('span');
+      count.className = 'sdq-cv-count';
+      count.setAttribute('data-testid', `${testId}-count`);
+      count.setAttribute('aria-hidden', 'true');
+      count.hidden = true;
+      btn.append(count);
+    }
     btn.addEventListener('click', () => onHand(id));
     host.append(btn);
-    handButtons.push({ id, btn, label, badge });
+    handButtons.push({ id, btn, label, badge, count });
   };
   const handIds: HandId[] = ['components', ...(hasMission ? (['mission'] as const) : []), 'panels', ...(hasDisaster ? (['disaster'] as const) : [])];
   for (const id of handIds) makeHand(id, tabbar, '', id === 'components' ? 'tabbar-components' : `tabbar-${id}`);
@@ -1708,6 +1746,18 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
   const panelsBtn = handButtons.find((h) => h.id === 'panels' && h.btn.parentElement === tabbar)!.btn;
   const panelsBadges = handButtons.filter((h) => h.badge).map((h) => h.badge!);
   if (options.tabs.length === 0) for (const h of handButtons) if (h.id === 'panels') h.btn.hidden = true;
+  function renderMissionProgress(): void {
+    for (const h of handButtons) {
+      if (!h.count) continue;
+      const p = missionProgress;
+      h.count.hidden = !p;
+      h.count.textContent = p ? `${p.done}/${p.total}` : '';
+      h.count.dataset.done = String(Boolean(p && p.done >= p.total));
+      const name = t(h.btn.dataset.labelKey ?? handLabelKey[h.id]);
+      if (p) h.btn.setAttribute('aria-label', `${name}, ${tReplace('goals.progress', { n: p.done, m: p.total })}`);
+      else h.btn.removeAttribute('aria-label');
+    }
+  }
   function syncExpanded(): void {
     for (const h of handButtons) h.btn.setAttribute('aria-expanded', String(isHandOpen(h.id)));
   }
@@ -1785,6 +1835,7 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     moreBtn.setAttribute('aria-label', t('canvas.more'));
     moreBtn.title = t('canvas.more');
     for (const h of handButtons) h.label.textContent = t(h.btn.dataset.labelKey ?? handLabelKey[h.id]);
+    renderMissionProgress();
     land.setAttribute('aria-label', t('canvas.land.label'));
     rhand.setAttribute('aria-label', t('canvas.rhand.label'));
     tabbar.setAttribute('aria-label', t('canvas.tabbar.label'));
@@ -1948,6 +1999,15 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
       capacityMission.textContent = mission ? ` · ${mission.text}` : '';
       capacityMission.dataset.short = String(Boolean(mission?.short));
       capacity.dataset.over = String(over);
+    },
+    setMissionGoal(text) {
+      capacityGoal.hidden = !text;
+      const next = text ? ` · ${text}` : '';
+      if (capacityGoal.textContent !== next) capacityGoal.textContent = next;
+    },
+    setMissionProgress(progress) {
+      missionProgress = progress;
+      renderMissionProgress();
     },
     setCost(monthlyUsd) {
       cost.hidden = monthlyUsd == null;

@@ -78,6 +78,7 @@ import { mountMissionPanel, type MissionPanel } from '../ui/mission-panel';
 import { mountMissionCelebration } from '../ui/mission-celebration';
 import { renderResultMission } from '../ui/result-mission';
 import { loadProgressState } from '../storage/progress';
+import { currentGoal, goalStatusText } from '../mission/goal-status';
 import { createMissionTracker, type MissionChange, type MissionClock, type MissionSnapshot, type MissionTracker } from '../mission/mission-tracker';
 import { mountFindingsPanel } from '../ui/findings-panel';
 import { mountWorkloadPanel } from '../ui/workload-panel';
@@ -906,9 +907,22 @@ export function mountPhaseNavigation(
     target.setAttribute('data-tutorial-target', 'true');
     tutorialTarget = target;
   };
+  let refreshInspectorEmpty: () => void = () => undefined;
+  const syncMissionChrome = (): void => {
+    const layout = canvasLayoutRef.current;
+    const snap = lastMissionSnap;
+    if (!mission || !snap) return;
+    if (layout) {
+      const loc = getLocale();
+      layout.setMissionProgress({ done: snap.evaluation.steps.filter((s) => s.done).length, total: mission.steps.length });
+      layout.setMissionGoal(goalStatusText(mission, snap.evaluation, loc));
+    }
+    refreshInspectorEmpty();
+  };
   const onMissionUpdate = (snap: MissionSnapshot, change: MissionChange): void => {
     lastMissionSnap = snap;
     missionPanel?.render(snap, change.newlyDone);
+    syncMissionChrome();
     if (tutorial) {
       setGuidedStep(snap.evaluation.currentStepId);
       if (snap.evaluation.currentStepId === null && !tutorialDone) {
@@ -1292,7 +1306,19 @@ export function mountPhaseNavigation(
                   ).text
                 : null,
               findings: latestFindings.length,
+              mission: (() => {
+                const snap = lastMissionSnap;
+                if (!mission || !snap) return null;
+                const goal = currentGoal(mission, snap.evaluation, getLocale());
+                return { next: goal?.title ?? null, done: !goal && snap.evaluation.objectiveDone };
+              })(),
             };
+          },
+          onOpenMission: () => {
+            const layout = canvasLayoutRef.current;
+            if (!layout) return;
+            if (layout.isSheetOpen()) layout.closeSheet();
+            layout.setLeftPanel('mission');
           },
         })
       : null;
@@ -1524,6 +1550,7 @@ export function mountPhaseNavigation(
     onClosePalette: () => palette.close(),
   });
   canvasLayoutRef.current = canvasLayout;
+  syncMissionChrome();
   canvasLayout.setRailBadge('versions', versionsDrawer.count());
   const leftObserver =
     typeof MutationObserver === 'function'
@@ -1578,6 +1605,9 @@ export function mountPhaseNavigation(
     canvasLayout.attachLoad(loadPopover.root);
   }
   let selectedComponent: string | null = null;
+  refreshInspectorEmpty = () => {
+    if (componentPanel && selectedComponent === null) componentPanel.render(null);
+  };
   let tabBeforeSelection: CanvasTabId | null = null;
   /**
    * Touch (CANVAS-V2 §5, MOBILE §3): tapping a card opens the component sheet (portrait) or the right

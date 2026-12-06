@@ -3,6 +3,7 @@ export {
   checkPredicate,
   evaluateMission,
   formatMetric,
+  isProofPredicate,
   MissionContext,
   withMissionWorkload,
   type MissionScenario,
