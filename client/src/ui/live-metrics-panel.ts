@@ -262,6 +262,7 @@ export function mountLiveMetricsPanel(
       const l = document.createElement('span');
       l.className = 'sdq-live-metrics__label';
       l.textContent = label;
+      if (label === t('metrics.availability')) row.title = t('metrics.availabilityTip');
       const v = document.createElement('span');
       v.className = 'sdq-live-metrics__value';
       v.textContent = value;

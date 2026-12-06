@@ -331,6 +331,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'metrics.p95p99': 'p95 / p99',
   'metrics.errorRate': 'Taxa de erro',
   'metrics.availability': 'Disponibilidade',
+  'metrics.availabilityTip': 'Uma instância só cai em todo deploy e falha de máquina; duas atrás do balanceador seguram.',
   'metrics.budgetBurn': 'Budget burn',
   'metrics.slos': 'SLOs do problema',
   'metrics.met': 'atingido',
