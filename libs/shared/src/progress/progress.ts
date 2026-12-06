@@ -56,7 +56,8 @@ export type AchievementId =
   | 'rogue_victory'
   | 'rogue_daily'
   | 'rogue_flawless'
-  | 'rogue_stack';
+  | 'rogue_stack'
+  | 'rogue_ascetic';
 
 export const ACHIEVEMENT_XP: Record<AchievementId, number> = {
   first_seal: 25,
@@ -82,16 +83,19 @@ export const ACHIEVEMENT_XP: Record<AchievementId, number> = {
   rogue_daily: 50,
   rogue_flawless: 100,
   rogue_stack: 75,
+  rogue_ascetic: 50,
 };
 
 /** Ultimato achievements (RG-10.3): earned and counted, but kept out of the public grid until the mode ships. */
-export const ROGUE_ACHIEVEMENT_IDS: readonly AchievementId[] = ['rogue_cashout', 'rogue_victory', 'rogue_daily', 'rogue_flawless', 'rogue_stack'];
+export const ROGUE_ACHIEVEMENT_IDS: readonly AchievementId[] = ['rogue_cashout', 'rogue_victory', 'rogue_daily', 'rogue_flawless', 'rogue_stack', 'rogue_ascetic'];
 
 export const ACHIEVEMENT_IDS = (Object.keys(ACHIEVEMENT_XP) as AchievementId[]).filter((id) => !ROGUE_ACHIEVEMENT_IDS.includes(id));
 
 /** Clean rounds of `rogue_flawless` and curses held at victory of `rogue_stack`. */
 export const ROGUE_FLAWLESS_ROUNDS = 10;
 export const ROGUE_STACK_CURSES = 4;
+/** `rogue_ascetic` (design §13.9): a victory that turned down every Bênção offered, with at least this many offers. */
+export const ROGUE_ASCETIC_OFFERS = 2;
 
 export interface QuestRecord {
   problemId: string;
@@ -164,6 +168,9 @@ export type ProgressEvent =
       woundedRounds: number;
       /** Curses held when the run ended (one per crossroads). */
       activeCurses: number;
+      /** Bênção offers seen and boons taken in the run (`rogue_ascetic`). */
+      boonOffers?: number;
+      boonsPicked?: number;
       at: string;
     };
 
@@ -332,6 +339,7 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
     if (e.runKey.startsWith('daily:')) trigger.push('rogue_daily');
     if (e.cleanRounds >= ROGUE_FLAWLESS_ROUNDS) trigger.push('rogue_flawless');
     if (victory && e.activeCurses >= ROGUE_STACK_CURSES) trigger.push('rogue_stack');
+    if (victory && (e.boonOffers ?? 0) >= ROGUE_ASCETIC_OFFERS && (e.boonsPicked ?? 0) === 0) trigger.push('rogue_ascetic');
   }
 
   const unlocked = unlock(state, earnedAchievements(state, trigger), e.at);

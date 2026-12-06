@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BOONS, CURSES } from '@sdq/shared';
 import { CATALOG_EN } from './catalog-en';
 import { MISSION_UI_EN } from './catalog-mission';
 import { ROGUE_UI_EN } from './catalog-rogue';
@@ -21,5 +22,19 @@ describe('Ultimato screen strings', () => {
     for (const key of Object.keys(ROGUE_SCREENS_EN)) {
       expect(key in CATALOG_EN || key in MISSION_UI_EN || key in ROGUE_UI_EN || key in ROGUE_END_EN, key).toBe(false);
     }
+  });
+
+  it('Bênçãos (T30): every boon, family, rarity and duration has its text in PT and EN', () => {
+    for (const b of BOONS) {
+      for (const field of [b.namePt, b.nameEn, b.textPt, b.textEn, b.lessonPt, b.lessonEn]) expect(field.trim(), b.id).not.toBe('');
+      expect(b.namePt === b.nameEn && b.textPt === b.textEn, b.id).toBe(false);
+      for (const key of [`rogueScreen.boonFamily.${b.family}`, `rogueScreen.rarity.${b.rarity}`]) {
+        expect(ROGUE_SCREENS_PT_BR[key], key).toBeTruthy();
+        expect(ROGUE_SCREENS_EN[key], key).toBeTruthy();
+      }
+      if (b.useful !== 'rune') expect(ROGUE_SCREENS_EN[`rogueScreen.boon.useful.${b.useful}`], b.useful).toBeTruthy();
+    }
+    for (const c of CURSES) expect(ROGUE_SCREENS_EN[`rogueScreen.family.${c.family}`], c.family).toBeTruthy();
+    expect(ROGUE_END_EN['ach.rogue_ascetic.name']).toBe('Ascetic');
   });
 });

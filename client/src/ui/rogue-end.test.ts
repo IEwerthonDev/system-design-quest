@@ -135,7 +135,7 @@ describe('tela final do Ultimato (RG-06.4, RG-09, RG-10)', () => {
     const again = mount(run, deps);
     await again.handle.settled;
     expect(events).toHaveLength(1);
-    expect(events[0]).toEqual({ kind: 'rogue', runKey: `seed:9:v2`, result: 'cashout', cleanRounds: clean, woundedRounds: wounded, activeCurses: run.state.curses.length, at: NOW.toISOString() });
+    expect(events[0]).toEqual({ kind: 'rogue', runKey: `seed:9:v2`, result: 'cashout', cleanRounds: clean, woundedRounds: wounded, activeCurses: run.state.curses.length, boonOffers: run.state.boonHistory.length, boonsPicked: run.state.boonHistory.filter((h) => h.chosen != null).length, at: NOW.toISOString() });
   });
 
   it('actions: play again, back to the board and share the seed link', async () => {

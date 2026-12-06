@@ -23,6 +23,8 @@ export function rogueProgressEvent(state: RunState, summary: RunSummary, at: str
     cleanRounds: summary.clean,
     woundedRounds: summary.wounded,
     activeCurses: summary.curses.length,
+    boonOffers: summary.boonsPicked.length + summary.boonSkips,
+    boonsPicked: summary.boonsPicked.length,
     at,
   };
 }
