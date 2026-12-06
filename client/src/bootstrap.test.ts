@@ -345,6 +345,15 @@ describe('bootstrapApp', () => {
       expect(container.querySelector('[data-testid="ultimato-intro"]')).toBeNull();
     });
 
+    it('AD-067: the intro leaves as soon as the first wave starts, so it never covers the Encruzilhada', () => {
+      at('?ultimato=78');
+      expect(container.querySelector('[data-testid="ultimato-intro"]')).not.toBeNull();
+      const rogue = vi.mocked(mountPhaseNavigation).mock.calls[0]![1]!.rogue!;
+      rogue.startWave(rogue.workingGraph());
+      const left = container.querySelector<HTMLElement>('[data-testid="ultimato-intro"]');
+      expect(left === null || left.dataset.leaving === 'true').toBe(true);
+    });
+
     it('AD-067: the intro greets only the first 3 fresh runs (closing on × counts); the 4th starts without it', () => {
       at('?ultimato=101');
       container.querySelector<HTMLButtonElement>('[data-testid="ultimato-intro-close"]')!.click();

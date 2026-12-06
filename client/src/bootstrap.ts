@@ -98,9 +98,13 @@ function startRogue(
     onRogueEnded: () => syncPlayUrl(PLAY_PATH),
   });
   if (!controller.resumed && claimUltimatoIntro(optionsStorage)) {
-    showUltimatoIntro(container, {
+    const intro = showUltimatoIntro(container, {
       locale: getLocale(optionsStorage),
       onMissions: () => returnHome(container, blueprintHost, preferences),
+    });
+    const stop = controller.subscribe(() => {
+      intro.dismiss();
+      stop();
     });
   }
 }

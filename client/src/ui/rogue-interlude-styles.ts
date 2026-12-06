@@ -226,7 +226,7 @@ export const INTERLUDE_CSS = `
     .sdq-rc__meta, .sdq-rc__row { font-size: 12px; }
     .sdq-rc__target { flex-basis: 100%; margin-left: 0; }
     .sdq-rc__effect { font-size: 13px; line-height: 1.35; }
-    .sdq-rc__facts { display: none; }
+    .sdq-rc__facts { font-size: 12px; gap: 2px 8px; }
     .sdq-rc__impact { padding: 5px 8px; }
     .sdq-rc__impact b { font-size: 13px; }
     .sdq-rc__real { font-size: 12px; line-height: 1.35; }
