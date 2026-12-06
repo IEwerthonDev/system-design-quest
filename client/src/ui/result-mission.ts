@@ -5,6 +5,7 @@ import {
   evaluateMission,
   getChaosEvent,
   isSealed,
+  triggeredPitfalls,
   sealGap,
   getMissionEvent,
   typesOf,
@@ -141,6 +142,8 @@ function injectStyles(): void {
     .sdq-rmission__answer { font-size: 14px; color: var(--g-ash); }
     .sdq-rmission__answer strong { color: var(--g-bone); }
     .sdq-rmission__note { font-size: 14px; color: var(--g-dust); }
+    .sdq-rmission__traps { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--g-ash); }
+    .sdq-rmission__traps li::marker { color: var(--g-warn); }
   `;
   document.head.append(style);
 }
@@ -165,6 +168,24 @@ export function renderResultMission(slot: HTMLElement, options: ResultMissionOpt
   else sealText.textContent = tReplace(status.almost ? 'seal.almost' : 'seal.none', { missing: sealMissing(mission, status, loc, options.result.contract) }, loc);
   seal.append(uiIcon(status.sealed ? 'seal' : 'circle'), sealText);
   root.append(seal);
+
+  const traps = triggeredPitfalls(mission, options.graph);
+  if (traps.length > 0) {
+    const trapTitle = document.createElement('h3');
+    trapTitle.textContent = t('pitfalls.title');
+    const intro = document.createElement('p');
+    intro.className = 'sdq-rmission__note';
+    intro.textContent = t('pitfalls.intro');
+    const list = document.createElement('ul');
+    list.className = 'sdq-rmission__traps';
+    list.setAttribute('data-testid', 'result-pitfalls');
+    for (const trap of traps) {
+      const li = document.createElement('li');
+      li.textContent = trap.text[loc];
+      list.append(li);
+    }
+    root.append(trapTitle, intro, list);
+  }
 
   const starsTitle = document.createElement('h3');
   starsTitle.textContent = t('interviewer.stars');

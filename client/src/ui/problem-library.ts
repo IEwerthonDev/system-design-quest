@@ -1,10 +1,10 @@
 import {
+  diagnosisStreak,
   formatUsd,
   levelOf,
   questXpPreview,
   totalXp,
   getProblem,
-  isArchivedProblemId,
   localizeProblem,
   SANDBOX_PROBLEM_ID,
   parseSeed,
@@ -23,20 +23,17 @@ import { mountAuthUi, type AuthUi, type MountAuthUiOptions } from '../auth/auth-
 import { uiIcon } from '../theme/runes';
 import { BRAND_NAME, brandLogo } from './brand-logo';
 import { loadProgressState } from '../storage/progress';
-import { loadVersions } from '../storage/versions';
 import { isProgressSynced, syncProgress } from '../progress/progress-sync';
 import { mountProfilePanel } from './profile-panel';
-import { dailyDiagnosis } from '../diagnosis/daily-diagnosis';
+import { dailyDiagnosis, type DailyDiagnosis } from '../diagnosis/daily-diagnosis';
 import { landingPath } from '../routing/routes';
 import { ULTIMATUM_ENABLED } from '../landing/facts';
 import { savedRunSummary, type RogueStart } from '../rogue/rogue-controller';
 import { randomSeed } from '../rogue/rogue-start';
 import {
-  archiveRows,
   boardSummary,
   kindWithArticle,
   missionStations,
-  type ArchiveRow,
   missionRef,
   type MissionRef,
   type StationView,
@@ -48,10 +45,12 @@ export interface LibrarySelection {
   guided?: boolean;
   /** Free lab with a starter design and an incident drill already running (F4). */
   incident?: boolean;
-  /** Free lab opened on this drawing (an archived mission's last version). */
+  /** Free lab opened on this drawing (a shared design or the daily diagnosis). */
   graph?: ArchitectureGraph;
   /** One-line notice shown over the lab when it opens. */
   notice?: string;
+  /** Daily diagnosis to check in the lab (`graph` is its broken drawing). */
+  diagnosis?: DailyDiagnosis;
   /** Ultimato (mode `rogue`): which run to open. */
   rogue?: RogueStart;
 }
@@ -253,36 +252,6 @@ function injectLibraryStyles(root: HTMLElement): void {
     .sdq-library__today small .sdq-library__kind { font: 700 13px var(--g-font-body); }
     .sdq-library__mode .sdq-library__today p { color: var(--g-bone); max-width: none; }
 
-    .sdq-library__archive { border-top: 1px solid var(--g-line-iron); }
-    .sdq-library__archive > summary {
-      list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 4px; min-height: var(--g-touch);
-    }
-    .sdq-library__archive > summary::-webkit-details-marker { display: none; }
-    .sdq-library__archive > summary b { font: 700 17px var(--g-font-body); color: var(--g-bone); display: inline-flex; gap: 6px; align-items: center; }
-    .sdq-library__archive > summary b svg { width: 14px; height: 14px; color: var(--g-dust); transition: transform 0.15s; }
-    .sdq-library__archive[open] > summary b svg { transform: rotate(90deg); }
-    .sdq-library__archive > summary span { font-size: 14px; color: var(--g-dust); }
-    .sdq-library__archive-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 24px; }
-    .sdq-library__archive-row {
-      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--g-line-iron);
-    }
-    .sdq-library__archive-title { margin: 0; font: 700 15px/1.25 var(--g-font-body); color: var(--g-bone); min-width: 0; overflow-wrap: anywhere; }
-    .sdq-library__archive-meta { margin: 0; font: 500 12px var(--g-font-mono); color: var(--g-dust); }
-    .sdq-library__archive-acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 4px; }
-
-    .sdq-library__dialog {
-      position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
-      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-      background: var(--sdq-bg-overlay);
-    }
-    .sdq-library__dialog[hidden] { display: none; }
-    .sdq-library__dialog-card {
-      width: min(560px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; display: grid; gap: 12px; padding: 20px 22px;
-      background: var(--g-crypt); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel);
-    }
-    .sdq-library__dialog-card h2 { margin: 0; font: 700 24px/1.15 var(--g-font-body); }
-    .sdq-library__dialog-card p { margin: 0; color: var(--g-ash); }
-    .sdq-library__dialog-note { padding: 10px 12px; border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); background: var(--g-stone); color: var(--g-bone) !important; font-size: 14px; }
 
     .sdq-library__footer { display: flex; gap: 24px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--g-line-iron); }
     .sdq-library__footer a { color: var(--g-arcane); min-height: var(--g-touch); display: inline-flex; align-items: center; }
@@ -311,7 +280,6 @@ function injectLibraryStyles(root: HTMLElement): void {
       .sdq-library__modes { grid-template-columns: minmax(0, 1fr); gap: 12px; }
       .sdq-library__modecard { padding: 16px; }
       .sdq-library__modecard .sdq-library__acts .sdq-btn--primary { flex: 1; }
-      .sdq-library__archive-list { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 600px) and (min-height: 501px) {
       .sdq-library__header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding-bottom: 12px; }
@@ -583,39 +551,6 @@ export function mountProblemLibrary(
   sandboxHero.append(sandboxTitle, sandboxBlurb, labActions);
   side.append(sandboxHero);
 
-  const archive = document.createElement('details');
-  archive.className = 'sdq-library__archive';
-  archive.setAttribute('data-testid', 'library-archive');
-  const archiveSummary = document.createElement('summary');
-  archiveSummary.setAttribute('data-testid', 'library-archive-toggle');
-  const archiveList = document.createElement('ul');
-  archiveList.className = 'sdq-library__archive-list';
-  archive.append(archiveSummary, archiveList);
-
-  const dialog = document.createElement('div');
-  dialog.className = 'sdq-library__dialog';
-  dialog.setAttribute('role', 'dialog');
-  dialog.setAttribute('aria-modal', 'true');
-  dialog.setAttribute('data-testid', 'archive-dialog');
-  dialog.hidden = true;
-  let dialogReturn: HTMLElement | null = null;
-  const closeDialog = (): void => {
-    if (dialog.hidden) return;
-    dialog.hidden = true;
-    dialog.replaceChildren();
-    dialogReturn?.focus();
-    dialogReturn = null;
-  };
-  dialog.addEventListener('click', (ev) => {
-    if (ev.target === dialog) closeDialog();
-  });
-  dialog.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') {
-      ev.preventDefault();
-      closeDialog();
-    }
-  });
-
   const footer = document.createElement('footer');
   footer.className = 'sdq-library__footer';
   const introLink = document.createElement('a');
@@ -627,9 +562,9 @@ export function mountProblemLibrary(
   repoLink.target = '_blank';
   footer.append(introLink, repoLink);
 
-  inner.append(header, titlebar, subtitle, edgeBanner, draftRow, modes, trail, side, archive, footer);
+  inner.append(header, titlebar, subtitle, edgeBanner, draftRow, modes, trail, side, footer);
   scroll.append(inner);
-  panel.append(scroll, dialog);
+  panel.append(scroll);
   container.append(panel);
 
   function select(selection: LibrarySelection): void {
@@ -809,92 +744,6 @@ export function mountProblemLibrary(
     return li;
   };
 
-  const openArchiveDialog = (row: ArchiveRow, opener: HTMLElement): void => {
-    dialogReturn = opener;
-    const card = document.createElement('div');
-    card.className = 'sdq-library__dialog-card';
-    const h = document.createElement('h2');
-    h.id = 'sdq-archive-dialog-title';
-    h.textContent = row.title;
-    dialog.setAttribute('aria-labelledby', h.id);
-    const meta = document.createElement('p');
-    meta.className = 'sdq-library__archive-meta';
-    meta.textContent = `${tl(difficultyKey(row.difficulty))} · ${archiveRecord(row)}`;
-    const note = document.createElement('p');
-    note.className = 'sdq-library__dialog-note';
-    note.setAttribute('data-testid', 'archive-dialog-readonly');
-    note.textContent = tl('board.archive.readonly');
-    const desc = document.createElement('p');
-    desc.setAttribute('data-testid', 'archive-dialog-description');
-    desc.textContent = row.description;
-    const acts = document.createElement('div');
-    acts.className = 'sdq-library__acts';
-    const lab = actionButton('archive-dialog-lab', tl('board.archive.lab'), () => {
-      closeDialog();
-      openArchiveInLab(row);
-    }, { primary: true });
-    const close = actionButton('archive-dialog-close', tl('board.archive.close'), closeDialog);
-    close.disabled = false;
-    acts.append(lab, close);
-    card.append(h, meta, note, desc, acts);
-    dialog.replaceChildren(card);
-    dialog.hidden = false;
-    close.focus();
-  };
-
-  const openArchiveInLab = (row: ArchiveRow): void => {
-    const last = loadVersions(row.id, storage).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-    select({
-      problemId: SANDBOX_PROBLEM_ID,
-      mode: 'sandbox',
-      ...(last ? { graph: last.graph } : {}),
-      notice: tl('board.archive.labNotice'),
-    });
-  };
-
-  const archiveRecord = (row: ArchiveRow): string =>
-    row.bestScore === null
-      ? tl('board.archive.none')
-      : tl('board.archive.record').replace('{score}', String(row.bestScore)).replace('{xp}', fmt(row.bestXp));
-
-  const renderArchive = (state: ProgressState): void => {
-    const rows = archiveRows(state, currentLocale);
-    const b = document.createElement('b');
-    b.append(svgIcon('', 'm9 6 6 6-6 6'), document.createTextNode(tl('board.archive.title')));
-    const blurb = document.createElement('span');
-    blurb.textContent = tl('board.archive.blurb').replace('{n}', String(rows.length));
-    archiveSummary.replaceChildren(b, blurb);
-    archiveList.replaceChildren(
-      ...rows.map((row) => {
-        const li = document.createElement('li');
-        li.className = 'sdq-library__archive-row';
-        li.setAttribute('data-testid', `archive-row-${row.id}`);
-        const h = document.createElement('h3');
-        h.className = 'sdq-library__archive-title';
-        h.textContent = row.title;
-        const meta = document.createElement('p');
-        meta.className = 'sdq-library__archive-meta';
-        meta.setAttribute('data-testid', `archive-record-${row.id}`);
-        meta.textContent = `${tl(difficultyKey(row.difficulty))} · ${archiveRecord(row)}`;
-        const acts = document.createElement('div');
-        acts.className = 'sdq-library__archive-acts';
-        const read = actionButton(`archive-read-${row.id}`, tl('board.archive.read'), () => openArchiveDialog(row, read), {
-          plain: true,
-          aria: tl('board.archive.readOf').replace('{title}', row.title),
-        });
-        read.disabled = false;
-        const lab = actionButton(`archive-lab-${row.id}`, '', () => openArchiveInLab(row), {
-          plain: true,
-          icon: uiIcon('grimoire'),
-          aria: tl('board.archive.labOf').replace('{title}', row.title),
-        });
-        acts.append(read, lab);
-        li.append(h, meta, acts);
-        return li;
-      }),
-    );
-  };
-
   const renderDiagnosis = (state: ProgressState): void => {
     const today = dailyDiagnosis(state, callbacks.now?.() ?? new Date());
     const h = document.createElement('h2');
@@ -920,11 +769,21 @@ export function mountProblemLibrary(
     const p = document.createElement('p');
     p.textContent = tl('board.diagnosis.prompt');
     box.append(small, p);
+    const streak = diagnosisStreak(state, today.date);
+    if (streak > 0) {
+      const record = document.createElement('small');
+      record.setAttribute('data-testid', 'library-diagnosis-streak');
+      const done = state.diagnosis?.includes(today.date) ? `${tl('board.diagnosis.done')} ` : '';
+      const count = streak === 1 ? tl('board.diagnosis.streakOne') : tl('board.diagnosis.streak').replace('{n}', String(streak));
+      record.textContent = `${done}${count}`;
+      box.append(record);
+    }
     const cta = actionButton('library-diagnosis-cta', tl('board.diagnosis.cta'), () =>
       select({
         problemId: SANDBOX_PROBLEM_ID,
         mode: 'sandbox',
         graph: today.graph,
+        diagnosis: today,
         notice: tl('board.diagnosis.notice').replace('{kind}', ref.kind),
       }),
     );
@@ -1078,8 +937,7 @@ export function mountProblemLibrary(
     } else {
       resumeDraftBtn.hidden = false;
       discardDraftBtn.hidden = false;
-      const archived = isArchivedProblemId(draft.problemId) ? ` · ${tl('board.archive.title')}` : '';
-      resumeDraftBtn.textContent = `${tl('continue.cta')} · ${localizeProblem(problem, currentLocale).title}${archived}`;
+      resumeDraftBtn.textContent = `${tl('continue.cta')} · ${localizeProblem(problem, currentLocale).title}`;
       discardDraftBtn.textContent = tl('draft.discard');
     }
     draftRow.hidden = resumeDraftBtn.hidden && continueBtn.hidden;
@@ -1109,7 +967,6 @@ export function mountProblemLibrary(
       .replace('{total}', String(summary.total))
       .replace('{stars}', String(summary.stars))
       .replace('{starsTotal}', String(summary.starsTotal));
-    renderArchive(state);
     renderDiagnosis(state);
     renderMissionsMode(stations, firstVisit);
     renderUltimatum();

@@ -328,11 +328,11 @@ export const F1_MISSION: Mission = {
     },
   ],
   pitfalls: [
-    t('Gerar o código com hash do endereço e ignorar colisão.', 'Hashing the address into the code and ignoring collisions.'),
-    t('Usar um contador central no banco para cada código: vira gargalo e ponto único.', 'Using one central counter in the database for every code: it becomes a bottleneck and a single point of failure.'),
-    t('Esquecer que a carga é de leitura e otimizar a escrita.', 'Forgetting the load is read-heavy and optimising writes.'),
-    t('Responder 302 × 301 sem pensar: 301 deixa o navegador guardar e você perde a contagem de cliques.', 'Picking 302 vs 301 without thinking: 301 lets the browser cache it and you lose click counts.'),
-    t('Cache solto, fora do caminho da requisição.', 'A cache floating off the request path.'),
+    { text: t('Gerar o código com hash do endereço e ignorar colisão.', 'Hashing the address into the code and ignoring collisions.') },
+    { text: t('Usar um contador central no banco para cada código: vira gargalo e ponto único.', 'Using one central counter in the database for every code: it becomes a bottleneck and a single point of failure.') },
+    { text: t('Esquecer que a carga é de leitura e otimizar a escrita.', 'Forgetting the load is read-heavy and optimising writes.'), trap: { kind: 'all', of: [{ kind: 'reach', from: 'app_server', to: STORE }, { kind: 'not', of: { kind: 'has', type: ['cache_redis', 'cdn'] } }] } },
+    { text: t('Responder 302 × 301 sem pensar: 301 deixa o navegador guardar e você perde a contagem de cliques.', 'Picking 302 vs 301 without thinking: 301 lets the browser cache it and you lose click counts.') },
+    { text: t('Cache solto, fora do caminho da requisição.', 'A cache floating off the request path.'), trap: { kind: 'all', of: [{ kind: 'has', type: 'cache_redis' }, { kind: 'not', of: { kind: 'noFinding', code: 'CACHE_OFF_PATH' } }] } },
   ],
   disasters: [
     { event: 'traffic_surge', magnitude: 5, name: t('Link espalhado', 'Viral link') },

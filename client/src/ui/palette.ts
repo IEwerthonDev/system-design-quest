@@ -826,6 +826,7 @@ export function mountPalette(
     rarityWords.push(() => {
       headingName.textContent = t(`category.${category}`);
       headingRarity.textContent = `${t(`rarity.${rarity}`)} · ${components.length}`;
+      headingRarity.title = `${t('rarity.hint.title')} ${t(`rarity.hint.${rarity}`)}`;
     });
     const open = openSchool === 'all' ? true : openSchool(category);
     const section = buildSchool(category, heading, open, components, () => rarity);

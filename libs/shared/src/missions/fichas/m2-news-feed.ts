@@ -328,11 +328,11 @@ export const M2_MISSION: Mission = {
     },
   ],
   pitfalls: [
-    t('Escolher só fan-out na escrita ou só na leitura sem citar a conta gigante.', 'Choosing only fan-out on write or only on read without mentioning the giant account.'),
-    t('Guardar a publicação inteira em cada timeline; guarde o ID.', 'Storing the whole post in every timeline; store the ID.'),
-    t('Ranking calculado na hora de abrir.', 'Ranking computed when the timeline opens.'),
-    t('Esquecer de tirar da timeline quando alguém deixa de seguir.', 'Forgetting to remove posts when someone unfollows.'),
-    t('Paginação por número de página; use cursor.', 'Page-number pagination; use a cursor.'),
+    { text: t('Escolher só fan-out na escrita ou só na leitura sem citar a conta gigante.', 'Choosing only fan-out on write or only on read without mentioning the giant account.'), trap: { kind: 'all', of: [{ kind: 'has', type: 'app_server' }, { kind: 'not', of: giantAccount }] } },
+    { text: t('Guardar a publicação inteira em cada timeline; guarde o ID.', 'Storing the whole post in every timeline; store the ID.') },
+    { text: t('Ranking calculado na hora de abrir.', 'Ranking computed when the timeline opens.'), trap: { kind: 'reach', from: CLIENT, to: 'microservice', flow: 'read' } },
+    { text: t('Esquecer de tirar da timeline quando alguém deixa de seguir.', 'Forgetting to remove posts when someone unfollows.') },
+    { text: t('Paginação por número de página; use cursor.', 'Page-number pagination; use a cursor.') },
   ],
   disasters: [
     { event: 'celebrity_post', magnitude: M2_CELEBRITY_MESSAGES, name: t('Publicação de conta gigante', 'Giant account posts') },

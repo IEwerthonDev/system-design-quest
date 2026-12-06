@@ -34,6 +34,8 @@ export interface MentorInput {
   requirements?: MentorRequirement[];
   /** The mission goals as the engine measures them (C6). */
   goals?: MentorGoal[];
+  /** Classic pitfalls of the mission this drawing falls into (deterministic, from the ficha). */
+  pitfalls?: string[];
 }
 
 export interface MentorRequirement {

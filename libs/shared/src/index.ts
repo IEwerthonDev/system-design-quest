@@ -252,6 +252,7 @@ export type {
 } from './validation/connection-pair';
 export {
   BASE_XP,
+  DIAGNOSIS_XP,
   ESTIMATE_XP,
   FOLLOW_UP_XP,
   FOLLOW_UPS_PER_MISSION,
@@ -283,6 +284,7 @@ export {
   ROGUE_STACK_CURSES,
   ROGUE_ASCETIC_OFFERS,
   applyProgressEvent,
+  diagnosisStreak,
   isRogueRunKey,
   emptyProgress,
   mergeProgress,

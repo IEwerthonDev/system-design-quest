@@ -11,6 +11,8 @@ export const POSTMORTEM_GRADE_XP: Record<IncidentGrade, number> = { S: 50, A: 40
 export const STAR_XP: Record<Difficulty, number> = { easy: 15, medium: 30, hard: 52 };
 export const FOLLOW_UP_XP: Record<Difficulty, number> = { easy: 10, medium: 20, hard: 35 };
 export const ESTIMATE_XP = 5;
+/** A daily diagnosis fixed, once per UTC day. Small on purpose: it is a warm-up, not a mission. */
+export const DIAGNOSIS_XP = 10;
 export const STARS_PER_MISSION = 3;
 export const FOLLOW_UPS_PER_MISSION = 3;
 const GRADE_RANK: Record<IncidentGrade, number> = { S: 4, A: 3, B: 2, C: 1, D: 0 };
@@ -40,7 +42,8 @@ export type XpLineKey =
   | 'star'
   | 'followUp'
   | 'estimate'
-  | 'rogue';
+  | 'rogue'
+  | 'diagnosis';
 
 export interface XpLine {
   key: XpLineKey;

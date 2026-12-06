@@ -219,9 +219,10 @@ describe('merge and sync of the new fields', () => {
     expect(bad({ estimateOk: 'yes' })).toBeNull();
   });
 
-  it('sanitizeProgress drops v2 bonuses on archived records and refuses the retired veteran achievement', () => {
-    const s = profile([q('pastebin', 'PASS', 88, 98, { stars: ['a'], estimateOk: true })]);
-    expect(sanitizeProgress(s)!.quests.pastebin).toEqual(q('pastebin', 'PASS', 88, 98));
+  it('sanitizeProgress refuses a record that is not one of the five missions, and the retired veteran achievement', () => {
+    expect(sanitizeProgress(profile([q('pastebin', 'PASS', 88, 98)]))).toBeNull();
+    const s = profile([q('url-shortener', 'PASS', 88, 98)]);
+    expect(sanitizeProgress(s)).toEqual(s);
     expect(sanitizeProgress({ ...s, achievements: { veteran: T0 } })).toBeNull();
   });
 });

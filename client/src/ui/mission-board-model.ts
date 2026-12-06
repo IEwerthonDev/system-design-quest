@@ -1,8 +1,6 @@
 import {
   getMission,
   getProblem,
-  isQuestSealed,
-  listArchivedProblems,
   localizeProblem,
   missionTrack,
   nextMission,
@@ -85,60 +83,4 @@ export function boardSummary(stations: readonly StationView[]): { sealed: number
     stars: stations.reduce((n, s) => n + s.starsEarned, 0),
     starsTotal: stations.reduce((n, s) => n + s.starsTotal, 0),
   };
-}
-
-/** Real brands that the pre-v2 copy still names; the Archive shows generic terms instead. */
-const BRAND_SWAPS: Array<[RegExp, Record<Locale, string>]> = [
-  [/\bRedis\s*\/\s*Memcached\b/g, { 'pt-BR': 'cache em memória', en: 'in-memory cache' }],
-  [/\bApache Kafka\b/g, { 'pt-BR': 'um log distribuído', en: 'a distributed log' }],
-  [/\b(?:Amazon\s+)?DynamoDB\b/g, { 'pt-BR': 'banco chave-valor gerenciado', en: 'managed key-value store' }],
-  [/\b(?:Amazon\s+|AWS\s+)?S3\b/g, { 'pt-BR': 'object storage', en: 'object storage' }],
-  [/\bRedis\b/g, { 'pt-BR': 'cache', en: 'cache' }],
-  [/\bMemcached\b/g, { 'pt-BR': 'cache', en: 'cache' }],
-  [/\bKafka\b/g, { 'pt-BR': 'log distribuído', en: 'distributed log' }],
-  [/\bPostgres(?:QL)?\b/g, { 'pt-BR': 'banco SQL', en: 'SQL database' }],
-  [/\bMySQL\b/g, { 'pt-BR': 'banco SQL', en: 'SQL database' }],
-  [/\bCassandra\b/g, { 'pt-BR': 'banco de colunas', en: 'wide-column store' }],
-  [/\bMongoDB\b/g, { 'pt-BR': 'banco de documentos', en: 'document store' }],
-  [/\bElasticsearch\b/g, { 'pt-BR': 'motor de busca', en: 'search engine' }],
-  [/\b(?:Zoo[Kk]eeper|etcd)\b/g, { 'pt-BR': 'serviço de coordenação', en: 'coordination service' }],
-  [/\bCloudFront\b/g, { 'pt-BR': 'CDN', en: 'CDN' }],
-  [/\bAWS\b/g, { 'pt-BR': 'nuvem', en: 'cloud' }],
-];
-
-/** Brand blacklist the Archive must never show (also used by the tests). */
-export const ARCHIVE_BRAND_PATTERN =
-  /\b(YouTube|Netflix|Uber|TikTok|Instagram|Google|Stripe|Zoom|DoorDash|Ticketmaster|Booking\.com|Yelp|LinkedIn|Twitter|Meta|Amazon|AWS|S3|Redis|Memcached|Kafka|DynamoDB|Postgres|MySQL|Cassandra|MongoDB|Elasticsearch|Pastebin|WhatsApp|iFood)\b/i;
-
-export function scrubBrands(text: string, locale: Locale): string {
-  let out = text;
-  for (const [re, swap] of BRAND_SWAPS) out = out.replace(re, swap[locale]);
-  return out;
-}
-
-export interface ArchiveRow {
-  id: string;
-  difficulty: Difficulty;
-  title: string;
-  description: string;
-  bestScore: number | null;
-  bestXp: number;
-  sealed: boolean;
-}
-
-/** The 23 pre-v2 missions, read-only, with the record each player keeps (score and XP never drop). */
-export function archiveRows(state: ProgressState, locale: Locale): ArchiveRow[] {
-  return listArchivedProblems().map((problem) => {
-    const view = localizeProblem(problem, locale);
-    const record = state.quests[problem.id];
-    return {
-      id: problem.id,
-      difficulty: problem.difficulty,
-      title: scrubBrands(view.title, locale),
-      description: scrubBrands(view.description, locale),
-      bestScore: record ? record.bestScore : null,
-      bestXp: record?.bestXp ?? 0,
-      sealed: isQuestSealed(record),
-    };
-  });
 }

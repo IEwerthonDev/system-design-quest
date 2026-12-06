@@ -415,12 +415,12 @@ export const D1_MISSION: Mission = {
     },
   ],
   pitfalls: [
-    t('Guardar posição no banco relacional.', 'Storing positions in the relational database.'),
-    t('Buscar proximidade com distância < 2 km na tabela inteira.', 'Searching proximity with distance < 2 km over the whole table.'),
-    t('Atribuição sem trava: duas caravanas no mesmo pedido.', 'Assignment without a lock: two caravans on one order.'),
-    t('Cobrar direto na chamada do app, sem ID e sem fila de erro.', 'Charging inside the app call, with no ID and no dead-letter queue.'),
-    t('Um banco só para tudo.', 'One database for everything.'),
-    t('Esquecer o cancelamento e o caravaneiro que some no meio da entrega.', 'Forgetting cancellation and the driver who vanishes mid-delivery.'),
+    { text: t('Guardar posição no banco relacional.', 'Storing positions in the relational database.'), trap: { kind: 'reach', from: 'websocket_gateway', to: 'sql_db', flow: 'position' } },
+    { text: t('Buscar proximidade com distância < 2 km na tabela inteira.', 'Searching proximity with distance < 2 km over the whole table.'), trap: { kind: 'all', of: [{ kind: 'reach', from: ['app_server', 'microservice'], to: ['sql_db', 'cache_redis'] }, { kind: 'not', of: { kind: 'config', type: 'cache_redis', field: 'geoIndex', cmp: 'eq', value: true } }] } },
+    { text: t('Atribuição sem trava: duas caravanas no mesmo pedido.', 'Assignment without a lock: two caravans on one order.') },
+    { text: t('Cobrar direto na chamada do app, sem ID e sem fila de erro.', 'Charging inside the app call, with no ID and no dead-letter queue.'), trap: { kind: 'all', of: [{ kind: 'has', type: ['app_server', 'microservice'] }, { kind: 'not', of: { kind: 'config', type: 'worker', field: 'dlq', cmp: 'eq', value: true, all: true } }] } },
+    { text: t('Um banco só para tudo.', 'One database for everything.'), trap: { kind: 'all', of: [{ kind: 'has', type: 'sql_db' }, { kind: 'not', of: { kind: 'distinct', type: 'sql_db', min: 2 } }] } },
+    { text: t('Esquecer o cancelamento e o caravaneiro que some no meio da entrega.', 'Forgetting cancellation and the driver who vanishes mid-delivery.') },
   ],
   disasters: [
     { event: 'traffic_surge', magnitude: D1_LUNCH.magnitude, name: t('Hora do almoço', 'Lunch hour') },

@@ -234,17 +234,6 @@ export type UiStringKey =
   | 'board.action.tutorial'
   | 'board.action.studyFree'
   | 'board.side.label'
-  | 'board.archive.title'
-  | 'board.archive.blurb'
-  | 'board.archive.read'
-  | 'board.archive.lab'
-  | 'board.archive.record'
-  | 'board.archive.none'
-  | 'board.archive.readonly'
-  | 'board.archive.close'
-  | 'board.archive.labNotice'
-  | 'board.archive.readOf'
-  | 'board.archive.labOf'
   | 'board.diagnosis.title'
   | 'board.diagnosis.today'
   | 'board.diagnosis.prompt'
@@ -1393,17 +1382,6 @@ export const CATALOG_EN: UiCatalog = {
   'board.action.tutorial': "Start the tutorial",
   'board.action.studyFree': "Practice without the guide",
   'board.side.label': "Off the track",
-  'board.archive.title': "Archive",
-  'board.archive.blurb': "{n} quests from the previous version, read-only. Their XP and achievements still count.",
-  'board.archive.read': "Read",
-  'board.archive.lab': "Open in the lab",
-  'board.archive.record': "Score {score} · {xp} XP",
-  'board.archive.none': "No record",
-  'board.archive.readonly': "This quest moved to the Archive. You can read it and open the drawing in the free lab, but you can't submit it or earn new XP.",
-  'board.archive.close': "Close",
-  'board.archive.labNotice': "This quest moved to the Archive; the drawing opened in the lab.",
-  'board.archive.readOf': "Read {title}",
-  'board.archive.labOf': "Open {title} in the lab",
   'board.diagnosis.title': "Daily diagnosis",
   'board.diagnosis.today': "{date} · {kind}",
   'board.diagnosis.prompt': "After a change, the system stopped meeting the quest goal. Find the cause with as few changes as you can.",

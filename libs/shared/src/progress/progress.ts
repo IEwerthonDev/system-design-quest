@@ -5,7 +5,6 @@ import type { ChaosEventId } from '../resilience/failure-catalog';
 import type { RunResult } from '../rogue/score';
 import { listProblems, getProblem } from '../problems/index';
 import {
-  isArchivedProblemId,
   isV2MissionId,
   V2_MISSION_DIFFICULTY,
   V2_MISSION_IDS,
@@ -16,6 +15,7 @@ import {
 import {
   bestGrade,
   bestVerdict,
+  DIAGNOSIS_XP,
   ESTIMATE_XP,
   FOLLOW_UP_XP,
   FOLLOW_UPS_PER_MISSION,
@@ -139,6 +139,8 @@ export interface ProgressState {
   incidents: Record<string, IncidentRecord>;
   /** Ultimato runs by runKey; absent until the first run (design §10). */
   rogue?: Record<string, RogueRecord>;
+  /** UTC days (YYYY-MM-DD, sorted) whose daily diagnosis the player fixed; absent until the first. */
+  diagnosis?: string[];
   achievements: Partial<Record<AchievementId, string>>;
   counters: { comparisons: number; survivedEvents: ChaosEventId[] };
 }
@@ -163,6 +165,7 @@ export type ProgressEvent =
   | { kind: 'followUp'; problemId: string; followUpId: string; at: string }
   | { kind: 'estimate'; problemId: string; at: string }
   | { kind: 'hint'; problemId: string; level: 1 | 2 | 3; at: string }
+  | { kind: 'diagnosis'; date: string; at: string }
   | {
       kind: 'rogue';
       runKey: string;
@@ -204,7 +207,7 @@ function maxIso(a: string, b: string): string {
 
 function actComplete(state: ProgressState, difficulty: Difficulty): boolean {
   const ids = listProblems()
-    .filter((p) => p.difficulty === difficulty && !isArchivedProblemId(p.id))
+    .filter((p) => p.difficulty === difficulty)
     .map((p) => p.id);
   return ids.length > 0 && ids.every((id) => isQuestSealed(state.quests[id]));
 }
@@ -247,7 +250,7 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
   let questGain = 0;
   const trigger: AchievementId[] = [];
 
-  if (e.kind === 'judged' && isArchivedProblemId(e.problem.id)) {
+  if (e.kind === 'judged' && !isV2MissionId(e.problem.id)) {
     return { state: s, xpGained: 0, breakdown: [], unlocked: [] };
   }
   if ((e.kind === 'star' || e.kind === 'followUp' || e.kind === 'estimate' || e.kind === 'hint') && !isV2MissionId(e.problemId)) {
@@ -322,6 +325,12 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
     if (prev && prev.xp > 0) breakdown.push({ key: 'alreadyEarned', amount: -Math.min(prev.xp, xp) });
     if (gradeAtLeast(e.grade, 'A')) trigger.push('survivor');
     if (e.postmortemGrade && gradeAtLeast(e.postmortemGrade, 'A')) trigger.push('scribe');
+  } else if (e.kind === 'diagnosis') {
+    const days = state.diagnosis ?? [];
+    if (!UTC_DAY.test(e.date) || days.includes(e.date)) return { state: s, xpGained: 0, breakdown: [], unlocked: [] };
+    state = { ...state, diagnosis: capDays(union(days, [e.date])) };
+    questGain = DIAGNOSIS_XP;
+    breakdown.push({ key: 'diagnosis', amount: DIAGNOSIS_XP, detail: e.date });
   } else if (e.kind === 'rogue') {
     if (!isRogueRunKey(e.runKey) || !RUN_RESULTS.has(e.result)) return { state: s, xpGained: 0, breakdown: [], unlocked: [] };
     const victory = e.result === 'victory';
@@ -371,6 +380,7 @@ export function totalXp(s: ProgressState): number {
   for (const q of Object.values(s.quests)) total += q.bestXp + questBonusXp(q);
   for (const i of Object.values(s.incidents)) total += i.xp;
   for (const r of Object.values(s.rogue ?? {})) total += r.bestXp;
+  total += (s.diagnosis?.length ?? 0) * DIAGNOSIS_XP;
   for (const id of Object.keys(s.achievements) as AchievementId[]) total += ACHIEVEMENT_XP[id] ?? 0;
   return total;
 }
@@ -460,11 +470,13 @@ export function mergeProgress(a: ProgressState, b: ProgressState): ProgressState
     achievements[id] = minIso(a.achievements[id], b.achievements[id]);
   }
   const rogue = mergeRecords(a.rogue ?? {}, b.rogue ?? {}, mergeRogue);
+  const diagnosis = capDays(union(a.diagnosis ?? [], b.diagnosis ?? []));
   return {
     v: 2,
     quests: mergeRecords(a.quests, b.quests, mergeQuest),
     incidents: mergeRecords(a.incidents, b.incidents, mergeIncident),
     ...(Object.keys(rogue).length ? { rogue } : {}),
+    ...(diagnosis.length ? { diagnosis } : {}),
     achievements,
     counters: {
       comparisons: Math.max(a.counters.comparisons, b.counters.comparisons),
@@ -523,7 +535,30 @@ export function nextMissionAfter(state: ProgressState, currentId: string | null)
   return missionTrack(state).find((m) => m.open && !m.sealed && m.id !== currentId)?.id ?? null;
 }
 
-export const PROGRESS_LIMITS = { quests: 200, incidents: 500, rogue: 200 } as const;
+export const PROGRESS_LIMITS = { quests: 200, incidents: 500, rogue: 200, diagnosis: 400 } as const;
+
+const UTC_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Keeps the most recent `PROGRESS_LIMITS.diagnosis` days, so a long habit never invalidates the state. */
+function capDays(days: string[]): string[] {
+  return days.length <= PROGRESS_LIMITS.diagnosis ? days : days.slice(-PROGRESS_LIMITS.diagnosis);
+}
+
+function previousDay(day: string): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Consecutive fixed diagnoses ending today, or yesterday when today's is still open. */
+export function diagnosisStreak(state: ProgressState, today: string): number {
+  const days = new Set(state.diagnosis ?? []);
+  let day = days.has(today) ? today : previousDay(today);
+  let streak = 0;
+  while (days.has(day)) {
+    streak += 1;
+    day = previousDay(day);
+  }
+  return streak;
+}
 
 const VERDICTS = new Set(['PASS', 'PARTIAL', 'FAIL']);
 const GRADES = new Set(['S', 'A', 'B', 'C', 'D']);
@@ -540,8 +575,8 @@ function n(v: unknown, max: number): v is number {
 
 /**
  * Shape check for a client-sent state. Unknown fields (such as a bogus `xp`) are dropped:
- * totals are always recomputed. Returns null when the shape or sizes are wrong. v2 bonuses on
- * archived missions are dropped.
+ * totals are always recomputed. Returns null when the shape or sizes are wrong, or a record is
+ * not one of the five missions.
  */
 export function sanitizeProgress(raw: unknown): ProgressState | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -556,7 +591,7 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
   const out = emptyProgress();
   for (const [id, q] of Object.entries(quests)) {
     const x = q as Record<string, unknown>;
-    if (!str(id) || !x || x.problemId !== id || !n(x.bestScore, 100) || !VERDICTS.has(x.bestVerdict as string)) return null;
+    if (!isV2MissionId(id) || !x || x.problemId !== id || !n(x.bestScore, 100) || !VERDICTS.has(x.bestVerdict as string)) return null;
     if (!n(x.bestXp, 10_000) || !str(x.updatedAt, 40) || !ISO.test(x.updatedAt)) return null;
     if (!Array.isArray(x.modes) || !x.modes.every((m) => parseGameMode(m) !== null) || x.modes.length > 3) return null;
     if (!Array.isArray(x.locales) || !x.locales.every((l) => LOCALES.has(l as string)) || x.locales.length > 2) return null;
@@ -565,14 +600,8 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
     if (!ids(x.stars, STARS_PER_MISSION) || !ids(x.followUps, FOLLOW_UPS_PER_MISSION)) return null;
     if (x.sealed !== undefined && typeof x.sealed !== 'boolean') return null;
     for (const flag of ['estimateOk', 'hintL3'] as const) if (x[flag] !== undefined && typeof x[flag] !== 'boolean') return null;
-    const archived = isArchivedProblemId(id);
     out.quests[id] = {
-      ...v2Extras(
-        archived
-          ? { hintL3: x.hintL3 === true }
-          : { stars: x.stars as string[] | undefined, followUps: x.followUps as string[] | undefined, estimateOk: x.estimateOk === true, hintL3: x.hintL3 === true },
-        {},
-      ),
+      ...v2Extras({ stars: x.stars as string[] | undefined, followUps: x.followUps as string[] | undefined, estimateOk: x.estimateOk === true, hintL3: x.hintL3 === true }, {}),
       problemId: id,
       bestScore: x.bestScore,
       bestVerdict: x.bestVerdict as Verdict,
@@ -600,6 +629,11 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
     }
     const capped = capRogue(runs);
     if (Object.keys(capped).length) out.rogue = capped;
+  }
+  if (r.diagnosis !== undefined) {
+    if (!Array.isArray(r.diagnosis) || r.diagnosis.length > PROGRESS_LIMITS.diagnosis || !r.diagnosis.every((d) => typeof d === 'string' && UTC_DAY.test(d))) return null;
+    const days = union([], r.diagnosis as string[]);
+    if (days.length) out.diagnosis = days;
   }
   for (const [id, at] of Object.entries(achievementsIn)) {
     if (!(id in ACHIEVEMENT_XP) || !str(at, 40)) return null;

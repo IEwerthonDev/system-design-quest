@@ -3,6 +3,7 @@ import {
   analyzeTopology,
   applySimulationChange,
   DEFAULT_SIMULATION,
+  diagnosisStreak,
   deriveLiveMetrics,
   evaluateCostBudget,
   levelOf,
@@ -27,6 +28,7 @@ import {
   runResilienceProbe,
   SANDBOX_PROBLEM_ID,
   statusHeadroom,
+  triggeredPitfalls,
   URL_SHORTENER_ID,
   verdictToSessionStatus,
 } from '@sdq/shared';
@@ -75,6 +77,8 @@ import { mountMissionPanel, type MissionPanel } from '../ui/mission-panel';
 import { mountMissionCelebration } from '../ui/mission-celebration';
 import { renderResultMission, submissionGoals } from '../ui/result-mission';
 import { loadProgressState } from '../storage/progress';
+import { mountDiagnosisCheck } from '../diagnosis/diagnosis-check';
+import type { DailyDiagnosis } from '../diagnosis/daily-diagnosis';
 import { currentGoal, goalStatusText, openGoalTitles } from '../mission/goal-status';
 import { createMissionTracker, type MissionChange, type MissionClock, type MissionSnapshot, type MissionTracker } from '../mission/mission-tracker';
 import { mountFindingsPanel } from '../ui/findings-panel';
@@ -169,6 +173,8 @@ export interface MountPhaseNavigationOptions {
   rogueWave?: RogueWaveOptions;
   /** Free lab: load a starter design and start an incident drill right away (F4). */
   startIncident?: boolean;
+  /** Free lab: today's diagnosis, checked on the player's drawing from a card over the canvas. */
+  diagnosis?: DailyDiagnosis;
   /** Game clock for incident drills (tests pass a manual clock). */
   incidentClock?: IncidentClock;
   /** Seed for incident drills (tests); defaults to the time. */
@@ -250,22 +256,12 @@ function injectPhaseNavigationStyles(): void {
         padding-top: 8px;
       }
     }
-    .sdq-phase-notice {
-      position: fixed;
-      top: calc(64px + env(safe-area-inset-top, 0px));
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 35;
-      width: max-content;
-      max-width: min(420px, calc(100vw - 24px));
-      padding: 10px 14px;
-      border-radius: var(--g-r-panel);
-      background: var(--g-crypt);
-      border: 1px solid var(--g-hot);
-      color: var(--g-bone);
-      font: 500 14px/1.4 var(--g-font-body);
-      pointer-events: none;
+    .sdq-interview-expired__actions { margin-top: 8px; }
+    .sdq-interview-expired__send {
+      min-height: 44px; padding: 0 16px; cursor: pointer; border: 0; border-radius: var(--g-r-ctl);
+      background: var(--g-parchment); color: var(--g-ink); font: 700 14px var(--g-font-body);
     }
+    .sdq-interview-expired__send:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: 2px; }
   `;
   document.head.append(style);
 }
@@ -1093,6 +1089,7 @@ export function mountPhaseNavigation(
           return {
             requirements: mentorRequirements(contract.flush()),
             ...(snap && mission ? { goals: mentorGoals(mission, snap.evaluation, getLocale()) } : {}),
+            ...(mission ? { pitfalls: triggeredPitfalls(mission, getGraph()).map((p) => p.text[getLocale()]) } : {}),
           };
         },
         onAsk: () => {
@@ -1947,22 +1944,39 @@ export function mountPhaseNavigation(
   };
   document.addEventListener('keydown', onEscapeKey);
 
-  const showNotice = (testId: string, text: string, ms: number): void => {
-    shell.querySelector(`[data-testid="${testId}"]`)?.remove();
-    const notice = document.createElement('div');
-    notice.className = 'sdq-phase-notice';
-    notice.setAttribute('data-testid', testId);
-    notice.setAttribute('role', 'status');
-    notice.textContent = text;
-    shell.append(notice);
-    window.setTimeout(() => notice.remove(), ms);
-  };
-
   const timerPanel = mountTimerPanel(shell, {
     getMode: () => getSession()?.mode ?? mode,
     now,
-    onExpire: () => showNotice('interview-expired', t('interview.expired'), 9000),
+    onExpire: () => {
+      shell.querySelector('[data-testid="interview-expired"]')?.remove();
+      const actions = document.createElement('div');
+      actions.className = 'sdq-interview-expired__actions';
+      const send = document.createElement('button');
+      send.type = 'button';
+      send.className = 'sdq-interview-expired__send';
+      send.setAttribute('data-testid', 'interview-expired-submit');
+      send.textContent = t('interview.expired.submit');
+      actions.append(send);
+      const notice = showAppNotice(shell, t('interview.expired'), { testId: 'interview-expired', closeLabel: t('notice.close'), body: actions });
+      send.addEventListener('click', () => {
+        notice.remove();
+        for (let guard = 4; guard > 0 && getSession()?.phase !== 'canvas' && getSession()?.phase !== 'result'; guard -= 1) advancePhase();
+        sync();
+        submitPanel?.root.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')?.click();
+      });
+    },
   });
+
+  const diagnosisCheck = options.diagnosis && isSandbox && !isRogue
+    ? mountDiagnosisCheck(shell, {
+        diagnosis: options.diagnosis,
+        getGraph,
+        onFixed: (date) => {
+          const outcome = recordProgress({ kind: 'diagnosis', date, at: new Date(now()).toISOString() });
+          return { xp: outcome?.xpGained ?? 0, streak: diagnosisStreak(loadProgressState(options.storage), date) };
+        },
+      })
+    : null;
 
   const submitPanel = isSandbox
     ? null
@@ -2320,6 +2334,7 @@ export function mountPhaseNavigation(
       quickChaos?.destroy();
       submitPanel?.root.remove();
       timerPanel.destroy();
+      diagnosisCheck?.destroy();
       destroyConfirmModal();
     },
   };

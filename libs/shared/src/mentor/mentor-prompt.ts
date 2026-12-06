@@ -86,6 +86,9 @@ export function buildMentorPrompt(input: MentorInput, findings: ArchitectureFind
       ? `Requirements the student promised (status measured on the drawing; out_of_scope = never asked for):\n${JSON.stringify(input.requirements.slice(0, 20))}\n`
       : '',
     input.goals?.length ? `Mission goals (deterministic engine):\n${JSON.stringify(input.goals.slice(0, 12))}\n` : '',
+    input.pitfalls?.length
+      ? `Classic interview pitfalls this drawing falls into (deterministic; name the one that matters most and why it bites):\n${JSON.stringify(input.pitfalls.slice(0, 8))}\n`
+      : '',
     'Deterministic findings:',
     JSON.stringify(
       findings.slice(0, 20).map((f) => ({

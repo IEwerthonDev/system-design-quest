@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { TIER_1_TYPES, URL_SHORTENER_ID } from '@sdq/shared';
+import { TIER_1_TYPES, URL_SHORTENER_ID, V2_MISSION_IDS } from '@sdq/shared';
+import { missionGlossary } from '../glossary/glossary-terms';
 import {
   bindComponentTooltip,
   bindGlossaryShortcut,
@@ -36,12 +37,25 @@ describe('glossary helpers', () => {
     expect(getMetricExplanation('unknown')).toBeNull();
   });
 
-  it('returns glossary terms for the current problem', () => {
-    const terms = getProblemGlossaryTerms(URL_SHORTENER_ID);
+  it('returns glossary terms for the current problem, in the asked language', () => {
+    const terms = getProblemGlossaryTerms(URL_SHORTENER_ID, 'pt-BR');
     expect(terms.length).toBeGreaterThanOrEqual(4);
-    expect(terms.map((t) => t.term)).toEqual(
-      expect.arrayContaining(['Read-heavy', 'Cache', 'Key-Value (KV)']),
-    );
+    expect(terms.map((t) => t.term)).toEqual(expect.arrayContaining(['Read-heavy', 'Cache-aside', 'Key-value']));
+    expect(getProblemGlossaryTerms(URL_SHORTENER_ID, 'en').map((t) => t.term)).toContain('301 vs 302');
+  });
+
+  it('every one of the five missions has its own terms, filled in both languages', () => {
+    for (const id of V2_MISSION_IDS) {
+      const entries = missionGlossary(id);
+      expect(entries.length, id).toBeGreaterThanOrEqual(5);
+      expect(new Set(entries.map((e) => e.id)).size).toBe(entries.length);
+      for (const e of entries) {
+        for (const locale of ['pt-BR', 'en'] as const) {
+          expect(e.term[locale].trim(), `${id}/${e.id}`).not.toBe('');
+          expect(e.explanation[locale].length, `${id}/${e.id}`).toBeLessThanOrEqual(160);
+        }
+      }
+    }
   });
 });
 
@@ -77,6 +91,20 @@ describe('palette component tooltips', () => {
       'Quando usar',
     );
     expect(item.classList.contains('sdq-palette__item--tooltip-active')).toBe(true);
+  });
+
+  it('the tooltip says what the rune rarity means: cost and work to run it', () => {
+    mountPalette(container, { tier: 1 });
+    const db = container.querySelector('[data-component-type="sql_db"]') as HTMLElement;
+    db.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    const rarity = document.querySelector<HTMLElement>('[data-testid="component-tooltip-rarity"]')!;
+    expect(rarity.dataset.rarity).toBe('unique');
+    expect(rarity.textContent).toContain('a mais cara de operar');
+    const lb = container.querySelector('[data-component-type="load_balancer"]') as HTMLElement;
+    lb.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    expect(document.querySelector<HTMLElement>('[data-testid="component-tooltip-rarity"]')!.dataset.rarity).toBe('magic');
+    const heading = container.querySelector<HTMLElement>('[data-rarity-word="unique"]')!;
+    expect(heading.title).toContain('quanto dá trabalho operar');
   });
 
   it('hides tooltip on mouse leave', () => {
@@ -130,7 +158,7 @@ describe('glossary panel', () => {
     expect(panel.isOpen()).toBe(true);
     expect(container.querySelector('[data-testid="glossary-panel"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="glossary-term-read-heavy"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="glossary-term-cache"]')?.textContent).toMatch(
+    expect(container.querySelector('[data-testid="glossary-term-cache-aside"]')?.textContent).toMatch(
       /cache/i,
     );
 

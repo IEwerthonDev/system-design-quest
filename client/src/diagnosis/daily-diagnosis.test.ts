@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkPredicate, emptyProgress, getMission, MISSION_FIXTURES, type ProgressState } from '@sdq/shared';
-import { dailyDiagnosis, dailySeed, diagnosisPool, plantFault, utcDay } from './daily-diagnosis';
+import { withMissionWorkload } from '@sdq/shared';
+import { checkDiagnosisFix, dailyDiagnosis, dailySeed, diagnosisPool, eligibleFaults, plantFault, utcDay } from './daily-diagnosis';
 
 function sealed(...ids: string[]): ProgressState {
   const state = emptyProgress();
@@ -52,7 +53,7 @@ describe('Diagnóstico do dia (MISSOES-V2 §3.3, M-18)', () => {
     for (const day of days(40)) {
       const d = dailyDiagnosis(state, day);
       const mission = getMission(d.missionId)!;
-      expect(checkPredicate(mission.workload, d.graph, mission.objective.check).ok).toBe(false);
+      expect(checkPredicate(mission.workload, d.graph, d.check).ok).toBe(false);
       expect(d.graph.simulation?.rps).toBe(mission.workload.totalRps);
       seen.add(d.fault);
     }
@@ -73,5 +74,27 @@ describe('Diagnóstico do dia (MISSOES-V2 §3.3, M-18)', () => {
     const queues = new Set(great.nodes.filter((n) => n.type === 'message_queue' || n.type === 'kafka').map((n) => n.id));
     expect(noConsumer.edges.some((e) => queues.has(e.from))).toBe(false);
     expect(plantFault(MISSION_FIXTURES['url-shortener/great']!, 'limit_too_high')).toBeNull();
+  });
+
+  it('uses the ficha disasters marked plantInDiagnosis: the reference survives them, the planted drawing does not', () => {
+    const withDisaster = eligibleFaults('url-shortener', 'great').filter((c) => c.disaster);
+    expect(withDisaster.length).toBeGreaterThan(0);
+    for (const c of withDisaster) {
+      expect(c.disaster?.plantInDiagnosis).toBe(true);
+      expect(c.check.kind).toBe('underDisaster');
+    }
+    const state = sealed('url-shortener', 'rate-limiter', 'chat-system', 'news-feed', 'delivery-app');
+    expect(days(60).some((day) => dailyDiagnosis(state, day).disaster !== null)).toBe(true);
+  });
+
+  it('checks the fix with the same predicate: the broken drawing still fails with a reason, the reference passes', () => {
+    const state = sealed('url-shortener');
+    const d = dailyDiagnosis(state, new Date('2026-12-06T12:00:00Z'));
+    const broken = checkDiagnosisFix(d, d.graph);
+    expect(broken.fixed).toBe(false);
+    expect(broken.misses.length).toBeGreaterThan(0);
+    const mission = getMission(d.missionId)!;
+    const reference = withMissionWorkload(MISSION_FIXTURES[`${d.missionId}/${d.base}`]!, mission.workload);
+    expect(checkDiagnosisFix(d, reference)).toEqual({ fixed: true, misses: [] });
   });
 });

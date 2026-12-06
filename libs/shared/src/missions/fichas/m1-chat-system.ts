@@ -367,12 +367,12 @@ export const M1_MISSION: Mission = {
     },
   ],
   pitfalls: [
-    t('Perguntar de tempos em tempos (polling) em vez de conexão aberta.', 'Polling instead of an open connection.'),
-    t('Esquecer que os usuários estão em gateways diferentes.', 'Forgetting users are on different gateways.'),
-    t('Guardar presença no banco principal: milhões de escritas inúteis.', 'Keeping presence in the main database: millions of useless writes.'),
-    t('Prometer "exatamente uma vez" sem dizer como; o certo é pelo menos uma vez + ID da mensagem para descartar repetida.', 'Promising "exactly once" without saying how; the right answer is at least once + a message ID to drop duplicates.'),
-    t('Ordem global em vez de ordem por conversa.', 'Global ordering instead of per-conversation ordering.'),
-    t('Grupo grande enviado como N mensagens 1:1 sem limite.', 'A big group sent as N one-to-one messages with no limit.'),
+    { text: t('Perguntar de tempos em tempos (polling) em vez de conexão aberta.', 'Polling instead of an open connection.'), trap: { kind: 'all', of: [{ kind: 'reach', from: CLIENT, to: 'app_server' }, { kind: 'not', of: { kind: 'reach', from: CLIENT, to: 'websocket_gateway' } }] } },
+    { text: t('Esquecer que os usuários estão em gateways diferentes.', 'Forgetting users are on different gateways.'), trap: { kind: 'all', of: [{ kind: 'has', type: 'websocket_gateway' }, { kind: 'not', of: { kind: 'has', type: 'pub_sub' } }] } },
+    { text: t('Guardar presença no banco principal: milhões de escritas inúteis.', 'Keeping presence in the main database: millions of useless writes.'), trap: { kind: 'all', of: [{ kind: 'reach', from: ['app_server', 'websocket_gateway'], to: ['sql_db', 'nosql_db'] }, { kind: 'not', of: { kind: 'reach', from: ['app_server', 'websocket_gateway'], to: 'cache_redis' } }] } },
+    { text: t('Prometer "exatamente uma vez" sem dizer como; o certo é pelo menos uma vez + ID da mensagem para descartar repetida.', 'Promising "exactly once" without saying how; the right answer is at least once + a message ID to drop duplicates.') },
+    { text: t('Ordem global em vez de ordem por conversa.', 'Global ordering instead of per-conversation ordering.') },
+    { text: t('Grupo grande enviado como N mensagens 1:1 sem limite.', 'A big group sent as N one-to-one messages with no limit.') },
   ],
   disasters: [
     { event: 'instance_crash', target: 'websocket_gateway', name: t('Gateway cai', 'A gateway falls'), plantInDiagnosis: true },

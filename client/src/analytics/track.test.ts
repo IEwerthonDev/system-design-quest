@@ -70,3 +70,27 @@ describe('analytics track (ANALYTICS-01)', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe('custom events carry no personal data', () => {
+  it('drops fields that could identify the player and keeps the game ones', async () => {
+    const { scrubProps } = await import('./track');
+    expect(scrubProps({ problemId: 'url-shortener', phase: 'canvas', nickname: 'alice', userId: 'g-1', email: 'a@b.c', ip: '1.2.3.4', seedKind: 'daily', round: 3 })).toEqual({
+      problemId: 'url-shortener',
+      phase: 'canvas',
+      seedKind: 'daily',
+      round: 3,
+    });
+  });
+
+  it('every event the game emits today uses only game fields', async () => {
+    const sources = import.meta.glob(['../**/*.ts', '!../**/*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const keys = new Set<string>();
+    for (const code of Object.values(sources)) {
+      for (const m of code.matchAll(/\b(?:emit|emitTrack|track)\('[a-z_]+', \{([^}]*)\}/g)) {
+        for (const k of m[1]!.matchAll(/(\w+)\s*:/g)) keys.add(k[1]!);
+      }
+    }
+    expect(keys.size).toBeGreaterThan(5);
+    for (const key of keys) expect(key, key).not.toMatch(/nick|name|email|user|token|graph|note|question/i);
+  });
+});

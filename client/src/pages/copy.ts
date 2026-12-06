@@ -8,7 +8,7 @@ export type PageId = 'terms' | 'privacy' | 'status' | 'notFound';
 export const AUTHOR_URL = 'https://github.com/IEwerthonDev';
 export const REPO_URL = 'https://github.com/IEwerthonDev/system-design-quest';
 export const ISSUES_URL = `${REPO_URL}/issues`;
-export const LEGAL_UPDATED = '2026-12-05';
+export const LEGAL_UPDATED = '2026-12-06';
 
 export interface PageSection {
   h: string;
@@ -50,7 +50,7 @@ export const CHROME = {
     code: 'Código no GitHub',
     switchLang: 'English',
     switchLangLabel: 'Read in English',
-    updated: 'Atualizado em 5 de dezembro de 2026',
+    updated: 'Atualizado em 6 de dezembro de 2026',
     skip: 'Pular para o conteúdo',
   },
   en: {
@@ -62,7 +62,7 @@ export const CHROME = {
     code: 'Code on GitHub',
     switchLang: 'Português',
     switchLangLabel: 'Ler em português',
-    updated: 'Updated on December 5, 2026',
+    updated: 'Updated on December 6, 2026',
     skip: 'Skip to content',
   },
 } as const;
@@ -78,7 +78,7 @@ const TERMS: Record<PageLocale, PageCopy> = {
         h: 'O que você pode fazer',
         ul: [
           'Jogar sem conta. Desenhos e progresso ficam no seu navegador.',
-          'Entrar com o Google, se quiser, para guardar desenhos, sincronizar o progresso e aparecer no ranking.',
+          'Entrar com o Google, se quiser, para guardar desenhos, sincronizar o progresso e aparecer no ranking do Ultimato.',
           `Ler, copiar e modificar o código, que está sob a licença MIT (${ext(REPO_URL, 'repositório')}).`,
         ],
       },
@@ -124,7 +124,7 @@ const TERMS: Record<PageLocale, PageCopy> = {
         h: 'What you can do',
         ul: [
           'Play without an account. Designs and progress stay in your browser.',
-          'Sign in with Google, if you want, to keep designs, sync progress and show up on the leaderboard.',
+          'Sign in with Google, if you want, to keep designs, sync progress and show up on the Ultimatum leaderboard.',
           `Read, copy and change the code, released under the MIT license (${ext(REPO_URL, 'repository')}).`,
         ],
       },
@@ -182,19 +182,21 @@ const PRIVACY: Record<PageLocale, PageCopy> = {
         ul: [
           'identificador da conta Google, e-mail, nome e foto do perfil;',
           'o apelido público que você escolher;',
-          'desenhos que você salvar (apagados depois de 90 dias sem atualização), progresso (XP e conquistas) e resultados no ranking do Ultimato (apelido, pontuação, resultado, rodadas e semente; o ranking do dia some depois de 30 dias e o de semente livre depois de 90). Resultados antigos do ranking por tempo continuam guardados, mas o jogo não recebe mais novos;',
+          'desenhos que você salvar (apagados depois de 90 dias sem atualização);',
+          'progresso: melhor nota e XP de cada missão, estrelas, perguntas do entrevistador, conquistas, corridas do Ultimato e dias do Diagnóstico consertados;',
+          'resultados no ranking do Ultimato (apelido, pontuação, resultado, rodadas e semente). O ranking do dia some depois de 30 dias e o de semente livre depois de 90; a marca de que você já correu o Ultimato do dia some em 30 dias;',
           'um cookie de sessão (<code>sdq_session</code>, HttpOnly, 30 dias) para você continuar logado.',
         ],
       },
       {
         h: 'O que fica público',
-        p: ['Só o apelido e os resultados no ranking. E-mail, nome e foto do Google não aparecem para outros jogadores.'],
+        p: ['Só o apelido e os resultados no ranking do Ultimato. E-mail, nome e foto do Google não aparecem para outros jogadores.'],
       },
       {
         h: 'Métricas e segurança',
         ul: [
           'Vercel Web Analytics e Speed Insights contam visitas e medem a velocidade das páginas, sem cookies e sem identificar quem você é.',
-          'O endereço IP é usado para limitar abuso: os contadores expiram em até uma hora. A hospedagem mantém registros técnicos por pouco tempo.',
+          'O endereço IP e a conta são usados para limitar abuso: os contadores de requisições expiram em até uma hora. O jogo também conta, sem saber quem é, quantas corridas do Ultimato terminaram de cada jeito e quais maldições e Bênçãos foram escolhidas (os totais somem em 40 dias). A hospedagem mantém registros técnicos por pouco tempo.',
           'Se você usar a sua própria chave de IA no mentor, ela fica só no seu navegador e nunca passa pelo servidor do jogo.',
         ],
       },
@@ -237,19 +239,21 @@ const PRIVACY: Record<PageLocale, PageCopy> = {
         ul: [
           'your Google account identifier, email, name and profile picture;',
           'the public nickname you choose;',
-          'designs you save (deleted after 90 days without an update), progress (XP and achievements) and Ultimatum leaderboard results (nickname, score, outcome, rounds and seed; daily boards expire after 30 days and free-seed boards after 90). Older results from the time-based leaderboard are still kept, but no new ones are accepted;',
+          'designs you save (deleted after 90 days without an update);',
+          'progress: best score and XP of each quest, stars, interviewer questions, achievements, Ultimatum runs and the daily diagnoses you fixed;',
+          'Ultimatum leaderboard results (nickname, score, outcome, rounds and seed). Daily boards expire after 30 days and free-seed boards after 90; the mark that you already ran the daily Ultimatum expires in 30 days;',
           'a session cookie (<code>sdq_session</code>, HttpOnly, 30 days) so you stay signed in.',
         ],
       },
       {
         h: 'What is public',
-        p: ['Only your nickname and leaderboard results. Your Google email, name and picture are not shown to other players.'],
+        p: ['Only your nickname and Ultimatum leaderboard results. Your Google email, name and picture are not shown to other players.'],
       },
       {
         h: 'Metrics and security',
         ul: [
           'Vercel Web Analytics and Speed Insights count visits and measure page speed, without cookies and without identifying you.',
-          'Your IP address is used to limit abuse: the counters expire within an hour. The host keeps technical logs for a short time.',
+          'Your IP address and account are used to limit abuse: the request counters expire within an hour. The game also counts, without knowing who you are, how many Ultimatum runs ended each way and which curses and boons were picked (the totals are gone after 40 days). The host keeps technical logs for a short time.',
           'If you use your own AI key in the mentor, it stays in your browser and never goes through the game server.',
         ],
       },

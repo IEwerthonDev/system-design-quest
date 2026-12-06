@@ -20,14 +20,25 @@ export function setTrackImplementation(fn: TrackFn | null): void {
   overrideTrack = fn;
 }
 
+/** Keys that could carry who the player is; events never send them, whoever calls `track`. */
+const PERSONAL_KEY = /nick|name|email|user|^ip$|token|graph|note|text|question/i;
+
+export function scrubProps(props?: AnalyticsProps): AnalyticsProps | undefined {
+  if (!props) return undefined;
+  const out: AnalyticsProps = {};
+  for (const [key, value] of Object.entries(props)) if (!PERSONAL_KEY.test(key)) out[key] = value;
+  return out;
+}
+
 /**
- * Emit a named Web Analytics event.
- * No-ops when analytics is unavailable (ANALYTICS-01).
+ * Emit a named Web Analytics event, without personal fields.
+ * No-ops when analytics is unavailable (ANALYTICS-01) and, on the Hobby plan, unless custom events are on.
  */
 export function track(name: string, props?: AnalyticsProps): void {
   try {
+    const safe = scrubProps(props);
     if (overrideTrack) {
-      overrideTrack(name, props);
+      overrideTrack(name, safe);
       return;
     }
 
@@ -36,7 +47,7 @@ export function track(name: string, props?: AnalyticsProps): void {
     }
     const win = typeof window !== 'undefined' ? (window as Window & { va?: VaQueue }) : undefined;
     if (typeof win?.va === 'function') {
-      win.va('event', { name, data: props });
+      win.va('event', { name, data: safe });
     }
   } catch {
     // never break UX

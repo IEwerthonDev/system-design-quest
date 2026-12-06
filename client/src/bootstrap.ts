@@ -139,6 +139,7 @@ function startGame(
       problemId: SANDBOX_PROBLEM_ID,
       mode: 'sandbox',
       designSession: record,
+      ...(selection.diagnosis ? { diagnosis: selection.diagnosis } : {}),
       storage: optionsStorage,
       onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
       onStartProblem: (id, nextMode) => restartWith(container, blueprintHost, preferences, id, nextMode),
@@ -228,15 +229,6 @@ function showSessionsDashboard(
     },
     onOpenSession: (record) => {
       clearAppUi(container, blueprintHost);
-      if (isArchivedProblemId(record.problemId)) {
-        startGame(container, blueprintHost, preferences, {
-          problemId: SANDBOX_PROBLEM_ID,
-          mode: 'sandbox',
-          graph: record.graph,
-          notice: t('board.archive.labNotice'),
-        });
-        return;
-      }
       mountPhaseNavigation(container, {
         canvas: blueprintHost,
         problemId: record.problemId,
@@ -279,15 +271,6 @@ function showLibrary(
           return;
         }
         clearAppUi(container, blueprintHost);
-        if (isArchivedProblemId(draft.problemId)) {
-          startGame(container, blueprintHost, preferences, {
-            problemId: SANDBOX_PROBLEM_ID,
-            mode: 'sandbox',
-            graph: draft.graph,
-            notice: t('board.archive.labNotice'),
-          });
-          return;
-        }
         mountPhaseNavigation(container, {
           canvas: blueprintHost,
           problemId: draft.problemId,
@@ -370,17 +353,7 @@ export function bootstrapApp(
     showLibrary(container, blueprintHost, preferences);
     return;
   }
-  if (inspection.status === 'ok' && isArchivedProblemId(inspection.payload.problemId)) {
-    clearShareHash(loc, history);
-    startGame(container, blueprintHost, preferences, {
-      problemId: SANDBOX_PROBLEM_ID,
-      mode: 'sandbox',
-      graph: inspection.payload.graph,
-      notice: t('board.archive.labNotice'),
-    });
-    return;
-  }
-  if (inspection.status === 'ok' && getProblem(inspection.payload.problemId)) {
+  if (inspection.status === 'ok' && getProblem(inspection.payload.problemId) && !isArchivedProblemId(inspection.payload.problemId)) {
     clearShareHash(loc, history);
     try {
       startSharedDesign(

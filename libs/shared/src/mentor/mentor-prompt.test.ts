@@ -47,4 +47,10 @@ describe('mentor prompt with the contract (C6)', () => {
     expect(prompt).toContain('Limit per key');
     expect(prompt).toContain('Mission goals');
   });
+
+  it('lists the classic pitfalls the drawing falls into', () => {
+    const prompt = buildMentorPrompt({ action: 'hint', graph: { nodes: [], edges: [] }, pitfalls: ['A cache floating off the request path.'] }, []);
+    expect(prompt).toContain('Classic interview pitfalls');
+    expect(prompt).toContain('A cache floating off the request path.');
+  });
 });
