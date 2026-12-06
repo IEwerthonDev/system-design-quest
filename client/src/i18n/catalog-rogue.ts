@@ -101,13 +101,6 @@ export const ROGUE_UI_PT_BR: Record<string, string> = {
   'rogue.blessing.lead': 'A semente trouxe uma ajuda para a onda {n}. Escolha uma ou siga sem.',
   'rogue.blessing.accept': 'Aceitar',
   'rogue.blessing.skip': 'Seguir sem bênção · +{n} no Espólio',
-  'rogue.end.victory': 'Vitória',
-  'rogue.end.cashout': 'Espólio sacado',
-  'rogue.end.broken': 'Corrida quebrada',
-  'rogue.end.score': '{n} pontos',
-  'rogue.end.summary': 'Semente {seed} · {rounds} rodadas · {clean} Limpas, {wounded} Feridas',
-  'rogue.end.new': 'Nova corrida',
-  'rogue.end.board': 'Quadro de missões',
 };
 
 export const ROGUE_UI_EN: Record<string, string> = {
@@ -212,11 +205,4 @@ export const ROGUE_UI_EN: Record<string, string> = {
   'rogue.blessing.lead': 'The seed brought help for wave {n}. Take one or go on without.',
   'rogue.blessing.accept': 'Accept',
   'rogue.blessing.skip': 'Go on without a boon · +{n} spoils',
-  'rogue.end.victory': 'Victory',
-  'rogue.end.cashout': 'Spoils cashed out',
-  'rogue.end.broken': 'Run broken',
-  'rogue.end.score': '{n} points',
-  'rogue.end.summary': 'Seed {seed} · {rounds} rounds · {clean} Clean, {wounded} Wounded',
-  'rogue.end.new': 'New run',
-  'rogue.end.board': 'Mission board',
 };

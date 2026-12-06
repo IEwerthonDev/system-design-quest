@@ -43,6 +43,12 @@ export function readUltimatoParam(search: string, now: Date = new Date()): { pre
   return { present: true, raw, start: seed === null ? null : { kind: 'free', seed } };
 }
 
+/** "Jogar de novo" on the end screen: the same seed in the same mode (a past day's daily replays as a free run of its seed). */
+export function replayStartOf(state: { mode: 'daily' | 'free'; seed: number; dailyDate: string | null }, now: Date = new Date()): RogueStart {
+  if (state.mode === 'daily' && state.dailyDate && state.dailyDate === utcDay(now)) return { kind: 'daily', date: state.dailyDate };
+  return { kind: 'free', seed: state.seed };
+}
+
 /** Query string of the game URL for a run (null removes the Ultimato params, others are kept). */
 export function withUltimatoParam(search: string, run: { mode: 'daily' | 'free'; seed: number; dailyDate: string | null } | null): string {
   const params = new URLSearchParams(search);

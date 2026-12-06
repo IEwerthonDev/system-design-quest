@@ -1,7 +1,9 @@
 import type { RunState } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
 import type { RogueController, RogueStart } from '../rogue/rogue-controller';
-import { randomSeed } from '../rogue/rogue-start';
+import { replayStartOf } from '../rogue/rogue-start';
+import { loadNickname } from '../storage/nickname';
+import { renderRogueEnd, type RogueEndDeps } from './rogue-end';
 import { MQ } from './breakpoints';
 import { boonLabel, boonText, curseEffect, curseLabel, fmtInt, rewardText, tierText, verdictShort } from './rogue-format';
 import { lastWaveText } from './rogue-panel';
@@ -56,7 +58,6 @@ function injectStyles(): void {
     .sdq-rogue-screen__foot button:hover:not(:disabled) { border-color: var(--g-ash); }
     .sdq-rogue-screen__foot button:disabled { opacity: 0.55; cursor: not-allowed; }
     .sdq-rogue-screen__foot .sdq-rogue-screen__primary { background: var(--g-parchment); border-color: var(--g-parchment); color: var(--g-ink); }
-    .sdq-rogue-screen__score { font: 700 32px var(--g-font-mono); }
     @media ${MQ.touch} {
       .sdq-rogue-screen { padding: 0; place-items: stretch; }
       .sdq-rogue-screen__card { width: 100%; height: 100%; border-radius: 0; border: 0; }
@@ -254,28 +255,39 @@ function blessing(host: HTMLElement, ctx: RogueScreenContext): RogueScreen {
   return { destroy: () => s.root.remove() };
 }
 
-function end(host: HTMLElement, ctx: RogueScreenContext): RogueScreen {
-  const state = ctx.controller.state();
-  const key = state.result === 'victory' ? 'rogue.end.victory' : state.result === 'cashout' ? 'rogue.end.cashout' : 'rogue.end.broken';
-  const s = shell(host, 'rogue-end', t(key), '', state);
-  const score = document.createElement('p');
-  score.className = 'sdq-rogue-screen__score';
-  score.setAttribute('data-testid', 'rogue-end-score');
-  score.textContent = tReplace('rogue.end.score', { n: fmtInt(state.finalScore ?? 0) });
-  const summary = document.createElement('p');
-  summary.textContent = tReplace('rogue.end.summary', {
-    seed: state.seed,
-    rounds: state.rounds.length,
-    clean: state.rounds.filter((r) => r.wave.outcome === 'clean').length,
-    wounded: state.rounds.filter((r) => r.wave.outcome === 'wounded').length,
-  });
-  s.body.append(score, summary);
-  s.foot.append(
-    button(t('rogue.end.board'), 'rogue-end-board', () => ctx.exit()),
-    button(t('rogue.end.new'), 'rogue-end-new', () => ctx.restart({ kind: 'free', seed: randomSeed() }), true),
-  );
-  return { destroy: () => s.root.remove() };
+/** End of the run (T21 screen, RG-06.4): "Jogar de novo" replays the same seed and mode, "Quadro" goes back to the board. */
+export function rogueEndScreen(deps: RogueEndDeps = {}, nickname: () => string | null = safeNickname): RogueScreens['end'] {
+  return (host, ctx) => {
+    const state = ctx.controller.state();
+    const layer = document.createElement('div');
+    layer.className = 'sdq-rogue-end-layer';
+    layer.setAttribute('data-testid', 'rogue-end-layer');
+    layer.style.cssText = 'position:fixed;inset:0;z-index:60;overflow:auto;overscroll-behavior:contain;background:var(--g-abyss)';
+    host.append(layer);
+    const handle = renderRogueEnd(
+      layer,
+      { state, log: ctx.controller.log(), nickname: nickname() },
+      { onPlayAgain: () => ctx.restart(replayStartOf(state, deps.now?.() ?? new Date())), onBoard: () => ctx.exit() },
+      deps,
+    );
+    layer.querySelector<HTMLElement>('#sdq-rend-title')?.setAttribute('tabindex', '-1');
+    layer.querySelector<HTMLElement>('#sdq-rend-title')?.focus();
+    return {
+      destroy() {
+        handle.destroy();
+        layer.remove();
+      },
+    };
+  };
+}
+
+function safeNickname(): string | null {
+  try {
+    return loadNickname();
+  } catch {
+    return null;
+  }
 }
 
 /** Screens the session uses; swap an entry to plug the real screen in. */
-export const ROGUE_SCREENS: RogueScreens = { crossroads, blessing, end };
+export const ROGUE_SCREENS: RogueScreens = { crossroads, blessing, end: rogueEndScreen() };

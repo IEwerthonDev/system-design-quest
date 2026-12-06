@@ -6,6 +6,7 @@ import { mountPhaseNavigation, type PhaseNavigation } from '../session/phase-nav
 import { getGraph, getSession, resetSessionStore, setGraph } from '../session/session-store';
 import { initGameState } from '../test-hook';
 import { createRogueController, type RogueController } from './rogue-controller';
+import { rogueEndScreen } from '../ui/rogue-screens';
 import { loadStoredRun } from './rogue-storage';
 import { DRAFT_STORAGE_KEY } from '../storage/keys';
 
@@ -204,15 +205,33 @@ describe('Ultimato HUD, tab and waves (T18)', () => {
     expect(q(`[data-testid="rogue-chip-${curse}"]`)).not.toBeNull();
   });
 
-  it('cashing out at the Crossroads ends the run and the end placeholder offers a new run and the board', () => {
-    const c = mountRun(25);
+  it('cashing out ends the run on the end screen: "Jogar de novo" replays the same seed, the back button goes to the board', async () => {
+    const storage = memoryStorage();
+    const c = createRogueController({ start: { kind: 'free', seed: 25 }, mode: 'rogue', storage });
+    const restart = vi.fn();
+    const exit = vi.fn();
+    const api = { submit: vi.fn(async () => ({ status: 'network' as const })), board: vi.fn(async () => ({ ok: false as const, status: 'network' as const })) };
+    nav = mountPhaseNavigation(container, {
+      mode: 'rogue',
+      problemId: '__sandbox__',
+      storage,
+      rogue: c,
+      rogueTimer: timer,
+      onRogueRestart: restart,
+      onExitToLibrary: exit,
+      rogueScreens: { end: rogueEndScreen({ api, recordProgress: () => null, track: vi.fn() }, () => 'ana') },
+    });
     q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
     q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
     q<HTMLButtonElement>('[data-testid="rogue-crossroads-cashout"]')!.click();
     expect(c.state()).toMatchObject({ status: 'ended', result: 'cashout' });
-    expect(q('[data-testid="rogue-end-score"]')!.textContent).toBe(`${c.state().finalScore!.toLocaleString('pt-BR')} pontos`);
-    expect(q('[data-testid="rogue-end-new"]')).not.toBeNull();
-    expect(q('[data-testid="rogue-end-board"]')).not.toBeNull();
+    expect(q('[data-testid="rogue-end"]')).not.toBeNull();
+    expect(q('[data-testid="rogue-end-score-value"]')!.textContent).toBe(c.state().finalScore!.toLocaleString('pt-BR'));
+    expect(api.submit).toHaveBeenCalledTimes(1);
+    q<HTMLButtonElement>('[data-testid="rogue-end-again"]')!.click();
+    expect(restart).toHaveBeenCalledWith({ kind: 'free', seed: 25 });
+    q<HTMLButtonElement>('[data-testid="rogue-end-back"]')!.click();
+    expect(exit).toHaveBeenCalledTimes(1);
   });
 
   it('a refused wave tells why (locked type in the drawing)', () => {
