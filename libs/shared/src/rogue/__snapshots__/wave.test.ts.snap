@@ -1,0 +1,69 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`runWave > returns the same result for the same input 1`] = `
+{
+  "availabilityMin": 77.012,
+  "bottleneckLabel": null,
+  "budgetUsedPct": 3185.8,
+  "capUsd": 2600,
+  "costUsd": 1076,
+  "damage": {
+    "budget": 60,
+    "cost": 0,
+    "p99": 30,
+    "total": 90,
+  },
+  "dangerSum": 4,
+  "efficient": true,
+  "outcome": "wounded",
+  "p99BreachS": 60,
+  "p99Max": 2482.4,
+  "peakNodeId": "sql",
+  "peakPct": 219,
+  "round": 5,
+  "rps": 4400,
+  "segments": [
+    {
+      "active": [
+        "missing_index",
+      ],
+      "availability": 89.365,
+      "hottestId": "sql",
+      "hottestPct": 161,
+      "ingressRps": 4400,
+      "p99": 2413.5,
+      "t0": 0,
+      "t1": 21,
+    },
+    {
+      "active": [
+        "missing_index",
+        "traffic_surge",
+      ],
+      "availability": 77.012,
+      "hottestId": "sql",
+      "hottestPct": 219,
+      "ingressRps": 6600,
+      "p99": 2482.4,
+      "t0": 21,
+      "t1": 41,
+    },
+    {
+      "active": [
+        "missing_index",
+      ],
+      "availability": 89.365,
+      "hottestId": "sql",
+      "hottestPct": 161,
+      "ingressRps": 4400,
+      "p99": 2413.5,
+      "t0": 41,
+      "t1": 60,
+    },
+  ],
+  "slo": {
+    "availability": 99.5,
+    "p99Ms": 300,
+  },
+}
+`;
