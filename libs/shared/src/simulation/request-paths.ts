@@ -3,6 +3,7 @@ import {
   CDN_EDGE_RTT_MS,
   DEFAULT_CLIENT_RTT_MS,
   INTRA_DC_HOP_MS,
+  NOSQL_REPLICATION_FACTOR,
   profileOf,
 } from './component-profiles';
 import {
@@ -91,9 +92,9 @@ export function nodeAvailability(node: ComponentNode, kind: OpKind, failover: bo
     return redundantAvailability(a, Math.max(1, c.replicationFactor) * Math.max(1, node.replicas ?? 1), failover);
   }
   if (c?.kind === 'nosql_db') {
-    if (c.consistency === 'all') return Math.pow(a, 3);
+    if (c.consistency === 'all') return Math.pow(a, NOSQL_REPLICATION_FACTOR);
     if (c.consistency === 'quorum') return 3 * a * a - 2 * a * a * a;
-    return redundantAvailability(a, 3, true);
+    return redundantAvailability(a, NOSQL_REPLICATION_FACTOR, true);
   }
   return redundantAvailability(a, Math.max(1, node.replicas ?? 1), failover);
 }

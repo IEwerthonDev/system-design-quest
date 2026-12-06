@@ -320,6 +320,23 @@ function connectionUtilization(node: ComponentNode, connections: number, gateway
   return capacity <= 0 ? Number.POSITIVE_INFINITY : connections / gateways / capacity;
 }
 
+/**
+ * A partition is read by one consumer of a group at a time, so a group of workers on a topic works
+ * min(consumers, partitions) wide; the rest of the replicas sit idle. Queues without partitions have no such limit.
+ */
+export function consumerParallelism(ctx: FlowContext, node: ComponentNode): number {
+  const replicas = Math.max(1, node.replicas ?? 1);
+  if (roleOf(node) !== 'consumer') return replicas;
+  let partitions = 0;
+  for (const e of ctx.incoming.get(node.id) ?? []) {
+    if (ctx.backEdges.has(e.id)) continue;
+    const from = ctx.nodes.get(e.from);
+    if (from?.type !== 'kafka') return replicas;
+    partitions += from.config?.kind === 'kafka' ? Math.max(1, from.config.partitionCount) : 1;
+  }
+  return partitions > 0 ? Math.min(replicas, partitions) : replicas;
+}
+
 export interface PropagateOptions {
   /** Messages each request becomes on a connection (fan-out), by edge id. */
   edgeFactor?: Record<string, number>;
@@ -370,7 +387,8 @@ export function propagate(
     const node = ctx.nodes.get(id)!;
     const amp = amplification[id] ?? 1;
     const off = { r: offered[id]!.r * amp, w: offered[id]!.w * amp };
-    const cap = capacityOf(node, capacityMultiplier[id] ?? 1);
+    const idle = consumerParallelism(ctx, node) / Math.max(1, node.replicas ?? 1);
+    const cap = capacityOf(node, (capacityMultiplier[id] ?? 1) * idle);
     const capacity = blendedCapacity(cap, off.r, off.w);
     const total = off.r + off.w;
     const excessIn = Math.min(total, excess[id]! * amp);

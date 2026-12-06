@@ -99,7 +99,7 @@ export {
   zipfCoverage,
 } from './simulation/cache-hit-rate';
 export type { CacheHitRate, CacheWorkload } from './simulation/cache-hit-rate';
-export { MAX_WORKER_CONCURRENCY, serversOf, workerRpsPerReplica } from './simulation/node-capacity';
+export { effectiveShards, hotShardShare, MAX_WORKER_CONCURRENCY, serversOf, workerRpsPerReplica } from './simulation/node-capacity';
 export { unitMonthlyCostUsd } from './simulation/node-cost';
 export { findHeadroom } from './simulation/headroom';
 export type { Headroom } from './simulation/headroom';

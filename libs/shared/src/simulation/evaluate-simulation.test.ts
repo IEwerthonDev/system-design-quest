@@ -222,7 +222,7 @@ describe('evaluateSimulation', () => {
     expect(memory.runtime.mq!.utilization).toBeLessThan(disk.runtime.mq!.utilization);
   });
 
-  it('raises WebSocket Gateway pressure when fan-out is low (JR-19)', () => {
+  it('a fan-out limit is a limit: it never changes what the WebSocket Gateway can deliver per second', () => {
     function wsGraph(fanOutLimit: number): ArchitectureGraph {
       return {
         nodes: [
@@ -246,10 +246,10 @@ describe('evaluateSimulation', () => {
         simulation: { running: true, speed: 1, traffic: 2, readRatio: 50 },
       };
     }
-    const order = { ok: 0, warn: 1, hot: 2 } as const;
     const low = evaluateSimulation(wsGraph(500));
     const high = evaluateSimulation(wsGraph(10_000));
-    expect(order[low.nodes.ws!]).toBeGreaterThan(order[high.nodes.ws!]);
+    expect(low.runtime.ws!.capacityRps).toBe(high.runtime.ws!.capacityRps);
+    expect(low.nodes.ws).toBe(high.nodes.ws);
   });
 
   it('marks uncached SQL hot under absolute 50k read-heavy RPS', () => {

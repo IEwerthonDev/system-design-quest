@@ -19,7 +19,7 @@ import { profileOf, SECONDS_PER_MONTH } from './component-profiles';
 import { unitMonthlyCostUsd } from './node-cost';
 import { massOf, meanOf, mixture, percentileOf, type LatencyDistribution } from './latency-distribution';
 import { attemptsPerRequest, createPathEvaluator, nodeOwnMeanMs, RETRY_ATTEMPTS_TOLERANCE } from './request-paths';
-import { forwardEdges, hitRateOf, propagate, roleOf, shedsExcessPerKey, type FlowContext, type FlowResult, type NodeFlow } from './traffic-flow';
+import { consumerParallelism, forwardEdges, propagate, roleOf, shedsExcessPerKey, type FlowContext, type FlowResult, type NodeFlow } from './traffic-flow';
 
 export type { PressureLevel };
 export type { ChaosContext };
@@ -89,7 +89,7 @@ function avgCacheHit(graph: ArchitectureGraph): number | null {
   return caches.reduce((s, c) => s + (c.config?.kind === 'cache' || c.config?.kind === 'cdn' ? c.config.hitRate : 90), 0) / caches.length;
 }
 
-function reasonFor(node: ComponentNode, level: PressureLevel, flow: NodeFlow, cacheHit: number | null): string | undefined {
+function reasonFor(ctx: FlowContext, node: ComponentNode, level: PressureLevel, flow: NodeFlow, cacheHit: number | null): string | undefined {
   if (level === 'ok') return undefined;
   const c = node.config;
   const isDb = node.type === 'sql_db' || node.type === 'nosql_db';
@@ -107,11 +107,11 @@ function reasonFor(node: ComponentNode, level: PressureLevel, flow: NodeFlow, ca
   if (c?.kind === 'sql_db' && (c.keySkew >= 40 || c.shardCount <= 1) && level === 'hot') {
     return 'Shards/skew limitam capacidade do SQL';
   }
+  if (roleOf(node) === 'consumer' && level === 'hot' && consumerParallelism(ctx, node) < Math.max(1, node.replicas ?? 1)) {
+    return 'Mais workers que partições: os que sobram ficam parados. Aumente as partições do tópico';
+  }
   if ((c?.kind === 'mq' || c?.kind === 'kafka') && c.durability === 'memory') {
     return 'Fila em memória sob pressão — risco de perda sob carga';
-  }
-  if (c?.kind === 'ws' && c.fanOutLimit < 2000) {
-    return 'Fan-out baixo no WebSocket Gateway';
   }
   if (c?.kind === 'rate_limiter' && level === 'hot') {
     return 'Rate limit abaixo do tráfego — excesso recebe 429';
@@ -221,7 +221,9 @@ export function fanOutFactors(graph: ArchitectureGraph): Record<string, number> 
   const factors: Record<string, number> = {};
   for (const e of graph.edges) {
     const rule = rules.find((r) => r.from === typeOf.get(e.from) && r.to === typeOf.get(e.to));
-    if (rule) factors[e.id] = rule.factor;
+    if (!rule) continue;
+    const target = graph.nodes.find((n) => n.id === e.to)?.config;
+    factors[e.id] = target?.kind === 'ws' ? Math.min(rule.factor, Math.max(1, target.fanOutLimit)) : rule.factor;
   }
   return factors;
 }
@@ -351,7 +353,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     nodes[node.id] = level;
     const kind = flow.offered.w > flow.offered.r ? 'write' : 'read';
     latencyMs[node.id] = round1(nodeOwnMeanMs(inputs, node, kind));
-    const reason = reasonFor(node, level, flow, cacheHit);
+    const reason = reasonFor(ctx, node, level, flow, cacheHit);
     if (reason) {
       reasons[node.id] = reason;
     } else if (effects && level !== 'ok' && ((capMult[node.id] ?? 1) < 1 || effects.serviceMultiplierByNode[node.id])) {

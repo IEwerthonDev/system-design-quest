@@ -1,6 +1,7 @@
 import { composeChaosEffects, neutralChaosEffects, resolveChaosEffects, scaleChaosEffects, type ChaosEffects } from '../resilience/chaos-modifiers';
 import type { ArchitectureGraph, ComponentConfig, ComponentNode, SimulationSettings } from '../schema/architecture-graph';
 import { resolveIngressRps, withHitRate } from '../schema/normalize-graph';
+import { effectiveShards } from '../simulation/node-capacity';
 import { roleOf } from '../simulation/traffic-flow';
 import { getCurse, type CurseDef, type CurseId, type Tier } from './curses';
 import type { RelicId } from './relics';
@@ -183,7 +184,8 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
     case 'hot_key':
       if (target?.config?.kind === 'nosql_db') {
         fx = effects(def);
-        fx.capacityMultiplierByNode[target.id] = 1 - (20 * tier) / 200;
+        const shards = Math.max(1, target.config.shardCount);
+        fx.capacityMultiplierByNode[target.id] = effectiveShards(shards, (20 * tier) / 100) / shards;
       }
       break;
     case 'iops_ceiling':

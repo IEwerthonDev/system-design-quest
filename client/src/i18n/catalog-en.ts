@@ -429,6 +429,10 @@ export type UiStringKey =
   | 'config.durability'
   | 'config.partitionCount'
   | 'config.fanOut'
+  | 'config.fanOut.hint'
+  | 'config.lbAlgorithm.hint'
+  | 'config.keySkew.hint'
+  | 'config.kafkaPartitions.hint'
   | 'config.algorithm'
   | 'config.accessPattern'
   | 'config.topologyRole'
@@ -1011,6 +1015,10 @@ export const CATALOG_EN: UiCatalog = {
   'config.durability': 'Durability',
   'config.partitionCount': 'Partition count',
   'config.fanOut': 'Fan-out limit',
+  'config.fanOut.hint': 'Most recipients one message reaches. A limit adds no throughput: the gateway delivers a fixed number of messages per second per replica.',
+  'config.lbAlgorithm.hint': 'No algorithm creates capacity. least_conn only trims the tail when one instance is slow.',
+  'config.keySkew.hint': 'Share on the hot shard = 1/S + skew × (1 − 1/S). Under skew, each extra shard gives less.',
+  'config.kafkaPartitions.hint': 'Workers in parallel = min(workers, partitions). Past that, replicas sit idle.',
   'config.algorithm': 'Algorithm',
   'config.accessPattern': 'Access pattern',
   'config.topologyRole': 'Topology role',

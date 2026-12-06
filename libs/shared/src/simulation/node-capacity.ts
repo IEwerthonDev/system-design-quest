@@ -22,9 +22,7 @@ function configModifier(node: ComponentNode): number {
       return durability * partitions * acks;
     }
     case 'ws':
-      return clamp(c.fanOutLimit / 10_000, 0.15, 2) * (c.stickySessions ? 1 : 0.9);
-    case 'lb':
-      return c.algorithm === 'least_conn' ? 1.08 : c.algorithm === 'ip_hash' ? 0.92 : 1;
+      return c.stickySessions ? 1 : 0.9;
     case 'nosql_db':
       return Math.max(c.shardCount, 1);
     case 'search':
@@ -38,6 +36,18 @@ function configModifier(node: ComponentNode): number {
   }
 }
 
+/** Share of the traffic that lands on the hottest of `shards` when `skew` (0–1) of it follows one key: 1/S + skew × (1 − 1/S). */
+export function hotShardShare(shards: number, skew: number): number {
+  const s = Math.max(1, shards);
+  return 1 / s + clamp(skew, 0, 1) * (1 - 1 / s);
+}
+
+/** Shards worth of capacity before the hottest one saturates: min(S, 1/h). One shard is never hurt by skew. */
+export function effectiveShards(shards: number, skew: number): number {
+  const s = Math.max(1, shards);
+  return Math.min(s, 1 / hotShardShare(s, skew));
+}
+
 export interface CapacitySplit {
   readRps: number;
   writeRps: number;
@@ -49,12 +59,11 @@ export function capacityOf(node: ComponentNode, multiplier = 1): CapacitySplit {
   const replicas = Math.max(1, node.replicas ?? 1);
   const c = node.config;
   if (c?.kind === 'sql_db') {
-    const shards = Math.max(1, c.shardCount);
-    const skew = 1 - (c.keySkew / 100) * 0.5;
+    const shards = effectiveShards(c.shardCount, c.keySkew / 100);
     const readReplicas = Math.max(1, c.replicationFactor);
     return {
-      readRps: profile.readCapacityRps * shards * skew * readReplicas * replicas * multiplier,
-      writeRps: profile.writeCapacityRps * shards * skew * multiplier,
+      readRps: profile.readCapacityRps * shards * readReplicas * replicas * multiplier,
+      writeRps: profile.writeCapacityRps * shards * multiplier,
     };
   }
   if (c?.kind === 'search') {

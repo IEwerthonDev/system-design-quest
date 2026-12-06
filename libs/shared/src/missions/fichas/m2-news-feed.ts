@@ -7,12 +7,8 @@ const CLIENT = ['client_web', 'client_mobile'] as const;
 const STORE = ['nosql_db', 'sql_db'] as const;
 const QUEUE = ['message_queue', 'kafka'] as const;
 
-/**
- * The 5 s delivery requirement, applied to the giant account: 10 million timelines within 5 s. The engine
- * spreads `celebrity_post` over a 60 s window, so the event carries 12 × 10 million messages to keep the
- * same per-second burst (2 million writes/s on top of the 600 thousand of normal fan-out).
- */
-export const M2_CELEBRITY_MESSAGES = 120_000_000;
+/** The giant account of the sheet: 10 million timelines, delivered within the 5 s window of `celebrity_post` (2 million writes/s). */
+export const M2_CELEBRITY_MESSAGES = 10_000_000;
 export const M2_TARGETS = { p99Read: 150, capUsd: 116_000, lagSec: 5 } as const;
 
 const WORKLOAD: MissionWorkload = {
@@ -57,7 +53,7 @@ const push = (hybrid: boolean): ArchitectureGraph =>
       n('app', 'app_server', 220, undefined, 'App Server'),
       n('timeline', 'cache_redis', 14, cache(64), 'Timelines'),
       n('posts', 'nosql_db', 1, nosql(4), 'Publicações'),
-      n('stream', 'kafka', 1, kafka(12), 'Fan-out'),
+      n('stream', 'kafka', 1, kafka(288), 'Fan-out'),
       n('worker', 'worker', 270, worker(128, true), 'Worker'),
       ...(hybrid ? [n('rank', 'microservice', 4, undefined, 'Ranking')] : []),
     ],

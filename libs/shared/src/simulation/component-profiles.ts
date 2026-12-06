@@ -148,6 +148,8 @@ export function vcpuForRps(type: ComponentType, rps: number): number {
   return VCPU_SIZES[VCPU_SIZES.length - 1]!;
 }
 
+/** Copies a managed NoSQL store keeps of every shard (quorum = 2 of 3). */
+export const NOSQL_REPLICATION_FACTOR = 3;
 export const INTRA_DC_HOP_MS = 0.5;
 export const DEFAULT_CLIENT_RTT_MS = 30;
 export const CDN_EDGE_RTT_MS = 12;

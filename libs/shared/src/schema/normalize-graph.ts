@@ -169,6 +169,7 @@ export function applySimulationChange(
 
 export const DEFAULT_CDN_TTL_SECONDS = 3600;
 export const DEFAULT_MQ_PARTITION_COUNT = 3;
+export const MAX_KAFKA_PARTITIONS = 1024;
 export const DEFAULT_WS_FAN_OUT = 10_000;
 export const DEFAULT_WS_CONNECTIONS_PER_REPLICA = 100_000;
 export const MAX_WS_CONNECTIONS_PER_REPLICA = 1_000_000;
@@ -483,7 +484,7 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
     return {
       kind: 'kafka',
       durability: pick(raw.durability, MQ_DURABILITIES, 'disk'),
-      partitionCount: clamp(Math.round(raw.partitionCount), 1, 256),
+      partitionCount: clamp(Math.round(raw.partitionCount), 1, MAX_KAFKA_PARTITIONS),
       retentionHours: clamp(Math.round(raw.retentionHours), 1, 8760),
       replicationFactor: clamp(Math.round(raw.replicationFactor), 1, 9),
     };

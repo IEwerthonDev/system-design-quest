@@ -526,6 +526,7 @@ function renderConfigFields(
           format: (v) => `${v}%`,
           onChange: (keySkew) => patch({ keySkew }),
         });
+        appendHint(section, t('config.keySkew.hint'), 'config-key-skew-hint');
         appendRangeField(section, {
           label: t('config.replicationFactor'),
           testId: 'config-replication-factor',
@@ -624,10 +625,11 @@ function renderConfigFields(
         label: t('config.partitionCount'),
         testId: 'config-kafka-partitions',
         min: 1,
-        max: 256,
+        max: 1024,
         value: cfg.partitionCount,
         onChange: (partitionCount) => patch({ partitionCount }),
       });
+      appendHint(root, t('config.kafkaPartitions.hint'), 'config-kafka-partitions-hint');
       appendRangeField(root, {
         label: t('config.retentionHours'),
         testId: 'config-kafka-retention',
@@ -671,6 +673,7 @@ function renderConfigFields(
         value: cfg.fanOutLimit,
         onChange: (fanOutLimit) => patch({ fanOutLimit }),
       });
+      appendHint(root, t('config.fanOut.hint'), 'config-ws-fanout-hint');
       mountAdvanced((section) => {
         appendCheckboxField(section, {
           label: t('config.stickySessions'),
@@ -695,6 +698,7 @@ function renderConfigFields(
         labelKey: (v) => t(`config.lbAlgorithm.${v}`),
         onChange: (algorithm) => patch({ algorithm }),
       });
+      appendHint(root, t('config.lbAlgorithm.hint'), 'config-lb-algorithm-hint');
       mountAdvanced((section) => {
         appendCheckboxField(section, {
           label: t('config.healthCheck'),
