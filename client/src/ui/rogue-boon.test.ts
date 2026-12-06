@@ -108,6 +108,17 @@ describe('Bênção screen (T29, RG-15.6)', () => {
     expect(c.state()).toMatchObject({ status: 'building', spoils: spoils + 10 * round, boons: [] });
   });
 
+  it('each Bênção card says what it moves, its effect and the real-world lesson; the frame is the gold one', () => {
+    const c = atBlessing();
+    mount(c);
+    expect(host.querySelector<HTMLElement>('[data-testid="rogue-blessing"]')!.dataset.kind).toBe('blessing');
+    radios().forEach((card, i) => {
+      const def = getBoon(c.state().boonOffer!.cards[i]!.boonId)!;
+      expect(card.querySelector(`[data-testid="rogue-boon-${i}-hits"]`)!.textContent!.startsWith('Mexe em')).toBe(true);
+      expect(card.querySelector(`[data-testid="rogue-boon-${i}-real"]`)!.textContent).toBe(`No mundo real${def.lessonPt}`);
+    });
+  });
+
   it('rarity comes as word + shape, and the duration as text with the waves it covers', () => {
     const c = atBlessing();
     mount(c);

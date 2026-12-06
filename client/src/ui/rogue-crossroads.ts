@@ -2,7 +2,8 @@ import { componentDisplayName, describePrereq, getCurse, roundRps, type OfferCar
 import { t, tReplace } from '../i18n/t';
 import { runeIcon, uiIcon } from '../theme/runes';
 import { curseIcon } from './rogue-glyphs';
-import { button, el, facts, mountInterlude, pickedBadge, rarityTag, wireRadioCards } from './rogue-interlude';
+import { button, el, mountInterlude } from './rogue-interlude';
+import { offerCard, wireOffer } from './rogue-offer';
 import { curseCounter, curseEffect, curseLabel, fmtDec, fmtInt, loc, rewardText, tierText } from './rogue-format';
 import type { RogueScreen, RogueScreenContext } from './rogue-screens';
 
@@ -36,29 +37,13 @@ function pips(n: number): HTMLElement {
 function curseCard(card: OfferCard, i: number, ctx: { activeTier: number | null; astrolabe: boolean }): HTMLElement {
   const def = getCurse(card.curseId)!;
   const id = `rogue-card-${i}`;
-  const root = el('div', 'sdq-rc');
-  root.dataset.rarity = def.rarity;
-  root.setAttribute('data-testid', id);
-  root.dataset.curse = card.curseId;
-
-  const head = el('div', 'sdq-rc__head');
-  const sigil = el('span', 'sdq-rc__sigil');
-  sigil.append(curseIcon(def.family));
-  const name = el('span', 'sdq-rc__name', curseLabel(card.curseId));
-  name.id = `${id}-name`;
-  const meta = el('span', 'sdq-rc__meta');
+  const en = loc() === 'en';
   const tier = ctx.activeTier ? tReplace('rogueScreen.card.tierUp', { tier: tierText(card.tier) }) : tReplace('rogueScreen.card.tier', { tier: tierText(card.tier) });
-  meta.append(rarityTag(def.rarity), document.createTextNode(` · ${t(`rogueScreen.family.${def.family}`)} · ${tier} · ${timingText(card)}`));
-  head.append(sigil, name, meta);
 
   const danger = el('div', 'sdq-rc__row');
   danger.setAttribute('data-testid', `${id}-danger`);
   danger.append(uiIcon('flame', 'sdq-ri-rar__icon'), el('span', undefined, tReplace('rogueScreen.card.danger', { n: def.danger })), pips(def.danger));
   if (card.targetLabel) danger.append(el('span', 'sdq-rc__target', tReplace('rogueScreen.card.target', { label: card.targetLabel })));
-
-  const body = el('div', 'sdq-rc__body');
-  const why = ctx.activeTier ? tReplace('rogueScreen.card.whyActive', { name: curseLabel(card.curseId), tier: tierText(ctx.activeTier) }) : describePrereq(def.prereq.anchor, loc() === 'en' ? 'en' : 'pt');
-  body.append(el('p', 'sdq-rc__effect', curseEffect(card.curseId)), facts([[t('rogueScreen.card.why'), why], [t('rogueScreen.card.counter'), curseCounter(card.curseId)]]));
 
   const p = card.preview;
   const impact = el('div', 'sdq-rc__impact');
@@ -84,13 +69,28 @@ function curseCard(card: OfferCard, i: number, ctx: { activeTier: number | null;
   reward.append(rewardIcon(card.reward), el('span', 'sdq-rc__foot-k', t('rogueScreen.card.reward')), el('b', undefined, rewardText(card.reward)));
   if (card.reward.kind === 'rune') reward.title = componentDisplayName(card.reward.type);
 
-  root.setAttribute('aria-labelledby', name.id);
-  root.setAttribute('aria-describedby', `${impact.id} ${reward.id}`);
-  root.append(pickedBadge(), head, danger, body, impact, reward);
-  return root;
+  const why = ctx.activeTier ? tReplace('rogueScreen.card.whyActive', { name: curseLabel(card.curseId), tier: tierText(ctx.activeTier) }) : describePrereq(def.prereq.anchor, en ? 'en' : 'pt');
+  return offerCard({
+    kind: 'curse',
+    index: i,
+    testId: id,
+    id: card.curseId,
+    rarity: def.rarity,
+    sigil: curseIcon(def.family),
+    name: curseLabel(card.curseId),
+    meta: `${t(`rogueScreen.family.${def.family}`)} · ${tier} · ${timingText(card)}`,
+    row: danger,
+    hits: def.hits,
+    effect: curseEffect(card.curseId),
+    impact,
+    real: en ? def.realEn : def.realPt,
+    facts: [[t('rogueScreen.card.counter'), curseCounter(card.curseId)], [t('rogueScreen.card.why'), why]],
+    foot: reward,
+    describedBy: [impact.id, reward.id],
+  });
 }
 
-/** Encruzilhada (T19, RG-12, mockup escolha.html): 3 curses as a radiogroup, cash-out always in reach. */
+/** Encruzilhada (T19, RG-12): 3 curse cards over the canvas as a radiogroup, cash-out always in reach outside the cards. */
 export function rogueCrossroadsScreen(host: HTMLElement, ctx: RogueScreenContext): RogueScreen {
   const c = ctx.controller;
   const state = c.state();
@@ -119,18 +119,22 @@ export function rogueCrossroadsScreen(host: HTMLElement, ctx: RogueScreenContext
     primary.disabled = selected < 0;
     primary.textContent = selected < 0 ? t('rogueScreen.cross.pick') : tReplace('rogueScreen.cross.choose', { name: curseLabel(offer.cards[selected]!.curseId) });
   };
-  const confirm = (): void => {
-    if (selected >= 0) c.choose(selected);
-  };
-  wireRadioCards(cards, (i) => {
-    selected = i;
-    paint();
-  }, confirm);
-  primary.addEventListener('click', confirm);
+  const offerUi = wireOffer(ui, cards, {
+    kind: 'curse',
+    ids: offer.cards.map((card) => card.curseId),
+    rarities: offer.cards.map((card) => getCurse(card.curseId)!.rarity),
+    onPick: (i) => {
+      selected = i;
+      paint();
+    },
+    onConfirm: (i) => c.choose(i),
+    reducedMotion: ctx.reducedMotion,
+  });
+  primary.addEventListener('click', () => offerUi.confirm());
   paint();
 
   const cash = button(t('rogueScreen.cross.cashout'), 'rogue-crossroads-cashout');
-  cash.addEventListener('click', () => c.cashout());
+  cash.addEventListener('click', () => offerUi.decline(() => c.cashout()));
   const cashNote = el('p');
   const [before, after] = t('rogueScreen.cross.cashoutNote').split('{n}');
   cashNote.append(document.createTextNode(before ?? ''), el('b', undefined, fmtInt(state.spoils)), document.createTextNode(after ?? ''));
@@ -147,5 +151,10 @@ export function rogueCrossroadsScreen(host: HTMLElement, ctx: RogueScreenContext
   const brokenPts = Math.floor((state.spoils * rules.score.brokenNum) / rules.score.brokenDen);
   const [r1, r2] = tReplace('rogueScreen.cross.risk', { pct: brokenPct }).split('{n}');
   ui.risk.append(document.createTextNode(r1 ?? ''), el('b', undefined, fmtInt(brokenPts)), document.createTextNode(r2 ?? ''));
-  return { destroy: () => ui.destroy() };
+  return {
+    destroy: () => {
+      offerUi.destroy();
+      ui.destroy();
+    },
+  };
 }

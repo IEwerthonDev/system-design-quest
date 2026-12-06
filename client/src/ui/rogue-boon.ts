@@ -2,7 +2,8 @@ import { componentDisplayName, describePrereq, getBoon, roundRps, type BoonCard,
 import { t, tReplace } from '../i18n/t';
 import { uiIcon } from '../theme/runes';
 import { boonIcon } from './rogue-glyphs';
-import { button, el, facts, mountInterlude, pickedBadge, rarityTag, wireRadioCards } from './rogue-interlude';
+import { button, el, mountInterlude } from './rogue-interlude';
+import { offerCard, wireOffer } from './rogue-offer';
 import { boonLabel, boonText, fmtInt, loc, verdictShort } from './rogue-format';
 import type { RogueScreen, RogueScreenContext } from './rogue-screens';
 
@@ -66,20 +67,7 @@ function impactBox(card: BoonCard, def: BoonDef, id: string): HTMLElement {
 function boonCardEl(card: BoonCard, i: number, round: number, last: number): HTMLElement {
   const def = getBoon(card.boonId)!;
   const id = `rogue-boon-${i}`;
-  const root = el('div', 'sdq-rc');
-  root.dataset.rarity = def.rarity;
-  root.dataset.boon = card.boonId;
-  root.setAttribute('data-testid', id);
-
-  const head = el('div', 'sdq-rc__head');
-  const sigil = el('span', 'sdq-rc__sigil');
-  sigil.append(boonIcon(card.boonId));
-  const name = el('span', 'sdq-rc__name', boonLabel(card.boonId));
-  name.id = `${id}-name`;
-  const meta = el('span', 'sdq-rc__meta');
-  meta.append(rarityTag(def.rarity), document.createTextNode(` · ${t(`rogueScreen.boonFamily.${def.family}`)}`));
-  if (card.intensity < 100) meta.append(document.createTextNode(` · ${tReplace('rogueScreen.boon.intensity', { n: card.intensity })}`));
-  head.append(sigil, name, meta);
+  const en = loc() === 'en';
 
   const dur = el('div', 'sdq-rc__row');
   dur.id = `${id}-dur`;
@@ -89,21 +77,29 @@ function boonCardEl(card: BoonCard, i: number, round: number, last: number): HTM
   if (cells) dur.append(cells);
   if (card.targetLabel && def.useful !== 'rune') dur.append(el('span', 'sdq-rc__target', tReplace('rogueScreen.card.target', { label: card.targetLabel })));
 
-  const body = el('div', 'sdq-rc__body');
-  body.append(el('p', 'sdq-rc__effect', boonText(card.boonId)));
-  if (!('always' in def.prereq)) body.append(facts([[t('rogueScreen.boon.why'), describePrereq(def.prereq, loc() === 'en' ? 'en' : 'pt')]]));
-
   const impact = impactBox(card, def, `${id}-impact`);
-  const lesson = el('p', 'sdq-rc__lesson');
-  lesson.append(el('b', undefined, `${t('rogueScreen.boon.lesson')} `), document.createTextNode(loc() === 'en' ? def.lessonEn : def.lessonPt));
-
-  root.setAttribute('aria-labelledby', name.id);
-  root.setAttribute('aria-describedby', `${impact.id} ${dur.id}`);
-  root.append(pickedBadge(), head, dur, body, impact, lesson);
-  return root;
+  const meta = [t(`rogueScreen.boonFamily.${def.family}`)];
+  if (card.intensity < 100) meta.push(tReplace('rogueScreen.boon.intensity', { n: card.intensity }));
+  return offerCard({
+    kind: 'boon',
+    index: i,
+    testId: id,
+    id: card.boonId,
+    rarity: def.rarity,
+    sigil: boonIcon(card.boonId),
+    name: boonLabel(card.boonId),
+    meta: meta.join(' · '),
+    row: dur,
+    hits: def.hits,
+    effect: boonText(card.boonId),
+    impact,
+    real: en ? def.lessonEn : def.lessonPt,
+    facts: 'always' in def.prereq ? [] : [[t('rogueScreen.boon.why'), describePrereq(def.prereq, en ? 'en' : 'pt')]],
+    describedBy: [impact.id, dur.id],
+  });
 }
 
-/** Bênção (T29, RG-15.6, mockup bencao.html): up to 3 boons as a radiogroup, "Seguir sem bênção" always in reach. */
+/** Bênção (T29, RG-15.6): up to 3 boon cards over the canvas as a radiogroup, "Seguir sem bênção" always in reach outside the cards. */
 export function rogueBlessingScreen(host: HTMLElement, ctx: RogueScreenContext): RogueScreen {
   const c = ctx.controller;
   const state = c.state();
@@ -134,19 +130,23 @@ export function rogueBlessingScreen(host: HTMLElement, ctx: RogueScreenContext):
     primary.disabled = selected < 0;
     primary.textContent = selected < 0 ? t('rogueScreen.boon.pick') : tReplace('rogueScreen.boon.accept', { name: boonLabel(offer.cards[selected]!.boonId) });
   };
-  const confirm = (): void => {
-    if (selected >= 0) c.bless(selected);
-  };
-  wireRadioCards(cards, (i) => {
-    selected = i;
-    paint();
-  }, confirm);
-  primary.addEventListener('click', confirm);
+  const offerUi = wireOffer(ui, cards, {
+    kind: 'boon',
+    ids: offer.cards.map((card) => card.boonId),
+    rarities: offer.cards.map((card) => getBoon(card.boonId)!.rarity),
+    onPick: (i) => {
+      selected = i;
+      paint();
+    },
+    onConfirm: (i) => c.bless(i),
+    reducedMotion: ctx.reducedMotion,
+  });
+  primary.addEventListener('click', () => offerUi.confirm());
   paint();
 
   const points = rules.boons.skipPointsPerRound * state.round;
   const skip = button(t('rogueScreen.boon.skip'), 'rogue-blessing-skip');
-  skip.addEventListener('click', () => c.bless(null));
+  skip.addEventListener('click', () => offerUi.decline(() => c.bless(null)));
   const note = el('p');
   note.id = 'rogue-blessing-skip-note';
   const [a, b] = t('rogueScreen.boon.skipNote').split('{n}');
@@ -154,5 +154,10 @@ export function rogueBlessingScreen(host: HTMLElement, ctx: RogueScreenContext):
   skip.setAttribute('aria-describedby', note.id);
   ui.exit.append(skip, note);
   if (baseVerdict) ui.risk.textContent = tReplace('rogueScreen.boon.risk', { next, verdict: baseVerdict });
-  return { destroy: () => ui.destroy() };
+  return {
+    destroy: () => {
+      offerUi.destroy();
+      ui.destroy();
+    },
+  };
 }

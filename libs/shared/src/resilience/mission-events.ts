@@ -60,10 +60,6 @@ const EVENTS: readonly MissionEventDef[] = [
 
 const BY_ID = new Map(EVENTS.map((e) => [e.id, e]));
 
-export function listMissionEvents(): MissionEventDef[] {
-  return [...EVENTS];
-}
-
 export function getMissionEvent(id: string): MissionEventDef | undefined {
   return BY_ID.get(id as MissionEventId);
 }

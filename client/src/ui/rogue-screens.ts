@@ -20,6 +20,8 @@ export interface RogueScreenContext {
   restart(start: RogueStart): void;
   /** Back to the mission board (end screen). */
   exit(): void;
+  /** Overrides prefers-reduced-motion for the offer animations (tests). */
+  reducedMotion?: () => boolean;
 }
 
 export interface RogueScreens {

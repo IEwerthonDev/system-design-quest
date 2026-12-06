@@ -5,7 +5,7 @@ import { normalizeGraph } from '../schema/normalize-graph';
 import { evaluateSimulation } from '../simulation/evaluate-simulation';
 import { checkPredicate } from '../missions/evaluate-mission';
 import { resolveChaosEffects } from './chaos-modifiers';
-import { getMissionEvent, listMissionEvents } from './mission-events';
+import { getMissionEvent } from './mission-events';
 
 function node(id: string, type: ComponentType, replicas = 1, config?: ComponentConfig): ComponentNode {
   return { id, type, label: id, replicas, position: { x: 0, y: 0 }, ...(config ? { config } : {}) };
@@ -49,8 +49,8 @@ describe('campos novos (MISSOES-V2 M-03)', () => {
   });
 
   it('eventos de missão têm nome e descrição nas duas línguas', () => {
-    expect(listMissionEvents().map((e) => e.id)).toEqual(['celebrity_post', 'bot_swarm', 'primary_failover']);
-    for (const e of listMissionEvents()) {
+    for (const id of ['celebrity_post', 'bot_swarm', 'primary_failover']) {
+      const e = getMissionEvent(id)!;
       expect(e.labelPt.length).toBeGreaterThan(3);
       expect(e.descriptionEn.length).toBeGreaterThan(20);
     }

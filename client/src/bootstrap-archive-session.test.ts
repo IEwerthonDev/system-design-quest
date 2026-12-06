@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DesignSessionRecord } from '@sdq/shared';
 import { bootstrapApp } from './bootstrap';
-import { completeOnboardingExperienced, resetPreferences } from './storage/preferences';
+import { resetPreferences } from './storage/preferences';
 
 vi.mock('./session/phase-navigation', () => ({
   mountPhaseNavigation: vi.fn(() => ({ root: document.createElement('div'), sync: vi.fn(), destroy: vi.fn() })),
@@ -34,7 +34,6 @@ describe('sessões de missão arquivada abrem no Laboratório (MISSOES-V2 §6.2 
     vi.clearAllMocks();
     localStorage.clear();
     resetPreferences(localStorage);
-    completeOnboardingExperienced(localStorage);
     document.body.replaceChildren();
     container = document.createElement('div');
     document.body.append(container);

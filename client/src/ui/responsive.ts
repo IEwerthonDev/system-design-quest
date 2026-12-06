@@ -51,8 +51,7 @@ function injectResponsiveStyles(): void {
       display: none;
     }
     .sdq-layout--tablet .sdq-briefing,
-    .sdq-layout--tablet .sdq-requirements,
-    .sdq-layout--tablet .sdq-properties {
+    .sdq-layout--tablet .sdq-requirements {
       left: 8px !important;
       right: 8px !important;
       width: auto !important;

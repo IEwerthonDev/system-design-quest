@@ -1,6 +1,5 @@
 import type { ArchitectureGraph, DesignSessionRecord, JudgeResult } from '@sdq/shared';
 import { DEFAULT_SIMULATION, getMission, parseGameMode, SANDBOX_PROBLEM_ID } from '@sdq/shared';
-import type { ExperienceLevel } from '../storage/preferences';
 import type { GameMode, GamePhase } from '../test-hook';
 import { initGameState } from '../test-hook';
 import { generateSessionId } from './session-id';
@@ -18,7 +17,6 @@ export interface SessionRequirements {
 
 export interface CreateSessionOptions {
   guidedMode?: boolean;
-  experienceLevel?: ExperienceLevel | null;
 }
 
 export interface Session {
@@ -29,7 +27,6 @@ export interface Session {
   requirements: SessionRequirements;
   graph: ArchitectureGraph;
   guidedMode: boolean;
-  experienceLevel: ExperienceLevel | null;
   startedAt: number;
   submittedAt: number | null;
   judgeResult: JudgeResult | null;
@@ -74,7 +71,6 @@ function syncToGameState(session: Session, now: () => number = Date.now): void {
     graph: cloneGraph(session.graph),
     requirements: cloneRequirements(session.requirements),
     guidedMode: session.guidedMode,
-    experienceLevel: session.experienceLevel,
     judgeResult: session.judgeResult ? cloneJudgeResult(session.judgeResult) : null,
     judgingStep: previous?.judgingStep ?? null,
     elapsedMs: session.mode === 'interview' ? getElapsedMs(session, now) : null,
@@ -150,7 +146,6 @@ export function createSession(
         }
       : { nodes: [], edges: [] },
     guidedMode: options.guidedMode ?? false,
-    experienceLevel: options.experienceLevel ?? null,
     startedAt: now(),
     submittedAt: null,
     judgeResult: null,
@@ -188,7 +183,6 @@ export function hydrateFromDesignSession(
       : { functional: [], nonFunctional: [] },
     graph: cloneGraph(record.graph),
     guidedMode: options.guidedMode ?? false,
-    experienceLevel: options.experienceLevel ?? null,
     startedAt: now(),
     submittedAt: null,
     judgeResult: record.judgeResult ? cloneJudgeResult(record.judgeResult) : null,
@@ -221,7 +215,6 @@ export function hydrateFromDraft(
     requirements: cloneRequirements(draft.requirements),
     graph: cloneGraph(draft.graph),
     guidedMode: options.guidedMode ?? false,
-    experienceLevel: options.experienceLevel ?? null,
     startedAt: now() - Math.max(0, draft.elapsedMs),
     submittedAt: null,
     judgeResult: null,

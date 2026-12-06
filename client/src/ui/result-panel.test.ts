@@ -66,7 +66,7 @@ describe('result panel', () => {
   });
 
   it('leaves the budget slot empty on quests without a cap', () => {
-    mountResultPanel(container, sampleResult, { beginnerMode: false, onToggleBeginner: () => undefined });
+    mountResultPanel(container, sampleResult, {});
     expect(container.querySelector('[data-testid="result-budget"]')!.childElementCount).toBe(0);
   });
 
@@ -74,7 +74,7 @@ describe('result panel', () => {
     mountResultPanel(
       container,
       { ...sampleResult, budget: { costUsd: 1650, capUsd: 1500, status: 'over', penalty: 5, enforcement: 'soft', capacityOk: true } },
-      { beginnerMode: false, onToggleBeginner: () => undefined },
+      {},
     );
     const line = container.querySelector<HTMLElement>('[data-testid="result-budget-line"]')!;
     expect(line.dataset.state).toBe('over');
@@ -87,7 +87,7 @@ describe('result panel', () => {
     mountResultPanel(
       container,
       { ...sampleResult, nextStep: payload, score: payload as unknown as number },
-      { beginnerMode: false, onToggleBeginner: () => undefined },
+      {},
     );
 
     const nextStep = container.querySelector('[data-testid="result-next-step"]')!;
@@ -97,17 +97,14 @@ describe('result panel', () => {
   });
 
   it('renders verdict badge, score, summary, and next step in collapsed view', () => {
-    mountResultPanel(container, sampleResult, {
-      beginnerMode: true,
-      onToggleBeginner: () => undefined,
-    });
+    mountResultPanel(container, sampleResult, {});
 
     expect(container.querySelector('[data-testid="result-verdict-badge"]')?.textContent).toBe(
       VERDICT_LABELS.PARTIAL,
     );
     expect(container.querySelector('[data-testid="result-score"]')?.textContent).toContain('75');
     expect(container.querySelector('[data-testid="result-summary"]')?.textContent).toBe(
-      sampleResult.summary,
+      sampleResult.judgeDebate.consensus,
     );
     expect(container.querySelector('[data-testid="result-next-step"]')?.textContent).toContain(
       sampleResult.nextStep,
@@ -119,10 +116,7 @@ describe('result panel', () => {
   });
 
   it('expands technical details with strengths, issues, improvements, coverage, and debate', () => {
-    mountResultPanel(container, sampleResult, {
-      beginnerMode: true,
-      onToggleBeginner: () => undefined,
-    });
+    mountResultPanel(container, sampleResult, {});
 
     expect(container.querySelector('[data-testid="result-tab-critical"]')?.textContent).toContain(
       String(sampleResult.criticalIssues.length),
@@ -159,37 +153,15 @@ describe('result panel', () => {
     ).toContain('Score 75/100');
   });
 
-  it('uses simple summary in beginner mode and consensus in advanced mode', () => {
-    const panel = mountResultPanel(container, sampleResult, {
-      beginnerMode: true,
-      onToggleBeginner: () => undefined,
-    });
-
-    expect(getCollapsedSummary(sampleResult, true)).toBe(sampleResult.summary);
-    expect(container.querySelector('[data-testid="result-summary"]')?.textContent).toBe(
-      sampleResult.summary,
-    );
-
-    panel.setBeginnerMode(false);
+  it('shows the consensus as the summary and falls back to the summary without one', () => {
+    mountResultPanel(container, sampleResult, {});
 
     expect(container.querySelector('[data-testid="result-summary"]')?.textContent).toBe(
       sampleResult.judgeDebate.consensus,
     );
-  });
-
-  it('calls onToggleBeginner when beginner toggle changes', () => {
-    const onToggleBeginner = vi.fn();
-
-    mountResultPanel(container, sampleResult, {
-      beginnerMode: true,
-      onToggleBeginner,
-    });
-
-    const toggle = container.querySelector<HTMLInputElement>('[data-testid="result-beginner-toggle"]');
-    toggle!.checked = false;
-    toggle!.dispatchEvent(new Event('change'));
-
-    expect(onToggleBeginner).toHaveBeenCalledWith(false);
+    expect(getCollapsedSummary({ ...sampleResult, judgeDebate: { ...sampleResult.judgeDebate, consensus: '' } })).toBe(
+      sampleResult.summary,
+    );
   });
 
   it('renders FAIL verdict badge for failing submissions', () => {
@@ -200,10 +172,7 @@ describe('result panel', () => {
         verdict: 'FAIL',
         score: 42,
       },
-      {
-        beginnerMode: true,
-        onToggleBeginner: () => undefined,
-      },
+      {},
     );
 
     expect(container.querySelector('[data-testid="result-verdict-badge"]')?.textContent).toBe(
@@ -213,10 +182,7 @@ describe('result panel', () => {
   });
 
   it('mounts as a full verdict screen with judge-sidebar testid (no right sidebar)', () => {
-    mountResultPanel(container, sampleResult, {
-      beginnerMode: true,
-      onToggleBeginner: () => undefined,
-    });
+    mountResultPanel(container, sampleResult, {});
 
     const sidebar = container.querySelector('[data-testid="judge-sidebar"]') as HTMLElement;
     expect(sidebar).toBeTruthy();
@@ -232,8 +198,6 @@ describe('result panel', () => {
     const onRetry = vi.fn();
     const onLibrary = vi.fn();
     mountResultPanel(container, sampleResult, {
-      beginnerMode: true,
-      onToggleBeginner: () => undefined,
       onOpenSessions: vi.fn(),
       nextQuest: { title: 'Rate Limiter', onSelect: onNext },
       onBackToCanvas: onBack,
@@ -255,12 +219,12 @@ describe('result panel', () => {
   });
 
   it('hides Próxima missão when there is none (free lab)', () => {
-    mountResultPanel(container, sampleResult, { beginnerMode: true, onToggleBeginner: () => undefined });
+    mountResultPanel(container, sampleResult, {});
     expect(container.querySelector<HTMLElement>('[data-testid="result-nav-next"]')!.hidden).toBe(true);
   });
 
   it('shows the inline saved status instead of a modal', () => {
-    const panel = mountResultPanel(container, sampleResult, { beginnerMode: true, onToggleBeginner: () => undefined });
+    const panel = mountResultPanel(container, sampleResult, {});
     const saved = container.querySelector<HTMLElement>('[data-testid="result-saved"]')!;
     expect(saved.hidden).toBe(true);
     panel.setSaved(true);
@@ -271,8 +235,6 @@ describe('result panel', () => {
   it('shows Minhas sessões link on the verdict', () => {
     const onOpenSessions = vi.fn();
     mountResultPanel(container, sampleResult, {
-      beginnerMode: true,
-      onToggleBeginner: () => undefined,
       onOpenSessions,
     });
 
@@ -293,10 +255,7 @@ describe('result panel', () => {
         scaleNarrative:
           'Plan redirect capacity for ~100,000 read RPS with cache-before-DB.',
       },
-      {
-        beginnerMode: true,
-        onToggleBeginner: () => undefined,
-      },
+      {},
     );
 
     const scale = container.querySelector('[data-testid="result-scale"]') as HTMLElement;
@@ -308,10 +267,7 @@ describe('result panel', () => {
   });
 
   it('hides scale block when scaleNarrative is empty', () => {
-    mountResultPanel(container, sampleResult, {
-      beginnerMode: true,
-      onToggleBeginner: () => undefined,
-    });
+    mountResultPanel(container, sampleResult, {});
 
     const scale = container.querySelector('[data-testid="result-scale"]') as HTMLElement;
     expect(scale).toBeTruthy();
@@ -325,7 +281,7 @@ describe('result panel', () => {
         ...sampleResult,
         strengths: [{ title: 'Cache na frente do banco', explanation: 'Cache na frente do banco', howToImprove: '', whyItMatters: '', severity: 'minor' }],
       },
-      { beginnerMode: true, onToggleBeginner: () => undefined },
+      {},
     );
     const text = container.querySelector('[data-testid="result-strengths"]')?.textContent ?? '';
     expect(text.match(/Cache na frente do banco/g)).toHaveLength(1);

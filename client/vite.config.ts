@@ -139,7 +139,6 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       input: {
         main: path.join(root, 'index.html'),
-        componentLab: path.join(root, 'component-lab.html'),
         vault: path.join(root, 'vault.html'),
         terms: path.join(root, 'termos.html'),
         privacy: path.join(root, 'privacidade.html'),

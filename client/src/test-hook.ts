@@ -5,7 +5,6 @@ import type {
   LiveMetrics,
   ResilienceResult,
 } from '@sdq/shared';
-import type { ExperienceLevel } from './storage/preferences';
 
 export type GamePhase = 'briefing' | 'estimate' | 'requirements' | 'canvas' | 'result';
 /** `rogue` = Ultimato (roguelike run); never reached from the interview mode. */
@@ -24,7 +23,6 @@ export interface GameState {
   mode: GameMode;
   requirements: GameRequirements;
   guidedMode: boolean;
-  experienceLevel: ExperienceLevel | null;
   guidedStep: string | null;
   judgeResult: JudgeResult | null;
   judgingStep: JudgingStep | null;
@@ -122,7 +120,6 @@ const initialState: GameState = {
   mode: 'study',
   requirements: emptyRequirements,
   guidedMode: false,
-  experienceLevel: null,
   guidedStep: null,
   judgeResult: null,
   judgingStep: null,
@@ -140,8 +137,7 @@ export function initGameState(overrides?: Partial<GameState>): GameState {
     graph: { ...emptyGraph, nodes: [], edges: [] },
     requirements: { functional: [], nonFunctional: [] },
     guidedMode: false,
-    experienceLevel: null,
-    guidedStep: null,
+      guidedStep: null,
     judgeResult: null,
     judgingStep: null,
     elapsedMs: null,
