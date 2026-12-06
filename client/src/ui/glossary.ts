@@ -1,5 +1,6 @@
 import { CATEGORY_RARITY, getComponentMeta, getProblem, localizeProblem, type ComponentType, type RuneRarity } from '@sdq/shared';
 import { missionGlossary } from '../glossary/glossary-terms';
+import { readLinks } from '../runes/read-links';
 import { getLocale, type Locale } from '../i18n/locale';
 import { t } from '../i18n/t';
 
@@ -221,6 +222,8 @@ export function openGlossaryPanel(problemId: string, container: HTMLElement = do
         termText.className = 'sdq-glossary-panel__term-text';
         termText.textContent = entry.explanation[locale];
         termBlock.append(termName, termText);
+        const sheet = entry.rune ? readLinks([entry.rune], `glossary-rune-${entry.id}`) : null;
+        if (sheet) termBlock.append(sheet);
         return termBlock;
       }),
     );

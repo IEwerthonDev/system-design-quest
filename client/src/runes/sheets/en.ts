@@ -47,7 +47,7 @@ export const SHEETS_EN: RuneSheets = {
       "In missions with named flows (say, \"messages\" entering through the WebSocket Gateway), each flow only follows arrows that lead to its entry type.",
       "The Ultimato's Reconnect storm hits the WebSocket Gateway that takes the phones: the counter is backoff with jitter switched on in the gateway.",
     ],
-    terms: [{ term: "Backoff with jitter", def: "Waiting longer and longer between attempts, with a random slice, so clients don't all retry at the same instant." }],
+    terms: [{ glossary: 'backoff' }],
   },
   dns: {
     what: "The internet's phone book: it turns a name like `shop.example.com` into the IP address of the server that answers for it.",
@@ -161,8 +161,8 @@ export const SHEETS_EN: RuneSheets = {
       { title: "Rate limiter or WAF?", body: "A rate limiter counts volume per identity; it doesn't care what's inside the request. A WAF looks at each request's content and blocks the dangerous ones, even a single one. A password brute force with well-formed requests gets past the WAF and stops at the rate limiter; a SQL injection gets past the rate limiter and stops at the WAF." },
     ],
     terms: [
-      { term: "429", def: "HTTP \"Too Many Requests\": the server is saying \"wait a bit\"." },
-      { term: "Token bucket", def: "A bucket that fills with N tokens per second; each request spends one. It allows short bursts without going over the average." },
+      { glossary: 'http-429' },
+      { glossary: 'token-bucket' },
     ],
   },
   reverse_proxy: {
@@ -298,7 +298,7 @@ export const SHEETS_EN: RuneSheets = {
       "If the worker drains less than what arrives, the queue's lag grows. A DLQ holds back the Poison message; more replicas or concurrency hold back Stalled consumers.",
     ],
     terms: [
-      { term: "DLQ", def: "Dead letter queue: where messages that failed several times go, so they don't block the rest." },
+      { glossary: 'dlq' },
       { term: "Ack", def: "The worker's confirmation that it finished; until then the queue doesn't delete the message." },
     ],
   },
@@ -345,7 +345,7 @@ export const SHEETS_EN: RuneSheets = {
       "A cache on the side (app → cache and app → database) only diverts reads; a cache in series (app → cache → database) passes writes on to the database (write-through). With 1 replica it's a SPOF in the findings. It holds back Hot key, Missing index, Eviction storm and Cache node lost (with 2+ replicas).",
     ],
     terms: [
-      { term: "Hit rate", def: "The share of reads the cache answers without going to the database." },
+      { glossary: 'hit-rate' },
       { term: "LRU", def: "Least recently used: when it fills up, whatever was used longest ago leaves first." },
     ],
   },

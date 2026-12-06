@@ -151,6 +151,16 @@ describe('glossary panel', () => {
     document.getElementById('sdq-glossary-panel-styles')?.remove();
   });
 
+  it('a term that names a rune links to its sheet; the others do not', () => {
+    const panel = openGlossaryPanel('chat-system', container);
+    panel.open();
+    const link = container.querySelector<HTMLAnchorElement>('[data-testid="glossary-rune-pub-sub"] a');
+    expect(link?.dataset.rune).toBe('pub_sub');
+    expect(link?.getAttribute('href')).toBe('/runas/pub_sub');
+    expect(container.querySelector('[data-testid="glossary-term-presence"] .rn-read')).toBeNull();
+    panel.destroy();
+  });
+
   it('opens panel with problem-specific terms', () => {
     const panel = openGlossaryPanel(URL_SHORTENER_ID, container);
     panel.open();

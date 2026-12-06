@@ -47,7 +47,7 @@ export const SHEETS_PT: RuneSheets = {
       'Em missões com fluxos nomeados (por exemplo, "mensagens" entrando pelo WebSocket Gateway), cada fluxo segue só pelas setas que levam ao tipo de entrada dele.',
       'A tempestade de reconexões do Ultimato bate no WebSocket Gateway que recebe os celulares: quem segura é o backoff com jitter configurado no gateway.',
     ],
-    terms: [{ term: 'Backoff com jitter', def: 'Esperar cada vez mais entre tentativas, com um pedaço aleatório, pra que os clientes não tentem todos no mesmo instante.' }],
+    terms: [{ glossary: 'backoff' }],
   },
   dns: {
     what: 'A lista telefônica da internet: traduz um nome como `loja.exemplo.com` no endereço IP do servidor que responde por ele.',
@@ -161,8 +161,8 @@ export const SHEETS_PT: RuneSheets = {
       { title: 'Rate limiter ou WAF?', body: 'O rate limiter conta volume por identidade; não importa o que vem dentro da requisição. O WAF olha o conteúdo de cada requisição e bloqueia as perigosas, mesmo que venha uma só. Brute force de senha com pedidos bem-formados passa no WAF e para no rate limiter; uma injeção de SQL passa no rate limiter e para no WAF.' },
     ],
     terms: [
-      { term: '429', def: 'Código HTTP "Too Many Requests": o servidor está dizendo "espera um pouco".' },
-      { term: 'Token bucket', def: 'Um balde que enche N fichas por segundo; cada requisição gasta uma. Permite rajadas curtas sem passar da média.' },
+      { glossary: 'http-429' },
+      { glossary: 'token-bucket' },
     ],
   },
   reverse_proxy: {
@@ -298,7 +298,7 @@ export const SHEETS_PT: RuneSheets = {
       'Se o worker drena menos do que chega, o atraso (lag) da fila cresce. DLQ ligada segura a Mensagem envenenada; mais réplicas ou concorrência seguram Consumidores travados.',
     ],
     terms: [
-      { term: 'DLQ', def: 'Dead letter queue: a fila pra onde vão as mensagens que falharam várias vezes, pra não travar as outras.' },
+      { glossary: 'dlq' },
       { term: 'Ack', def: 'A confirmação do worker de que terminou; antes dela a fila não apaga a mensagem.' },
     ],
   },
@@ -345,7 +345,7 @@ export const SHEETS_PT: RuneSheets = {
       'Cache ao lado (app → cache e app → banco) só desvia leituras; cache em série (app → cache → banco) repassa as escritas ao banco (write-through). Com 1 réplica é SPOF nos achados. Segura Chave quente, Índice esquecido, Tempestade de eviction e Nó de cache perdido (com 2+ réplicas).',
     ],
     terms: [
-      { term: 'Acerto (hit rate)', def: 'A fração das leituras que o cache responde sem ir ao banco.' },
+      { glossary: 'hit-rate' },
       { term: 'LRU', def: 'Least recently used: quando enche, sai o que foi usado há mais tempo.' },
     ],
   },

@@ -1,16 +1,19 @@
-import type { Locale, V2MissionId } from '@sdq/shared';
+import type { ComponentType, Locale, V2MissionId } from '@sdq/shared';
 
 /** One glossary entry: the term (jargon stays as the industry says it) and a short explanation per language. */
 export interface GlossaryEntry {
   id: string;
   term: Record<Locale, string>;
   explanation: Record<Locale, string>;
+  /** The Grimório rune this term names; the glossary links to its sheet (AD-100). */
+  rune?: ComponentType;
 }
 
-const g = (id: string, termPt: string, termEn: string, pt: string, en: string): GlossaryEntry => ({
+const g = (id: string, termPt: string, termEn: string, pt: string, en: string, rune?: ComponentType): GlossaryEntry => ({
   id,
   term: { 'pt-BR': termPt, en: termEn },
   explanation: { 'pt-BR': pt, en },
+  ...(rune ? { rune } : {}),
 });
 
 /** Terms each mission leans on, in the order the mission meets them. Plain data, reused outside the panel. */
@@ -25,7 +28,7 @@ export const MISSION_GLOSSARY: Record<V2MissionId, readonly GlossaryEntry[]> = {
     g('sharding', 'Sharding', 'Sharding', 'Dividir os dados entre vários bancos por chave. 90 TB não cabem num só.', 'Splitting data across several databases by key. 90 TB do not fit in one.'),
   ],
   'rate-limiter': [
-    g('rate-limit', 'Rate limiting', 'Rate limiting', 'Limitar quantas requisições cada chave (usuário, IP) faz por segundo, para o abuso não derrubar os honestos.', 'Capping how many requests each key (user, IP) makes per second, so abuse does not knock out honest users.'),
+    g('rate-limit', 'Rate limiting', 'Rate limiting', 'Limitar quantas requisições cada chave (usuário, IP) faz por segundo, para o abuso não derrubar os honestos.', 'Capping how many requests each key (user, IP) makes per second, so abuse does not knock out honest users.', 'rate_limiter'),
     g('token-bucket', 'Token bucket', 'Token bucket', 'Um balde enche de fichas num ritmo fixo e cada requisição gasta uma. Aceita rajadas curtas até o balde esvaziar.', 'A bucket refills with tokens at a fixed rate and each request spends one. Short bursts pass until it runs dry.'),
     g('windows', 'Janela fixa × deslizante', 'Fixed vs sliding window', 'A fixa zera no minuto cheio e deixa passar o dobro na virada; a deslizante olha sempre os últimos 60 s.', 'The fixed one resets on the minute and lets double through at the turn; the sliding one always looks at the last 60 s.'),
     g('atomic-counter', 'Contador atômico', 'Atomic counter', 'Incrementar e ler numa operação só (INCR). Ler e depois escrever deixa dois servidores passarem do limite juntos.', 'Increment and read in one step (INCR). Reading then writing lets two servers go over the limit together.'),
@@ -34,8 +37,8 @@ export const MISSION_GLOSSARY: Record<V2MissionId, readonly GlossaryEntry[]> = {
     g('backoff', 'Backoff com jitter', 'Backoff with jitter', 'Esperar cada vez mais entre tentativas, com um sorteio, para os clientes não voltarem todos no mesmo instante.', 'Waiting longer between each retry, with a random spread, so clients do not all come back at once.'),
   ],
   'chat-system': [
-    g('websocket', 'WebSocket', 'WebSocket', 'Conexão que fica aberta e deixa o servidor empurrar a mensagem na hora, sem o app perguntar de tempos em tempos.', 'A connection that stays open so the server can push a message right away, without the app polling.'),
-    g('pub-sub', 'Pub/Sub', 'Pub/Sub', 'Quem publica num canal não sabe quem escuta. É assim que a mensagem acha o gateway onde o outro usuário está.', 'Whoever publishes to a channel does not know who listens. That is how a message finds the gateway the other user is on.'),
+    g('websocket', 'WebSocket', 'WebSocket', 'Conexão que fica aberta e deixa o servidor empurrar a mensagem na hora, sem o app perguntar de tempos em tempos.', 'A connection that stays open so the server can push a message right away, without the app polling.', 'websocket_gateway'),
+    g('pub-sub', 'Pub/Sub', 'Pub/Sub', 'Quem publica num canal não sabe quem escuta. É assim que a mensagem acha o gateway onde o outro usuário está.', 'Whoever publishes to a channel does not know who listens. That is how a message finds the gateway the other user is on.', 'pub_sub'),
     g('presence', 'Presença', 'Presence', '"Online" é um heartbeat com validade curta no cache. Se o batimento para, a chave expira e a pessoa aparece offline.', '"Online" is a heartbeat with a short expiry in the cache. When it stops, the key expires and the person shows offline.'),
     g('at-least-once', 'Pelo menos uma vez', 'At least once', 'A mensagem pode chegar repetida, nunca sumir. O ID da mensagem deixa o app descartar a cópia.', 'A message may arrive twice but never vanish. The message ID lets the app drop the copy.'),
     g('ordering', 'Ordem por conversa', 'Per-conversation ordering', 'Garantir a ordem dentro de cada conversa é barato; uma ordem global para o sistema todo não escala.', 'Keeping order inside each conversation is cheap; a global order for the whole system does not scale.'),
@@ -62,4 +65,11 @@ export const MISSION_GLOSSARY: Record<V2MissionId, readonly GlossaryEntry[]> = {
 
 export function missionGlossary(id: string): readonly GlossaryEntry[] {
   return (MISSION_GLOSSARY as Record<string, readonly GlossaryEntry[]>)[id] ?? [];
+}
+
+const BY_ID: ReadonlyMap<string, GlossaryEntry> = new Map(Object.values(MISSION_GLOSSARY).flat().map((e) => [e.id, e]));
+
+/** A glossary entry by id, whatever mission it belongs to. */
+export function glossaryEntry(id: string): GlossaryEntry | undefined {
+  return BY_ID.get(id);
 }

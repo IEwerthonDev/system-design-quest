@@ -10,6 +10,7 @@ import { engineFacts, fillFacts, profileFacts } from './facts';
 import { RUNE_CATEGORY_ORDER, RUNE_IDS, RUNES_INDEX_PATH, runePath, type RuneLocale } from './ids';
 import { cursesHeldBy } from './links';
 import { RUNE_PAIRS } from './pairs';
+import { resolveRuneTerm } from './terms';
 import type { RuneSheet } from './types';
 
 export type RuneSheets = Readonly<Record<ComponentType, RuneSheet>>;
@@ -110,7 +111,13 @@ export function renderSheet(id: ComponentType, sheet: RuneSheet, locale: RuneLoc
         : `<p class="rn-muted">${esc(tr('runes.s.cursesNone', locale))}</p>`,
     ),
     sheet.terms?.length
-      ? sec('terms', `<dl class="rn-terms">${sheet.terms.map((x) => `<div><dt>${fill(x.term)}</dt><dd>${fill(x.def)}</dd></div>`).join('')}</dl>`)
+      ? sec(
+          'terms',
+          `<dl class="rn-terms">${sheet.terms
+            .map((entry) => resolveRuneTerm(entry, locale))
+            .map((x) => `<div${x.glossary ? ` data-glossary="${esc(x.glossary)}"` : ''}><dt>${fill(x.term)}</dt><dd>${fill(x.def)}</dd></div>`)
+            .join('')}</dl>`,
+        )
       : '',
   ];
   return `<article class="rn-sheet" data-rune="${id}" aria-labelledby="rn-${id}-name">${parts.join('')}</article>`;
