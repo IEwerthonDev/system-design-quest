@@ -26,7 +26,7 @@ describe('archived mission refused by the judge (400 ARCHIVED_PROBLEM)', () => {
     ).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(JudgeApiError);
     expect((err as JudgeApiError).code).toBe('archived_problem');
-    expect((err as JudgeApiError).message).toContain('Arquivo');
+    expect((err as JudgeApiError).message).toContain('saiu do jogo');
     expect((err as JudgeApiError).message).not.toContain('ARCHIVED_PROBLEM');
   });
 

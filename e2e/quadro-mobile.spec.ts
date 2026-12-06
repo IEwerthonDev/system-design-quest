@@ -2,9 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Quadro de missões nos seis tamanhos de MOBILE.md §6 (projetos mobile do playwright.config.ts): com uma missão
- * bloqueada à vista e o Arquivo aberto, nada rola na horizontal, nenhum alvo tem menos de 44px e girar não recarrega.
+ * bloqueada à vista e o Diagnóstico do dia aberto, nada rola na horizontal, nenhum alvo tem menos de 44px e girar não recarrega.
  */
-const PROGRESS = JSON.stringify({ v: 2, quests: { 'url-shortener': { problemId: 'url-shortener', bestScore: 88, bestVerdict: 'PASS', bestXp: 88, updatedAt: '2026-12-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], firstPassAt: '2026-12-01T00:00:00.000Z', sealed: true }, youtube: { problemId: 'youtube', bestScore: 90, bestVerdict: 'PASS', bestXp: 180, updatedAt: '2026-11-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], firstPassAt: '2026-11-01T00:00:00.000Z', sealed: true } }, incidents: {}, achievements: {}, counters: { comparisons: 0, survivedEvents: [] } });
+const PROGRESS = JSON.stringify({ v: 2, quests: { 'url-shortener': { problemId: 'url-shortener', bestScore: 88, bestVerdict: 'PASS', bestXp: 88, updatedAt: '2026-12-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], firstPassAt: '2026-12-01T00:00:00.000Z', sealed: true } }, incidents: {}, achievements: {}, counters: { comparisons: 0, survivedEvents: [] } });
 
 async function openBoard(page: Page) {
   await page.addInitScript((progress) => {
@@ -17,9 +17,7 @@ async function openBoard(page: Page) {
   }, PROGRESS);
   await page.goto('/play');
   await expect(page.getByTestId('problem-library')).toBeVisible();
-  await page.evaluate(() => {
-    (document.querySelector('[data-testid="library-archive"]') as HTMLDetailsElement).open = true;
-  });
+  await expect(page.getByTestId('library-diagnosis-cta')).toBeVisible();
 }
 
 async function audit(page: Page) {
@@ -54,7 +52,7 @@ async function audit(page: Page) {
 }
 
 test.describe('Quadro de missões no celular e no tablet (MOBILE.md §4.6)', () => {
-  test('locked mission and open Archive: no horizontal scroll, every target ≥ 44px, no text under 12px', async ({ page }) => {
+  test('locked mission and open diagnosis: no horizontal scroll, every target ≥ 44px, no text under 12px', async ({ page }) => {
     await openBoard(page);
     await expect(page.getByTestId('problem-lock-delivery-app')).toBeVisible();
     const r = await audit(page);
@@ -63,29 +61,20 @@ test.describe('Quadro de missões no celular e no tablet (MOBILE.md §4.6)', () 
     expect(r.tiny).toEqual([]);
   });
 
-  test('the Archive dialog fits and keeps 44px targets', async ({ page }) => {
-    await openBoard(page);
-    await page.getByTestId('archive-read-youtube').tap();
-    await expect(page.getByTestId('archive-dialog')).toBeVisible();
-    const r = await audit(page);
-    expect(r.hscroll).toBe(false);
-    expect(r.small).toEqual([]);
-  });
-
-  test('rotating keeps the page (no reload), the open Archive and the scroll position', async ({ page }) => {
+  test('rotating keeps the page (no reload) and the diagnosis in view', async ({ page }) => {
     await openBoard(page);
     const vp = page.viewportSize()!;
     await page.evaluate(() => {
       (window as unknown as { __noReload: number }).__noReload = 1;
-      document.querySelector('[data-testid="library-archive"]')!.scrollIntoView({ block: 'start' });
+      document.querySelector('[data-testid="library-diagnosis"]')!.scrollIntoView({ block: 'start' });
     });
     await page.setViewportSize({ width: vp.height, height: vp.width });
     expect((await audit(page)).hscroll).toBe(false);
     await page.setViewportSize(vp);
     const after = await page.evaluate(() => ({
       kept: (window as unknown as { __noReload?: number }).__noReload === 1,
-      open: (document.querySelector('[data-testid="library-archive"]') as HTMLDetailsElement).open,
+      diagnosis: !!document.querySelector('[data-testid="library-diagnosis-cta"]'),
     }));
-    expect(after).toEqual({ kept: true, open: true });
+    expect(after).toEqual({ kept: true, diagnosis: true });
   });
 });

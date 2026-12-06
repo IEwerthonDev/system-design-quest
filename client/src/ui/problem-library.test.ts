@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyProgress, formatUsd, getProblem, listArchivedProblems, listProblems, questXp, type ProgressState } from '@sdq/shared';
 import { mountProblemLibrary } from './problem-library';
 import { loadProgressState, resetProgress, saveProgressState } from '../storage/progress';
-import { sealVersion } from '../storage/versions';
-import { ARCHIVE_BRAND_PATTERN } from './mission-board-model';
 
 class MemoryStorage implements Storage {
   private store = new Map<string, string>();
@@ -111,15 +109,6 @@ describe('problem library UI', () => {
     expect(q('[data-testid="problem-card-netflix-streaming"]')).toBeNull();
   });
 
-  it('MISSOES-V2 §6.2 item 8: rascunho de missão arquivada leva a etiqueta Arquivo', () => {
-    const draft = (problemId: string) => () => ({ problemId, mode: 'study' as const, phase: 'canvas' as const, savedAt: 1 });
-    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, getLocalDraft: draft('ticketmaster') as never, onResumeDraft: () => undefined }, storage);
-    expect(q('[data-testid="resume-draft"]')?.textContent).toMatch(/· Arquivo$/);
-    container.replaceChildren();
-    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, getLocalDraft: draft('url-shortener') as never, onResumeDraft: () => undefined }, storage);
-    expect(q('[data-testid="resume-draft"]')?.textContent).not.toContain('Arquivo');
-  });
-
   it('M-17: a new player has only F1 open; each locked mission says which one to seal', () => {
     mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
     expect(card('url-shortener').dataset.open).toBe('true');
@@ -156,13 +145,6 @@ describe('problem library UI', () => {
     expect(q('[data-testid="library-total-progress"]')!.textContent).toBe('1 de 5 seladas · 2 de 15 estrelas');
   });
 
-  it('M-17: a seal in the Archive opens nothing on the track', () => {
-    recordCompletion('pastebin', 'PASS', 90, storage);
-    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
-    expect(card('rate-limiter').dataset.open).toBe('false');
-    expect(container.querySelector('[data-testid^="problem-veteran-"]')).toBeNull();
-  });
-
   it('starts the guided tutorial on the first visit; practice without the guide is the other button', () => {
     const onSelect = vi.fn();
     mountProblemLibrary(container, { onSelect, skipAuthUi: true }, storage);
@@ -196,63 +178,11 @@ describe('problem library UI', () => {
     expect(listProblems().filter((p) => p.costBudget).length).toBeGreaterThan(0);
   });
 
-  it('M-17: the Archive lists the 23 old missions read-only, with the XP each player kept', () => {
-    recordCompletion('youtube', 'PASS', 90, storage);
+  it('the Archive is gone from the board: no old mission, no record of score or XP', () => {
     mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
-    const archive = q<HTMLDetailsElement>('[data-testid="library-archive"]')!;
-    expect(archive.open).toBe(false);
-    expect(archive.querySelector('summary')!.textContent).toContain('23 missões da versão anterior');
-    expect(container.querySelectorAll('[data-testid^="archive-row-"]')).toHaveLength(listArchivedProblems().length);
-    expect(q('[data-testid="archive-record-youtube"]')!.textContent).toBe('Médio · Nota 90 · 180 XP');
-    expect(q('[data-testid="archive-record-pastebin"]')!.textContent).toBe('Fácil · Sem registro');
-    expect(container.querySelector('[data-testid^="archive-row-"] [data-testid^="problem-study-"]')).toBeNull();
-  });
-
-  it('M-17: reading an archived mission shows it can not be submitted; opening it goes to the free lab', () => {
-    const onSelect = vi.fn();
-    mountProblemLibrary(container, { onSelect, skipAuthUi: true }, storage);
-    q<HTMLButtonElement>('[data-testid="archive-read-ticketmaster"]')!.click();
-    const dialog = q('[data-testid="archive-dialog"]')!;
-    expect(dialog.hidden).toBe(false);
-    expect(q('[data-testid="archive-dialog-readonly"]')!.textContent).toContain('não dá para submeter');
-    q<HTMLButtonElement>('[data-testid="archive-dialog-lab"]')!.click();
-    expect(dialog.hidden).toBe(true);
-    expect(onSelect).toHaveBeenLastCalledWith({
-      problemId: '__sandbox__',
-      mode: 'sandbox',
-      notice: 'Esta missão foi para o Arquivo; o desenho abriu no Laboratório.',
-    });
-    expect(onSelect.mock.calls.every(([sel]) => sel.problemId !== 'ticketmaster')).toBe(true);
-  });
-
-  it('M-17: the lab opens the last version saved for an archived mission', () => {
-    const graph = {
-      nodes: [{ id: 'a', type: 'app_server' as const, label: 'App', position: { x: 0, y: 0 } }],
-      edges: [],
-    };
-    sealVersion('pastebin', graph as never, { name: 'v1', storage });
-    const onSelect = vi.fn();
-    mountProblemLibrary(container, { onSelect, skipAuthUi: true }, storage);
-    q<HTMLButtonElement>('[data-testid="archive-lab-pastebin"]')!.click();
-    const sel = onSelect.mock.calls[0]![0];
-    expect(sel.mode).toBe('sandbox');
-    expect(sel.graph.nodes.map((n: { id: string }) => n.id)).toEqual(['a']);
-  });
-
-  it('M-17: no real brand anywhere in the Archive, in either language', () => {
-    for (const locale of ['pt-BR', 'en'] as const) {
-      storage.setItem('sdq-locale', locale);
-      container.replaceChildren();
-      mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
-      const archive = q('[data-testid="library-archive"]')!;
-      expect(archive.textContent).not.toMatch(ARCHIVE_BRAND_PATTERN);
-      for (const p of listArchivedProblems()) {
-        q<HTMLButtonElement>(`[data-testid="archive-read-${p.id}"]`)!.click();
-        expect(q('[data-testid="archive-dialog"]')!.textContent).not.toMatch(ARCHIVE_BRAND_PATTERN);
-        expect(q('[data-testid="archive-dialog"]')!.textContent).not.toContain(p.company);
-        q<HTMLButtonElement>('[data-testid="archive-dialog-close"]')!.click();
-      }
-    }
+    expect(q('[data-testid="library-archive"]')).toBeNull();
+    expect(container.querySelector('[data-testid^="archive-"]')).toBeNull();
+    for (const p of listArchivedProblems()) expect(container.querySelector(`[data-testid$="-${p.id}"]`)).toBeNull();
   });
 
   it('M-18: the daily diagnosis is locked until F1 is sealed and says why', () => {

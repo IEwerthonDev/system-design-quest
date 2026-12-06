@@ -3,7 +3,6 @@ import { t, tReplace } from '../i18n/t';
 import {
   compareDesigns,
   getProblem,
-  isArchivedProblemId,
   localizeProblem,
   resolveCompareWorkload,
   type DesignSessionRecord,
@@ -172,16 +171,6 @@ function injectStyles(): void {
       font-size: 15px;
       font-weight: 600;
       color: var(--sdq-text);
-    }
-    .sdq-sessions__archive-tag {
-      display: inline-block;
-      margin-left: 8px;
-      padding: 1px 6px;
-      vertical-align: 2px;
-      font: 600 12px/1.4 var(--g-font-body);
-      color: var(--g-dust);
-      border: 1px solid var(--g-line-iron);
-      border-radius: var(--g-r-badge);
     }
     .sdq-sessions__item-meta {
       margin: 0;
@@ -383,14 +372,6 @@ export function mountSessionsDashboard(
       const itemTitle = document.createElement('h2');
       itemTitle.className = 'sdq-sessions__item-title';
       itemTitle.textContent = problemTitle(session.problemId);
-      if (isArchivedProblemId(session.problemId)) {
-        const tag = document.createElement('span');
-        tag.className = 'sdq-sessions__archive-tag';
-        tag.setAttribute('data-testid', `session-archive-${session.id}`);
-        tag.textContent = t('board.archive.title');
-        itemTitle.append(tag);
-        item.setAttribute('aria-label', `${problemTitle(session.problemId)} · ${t('board.archive.title')} · ${t('sessions.archiveOpensLab')}`);
-      }
 
       const meta = document.createElement('p');
       meta.className = 'sdq-sessions__item-meta';

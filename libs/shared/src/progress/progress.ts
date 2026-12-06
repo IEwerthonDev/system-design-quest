@@ -5,7 +5,6 @@ import type { ChaosEventId } from '../resilience/failure-catalog';
 import type { RunResult } from '../rogue/score';
 import { listProblems, getProblem } from '../problems/index';
 import {
-  isArchivedProblemId,
   isV2MissionId,
   V2_MISSION_DIFFICULTY,
   V2_MISSION_IDS,
@@ -208,7 +207,7 @@ function maxIso(a: string, b: string): string {
 
 function actComplete(state: ProgressState, difficulty: Difficulty): boolean {
   const ids = listProblems()
-    .filter((p) => p.difficulty === difficulty && !isArchivedProblemId(p.id))
+    .filter((p) => p.difficulty === difficulty)
     .map((p) => p.id);
   return ids.length > 0 && ids.every((id) => isQuestSealed(state.quests[id]));
 }
@@ -251,7 +250,7 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
   let questGain = 0;
   const trigger: AchievementId[] = [];
 
-  if (e.kind === 'judged' && isArchivedProblemId(e.problem.id)) {
+  if (e.kind === 'judged' && !isV2MissionId(e.problem.id)) {
     return { state: s, xpGained: 0, breakdown: [], unlocked: [] };
   }
   if ((e.kind === 'star' || e.kind === 'followUp' || e.kind === 'estimate' || e.kind === 'hint') && !isV2MissionId(e.problemId)) {
@@ -576,8 +575,8 @@ function n(v: unknown, max: number): v is number {
 
 /**
  * Shape check for a client-sent state. Unknown fields (such as a bogus `xp`) are dropped:
- * totals are always recomputed. Returns null when the shape or sizes are wrong. v2 bonuses on
- * archived missions are dropped.
+ * totals are always recomputed. Returns null when the shape or sizes are wrong, or a record is
+ * not one of the five missions.
  */
 export function sanitizeProgress(raw: unknown): ProgressState | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -592,7 +591,7 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
   const out = emptyProgress();
   for (const [id, q] of Object.entries(quests)) {
     const x = q as Record<string, unknown>;
-    if (!str(id) || !x || x.problemId !== id || !n(x.bestScore, 100) || !VERDICTS.has(x.bestVerdict as string)) return null;
+    if (!isV2MissionId(id) || !x || x.problemId !== id || !n(x.bestScore, 100) || !VERDICTS.has(x.bestVerdict as string)) return null;
     if (!n(x.bestXp, 10_000) || !str(x.updatedAt, 40) || !ISO.test(x.updatedAt)) return null;
     if (!Array.isArray(x.modes) || !x.modes.every((m) => parseGameMode(m) !== null) || x.modes.length > 3) return null;
     if (!Array.isArray(x.locales) || !x.locales.every((l) => LOCALES.has(l as string)) || x.locales.length > 2) return null;
@@ -601,14 +600,8 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
     if (!ids(x.stars, STARS_PER_MISSION) || !ids(x.followUps, FOLLOW_UPS_PER_MISSION)) return null;
     if (x.sealed !== undefined && typeof x.sealed !== 'boolean') return null;
     for (const flag of ['estimateOk', 'hintL3'] as const) if (x[flag] !== undefined && typeof x[flag] !== 'boolean') return null;
-    const archived = isArchivedProblemId(id);
     out.quests[id] = {
-      ...v2Extras(
-        archived
-          ? { hintL3: x.hintL3 === true }
-          : { stars: x.stars as string[] | undefined, followUps: x.followUps as string[] | undefined, estimateOk: x.estimateOk === true, hintL3: x.hintL3 === true },
-        {},
-      ),
+      ...v2Extras({ stars: x.stars as string[] | undefined, followUps: x.followUps as string[] | undefined, estimateOk: x.estimateOk === true, hintL3: x.hintL3 === true }, {}),
       problemId: id,
       bestScore: x.bestScore,
       bestVerdict: x.bestVerdict as Verdict,
