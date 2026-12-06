@@ -432,7 +432,7 @@ export function createDomStage(options: DomStageOptions): DomStage {
     typeof MutationObserver === 'function'
       ? new MutationObserver((records) => {
           if (records.some((r) => [...r.addedNodes].some((n) => n instanceof HTMLElement && n.classList.contains('sdq-node')))) for (const id of marks.keys()) renderMarks(id, null);
-          if (!worldLayer.isConnected) world.append(worldLayer);
+          if (worldLayer.parentNode !== world) world.append(worldLayer);
         })
       : null;
   cardObserver?.observe(world, { childList: true });
