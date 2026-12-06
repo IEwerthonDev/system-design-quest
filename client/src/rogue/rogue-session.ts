@@ -4,6 +4,7 @@ import { mountRogueHud, type RogueHud } from '../ui/rogue-hud';
 import { mountRoguePanel, lastWaveText, type RoguePanel } from '../ui/rogue-panel';
 import { ROGUE_SCREENS, type RogueScreen, type RogueScreens } from '../ui/rogue-screens';
 import { curseLabel } from '../ui/rogue-format';
+import { mountRogueWave, type RogueWave, type RogueWaveOptions } from '../ui/rogue-wave';
 import type { RogueController, RogueResult, RogueStart } from './rogue-controller';
 
 export interface RogueTimer {
@@ -30,11 +31,14 @@ export interface RogueChromeOptions {
   timer?: RogueTimer;
   /** Forecast debounce after a drawing change (ms). */
   forecastDelayMs?: number;
+  /** Wave strip timing (tests inject the timer and the reduced-motion switch). */
+  wave?: RogueWaveOptions;
 }
 
 export interface RogueChrome {
   hud: RogueHud;
   panel: RoguePanel;
+  wave: RogueWave;
   /** The drawing changed: the forecast is recomputed after the debounce. */
   graphChanged(): void;
   /** Recomputes the forecast now (tests, locale change). */
@@ -62,8 +66,12 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
   let screen: RogueScreen | null = null;
   let screenFor: string | null = null;
 
+  let waveBusy = false;
+  /** The run as it was before the wave: the HUD keeps it until the strip shows the result. */
+  let held: RunState | null = null;
+  let seen: RunState = c.state();
   const startWave = (): RogueResult | null => {
-    if (c.status() !== 'building') return null;
+    if (c.status() !== 'building' || waveBusy) return null;
     const g = options.getGraph();
     if (g.nodes.length === 0) {
       options.notify(t('rogue.reject.empty'), 'rogue-wave-rejected');
@@ -83,13 +91,15 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
     },
   });
   const panel = mountRoguePanel(c.rules);
+  const wave = mountRogueWave(options.host, options.wave);
 
   const render = (): void => {
-    const state = c.state();
+    const state = held ?? c.state();
     const next = c.nextWave();
     const shown = forecast ?? c.lastRound()?.wave ?? null;
     hud.render(state, { costUsd: shown?.costUsd ?? 0, capUsd: shown?.capUsd ?? next.capUsd, rps: shown?.rps ?? next.rps });
-    panel.render(state, forecast);
+    panel.render(state, held ? null : forecast);
+    if (waveBusy) hud.actionButton.disabled = true;
   };
 
   const compute = (): void => {
@@ -100,6 +110,7 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
   };
 
   const syncScreen = (): void => {
+    if (waveBusy) return;
     const status = c.status();
     const want = status === 'crossroads' || status === 'blessing' || status === 'ended' ? `${status}:${c.state().round}:${c.log().commands.length}` : null;
     if (want === screenFor) return;
@@ -113,12 +124,24 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
 
   const unsubscribe = c.subscribe((change) => {
     if (change.cause === 'seal') {
-      const text = lastWaveText(change.state);
-      if (text && change.state.status === 'building') options.notify(text, 'rogue-wave-result');
+      const record = change.state.rounds[change.state.rounds.length - 1];
+      if (record) {
+        waveBusy = true;
+        held = seen;
+        wave.play(record, change.state, () => {
+          waveBusy = false;
+          held = null;
+          const text = lastWaveText(c.state());
+          if (text && c.status() === 'building') options.notify(text, 'rogue-wave-result');
+          render();
+          syncScreen();
+        });
+      }
     }
     if (change.state.status === 'building') {
       options.applyLoad(c.nextWave().rps, c.rules.load.readRatio);
     }
+    seen = change.state;
     compute();
     syncScreen();
   });
@@ -130,6 +153,7 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
   return {
     hud,
     panel,
+    wave,
     graphChanged() {
       if (pendingHandle !== null) timer.clearTimeout(pendingHandle);
       if (c.status() !== 'building') return;
@@ -146,6 +170,7 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
       unsubscribe();
       unsubscribeEnd();
       screen?.destroy();
+      wave.destroy();
       hud.destroy();
       panel.destroy();
     },

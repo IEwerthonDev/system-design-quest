@@ -190,7 +190,8 @@ describe('Ultimato HUD, tab and waves (T18)', () => {
     q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
     expect(c.status()).toBe('crossroads');
     const screen = q('[data-testid="rogue-crossroads"]')!;
-    expect(screen.querySelector('[role="dialog"]')!.getAttribute('aria-modal')).toBe('true');
+    expect(screen.getAttribute('role')).toBe('dialog');
+    expect(screen.getAttribute('aria-modal')).toBe('true');
     expect(screen.querySelectorAll('[role="radiogroup"] [role="radio"]')).toHaveLength(3);
     expect(q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.disabled).toBe(true);
     const choose = q<HTMLButtonElement>('[data-testid="rogue-crossroads-choose"]')!;
@@ -232,6 +233,27 @@ describe('Ultimato HUD, tab and waves (T18)', () => {
     expect(restart).toHaveBeenCalledWith({ kind: 'free', seed: 25 });
     q<HTMLButtonElement>('[data-testid="rogue-end-back"]')!.click();
     expect(exit).toHaveBeenCalledTimes(1);
+  });
+
+  it('the wave strip plays before the Crossroads opens; "Iniciar onda" waits for it', () => {
+    const storage = memoryStorage();
+    const c = createRogueController({ start: { kind: 'free', seed: 24 }, mode: 'rogue', storage });
+    let fire: (() => void) | null = null;
+    const waveTimer = { setTimeout: (fn: () => void) => ((fire = fn), 1), clearTimeout: () => void (fire = null) };
+    nav = mountPhaseNavigation(container, { mode: 'rogue', problemId: '__sandbox__', storage, rogue: c, rogueTimer: timer, rogueWave: { reducedMotion: () => false, timer: waveTimer, lingerMs: 0 } });
+    const start = q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!;
+    start.click();
+    expect(q('[data-testid="rogue-wave"]')!.hidden).toBe(false);
+    expect(start.disabled).toBe(true);
+    expect(q('[data-testid="rogue-wave-result"]')).toBeNull();
+    fire!();
+    expect(start.disabled).toBe(false);
+    expect(q('[data-testid="rogue-wave-result"]')!.textContent).toContain('Onda 1');
+    start.click();
+    expect(c.status()).toBe('crossroads');
+    expect(q('[data-testid="rogue-crossroads"]')).toBeNull();
+    q<HTMLButtonElement>('[data-testid="rogue-wave-skip"]')!.click();
+    expect(q('[data-testid="rogue-crossroads"]')).not.toBeNull();
   });
 
   it('a refused wave tells why (locked type in the drawing)', () => {

@@ -86,21 +86,11 @@ export const ROGUE_UI_PT_BR: Record<string, string> = {
   'rogue.reject.empty': 'O desenho está vazio. Ponha ao menos um cliente e um servidor.',
 
   'rogue.crossroads.title': 'Encruzilhada',
-  'rogue.crossroads.lead': 'Escolha uma maldição para seguir. Cada carta traz uma recompensa.',
-  'rogue.crossroads.choose': 'Escolher',
-  'rogue.crossroads.cashout': 'Sacar e encerrar · {n} pontos',
-  'rogue.crossroads.reroll': 'Trocar a mão',
-  'rogue.card.title': '{name} · grau {tier}',
-  'rogue.card.danger': 'Perigo {n}',
-  'rogue.card.preview': 'Prévia da próxima onda: {verdict}',
   'rogue.reward.treasure': 'Tesouro: +{usd} no teto de custo',
   'rogue.reward.rune': 'Runa: libera {name}',
   'rogue.reward.relic': 'Relíquia: {name}',
   'rogue.reward.restore': 'Restauração: +{n} de Integridade',
   'rogue.blessing.title': 'Bênção',
-  'rogue.blessing.lead': 'A semente trouxe uma ajuda para a onda {n}. Escolha uma ou siga sem.',
-  'rogue.blessing.accept': 'Aceitar',
-  'rogue.blessing.skip': 'Seguir sem bênção · +{n} no Espólio',
 };
 
 export const ROGUE_UI_EN: Record<string, string> = {
@@ -190,19 +180,9 @@ export const ROGUE_UI_EN: Record<string, string> = {
   'rogue.reject.empty': 'The drawing is empty. Add at least a client and a server.',
 
   'rogue.crossroads.title': 'Crossroads',
-  'rogue.crossroads.lead': 'Pick a curse to go on. Every card brings a reward.',
-  'rogue.crossroads.choose': 'Choose',
-  'rogue.crossroads.cashout': 'Cash out and end · {n} points',
-  'rogue.crossroads.reroll': 'Redraw the hand',
-  'rogue.card.title': '{name} · tier {tier}',
-  'rogue.card.danger': 'Danger {n}',
-  'rogue.card.preview': 'Next wave preview: {verdict}',
   'rogue.reward.treasure': 'Treasure: +{usd} on the cost ceiling',
   'rogue.reward.rune': 'Rune: unlocks {name}',
   'rogue.reward.relic': 'Relic: {name}',
   'rogue.reward.restore': 'Restoration: +{n} integrity',
   'rogue.blessing.title': 'Boon',
-  'rogue.blessing.lead': 'The seed brought help for wave {n}. Take one or go on without.',
-  'rogue.blessing.accept': 'Accept',
-  'rogue.blessing.skip': 'Go on without a boon · +{n} spoils',
 };
