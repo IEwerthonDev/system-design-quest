@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyProgress, formatUsd, getProblem, listArchivedProblems, listProblems, type ProgressState } from '@sdq/shared';
 import { mountProblemLibrary } from './problem-library';
-import { recordCompletion, resetProgress, saveProgressState } from '../storage/progress';
+import { PROGRESS_STORAGE_KEY, resetProgress, saveProgressState } from '../storage/progress';
 import { sealVersion } from '../storage/versions';
 import { ARCHIVE_BRAND_PATTERN } from './mission-board-model';
 
@@ -31,6 +31,13 @@ class MemoryStorage implements Storage {
   setItem(key: string, value: string): void {
     this.store.set(key, value);
   }
+}
+
+/** Seeds progress the way an older build left it (v1 `completions`); the next load migrates it once. */
+function recordCompletion(id: string, verdict: 'PASS' | 'PARTIAL', score: number, storage: Storage): void {
+  const raw = JSON.parse(storage.getItem(PROGRESS_STORAGE_KEY) ?? '{}') as { completions?: Record<string, unknown> };
+  raw.completions = { ...(raw.completions ?? {}), [id]: { problemId: id, verdict, score, completedAt: '2026-12-01T00:00:00.000Z' } };
+  storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(raw));
 }
 
 const TRACK = ['url-shortener', 'rate-limiter', 'chat-system', 'news-feed', 'delivery-app'];
@@ -257,39 +264,53 @@ describe('problem library UI', () => {
     expect(sel.notice).toContain('Encurtador de links');
   });
 
-  it('M-19: with the flag off the Ultimato says "Em breve", has no button and names what will open it', () => {
-    recordCompletion('url-shortener', 'PASS', 88, storage);
-    recordCompletion('rate-limiter', 'PASS', 88, storage);
+  it('AD-067: with the flag off the Ultimato card says "Em breve" and its button is off, same weight as Missões', () => {
     mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, ultimatumEnabled: false }, storage);
     expect(q('[data-testid="library-ultimatum"]')!.dataset.status).toBe('soon');
     expect(q('[data-testid="library-ultimatum-soon"]')!.textContent).toBe('Em breve');
-    expect(q('[data-testid="library-ultimatum-why"]')!.textContent).toBe('Quando chegar, abre para quem selar a API que aguenta picos.');
+    expect(q<HTMLButtonElement>('[data-testid="library-ultimatum-soon-cta"]')!.disabled).toBe(true);
     expect(q('[data-testid="library-ultimatum-daily"]')).toBeNull();
-    expect(q('[data-testid="library-ultimatum-new"]')).toBeNull();
   });
 
-  it('M-19: with the flag on the Ultimato stays locked until F2 is sealed, and the Quadro says why', () => {
-    recordCompletion('url-shortener', 'PASS', 88, storage);
-    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, ultimatumEnabled: true }, storage);
-    expect(q('[data-testid="library-ultimatum"]')!.dataset.status).toBe('locked');
-    expect(q('[data-testid="library-ultimatum-lock"]')!.textContent).toBe('Sele a API que aguenta picos para liberar.');
-    expect(q('[data-testid="library-ultimatum-daily"]')).toBeNull();
-    expect(q('[data-testid="library-ultimatum-free"]')).toBeNull();
-    expect(q('[data-testid="problem-unlocks-rate-limiter"]')!.textContent).toBe('Selar esta libera o Chat em tempo real e o Ultimato.');
+  it('AD-067: Missões and Ultimato sit side by side above the track, same card and same primary button', () => {
+    const onSelect = vi.fn();
+    mountProblemLibrary(container, { onSelect, skipAuthUi: true, ultimatumEnabled: true, now: () => new Date('2026-12-06T10:00:00Z') }, storage);
+    const modes = q('[data-testid="library-modes"]')!;
+    const cards = [...modes.children] as HTMLElement[];
+    expect(cards.map((c) => c.dataset.testid)).toEqual(['library-mode-missions', 'library-ultimatum']);
+    expect(cards[0]!.className).toBe(cards[1]!.className);
+    expect(modes.nextElementSibling).toBe(q('[data-testid="library-trail"]'));
+    expect(modes.getAttribute('aria-label')).toBe('Modos de jogo');
+    const missionsCta = q<HTMLButtonElement>('[data-testid="library-mode-missions-cta"]')!;
+    const daily = q<HTMLButtonElement>('[data-testid="library-ultimatum-daily"]')!;
+    expect(missionsCta.className).toBe(daily.className);
+    expect(daily.className).toContain('sdq-btn--primary');
+    expect(missionsCta.textContent).toBe('Começar pelo tutorial');
+    missionsCta.click();
+    expect(onSelect).toHaveBeenLastCalledWith({ problemId: 'url-shortener', mode: 'study', guided: true });
   });
 
-  it('M-19: a veteran-open F2 does not unlock the Ultimato; sealing F2 does', () => {
-    recordCompletion('pastebin', 'PASS', 90, storage);
-    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, ultimatumEnabled: true }, storage);
-    expect(q('[data-testid="library-ultimatum"]')!.dataset.status).toBe('locked');
-    container.replaceChildren();
-    recordCompletion('rate-limiter', 'PASS', 85, storage);
+  it('AD-067: the Ultimato is open from the start, with nothing sealed; F2 no longer says it unlocks it', () => {
     const onSelect = vi.fn();
     mountProblemLibrary(container, { onSelect, skipAuthUi: true, ultimatumEnabled: true, now: () => new Date('2026-12-06T10:00:00Z') }, storage);
     expect(q('[data-testid="library-ultimatum"]')!.dataset.status).toBe('open');
-    expect(q('[data-testid="library-ultimatum-ready"]')!.textContent).toContain('cache, réplicas e limite de taxa');
+    expect(q('[data-testid="library-ultimatum-lock"]')).toBeNull();
     q<HTMLButtonElement>('[data-testid="library-ultimatum-daily"]')!.click();
     expect(onSelect).toHaveBeenLastCalledWith({ problemId: '__sandbox__', mode: 'rogue', rogue: { kind: 'daily', date: '2026-12-06' } });
+    container.replaceChildren();
+    recordCompletion('url-shortener', 'PASS', 88, storage);
+    mountProblemLibrary(container, { onSelect, skipAuthUi: true, ultimatumEnabled: true }, storage);
+    expect(q('[data-testid="problem-unlocks-rate-limiter"]')!.textContent).toBe('Selar esta libera o Chat em tempo real.');
+    expect(q('[data-testid="library-mode-missions-next"]')!.textContent).toBe('Próxima: API que aguenta picos');
+    q<HTMLButtonElement>('[data-testid="library-mode-missions-cta"]')!.click();
+    expect(onSelect).toHaveBeenLastCalledWith({ problemId: 'rate-limiter', mode: 'study' });
+  });
+
+  it('AD-067: a PASS with goals open (recorded after the rule) does not seal the mission on the board', () => {
+    seedQuest(storage, 'url-shortener', { sealed: false });
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
+    expect(card('url-shortener').dataset.sealed).toBe('false');
+    expect(card('rate-limiter').dataset.open).toBe('false');
   });
 
   it('RG-01.1: the open Ultimato card has "Jogar o do dia", "Semente livre" and the "Modo novo" tag', () => {
@@ -343,7 +364,8 @@ describe('problem library UI', () => {
     crest.click();
     const panel = document.querySelector('[data-testid="profile-panel"]')!;
     expect(panel.querySelector('[data-testid="profile-ach-first_seal"]')!.getAttribute('data-locked')).toBe('false');
-    expect(panel.querySelectorAll('[data-testid^="profile-ach-"]')).toHaveLength(18);
+    expect(panel.querySelector('[data-testid="profile-ach-rogue_victory"]')!.getAttribute('data-locked')).toBe('true');
+    expect(panel.querySelectorAll('[data-testid^="profile-ach-"]')).toHaveLength(24);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(document.querySelector('[data-testid="profile-panel"]')).toBeNull();
   });

@@ -1,0 +1,78 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { showUltimatoIntro, ULTIMATO_INTRO_MS } from './ultimato-intro';
+
+function fakeTimers() {
+  let next = 1;
+  const pending = new Map<number, { fn: () => void; ms: number }>();
+  return {
+    setTimer: (fn: () => void, ms: number) => {
+      pending.set(next, { fn, ms });
+      return next++;
+    },
+    clearTimer: (id: number) => void pending.delete(id),
+    fire: (ms: number) => {
+      for (const [id, t] of [...pending]) if (t.ms === ms) {
+        pending.delete(id);
+        t.fn();
+      }
+    },
+    pending,
+  };
+}
+
+describe('Ultimato intro notice (AD-067)', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
+  });
+  const reduce = (on: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: on && q.includes('reduce') }) as MediaQueryList);
+
+  it('is a polite status with PT text, a Missões button and a 44px close; it never takes focus', () => {
+    reduce(true);
+    const timers = fakeTimers();
+    const host = document.createElement('div');
+    document.body.append(host);
+    const before = document.activeElement;
+    const { root } = showUltimatoIntro(host, { locale: 'pt-BR', onMissions: vi.fn(), ...timers });
+    expect(root.getAttribute('role')).toBe('status');
+    expect(root.getAttribute('aria-live')).toBe('polite');
+    expect(root.getAttribute('aria-modal')).toBeNull();
+    expect(root.textContent).toContain('meu modo preferido');
+    expect(root.querySelector('[data-testid="ultimato-intro-missions"]')!.textContent).toBe('Treinar nas Missões');
+    expect(root.querySelector('[data-testid="ultimato-intro-close"]')!.getAttribute('aria-label')).toBe('Fechar aviso');
+    expect(document.activeElement).toBe(before);
+  });
+
+  it('goes away by itself after ~5 s, waits while hovered, and closes on ×', () => {
+    reduce(true);
+    expect(ULTIMATO_INTRO_MS).toBe(5000);
+    const timers = fakeTimers();
+    const host = document.createElement('div');
+    document.body.append(host);
+    const a = showUltimatoIntro(host, { locale: 'en', onMissions: vi.fn(), ...timers });
+    expect(a.root.textContent).toContain('my favorite mode');
+    a.root.dispatchEvent(new Event('pointerenter'));
+    timers.fire(5000);
+    expect(a.root.isConnected).toBe(true);
+    a.root.dispatchEvent(new Event('pointerleave'));
+    timers.fire(5000);
+    expect(a.root.isConnected).toBe(false);
+    const b = showUltimatoIntro(host, { locale: 'pt-BR', onMissions: vi.fn(), ...timers });
+    b.root.querySelector<HTMLButtonElement>('[data-testid="ultimato-intro-close"]')!.click();
+    expect(b.root.isConnected).toBe(false);
+  });
+
+  it('"Treinar nas Missões" closes it and calls back; with motion on it leaves with the exit animation', () => {
+    reduce(false);
+    const timers = fakeTimers();
+    const host = document.createElement('div');
+    document.body.append(host);
+    const onMissions = vi.fn();
+    const { root } = showUltimatoIntro(host, { locale: 'pt-BR', onMissions, ...timers });
+    root.querySelector<HTMLButtonElement>('[data-testid="ultimato-intro-missions"]')!.click();
+    expect(onMissions).toHaveBeenCalledTimes(1);
+    expect(root.dataset.leaving).toBe('true');
+    timers.fire(300);
+    expect(root.isConnected).toBe(false);
+  });
+});

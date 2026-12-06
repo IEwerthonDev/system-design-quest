@@ -17,7 +17,7 @@ import {
   getChaosEvent,
   getMission,
   getProblem,
-  listProblems,
+  nextMissionAfter,
   localizeProblem,
   normalizeGraph,
   DEFAULT_TARGET_AVAILABILITY,
@@ -38,7 +38,6 @@ import type {
 } from '@sdq/shared';
 import type { submitForJudging } from '../judge/judge-api';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
-import { isQualifyingCompletion, recordCompletion } from '../storage/progress';
 import { getOrCreateNickname } from '../storage/nickname';
 import { upsertSession } from '../sessions/sessions-api';
 import type { GameMode, GamePhase } from '../test-hook';
@@ -72,7 +71,7 @@ import { mountSimControls } from '../ui/sim-controls';
 import { mountProblemDrawer } from '../ui/problem-drawer';
 import { mountMissionPanel, type MissionPanel } from '../ui/mission-panel';
 import { mountMissionCelebration } from '../ui/mission-celebration';
-import { renderResultMission } from '../ui/result-mission';
+import { renderResultMission, submissionGoals } from '../ui/result-mission';
 import { loadProgressState } from '../storage/progress';
 import { currentGoal, goalStatusText, openGoalTitles } from '../mission/goal-status';
 import { createMissionTracker, type MissionChange, type MissionClock, type MissionSnapshot, type MissionTracker } from '../mission/mission-tracker';
@@ -124,8 +123,6 @@ import {
   subscribeSessionChanges,
 } from './session-store';
 import { bindDraftAutosave, type SessionDraft } from './draft';
-import { loadProgress } from '../storage/progress';
-import { nextQuest } from '../storage/next-quest';
 import { isTouchLayout } from '../ui/breakpoints';
 import { CANVAS_ADD_HERE_EVENT } from '../blueprint/blueprint-canvas';
 import { rogueTestState, type RogueController, type RogueStart } from '../rogue/rogue-controller';
@@ -2064,6 +2061,7 @@ export function mountPhaseNavigation(
           elapsedMs: active ? getElapsedMs(active, now) : undefined,
           findings: analyzeTopology(getGraph()),
           locale: getLocale(),
+          goals: mission ? submissionGoals(mission, getGraph()) : null,
           at: new Date(now()).toISOString(),
         });
         if (outcome) {
@@ -2072,12 +2070,9 @@ export function mountPhaseNavigation(
           lastProgress = { result: judgeResult, outcome, total, levelUp };
         }
       }
-      if (isQualifyingCompletion(judgeResult.verdict, judgeResult.score)) {
-        recordCompletion(problemId, judgeResult.verdict, judgeResult.score);
-      }
       if (!resultPanel) {
-        const completed = new Set(Object.keys(loadProgress(options.storage).completions));
-        const next = isSandbox ? null : nextQuest(listProblems(), completed, problemId);
+        const nextId = isSandbox ? null : nextMissionAfter(loadProgressState(options.storage), problemId);
+        const next = nextId ? getProblem(nextId) ?? null : null;
         const saveThen = async (then: () => void): Promise<void> => {
           if (confirmModal) {
             await handleResultConfirm();
