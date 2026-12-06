@@ -445,3 +445,22 @@ describe('guest notice in Minhas sessões (CANVAS-V2 §5)', () => {
     expect(other.querySelector<HTMLElement>('[data-testid="sessions-guest-notice"]')!.hidden).toBe(true);
   });
 });
+
+describe('etiqueta Arquivo no painel de sessões (MISSOES-V2 §6.2 item 8)', () => {
+  it('sessão de missão arquivada leva a etiqueta "Arquivo"; missão v2 não', async () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const storage = new MemoryStorage();
+    saveNickname('alice', storage);
+    const listSessionsFn = vi.fn().mockResolvedValue([
+      fixture({ id: 's-old', status: 'approved', problemId: 'ticketmaster' }),
+      fixture({ id: 's-new', status: 'approved', problemId: 'url-shortener' }),
+    ]);
+    const dashboard = mountSessionsDashboard(container, { storage, listSessionsFn, initialFilter: 'approved' });
+    await dashboard.ready;
+    expect(container.querySelector('[data-testid="session-archive-s-old"]')?.textContent).toBe('Arquivo');
+    expect(container.querySelector('[data-testid="session-card-s-old"]')?.getAttribute('aria-label')).toContain('Laboratório');
+    expect(container.querySelector('[data-testid="session-archive-s-new"]')).toBeNull();
+    container.remove();
+  });
+});

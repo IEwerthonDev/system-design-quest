@@ -91,6 +91,15 @@ describe('problem library UI', () => {
     expect(q('[data-testid="problem-card-netflix-streaming"]')).toBeNull();
   });
 
+  it('MISSOES-V2 §6.2 item 8: rascunho de missão arquivada leva a etiqueta Arquivo', () => {
+    const draft = (problemId: string) => () => ({ problemId, mode: 'study' as const, phase: 'canvas' as const, savedAt: 1 });
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, getLocalDraft: draft('ticketmaster') as never, onResumeDraft: () => undefined }, storage);
+    expect(q('[data-testid="resume-draft"]')?.textContent).toMatch(/· Arquivo$/);
+    container.replaceChildren();
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, getLocalDraft: draft('url-shortener') as never, onResumeDraft: () => undefined }, storage);
+    expect(q('[data-testid="resume-draft"]')?.textContent).not.toContain('Arquivo');
+  });
+
   it('M-17: a new player has only F1 open; each locked mission says which one to seal', () => {
     mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
     expect(card('url-shortener').dataset.open).toBe('true');

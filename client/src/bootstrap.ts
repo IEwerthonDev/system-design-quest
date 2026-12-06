@@ -158,6 +158,15 @@ function showSessionsDashboard(
     },
     onOpenSession: (record) => {
       clearAppUi(container, blueprintHost);
+      if (isArchivedProblemId(record.problemId)) {
+        startGame(container, blueprintHost, preferences, {
+          problemId: SANDBOX_PROBLEM_ID,
+          mode: 'sandbox',
+          graph: record.graph,
+          notice: t('board.archive.labNotice'),
+        });
+        return;
+      }
       mountPhaseNavigation(container, {
         canvas: blueprintHost,
         problemId: record.problemId,
