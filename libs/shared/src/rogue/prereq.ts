@@ -10,7 +10,7 @@ export type Locale = 'pt' | 'en';
 export type NodeSel = { type: ComponentType | readonly ComponentType[] } | { category: ComponentCategory } | { role: FlowRole };
 
 export type ConfigPred =
-  | { kind: 'sql_db'; replicationFactorMin?: number; shardCountMin?: number }
+  | { kind: 'sql_db'; replicationFactorMin?: number; replicationFactorMax?: number; shardCountMin?: number }
   | { kind: 'shards'; min: number }
   | { kind: 'lb'; healthCheck: boolean }
   | { kind: 'api_gateway'; retryMaxMin: number }
@@ -86,7 +86,12 @@ function configMatches(pred: ConfigPred, node: ComponentNode): boolean {
   const c = node.config;
   switch (pred.kind) {
     case 'sql_db':
-      return c?.kind === 'sql_db' && c.replicationFactor >= (pred.replicationFactorMin ?? 0) && c.shardCount >= (pred.shardCountMin ?? 0);
+      return (
+        c?.kind === 'sql_db' &&
+        c.replicationFactor >= (pred.replicationFactorMin ?? 0) &&
+        c.replicationFactor <= (pred.replicationFactorMax ?? Infinity) &&
+        c.shardCount >= (pred.shardCountMin ?? 0)
+      );
     case 'shards':
       return (c?.kind === 'sql_db' || c?.kind === 'nosql_db') && c.shardCount >= pred.min;
     case 'lb':
@@ -192,6 +197,7 @@ function configText(c: ConfigPred, locale: Locale): string {
     case 'sql_db': {
       const parts: string[] = [];
       if (c.replicationFactorMin != null) parts.push(pick(locale, `com réplicas (fator ≥ ${c.replicationFactorMin})`, `with replicas (factor ≥ ${c.replicationFactorMin})`));
+      if (c.replicationFactorMax != null) parts.push(pick(locale, `sem réplicas (fator ≤ ${c.replicationFactorMax})`, `without replicas (factor ≤ ${c.replicationFactorMax})`));
       if (c.shardCountMin != null) parts.push(pick(locale, `com ≥ ${c.shardCountMin} shards`, `with ≥ ${c.shardCountMin} shards`));
       return parts.join(pick(locale, ' e ', ' and '));
     }

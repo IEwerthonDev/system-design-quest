@@ -1,0 +1,308 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`curse catalogue > describes every prerequisite in Portuguese and English 1`] = `
+[
+  {
+    "en": [
+      "App Server or Microservice or Auth Service or WebSocket Gateway in the design",
+    ],
+    "id": "crash_compute",
+    "pt": [
+      "App Server ou Microservice ou Auth Service ou WebSocket Gateway no desenho",
+    ],
+  },
+  {
+    "en": [
+      "App Server or Microservice or Auth Service or WebSocket Gateway in the design",
+    ],
+    "id": "noisy_neighbor",
+    "pt": [
+      "App Server ou Microservice ou Auth Service ou WebSocket Gateway no desenho",
+    ],
+  },
+  {
+    "en": [
+      "App Server or Microservice or Auth Service or WebSocket Gateway with ≥ 2 replicas in the design and Load Balancer in the design",
+    ],
+    "id": "zombie_instance",
+    "pt": [
+      "App Server ou Microservice ou Auth Service ou WebSocket Gateway com ≥ 2 réplicas no desenho e Load Balancer no desenho",
+    ],
+  },
+  {
+    "en": [
+      "App Server or Microservice in the design",
+    ],
+    "id": "memory_leak",
+    "pt": [
+      "App Server ou Microservice no desenho",
+    ],
+  },
+  {
+    "en": [
+      "Serverless Function in the design",
+    ],
+    "id": "cold_start",
+    "pt": [
+      "Serverless Function no desenho",
+    ],
+  },
+  {
+    "en": [
+      "WebSocket Gateway in the design",
+    ],
+    "id": "reconnect_storm",
+    "pt": [
+      "WebSocket Gateway no desenho",
+    ],
+  },
+  {
+    "en": [
+      "SQL Database with replicas (factor ≥ 2) in the design",
+    ],
+    "id": "replica_lag",
+    "pt": [
+      "SQL Database com réplicas (fator ≥ 2) no desenho",
+    ],
+  },
+  {
+    "en": [
+      "SQL Database with replicas (factor ≥ 2) in the design",
+    ],
+    "id": "primary_failover",
+    "pt": [
+      "SQL Database com réplicas (fator ≥ 2) no desenho",
+    ],
+  },
+  {
+    "en": [
+      "SQL Database or NoSQL Database with ≥ 2 shards in the design",
+    ],
+    "id": "hot_key",
+    "pt": [
+      "SQL Database ou NoSQL Database com ≥ 2 shards no desenho",
+    ],
+  },
+  {
+    "en": [
+      "SQL Database or NoSQL Database or Object Storage or Search Engine in the design",
+    ],
+    "id": "iops_ceiling",
+    "pt": [
+      "SQL Database ou NoSQL Database ou Object Storage ou Search Engine no desenho",
+    ],
+  },
+  {
+    "en": [
+      "SQL Database or NoSQL Database or Object Storage or Search Engine on the write path",
+      "writes ≥ 10% of the load",
+    ],
+    "id": "write_burst",
+    "pt": [
+      "SQL Database ou NoSQL Database ou Object Storage ou Search Engine no caminho de escrita",
+      "escritas ≥ 10 % da carga",
+    ],
+  },
+  {
+    "en": [
+      "SQL Database in the design",
+    ],
+    "id": "missing_index",
+    "pt": [
+      "SQL Database no desenho",
+    ],
+  },
+  {
+    "en": [
+      "SQL Database or NoSQL Database or Object Storage or Search Engine in the design",
+      "(SQL Database without replicas (factor ≤ 1) in the design or Search Engine in the design)",
+    ],
+    "id": "disk_corruption",
+    "pt": [
+      "SQL Database ou NoSQL Database ou Object Storage ou Search Engine no desenho",
+      "(SQL Database sem réplicas (fator ≤ 1) no desenho ou Search Engine no desenho)",
+    ],
+  },
+  {
+    "en": [
+      "Cache on the read path",
+    ],
+    "id": "cache_stampede",
+    "pt": [
+      "Cache no caminho de leitura",
+    ],
+  },
+  {
+    "en": [
+      "Cache in the design",
+    ],
+    "id": "eviction_storm",
+    "pt": [
+      "Cache no desenho",
+    ],
+  },
+  {
+    "en": [
+      "CDN in the design",
+    ],
+    "id": "cdn_purge",
+    "pt": [
+      "CDN no desenho",
+    ],
+  },
+  {
+    "en": [
+      "Cache in the design",
+    ],
+    "id": "cache_node_loss",
+    "pt": [
+      "Cache no desenho",
+    ],
+  },
+  {
+    "en": [
+      "always",
+    ],
+    "id": "traffic_surge",
+    "pt": [
+      "sempre",
+    ],
+  },
+  {
+    "en": [
+      "client in the design",
+      "not: (Rate Limiter in the design or WAF in the design)",
+    ],
+    "id": "bot_swarm",
+    "pt": [
+      "cliente no desenho",
+      "não: (Rate Limiter no desenho ou WAF no desenho)",
+    ],
+  },
+  {
+    "en": [
+      "always",
+    ],
+    "id": "bad_peering",
+    "pt": [
+      "sempre",
+    ],
+  },
+  {
+    "en": [
+      "compute node with an incoming connection",
+    ],
+    "id": "flaky_link",
+    "pt": [
+      "nó de computação com conexão de entrada",
+    ],
+  },
+  {
+    "en": [
+      "Load Balancer with health check in the design",
+    ],
+    "id": "healthcheck_off",
+    "pt": [
+      "Load Balancer com health check no desenho",
+    ],
+  },
+  {
+    "en": [
+      "API Gateway in the design",
+    ],
+    "id": "retry_storm",
+    "pt": [
+      "API Gateway no desenho",
+    ],
+  },
+  {
+    "en": [
+      "(compute node with ≥ 3 replicas in the design or SQL Database with replicas (factor ≥ 3) in the design)",
+    ],
+    "id": "az_outage",
+    "pt": [
+      "(nó de computação com ≥ 3 réplicas no desenho ou SQL Database com réplicas (fator ≥ 3) no desenho)",
+    ],
+  },
+  {
+    "en": [
+      "CDN in the design",
+    ],
+    "id": "region_outage",
+    "pt": [
+      "CDN no desenho",
+    ],
+  },
+  {
+    "en": [
+      "Background Worker after Message Queue or Event Log or Pub/Sub",
+    ],
+    "id": "consumer_stall",
+    "pt": [
+      "Background Worker depois de Message Queue ou Event Log ou Pub/Sub",
+    ],
+  },
+  {
+    "en": [
+      "Background Worker in the design",
+      "Background Worker without a DLQ in the design",
+    ],
+    "id": "poison_message",
+    "pt": [
+      "Background Worker no desenho",
+      "Background Worker sem DLQ no desenho",
+    ],
+  },
+  {
+    "en": [
+      "Message Queue or Event Log in the design",
+      "Message Queue or Event Log in memory only in the design",
+    ],
+    "id": "broker_amnesia",
+    "pt": [
+      "Message Queue ou Event Log no desenho",
+      "Message Queue ou Event Log só em memória no desenho",
+    ],
+  },
+  {
+    "en": [
+      "always",
+      "cost ≥ 70% of the ceiling",
+    ],
+    "id": "cfo_audit",
+    "pt": [
+      "sempre",
+      "custo ≥ 70 % do teto",
+    ],
+  },
+  {
+    "en": [
+      "always",
+    ],
+    "id": "sla_contract",
+    "pt": [
+      "sempre",
+    ],
+  },
+  {
+    "en": [
+      "always",
+    ],
+    "id": "latency_slo",
+    "pt": [
+      "sempre",
+    ],
+  },
+  {
+    "en": [
+      "always",
+      "Grimoire with ≥ 8 types",
+    ],
+    "id": "vendor_freeze",
+    "pt": [
+      "sempre",
+      "Grimório com ≥ 8 tipos",
+    ],
+  },
+]
+`;
