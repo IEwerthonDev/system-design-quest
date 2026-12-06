@@ -1,3 +1,5 @@
+import { counterRunes } from '../runes/links';
+import { readLinks } from '../runes/read-links';
 import {
   componentDisplayName,
   formatUsd,
@@ -95,4 +97,13 @@ export function outcomeWord(outcome: 'clean' | 'wounded'): string {
 /** "Limpa" or "Ferida, −15" (cards and previews). */
 export function verdictShort(outcome: 'clean' | 'wounded', damage: number): string {
   return outcome === 'clean' ? outcomeWord('clean') : `${outcomeWord('wounded')}, −${damage}`;
+}
+
+/** The counter text plus "Leia sobre X" links to the runes it names (AD-100). */
+export function curseCounterNode(id: CurseId): Node {
+  const frag = document.createDocumentFragment();
+  frag.append(document.createTextNode(curseCounter(id)));
+  const links = readLinks(counterRunes(id), `curse-runes-${id}`);
+  if (links) frag.append(links);
+  return frag;
 }

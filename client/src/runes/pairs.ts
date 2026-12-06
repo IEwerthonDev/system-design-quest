@@ -1,0 +1,31 @@
+import type { ComponentType } from '../../../libs/shared/src/schema/component-types';
+
+/** "Combina com": runes usually drawn next to this one, in reading order. */
+export const RUNE_PAIRS: Readonly<Record<ComponentType, readonly ComponentType[]>> = {
+  client_web: ['dns', 'cdn', 'load_balancer'],
+  client_mobile: ['api_gateway', 'websocket_gateway', 'notification'],
+  dns: ['cdn', 'load_balancer'],
+  cdn: ['object_storage', 'dns', 'cache_redis'],
+  load_balancer: ['app_server', 'api_gateway', 'monitoring'],
+  api_gateway: ['rate_limiter', 'auth_service', 'load_balancer'],
+  rate_limiter: ['cache_redis', 'api_gateway', 'waf'],
+  reverse_proxy: ['load_balancer', 'app_server', 'cdn'],
+  websocket_gateway: ['pub_sub', 'load_balancer', 'cache_redis'],
+  app_server: ['load_balancer', 'cache_redis', 'sql_db'],
+  microservice: ['api_gateway', 'message_queue', 'kafka'],
+  serverless: ['message_queue', 'object_storage', 'api_gateway'],
+  worker: ['message_queue', 'kafka', 'sql_db'],
+  auth_service: ['api_gateway', 'cache_redis', 'sql_db'],
+  cache_redis: ['sql_db', 'nosql_db', 'app_server'],
+  sql_db: ['cache_redis', 'message_queue', 'search_engine'],
+  nosql_db: ['cache_redis', 'kafka', 'app_server'],
+  object_storage: ['cdn', 'worker', 'sql_db'],
+  search_engine: ['kafka', 'sql_db', 'app_server'],
+  message_queue: ['worker', 'notification', 'app_server'],
+  kafka: ['worker', 'search_engine', 'microservice'],
+  pub_sub: ['websocket_gateway', 'notification', 'worker'],
+  notification: ['message_queue', 'pub_sub', 'worker'],
+  monitoring: ['logging', 'load_balancer', 'api_gateway'],
+  logging: ['monitoring', 'object_storage'],
+  waf: ['rate_limiter', 'cdn', 'api_gateway'],
+};

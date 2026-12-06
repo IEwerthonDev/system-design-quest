@@ -1,3 +1,6 @@
+import type { ComponentType } from '@sdq/shared';
+import { runeForFinding } from '../runes/links';
+import { readLinks } from '../runes/read-links';
 import type { ArchitectureFinding, MentorAction, MentorInput, MentorResult } from '@sdq/shared';
 import { MENTOR_ACTIONS } from '@sdq/shared';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
@@ -280,6 +283,16 @@ export function mountMentorPanel(
     resultBody.hidden = false;
     resultTitle.textContent = result.title;
     renderLightMarkdown(resultBody, result.body);
+    const graph = getGraph();
+    const findings = options.getFindings() ?? [];
+    const runes: ComponentType[] = [];
+    for (const code of result.relatedFindings ?? []) {
+      const nodeId = findings.find((f) => f.code === code)?.nodeIds[0];
+      const rune = runeForFinding(code, graph.nodes.find((n) => n.id === nodeId)?.type);
+      if (rune && !runes.includes(rune)) runes.push(rune);
+    }
+    const read = readLinks(runes, 'mentor-runes');
+    if (read) resultBody.append(read);
   };
 
   for (const action of MENTOR_ACTIONS) {

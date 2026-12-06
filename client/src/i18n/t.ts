@@ -10,10 +10,11 @@ import { CONTRACT_UI_EN, CONTRACT_UI_PT_BR } from './catalog-contract';
 import { MODES_UI_EN, MODES_UI_PT_BR } from './catalog-modes';
 import { VFX_UI_EN, VFX_UI_PT_BR } from './catalog-vfx';
 import { LEARNING_UI_EN, LEARNING_UI_PT_BR } from './catalog-learning';
+import { RUNES_UI_EN, RUNES_UI_PT_BR } from './catalog-runas';
 
 const CATALOGS: Record<Locale, Record<string, string>> = {
-  en: { ...CATALOG_EN, ...MISSION_UI_EN, ...ROGUE_UI_EN, ...ROGUE_END_EN, ...ROGUE_SCREENS_EN, ...INTERVIEW_UI_EN, ...MODES_UI_EN, ...CONTRACT_UI_EN, ...VFX_UI_EN, ...LEARNING_UI_EN },
-  'pt-BR': { ...CATALOG_PT_BR, ...MISSION_UI_PT_BR, ...ROGUE_UI_PT_BR, ...ROGUE_END_PT_BR, ...ROGUE_SCREENS_PT_BR, ...INTERVIEW_UI_PT_BR, ...MODES_UI_PT_BR, ...CONTRACT_UI_PT_BR, ...VFX_UI_PT_BR, ...LEARNING_UI_PT_BR },
+  en: { ...CATALOG_EN, ...MISSION_UI_EN, ...ROGUE_UI_EN, ...ROGUE_END_EN, ...ROGUE_SCREENS_EN, ...INTERVIEW_UI_EN, ...MODES_UI_EN, ...CONTRACT_UI_EN, ...VFX_UI_EN, ...LEARNING_UI_EN, ...RUNES_UI_EN },
+  'pt-BR': { ...CATALOG_PT_BR, ...MISSION_UI_PT_BR, ...ROGUE_UI_PT_BR, ...ROGUE_END_PT_BR, ...ROGUE_SCREENS_PT_BR, ...INTERVIEW_UI_PT_BR, ...MODES_UI_PT_BR, ...CONTRACT_UI_PT_BR, ...VFX_UI_PT_BR, ...LEARNING_UI_PT_BR, ...RUNES_UI_PT_BR },
 };
 
 /**

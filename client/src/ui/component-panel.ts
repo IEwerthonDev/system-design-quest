@@ -17,6 +17,8 @@ import { t, tReplace } from '../i18n/t';
 import { runeIcon, uiIcon } from '../theme/runes';
 import { CATEGORY_RARITY } from '../theme/tokens';
 import { componentUse } from './component-search';
+import { isRuneId } from '../runes/ids';
+import { openRune } from '../runes/open';
 
 export interface InspectorOverview {
   costUsd: number | null;
@@ -70,6 +72,12 @@ function injectStyles(): void {
     .sdq-comp__type { margin: 0; font-size: 14px; color: var(--g-dust); }
     .sdq-comp__type b { font-weight: 500; color: var(--rc, var(--g-ash)); }
     .sdq-comp__desc { margin: 0; font-size: 14px; line-height: 1.5; color: var(--g-ash); }
+    .sdq-comp__learn {
+      min-height: var(--g-touch); padding: 0; background: none; border: 0; cursor: pointer;
+      color: var(--g-arcane); font: 600 14px var(--g-font-body); text-decoration: underline; text-underline-offset: 3px;
+    }
+    .sdq-comp__learn:hover { color: var(--g-arcane-hi); }
+    .sdq-comp__learn:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: 2px; }
     .sdq-comp__rows { display: grid; }
     .sdq-comp__row {
       display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center;
@@ -305,6 +313,20 @@ export function mountComponentPanel(cb: ComponentPanelCallbacks): ComponentPanel
     desc.className = 'sdq-comp__desc';
     desc.setAttribute('data-testid', 'inspector-role');
     desc.textContent = nodeRoleInDrawing(graph, node.id);
+    let learnRow: HTMLElement | null = null;
+    if (isRuneId(node.type)) {
+      const learn = document.createElement('button');
+      learn.type = 'button';
+      learn.className = 'sdq-comp__learn';
+      learn.setAttribute('data-testid', 'inspector-rune-learn');
+      learn.textContent = t('runes.learn');
+      learn.setAttribute('aria-label', tReplace('runes.learnAria', { name: getComponentMeta(node.type).label }));
+      learn.setAttribute('aria-haspopup', 'dialog');
+      learn.addEventListener('click', () => void openRune(node.type, learn));
+      learnRow = document.createElement('p');
+      learnRow.className = 'sdq-comp__desc';
+      learnRow.append(learn);
+    }
 
     const replicas = node.replicas ?? 1;
     const rows = document.createElement('div');
@@ -383,7 +405,7 @@ export function mountComponentPanel(cb: ComponentPanelCallbacks): ComponentPanel
       rows.append(geoRow);
     }
 
-    const parts: HTMLElement[] = [head, desc, rows];
+    const parts: HTMLElement[] = learnRow ? [head, desc, learnRow, rows] : [head, desc, rows];
     const live = cb.getLive?.();
     const rt = live?.runtime[node.id];
     if (live && rt) {

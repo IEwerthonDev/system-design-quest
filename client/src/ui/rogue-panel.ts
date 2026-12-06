@@ -1,3 +1,5 @@
+import { counterRunes } from '../runes/links';
+import { readLinks } from '../runes/read-links';
 import { roundPoints, type CurseId, type RunState, type Ruleset, type WaveResult } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
 import { boonLabel, boonLeft, boonText, curseCounter, curseLabel, fmtDec, fmtInt, outcomeWord, relicLabel, tierText, usd } from './rogue-format';
@@ -192,6 +194,8 @@ export function mountRoguePanel(rules: Ruleset): RoguePanel {
           meta.textContent = [tReplace('rogue.panel.since', { n: c.since }), target ? tReplace('rogue.chip.target', { label: target }) : null].filter(Boolean).join(' · ');
           const p = document.createElement('p');
           p.textContent = tReplace('rogue.panel.counter', { text: curseCounter(c.curseId) });
+          const read = readLinks(counterRunes(c.curseId), `curse-runes-${c.curseId}`);
+          if (read) p.append(read);
           li.append(b, meta, p);
           return li;
         }),
