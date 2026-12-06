@@ -1,4 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { API_POLICIES } from '../platform/policies';
+import { withApiGuard } from '../platform/request-guard';
 import type { DesignSessionStatus } from '@sdq/shared';
 import { parseSessionUpsertBody } from '../routes/sessions';
 import { createKvSessionStore } from '../sessions/kv-store';
@@ -243,7 +245,7 @@ async function dispatchSessionsRequest({
   };
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   const result = await handleSessionsRequest({
     method: req.method,
     url: req.url,
@@ -254,3 +256,5 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   });
   res.status(result.status).json(result.body);
 }
+
+export default withApiGuard(API_POLICIES.sessions, handler);

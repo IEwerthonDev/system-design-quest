@@ -7,6 +7,7 @@ import {
   type JudgeInput,
   type Locale,
 } from '@sdq/shared';
+import { graphBoundsError, INPUT_LIMITS, textListError } from '../platform/input-limits';
 
 type ParseResult =
   | { ok: true; input: JudgeInput }
@@ -44,7 +45,7 @@ export function parseJudgeRequestBody(body: unknown): ParseResult {
   const mode = record.mode;
   const localeRaw = record.locale;
 
-  if (typeof problemId !== 'string' || problemId.trim() === '') {
+  if (typeof problemId !== 'string' || problemId.trim() === '' || problemId.length > INPUT_LIMITS.maxIdChars) {
     return { ok: false, message: 'problemId must be a non-empty string' };
   }
 
@@ -65,8 +66,18 @@ export function parseJudgeRequestBody(body: unknown): ParseResult {
     return { ok: false, message: 'requirements.functional and requirements.nonFunctional must be string arrays' };
   }
 
+  const listError = textListError('requirements.functional', req.functional) ?? textListError('requirements.nonFunctional', req.nonFunctional);
+  if (listError) {
+    return { ok: false, message: listError };
+  }
+
   if (!isArchitectureGraph(graph)) {
     return { ok: false, message: 'graph must include nodes and edges arrays' };
+  }
+
+  const boundsError = graphBoundsError(graph);
+  if (boundsError) {
+    return { ok: false, message: boundsError };
   }
 
   const graphValidation = validateGraph(graph);

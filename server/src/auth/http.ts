@@ -4,6 +4,10 @@ import { AuthError, createAuthService, type AuthService } from '../auth/service'
 import { createKvUserStoreFromEnv } from '../auth/kv-user-store';
 import { createKvSessionStore } from '../sessions/kv-store';
 import { logRouteError } from '../observability/route-error-log';
+import { checkHealth } from '../platform/health';
+import { sharedKv } from '../platform/kv';
+import { API_POLICIES } from '../platform/policies';
+import { withApiGuard } from '../platform/request-guard';
 
 export const config = {
   maxDuration: 30,
@@ -241,7 +245,7 @@ export async function handleAuthRequest(
   }
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+async function authHandler(req: VercelRequest, res: VercelResponse): Promise<void> {
   const action = typeof req.query?.action === 'string' ? req.query.action : undefined;
   let url = req.url ?? '/api/auth';
   if (action && !String(url).includes(`/auth/${action}`)) {
@@ -268,4 +272,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return;
   }
   res.status(result.status).json(result.body);
+}
+
+function kvOrNull(): ReturnType<typeof sharedKv> {
+  try {
+    return sharedKv(process.env);
+  } catch {
+    return null;
+  }
+}
+
+/** `/api/health` reescreve para cá (`?action=health`): sem função nova no Hobby. */
+async function healthHandler(_req: VercelRequest, res: VercelResponse): Promise<void> {
+  const report = await checkHealth({ env: process.env, kv: kvOrNull() });
+  res.status(200).json(report);
+}
+
+const guardedAuth = withApiGuard(API_POLICIES.auth, authHandler);
+const guardedHealth = withApiGuard(API_POLICIES.health, healthHandler);
+
+export default function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+  return req.query?.action === 'health' ? guardedHealth(req, res) : guardedAuth(req, res);
 }

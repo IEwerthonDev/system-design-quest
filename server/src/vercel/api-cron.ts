@@ -1,4 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { API_POLICIES } from '../platform/policies';
+import { withApiGuard } from '../platform/request-guard';
 import {
   createKvClient,
   createKvSessionStore,
@@ -166,7 +168,7 @@ export async function handleCronRequest(
 
 export { isSessionOlderThan, SESSION_MAX_AGE_DAYS };
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   const result = await handleCronRequest({
     method: req.method,
     headers: req.headers as Record<string, string | string[] | undefined>,
@@ -174,3 +176,5 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   });
   res.status(result.status).json(result.body);
 }
+
+export default withApiGuard(API_POLICIES.cron, handler);

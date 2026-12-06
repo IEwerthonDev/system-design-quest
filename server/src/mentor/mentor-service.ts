@@ -15,6 +15,7 @@ import {
   type IncidentSummary,
   type PostmortemDraft,
 } from '@sdq/shared';
+import { graphBoundsError, INPUT_LIMITS } from '../platform/input-limits';
 
 function isMentorAction(value: unknown): value is MentorAction {
   return typeof value === 'string' && (MENTOR_REQUEST_ACTIONS as readonly string[]).includes(value);
@@ -105,6 +106,13 @@ export function parseMentorRequestBody(
   const g = graph as { nodes?: unknown; edges?: unknown };
   if (!Array.isArray(g.nodes) || !Array.isArray(g.edges)) {
     return { ok: false, message: 'graph must include nodes and edges arrays' };
+  }
+  const boundsError = graphBoundsError({ nodes: g.nodes, edges: g.edges });
+  if (boundsError) {
+    return { ok: false, message: boundsError };
+  }
+  if (Array.isArray(record.findings) && record.findings.length > INPUT_LIMITS.maxFindings) {
+    return { ok: false, message: `findings has more than ${INPUT_LIMITS.maxFindings} items` };
   }
   const locale = record.locale;
   if (locale !== undefined && locale !== 'en' && locale !== 'pt-BR') {

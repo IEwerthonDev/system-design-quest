@@ -26,6 +26,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/health",
+      "destination": "/api/auth?action=health"
+    },
+    {
       "source": "/api/auth/:action",
       "destination": "/api/auth?action=:action"
     },
