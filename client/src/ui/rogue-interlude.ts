@@ -377,8 +377,12 @@ export function pickedBadge(): HTMLElement {
   return b;
 }
 
-export function facts(rows: [string, string][]): HTMLElement {
+export function facts(rows: [string, string | Node][]): HTMLElement {
   const dl = el('dl', 'sdq-rc__facts');
-  for (const [k, v] of rows) dl.append(el('dt', undefined, k), el('dd', undefined, v));
+  for (const [k, v] of rows) {
+    const dd = el('dd');
+    dd.append(v);
+    dl.append(el('dt', undefined, k), dd);
+  }
   return dl;
 }

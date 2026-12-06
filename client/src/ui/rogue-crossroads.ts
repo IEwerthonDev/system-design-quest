@@ -4,7 +4,7 @@ import { runeIcon, uiIcon } from '../theme/runes';
 import { curseIcon } from './rogue-glyphs';
 import { button, el, mountInterlude } from './rogue-interlude';
 import { offerCard, wireOffer } from './rogue-offer';
-import { curseCounter, curseEffect, curseLabel, fmtDec, fmtInt, loc, rewardText, tierText } from './rogue-format';
+import { curseCounterNode, curseEffect, curseLabel, fmtDec, fmtInt, loc, rewardText, tierText } from './rogue-format';
 import type { RogueScreen, RogueScreenContext } from './rogue-screens';
 
 function rewardIcon(reward: Reward): SVGSVGElement {
@@ -84,7 +84,7 @@ function curseCard(card: OfferCard, i: number, ctx: { activeTier: number | null;
     effect: curseEffect(card.curseId),
     impact,
     real: en ? def.realEn : def.realPt,
-    facts: [[t('rogueScreen.card.counter'), curseCounter(card.curseId)], [t('rogueScreen.card.why'), why]],
+    facts: [[t('rogueScreen.card.counter'), curseCounterNode(card.curseId)], [t('rogueScreen.card.why'), why]],
     foot: reward,
     describedBy: [impact.id, reward.id],
   });

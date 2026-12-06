@@ -711,6 +711,7 @@ export function mountPhaseNavigation(
       const bp = (window as Window & { __BLUEPRINT__?: import('../blueprint/blueprint-canvas').BlueprintCanvas }).__BLUEPRINT__;
       bp?.selectNode?.(nodeId, { center: true });
     },
+    typeOf: (nodeId) => getGraph().nodes.find((n) => n.id === nodeId)?.type,
   });
   findingsPanel.setShowEmpty(true);
   let workloadPanel: ReturnType<typeof mountWorkloadPanel> | null = null;

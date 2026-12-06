@@ -1,6 +1,8 @@
 import type { ArchitectureFinding } from '@sdq/shared';
 import { getLocale } from '../i18n/locale';
 import { t } from '../i18n/t';
+import { runeForFinding } from '../runes/links';
+import { readLinks } from '../runes/read-links';
 
 export interface FindingsPanel {
   root: HTMLElement;
@@ -14,6 +16,8 @@ export interface FindingsPanel {
 export interface FindingsPanelOptions {
   /** "Mostrar no canvas": centres and selects the first node of the finding. */
   onShow?(nodeId: string): void;
+  /** Component type of a node, so a finding can point to the rune sheet that fixes it. */
+  typeOf?(nodeId: string): string | null | undefined;
 }
 
 function injectStyles(): void {
@@ -144,6 +148,9 @@ export function mountFindingsPanel(container: HTMLElement, options: FindingsPane
         reason.textContent = locale === 'en' ? f.reasonEn : f.reasonPt;
         item.append(code, sev, reason);
         const target = f.nodeIds[0];
+        const rune = runeForFinding(f.code, target ? options.typeOf?.(target) : null);
+        const read = rune ? readLinks([rune], `finding-rune-${f.code}`) : null;
+        if (read) item.append(read);
         if (options.onShow && target) {
           const show = document.createElement('button');
           show.type = 'button';

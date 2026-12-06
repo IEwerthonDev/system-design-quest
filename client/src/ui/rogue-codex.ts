@@ -5,7 +5,7 @@ import { uiIcon } from '../theme/runes';
 import { MQ } from './breakpoints';
 import { boonDurationText } from './rogue-boon';
 import { boonIcon, boonMark, curseIcon, rarityIcon } from './rogue-glyphs';
-import { boonLabel, boonLeft, boonText, curseCounter, curseEffect, curseLabel, loc, relicLabel, tierText } from './rogue-format';
+import { boonLabel, boonLeft, boonText, curseCounterNode, curseEffect, curseLabel, loc, relicLabel, tierText } from './rogue-format';
 import { rarityWord } from './rogue-interlude';
 
 /** Códex tab (T20, RG-07, design §13.12): every curse, relic and Bênção with its state on the current drawing. */
@@ -220,7 +220,7 @@ export function mountRogueCodex(rules: Ruleset): RogueCodex {
           facts([
             [t('rogueCodex.prereq'), describePrereq(def.prereq.anchor, pl())],
             [t('rogueCodex.effect'), curseEffect(def.id)],
-            [t('rogueCodex.counter'), curseCounter(def.id)],
+            [t('rogueCodex.counter'), curseCounterNode(def.id)],
           ]),
         );
         curseItems.push(li);

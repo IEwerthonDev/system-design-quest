@@ -4,6 +4,8 @@ import { t, tReplace } from '../i18n/t';
 import { getLocale } from '../i18n/locale';
 import { purseScale } from './budget-purse';
 import { uiIcon } from '../theme/runes';
+import { runesIn } from '../runes/links';
+import { readLinks } from '../runes/read-links';
 
 export const VERDICT_LABELS: Record<Verdict, string> = {
   PASS: 'Aprovado',
@@ -263,6 +265,9 @@ function createFeedbackItems(
         card.append(why);
       }
     }
+
+    const read = readLinks(runesIn(item.relatedComponents), 'result-item-runes');
+    if (read) card.append(read);
 
     section.append(card);
   }

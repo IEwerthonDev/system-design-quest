@@ -11,6 +11,7 @@ import { runeIcon, schoolIcon, uiIcon } from '../theme/runes';
 import { chromeIcon } from '../theme/ui-glyphs';
 import { bindComponentTooltip } from './glossary';
 import { componentUse, searchComponents } from './component-search';
+import { openRune } from '../runes/open';
 import {
   applyPaletteCollapsed,
   isCoarsePointer,
@@ -345,6 +346,23 @@ function injectPaletteStyles(root: HTMLElement): void {
     .sdq-palette__school-toggle .sdq-palette__chev { width: 14px; height: 14px; flex: none; color: var(--g-dust); transition: transform 0.15s var(--g-ease); }
     .sdq-palette__school-toggle[aria-expanded="true"] .sdq-palette__chev { transform: rotate(90deg); }
     .sdq-palette__school-toggle:focus-visible { outline: 2px solid transparent; box-shadow: var(--g-focus); }
+    .sdq-palette__item { position: relative; }
+    .sdq-palette__learn {
+      position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; display: none; place-items: center;
+      border: 1px solid var(--g-line-rune); border-radius: 50%; background: var(--g-abyss); color: var(--g-arcane);
+      font: 700 12px/1 var(--g-font-body); cursor: help;
+    }
+    .sdq-palette__item:hover .sdq-palette__learn, .sdq-palette__item:focus-visible .sdq-palette__learn { display: grid; }
+    .sdq-palette__learn::before { content: '?'; }
+    .sdq-palette__learn:hover { color: var(--g-bone); border-color: var(--g-arcane); }
+    .sdq-palette__learn-all { margin: 8px 0 0; }
+    .sdq-palette__learn-all button {
+      min-height: 36px; padding: 0; background: none; border: 0; cursor: pointer; color: var(--g-arcane);
+      font: 600 13px var(--g-font-body); text-decoration: underline; text-underline-offset: 3px;
+    }
+    .sdq-palette__learn-all button:hover { color: var(--g-arcane-hi); }
+    @media (pointer: coarse) { .sdq-palette__learn-all button { min-height: var(--g-touch); } }
+    .sdq-palette.sdq-palette--collapsed .sdq-palette__learn-all { display: none; }
     .sdq-palette__footer { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--g-line-iron); font: 500 13px/1.4 var(--g-font-body); color: var(--g-dust); }
     .sdq-palette__item[data-rarity="magic"] { --rc: var(--g-magic); }
     .sdq-palette__item[data-rarity="rare"] { --rc: var(--g-rare); }
@@ -567,7 +585,9 @@ export function mountPalette(
   footer.className = 'sdq-palette__footer';
   footer.setAttribute('data-testid', 'palette-footer');
 
+  let learnAllBtn: HTMLButtonElement | null = null;
   const refreshChrome = (): void => {
+    if (learnAllBtn) learnAllBtn.textContent = t('runes.palette');
     fab.textContent = t('palette.fab');
     fab.setAttribute('aria-label', t('palette.fab'));
     titleText.textContent = t('palette.title');
@@ -690,6 +710,12 @@ export function mountPalette(
 
     item.addEventListener('keydown', (event: KeyboardEvent) => {
       switch (event.key) {
+        case 'i':
+        case 'I':
+          if (event.ctrlKey || event.metaKey || event.altKey) break;
+          event.preventDefault();
+          void openRune(meta.type, item);
+          break;
         case 'Enter':
         case ' ':
           event.preventDefault();
@@ -757,6 +783,19 @@ export function mountPalette(
     // Desktop keeps hover glossary; touch devices skip sticky tooltips on tap-add.
     if (!isCoarsePointer()) {
       bindComponentTooltip(item, meta.type);
+      const learn = document.createElement('span');
+      learn.className = 'sdq-palette__learn';
+      learn.setAttribute('aria-hidden', 'true');
+      learn.setAttribute('data-testid', `palette-learn-${meta.type}`);
+      learn.title = tReplace('runes.learnAria', { name: meta.label });
+      learn.addEventListener('mousedown', (event) => event.stopPropagation());
+      learn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        event.preventDefault();
+        void openRune(meta.type, item);
+      });
+      item.append(learn);
+      item.setAttribute('aria-keyshortcuts', 'I');
     }
     items.push(item);
     return item;
@@ -918,6 +957,17 @@ export function mountPalette(
   });
 
   palette.append(footer);
+  const learnAll = document.createElement('p');
+  learnAll.className = 'sdq-palette__learn-all';
+  learnAllBtn = document.createElement('button');
+  learnAllBtn.type = 'button';
+  learnAllBtn.setAttribute('data-testid', 'palette-runes');
+  learnAllBtn.setAttribute('aria-haspopup', 'dialog');
+  learnAllBtn.textContent = t('runes.palette');
+  const learnAllEl = learnAllBtn;
+  learnAllBtn.addEventListener('click', () => void openRune(null, learnAllEl));
+  learnAll.append(learnAllBtn);
+  palette.append(learnAll);
   refreshChrome();
 
   container.append(backdrop, fab, palette);

@@ -70,7 +70,7 @@ export interface OfferCardSpec {
   impact: HTMLElement;
   /** One line about why this happens in real systems. */
   real: string;
-  facts: [string, string][];
+  facts: [string, string | Node][];
   foot?: HTMLElement;
   /** Ids (inside the card) that describe it to assistive tech. */
   describedBy: string[];
