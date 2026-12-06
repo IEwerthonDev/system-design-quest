@@ -72,14 +72,18 @@ describe('sobras da UI da missão (MISSOES-V2 §5.4)', () => {
     expect(q('tabbar-mission-count')?.dataset.done).toBe('true');
   });
 
-  it('a linha de status traz a meta atual; meta de prova vem com o valor ao vivo', () => {
+  it('a linha de status traz a meta atual; meta de prova vem com o valor ao vivo, menos a de capacidade, que o status já mostra', () => {
     setGraph(withoutCache(GREAT));
     clock.advance(250);
     expect(q('canvas-capacity-goal')?.textContent).toBe(' · Meta 4 de 5 · Lembrar o que é lido');
+    const noStore = { ...GREAT, nodes: GREAT.nodes.filter((n) => n.type === 'client_web' || n.type === 'app_server'), edges: [{ id: 'c-a', from: GREAT.nodes.find((n) => n.type === 'client_web')!.id, to: GREAT.nodes.find((n) => n.type === 'app_server')!.id, direction: 'forward' as const }] };
+    setGraph(noStore);
+    clock.advance(250);
+    const live = evaluateMission(F1, noStore).steps.find((s) => s.id === 'store')!.live;
+    expect(q('canvas-capacity-goal')?.textContent).toBe(` · Meta 2 de 5 · Onde mora o link: ${live}`);
     setGraph(withAppReplicas(GREAT, 2));
     clock.advance(250);
-    const live = evaluateMission(F1, withAppReplicas(GREAT, 2)).steps.find((s) => s.id === 'hold')!.live;
-    expect(q('canvas-capacity-goal')?.textContent).toBe(` · Meta 5 de 5 · Aguentar o link espalhado: ${live}`);
+    expect(q('canvas-capacity-goal')?.textContent).toBe(' · Meta 5 de 5 · Aguentar o link espalhado');
     setGraph(GREAT);
     clock.advance(250);
     expect(q('canvas-capacity-goal')?.textContent).toBe(' · As 5 metas cumpridas');
