@@ -73,6 +73,11 @@ export const FX_STYLES = `
   .sdq-fx-queue i { width: 7px; height: 7px; background: var(--g-warn); transform: rotate(45deg); opacity: 0.9; }
   .sdq-fx-queue b { margin-right: 6px; padding: 2px 5px; border-radius: 3px; background: var(--g-crypt); border: 1px solid var(--g-warn); color: var(--g-warn); font: 600 calc(12px * var(--fx-k))/1.2 var(--g-font-mono); }
   .sdq-blueprint--far .sdq-fx-queue i { display: none; }
+  /* standing phone: the drawing runs top to bottom and the left of a card is the screen edge, so the queue waits on the right */
+  @media (max-width: 900px) and (orientation: portrait) {
+    .sdq-fx-queue { right: auto; left: calc(100% + 10px); flex-direction: row-reverse; }
+    .sdq-fx-queue b { margin-right: 0; margin-left: 6px; }
+  }
   .sdq-fx-down { inset: -1px; border: 1px dashed var(--g-dust); border-radius: 5px; background: color-mix(in srgb, var(--g-abyss) 62%, transparent); }
 
   .sdq-fx-board { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
