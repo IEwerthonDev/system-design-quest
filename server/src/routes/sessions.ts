@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { DesignSessionStatus, DesignSessionUpsertInput } from '@sdq/shared';
+import { parseGameMode, type DesignSessionStatus, type DesignSessionUpsertInput } from '@sdq/shared';
 import { createSessionService, type SessionService } from '../sessions/service';
 import { JsonFileSessionStore } from '../sessions/json-file-store';
 import { InMemorySessionStore, type SessionStore } from '../sessions/store';
@@ -74,8 +74,9 @@ export function parseSessionUpsertBody(body: unknown, pathId: string): ParseUpse
   if (record.judgeResult !== undefined) {
     input.judgeResult = record.judgeResult as DesignSessionUpsertInput['judgeResult'];
   }
-  if (record.mode === 'study' || record.mode === 'speedrun' || record.mode === 'sandbox') {
-    input.mode = record.mode;
+  const mode = parseGameMode(record.mode);
+  if (mode) {
+    input.mode = mode;
   }
 
   return { ok: true, input };

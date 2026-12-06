@@ -105,7 +105,7 @@ export const F2_PROBLEM: ProblemDefinition = {
   },
   orderInTrack: 2,
   isRecommended: true,
-  estimatedMinutes: { study: 25, speedrun: 15 },
+  estimatedMinutes: { study: 25 },
   costBudget: { monthlyUsd: F2_TARGETS.capUsd, enforcement: 'soft', workload: budgetLoad(WORKLOAD) },
   rubric: {
     expectedComponents: ['api_gateway', 'rate_limiter', 'cache_redis', 'app_server'],

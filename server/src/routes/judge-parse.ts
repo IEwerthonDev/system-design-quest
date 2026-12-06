@@ -1,9 +1,9 @@
 import {
   getProblem,
   isArchivedProblemId,
+  parseGameMode,
   validateGraph,
   type ArchitectureGraph,
-  type GameMode,
   type JudgeInput,
   type Locale,
 } from '@sdq/shared';
@@ -15,10 +15,6 @@ type ParseResult =
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
-}
-
-function isGameMode(value: unknown): value is GameMode {
-  return value === 'study' || value === 'speedrun' || value === 'sandbox';
 }
 
 function isLocale(value: unknown): value is Locale {
@@ -42,7 +38,7 @@ export function parseJudgeRequestBody(body: unknown): ParseResult {
   const problemId = record.problemId;
   const requirements = record.requirements;
   const graph = record.graph;
-  const mode = record.mode;
+  const mode = parseGameMode(record.mode);
   const localeRaw = record.locale;
 
   if (typeof problemId !== 'string' || problemId.trim() === '' || problemId.length > INPUT_LIMITS.maxIdChars) {
@@ -85,8 +81,8 @@ export function parseJudgeRequestBody(body: unknown): ParseResult {
     return { ok: false, message: graphValidation.errors[0]?.message ?? 'Invalid architecture graph' };
   }
 
-  if (!isGameMode(mode)) {
-    return { ok: false, message: 'mode must be "study", "speedrun", or "sandbox"' };
+  if (!mode) {
+    return { ok: false, message: 'mode must be "study", "interview", or "sandbox"' };
   }
 
   if (localeRaw !== undefined && !isLocale(localeRaw)) {

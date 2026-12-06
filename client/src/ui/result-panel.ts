@@ -30,7 +30,7 @@ export interface ResultPanelOptions {
   onBackToCanvas?: () => void | Promise<void>;
   onRetry?: () => void | Promise<void>;
   onOpenLibrary?: () => void | Promise<void>;
-  /** Back to the canvas with an incident drill on this design (F4); absent in Speedrun. */
+  /** Back to the canvas with an incident drill on this design (F4); absent in interview mode. */
   onIncident?: () => void | Promise<void>;
   /** Problem title shown above the verdict ("Encurtador de URL"). */
   problemTitle?: string;

@@ -8,13 +8,13 @@ export interface SessionHeader {
   leadingSlot: HTMLElement;
   /** Next to the title — Problema, Desfazer/Refazer. */
   toolsSlot: HTMLElement;
-  /** Right side status (cost/month, speedrun timer): read at a glance, never clicked. */
+  /** Right side status (cost/month, interview clock): read at a glance, never clicked. */
   statusSlot: HTMLElement;
   /** Right edge actions — ⋯ menu and Submeter (fixed corner). */
   trailingSlot: HTMLElement;
   /** Kept for callers that still mount controls in the header (unused by the canvas). */
   controlsSlot: HTMLElement;
-  /** Speedrun timer slot, inside the status area so it never covers a control. */
+  /** Interview clock slot, inside the status area so it never covers a control. */
   timerSlot: HTMLElement;
   destroy(): void;
 }

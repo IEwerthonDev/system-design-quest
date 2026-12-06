@@ -83,8 +83,8 @@ describe('incident in the session (F4 AC6, AC10)', () => {
     document.querySelectorAll('[data-testid="postmortem-form"]').forEach((x) => x.remove());
   });
 
-  it('Speedrun has no incident entry at all', () => {
-    mountPhaseNavigation(container, { problemId: 'url-shortener', mode: 'speedrun' });
+  it('the interview mode has no incident entry at all', () => {
+    mountPhaseNavigation(container, { problemId: 'url-shortener', mode: 'interview' });
     expect(container.querySelector('[data-testid="incident-setup"]')).toBeNull();
     expect(container.querySelector('[data-testid="canvas-tab-incident"]')).toBeNull();
   });

@@ -3,14 +3,12 @@ import { API_POLICIES } from '../platform/policies';
 import { withApiGuard } from '../platform/request-guard';
 import { LEADERBOARD_DEFAULT_LIMIT } from '@sdq/shared';
 import { resolveLeaderboardBoard } from '../leaderboard/season';
-import { parseLeaderboardSubmitBody } from '../routes/leaderboard';
+import { TIME_RANKING_RETIRED } from '../routes/leaderboard';
 import { createKvLeaderboardStore } from '../leaderboard/kv-store';
 import {
   createLeaderboardService,
   type LeaderboardService,
 } from '../leaderboard/service';
-import type { AuthService } from '../auth/service';
-import { cookieFromHeaders, requireAuthedUserWithNick } from '../auth/require-user';
 import { logRouteError } from '../observability/route-error-log';
 
 export const config = {
@@ -29,7 +27,6 @@ export interface HandleLeaderboardRequestOptions {
   headers?: Record<string, string | string[] | undefined>;
   body?: unknown;
   service?: LeaderboardService;
-  authService?: AuthService;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -109,61 +106,8 @@ export async function handleLeaderboardRequest(
   }
   const { service } = resolved;
   const query = options.query ?? {};
-  const env = options.env ?? process.env;
-
   if (method === 'POST') {
-    const cookie = cookieFromHeaders(options.headers);
-    const authed = await requireAuthedUserWithNick(cookie, env, options.authService, route);
-    if (!authed.ok) {
-      return { status: authed.status, body: authed.body };
-    }
-    const parsed = parseLeaderboardSubmitBody(options.body);
-    if (!parsed.ok) {
-      return {
-        status: 400,
-        body: parsed.code
-          ? { error: 'Archived problem', code: parsed.code, message: parsed.message }
-          : { error: 'Invalid request', message: parsed.message },
-      };
-    }
-
-    let result;
-    try {
-      result = await service.submit({
-        ...parsed.input,
-        playerNickname: authed.user.publicNickname!,
-      });
-    } catch (err) {
-      logRouteError(route, err);
-      return {
-        status: 503,
-        body: {
-          error: 'Service unavailable',
-          message: err instanceof Error ? err.message : 'Leaderboard store unavailable',
-        },
-      };
-    }
-    if (!result.ok) {
-      if (result.code === 'NOT_QUALIFYING') {
-        return {
-          status: 422,
-          body: {
-            error: 'Not qualifying',
-            message: result.message,
-          },
-        };
-      }
-      return {
-        status: 400,
-        body: {
-          error: result.code === 'ARCHIVED_PROBLEM' ? 'Archived problem' : 'Invalid request',
-          ...(result.code === 'ARCHIVED_PROBLEM' ? { code: result.code } : {}),
-          message: result.message,
-        },
-      };
-    }
-
-    return { status: 201, body: result.entry as unknown as Record<string, unknown> };
+    return { status: 410, body: TIME_RANKING_RETIRED };
   }
 
   if (method === 'GET') {
@@ -227,7 +171,7 @@ export async function handleLeaderboardRequest(
     status: 405,
     body: {
       error: 'Method not allowed',
-      message: 'Use GET /api/leaderboard/:problemId or POST /api/leaderboard',
+      message: 'Use GET /api/leaderboard/:problemId',
     },
   };
 }
@@ -247,7 +191,7 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
 const readGuard = withApiGuard(API_POLICIES.leaderboardRead, handler);
 const writeGuard = withApiGuard(API_POLICIES.leaderboardWrite, handler);
 
-/** GET público com cache curto na CDN; POST com limite de escrita por IP e conta. */
+/** GET público com cache curto na CDN; POST responde 410 desde a AD-066 e segue com o limite de escrita. */
 export default function guardedLeaderboard(req: VercelRequest, res: VercelResponse): Promise<void> {
   return (req.method ?? 'GET').toUpperCase() === 'POST' ? writeGuard(req, res) : readGuard(req, res);
 }

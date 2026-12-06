@@ -38,7 +38,7 @@ export const PASTEBIN: ProblemDefinition = {
   },
   orderInTrack: 3,
   isRecommended: true,
-  estimatedMinutes: { study: 18, speedrun: 10 },
+  estimatedMinutes: { study: 18 },
   rubric: {
     expectedComponents: ['client_web', 'app_server', 'object_storage', 'cache_redis'],
     criticalPatterns: [
@@ -116,7 +116,7 @@ export const UNIQUE_ID_GEN: ProblemDefinition = {
     ],
   },
   orderInTrack: 4,
-  estimatedMinutes: { study: 22, speedrun: 14 },
+  estimatedMinutes: { study: 22 },
   rubric: {
     expectedComponents: ['app_server'],
     criticalPatterns: [
@@ -185,7 +185,7 @@ export const DISTRIBUTED_CACHE: ProblemDefinition = {
     ],
   },
   orderInTrack: 5,
-  estimatedMinutes: { study: 22, speedrun: 14 },
+  estimatedMinutes: { study: 22 },
   rubric: {
     expectedComponents: ['cache_redis', 'load_balancer', 'app_server'],
     criticalPatterns: [
@@ -263,7 +263,7 @@ export const NOTIFICATION_SYSTEM: ProblemDefinition = {
   },
   orderInTrack: 6,
   isRecommended: true,
-  estimatedMinutes: { study: 20, speedrun: 12 },
+  estimatedMinutes: { study: 20 },
   rubric: {
     expectedComponents: ['message_queue', 'app_server', 'worker'],
     criticalPatterns: [
@@ -340,7 +340,7 @@ export const KEY_VALUE_STORE: ProblemDefinition = {
     ],
   },
   orderInTrack: 7,
-  estimatedMinutes: { study: 25, speedrun: 15 },
+  estimatedMinutes: { study: 25 },
   rubric: {
     expectedComponents: ['nosql_db', 'load_balancer'],
     criticalPatterns: [

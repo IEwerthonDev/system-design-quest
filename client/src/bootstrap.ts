@@ -2,7 +2,6 @@ import { mountPhaseNavigation } from './session/phase-navigation';
 import { setCanvasInteractive } from './ui/canvas-interactivity';
 import { loadPreferences, type UserPreferences } from './storage/preferences';
 import { getProblem, isArchivedProblemId, SANDBOX_PROBLEM_ID, type ArchitectureGraph, type DesignSessionStatus } from '@sdq/shared';
-import { fetchLeaderboard } from './leaderboard/leaderboard-api';
 import { mountProblemLibrary, type LibrarySelection } from './ui/problem-library';
 import { mountSessionsDashboard } from './ui/sessions-dashboard';
 import { clearShareHash, inspectShareHash } from './share/codec';
@@ -10,6 +9,7 @@ import { showAppNotice } from './ui/app-notice';
 import { isKnownAppPath, mountNotFound } from './ui/not-found';
 import { t } from './i18n/t';
 import { clearDraft, loadDraft } from './session/draft';
+import { reopenMode } from './session/session-store';
 import { sharedPayloadToDesignSession } from './share/share-design';
 import { PLAY_PATH, SANDBOX_PATH } from './routing/routes';
 import { getLocale } from './i18n/locale';
@@ -238,7 +238,7 @@ function showSessionsDashboard(
       mountPhaseNavigation(container, {
         canvas: blueprintHost,
         problemId: record.problemId,
-        mode: record.mode ?? 'study',
+        mode: reopenMode(record.mode),
         designSession: record,
         experienceLevel: preferences.experienceLevel,
         storage: optionsStorage,
@@ -308,7 +308,7 @@ function showLibrary(
         mountPhaseNavigation(container, {
           canvas: blueprintHost,
           problemId: record.problemId,
-          mode: record.mode ?? 'study',
+          mode: reopenMode(record.mode),
           designSession: record,
           experienceLevel: preferences.experienceLevel,
           storage: optionsStorage,
@@ -320,7 +320,6 @@ function showLibrary(
           },
         });
       },
-      fetchLeaderboard,
     },
     optionsStorage,
   );

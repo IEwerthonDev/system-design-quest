@@ -35,7 +35,7 @@ export const NETFLIX_STREAMING: ProblemDefinition = {
   },
   orderInTrack: 18,
   isRecommended: true,
-  estimatedMinutes: { study: 50, speedrun: 32 },
+  estimatedMinutes: { study: 50 },
   rubric: {
     expectedComponents: ['client_web', 'cdn', 'object_storage', 'worker', 'app_server'],
     criticalPatterns: [
@@ -86,7 +86,7 @@ export const TICKETMASTER: ProblemDefinition = {
   },
   orderInTrack: 19,
   isRecommended: true,
-  estimatedMinutes: { study: 55, speedrun: 35 },
+  estimatedMinutes: { study: 55 },
   rubric: {
     expectedComponents: ['app_server', 'message_queue', 'sql_db', 'cache_redis'],
     criticalPatterns: [
@@ -171,7 +171,7 @@ export const GOOGLE_MAPS: ProblemDefinition = {
     ],
   },
   orderInTrack: 20,
-  estimatedMinutes: { study: 55, speedrun: 35 },
+  estimatedMinutes: { study: 55 },
   rubric: {
     expectedComponents: ['cdn', 'app_server', 'cache_redis', 'search_engine'],
     criticalPatterns: [
@@ -221,7 +221,7 @@ export const GOOGLE_DOCS: ProblemDefinition = {
     ],
   },
   orderInTrack: 21,
-  estimatedMinutes: { study: 55, speedrun: 35 },
+  estimatedMinutes: { study: 55 },
   rubric: {
     expectedComponents: ['client_web', 'websocket_gateway', 'app_server', 'nosql_db'],
     criticalPatterns: [
@@ -271,7 +271,7 @@ export const STRIPE_PAYMENTS: ProblemDefinition = {
   },
   orderInTrack: 22,
   isRecommended: true,
-  estimatedMinutes: { study: 55, speedrun: 35 },
+  estimatedMinutes: { study: 55 },
   rubric: {
     expectedComponents: ['api_gateway', 'app_server', 'sql_db', 'message_queue'],
     criticalPatterns: [
@@ -362,7 +362,7 @@ export const ZOOM_CONFERENCE: ProblemDefinition = {
     ],
   },
   orderInTrack: 23,
-  estimatedMinutes: { study: 55, speedrun: 35 },
+  estimatedMinutes: { study: 55 },
   rubric: {
     expectedComponents: ['client_web', 'media_server', 'signaling_server', 'turn_server'],
     criticalPatterns: [
@@ -452,7 +452,7 @@ export const DOORDASH_DELIVERY: ProblemDefinition = {
     ],
   },
   orderInTrack: 24,
-  estimatedMinutes: { study: 50, speedrun: 32 },
+  estimatedMinutes: { study: 50 },
   rubric: {
     expectedComponents: ['app_server', 'message_queue', 'cache_redis', 'websocket_gateway'],
     criticalPatterns: [
@@ -501,7 +501,7 @@ export const DISTRIBUTED_KAFKA: ProblemDefinition = {
     ],
   },
   orderInTrack: 25,
-  estimatedMinutes: { study: 55, speedrun: 35 },
+  estimatedMinutes: { study: 55 },
   rubric: {
     expectedComponents: ['message_queue', 'app_server', 'object_storage'],
     criticalPatterns: [
@@ -550,7 +550,7 @@ export const S3_STORAGE: ProblemDefinition = {
     ],
   },
   orderInTrack: 26,
-  estimatedMinutes: { study: 55, speedrun: 35 },
+  estimatedMinutes: { study: 55 },
   rubric: {
     expectedComponents: ['app_server', 'object_storage', 'metadata_db', 'load_balancer'],
     criticalPatterns: [
@@ -599,7 +599,7 @@ export const DISTRIBUTED_LOCK: ProblemDefinition = {
     ],
   },
   orderInTrack: 27,
-  estimatedMinutes: { study: 50, speedrun: 32 },
+  estimatedMinutes: { study: 50 },
   rubric: {
     expectedComponents: ['app_server', 'consensus_service'],
     criticalPatterns: [

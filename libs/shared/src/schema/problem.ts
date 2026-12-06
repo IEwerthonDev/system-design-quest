@@ -48,7 +48,6 @@ export interface JudgeRubric {
 
 export interface EstimatedMinutes {
   study: number;
-  speedrun: number;
 }
 
 export interface ProblemMetrics {

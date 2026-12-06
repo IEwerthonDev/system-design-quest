@@ -13,7 +13,7 @@ Jogo de system design no navegador. Você lê o pedido de um cliente, liga servi
 5. **Submeta.** As metas da missão são checadas pelo motor (nunca por IA); o juiz dá nota, aponta o que falta e explica por quê. Missão cumprida ganha selo, XP e estrelas.
 6. **Ultimato**: depois de selar a segunda missão, um modo roguelike de 10 ondas de tráfego crescente. A cada duas ondas você escolhe 1 entre 3 maldições que combinam com o seu desenho (cada uma com recompensa), às vezes uma Bênção de dev, e decide se saca o Espólio ou arrisca mais.
 
-Também há Sandbox (desenho livre), versões do desenho para comparar, simulado de incidente com postmortem, ranking por missão e um mentor de IA opcional. O mentor pode usar a sua própria chave, guardada num cofre isolado no navegador ([como funciona](docs/SECURITY-KEY-VAULT.md)).
+Também há Sandbox (desenho livre), versões do desenho para comparar, simulado de incidente com postmortem, modo entrevista de 45 minutos (sem dicas nem mentor) e um mentor de IA opcional. O mentor pode usar a sua própria chave, guardada num cofre isolado no navegador ([como funciona](docs/SECURITY-KEY-VAULT.md)).
 
 ## O que diferencia
 

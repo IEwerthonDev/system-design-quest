@@ -46,7 +46,7 @@ export interface RogueChange {
 
 export interface RogueControllerOptions {
   start: RogueStart;
-  /** Must be `rogue`: Speedrun (and every other mode) has no path into a run (AD-037). */
+  /** Must be `rogue`: the interview mode (and every other mode) has no path into a run (AD-037, AD-066). */
   mode: GameMode;
   storage?: Storage;
   trackFn?: TrackFn;

@@ -3,7 +3,6 @@ import { setLocale } from './locale';
 import { mountPhaseNavigation } from '../session/phase-navigation';
 import { resetSessionStore } from '../session/session-store';
 import { mountResultPanel } from '../ui/result-panel';
-import { mountLeaderboardPanel } from '../ui/leaderboard-panel';
 import { mountSessionConfirmModal } from '../ui/session-confirm-modal';
 
 describe('English UI has no Portuguese leftovers', () => {
@@ -41,7 +40,7 @@ describe('English UI has no Portuguese leftovers', () => {
     expect(container.textContent).not.toMatch(/Começar|Início|Submeter|Configurações|Adicionar|Levantamento/);
   });
 
-  it('renders result, confirm modal and ranking in English', async () => {
+  it('renders result and confirm modal in English', () => {
     mountResultPanel(
       container,
       {
@@ -59,15 +58,12 @@ describe('English UI has no Portuguese leftovers', () => {
       { beginnerMode: false, onToggleBeginner: () => undefined },
     );
     mountSessionConfirmModal(container, { status: 'partial', onConfirm: () => undefined, onBack: () => undefined });
-    const ranking = mountLeaderboardPanel(container, { fetchLeaderboard: async (problemId) => ({ problemId, entries: [] }) });
-    await ranking.show('url-shortener', 'URL Shortener');
 
     const all = container.textContent ?? '';
     expect(all).toContain('Partial');
     expect(all).toContain('Next step');
     expect(all).toContain('Requirement coverage');
     expect(all).toContain('Confirm');
-    expect(all).toContain('No times recorded yet');
     expect(all).not.toMatch(/Próximo passo|Cobertura|Confirmar|Nenhum tempo|Fechar|Parcial|Modo iniciante/);
   });
 });

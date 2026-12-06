@@ -33,7 +33,7 @@ export const SEARCH_AUTOCOMPLETE: ProblemDefinition = {
     ],
   },
   orderInTrack: 10,
-  estimatedMinutes: { study: 30, speedrun: 18 },
+  estimatedMinutes: { study: 30 },
   rubric: {
     expectedComponents: ['app_server', 'cache_redis', 'cdn'],
     criticalPatterns: [
@@ -84,7 +84,7 @@ export const INSTAGRAM: ProblemDefinition = {
     ],
   },
   orderInTrack: 11,
-  estimatedMinutes: { study: 38, speedrun: 24 },
+  estimatedMinutes: { study: 38 },
   rubric: {
     expectedComponents: ['client_web', 'app_server', 'object_storage', 'cdn', 'worker'],
     criticalPatterns: [
@@ -133,7 +133,7 @@ export const GOOGLE_DRIVE: ProblemDefinition = {
     ],
   },
   orderInTrack: 12,
-  estimatedMinutes: { study: 35, speedrun: 22 },
+  estimatedMinutes: { study: 35 },
   rubric: {
     expectedComponents: ['client_web', 'app_server', 'object_storage', 'metadata_db'],
     criticalPatterns: [
@@ -182,7 +182,7 @@ export const YELP_NEARBY: ProblemDefinition = {
     ],
   },
   orderInTrack: 13,
-  estimatedMinutes: { study: 32, speedrun: 20 },
+  estimatedMinutes: { study: 32 },
   rubric: {
     expectedComponents: ['app_server', 'search_engine', 'cache_redis'],
     criticalPatterns: [
@@ -231,7 +231,7 @@ export const HOTEL_BOOKING: ProblemDefinition = {
     ],
   },
   orderInTrack: 14,
-  estimatedMinutes: { study: 35, speedrun: 22 },
+  estimatedMinutes: { study: 35 },
   rubric: {
     expectedComponents: ['app_server', 'sql_db', 'cache_redis'],
     criticalPatterns: [
@@ -285,7 +285,7 @@ export const YOUTUBE: ProblemDefinition = {
   },
   orderInTrack: 15,
   isRecommended: true,
-  estimatedMinutes: { study: 40, speedrun: 25 },
+  estimatedMinutes: { study: 40 },
   rubric: {
     expectedComponents: ['client_web', 'app_server', 'object_storage', 'cdn', 'worker', 'message_queue'],
     criticalPatterns: [
@@ -372,7 +372,7 @@ export const UBER_RIDE: ProblemDefinition = {
   },
   orderInTrack: 16,
   isRecommended: true,
-  estimatedMinutes: { study: 38, speedrun: 24 },
+  estimatedMinutes: { study: 38 },
   rubric: {
     expectedComponents: ['client_web', 'websocket_gateway', 'app_server', 'cache_redis', 'message_queue'],
     criticalPatterns: [
@@ -422,7 +422,7 @@ export const TIKTOK_FEED: ProblemDefinition = {
     ],
   },
   orderInTrack: 17,
-  estimatedMinutes: { study: 40, speedrun: 25 },
+  estimatedMinutes: { study: 40 },
   rubric: {
     expectedComponents: ['app_server', 'cdn', 'object_storage', 'cache_redis', 'ml_service'],
     criticalPatterns: [

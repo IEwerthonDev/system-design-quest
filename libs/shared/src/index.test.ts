@@ -28,7 +28,7 @@ describe('@sdq/shared public API', () => {
         functional: ['User can shorten a URL'],
         nonFunctional: ['Redirect under 100ms'],
       },
-      estimatedMinutes: { study: 20, speedrun: 12 },
+      estimatedMinutes: { study: 20 },
       rubric: {
         expectedComponents: ['app_server'],
         criticalPatterns: ['Cache read path'],

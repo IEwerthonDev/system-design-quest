@@ -12,7 +12,7 @@ import {
   type ArchitectureGraph,
   type ProgressState,
 } from '@sdq/shared';
-import type { LeaderboardEntry, LeaderboardSeason, DesignSessionRecord } from '@sdq/shared';
+import type { DesignSessionRecord } from '@sdq/shared';
 import { getLocale, setLocale, type Locale } from '../i18n/locale';
 import { t } from '../i18n/t';
 import type { GameMode } from '../test-hook';
@@ -20,7 +20,6 @@ import { loadNickname } from '../storage/nickname';
 import { listSessions, type ListSessionsQuery, type SessionsApiOptions } from '../sessions/sessions-api';
 import { DEFAULT_EDGE_FLAGS, loadEdgeFlags, type EdgeFlags } from '../config/edge-flags';
 import { mountAuthUi, type AuthUi, type MountAuthUiOptions } from '../auth/auth-ui';
-import { mountLeaderboardPanel } from './leaderboard-panel';
 import { uiIcon } from '../theme/runes';
 import { BRAND_NAME, brandLogo } from './brand-logo';
 import { loadProgressState } from '../storage/progress';
@@ -75,7 +74,6 @@ export interface ProblemLibraryCallbacks {
   listSessionsFn?: (query: ListSessionsQuery, options?: SessionsApiOptions) => Promise<DesignSessionRecord[]>;
   /** Return null/empty to hide continue shortcut without remote calls. */
   getNickname?: () => string | null;
-  fetchLeaderboard?: (problemId: string, season?: LeaderboardSeason) => Promise<{ problemId: string; entries: LeaderboardEntry[]; frozen?: boolean }>;
   /** Preloaded Edge Config flags (tests / bootstrap). */
   edgeFlags?: EdgeFlags;
   /** Injectable Edge Config loader; defaults to loadEdgeFlags. */
@@ -208,7 +206,6 @@ function injectLibraryStyles(root: HTMLElement): void {
     .sdq-library__why svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--g-dust); }
     .sdq-library__why b { font-weight: 700; }
     .sdq-library__acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .sdq-library__icons { display: inline-flex; gap: 8px; }
     .sdq-library__station[data-current="true"] .sdq-library__acts .sdq-btn--primary { min-height: 52px; padding: 0 22px; font-size: 17px; }
     .sdq-library__action {
       min-height: var(--g-touch); min-width: var(--g-touch); padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -606,8 +603,6 @@ export function mountProblemLibrary(
   panel.append(scroll, dialog);
   container.append(panel);
 
-  const leaderboardPanel = mountLeaderboardPanel(container, { fetchLeaderboard: callbacks.fetchLeaderboard });
-
   function select(selection: LibrarySelection): void {
     if (edgeFlags.maintenance) {
       syncEdgeBanner();
@@ -776,22 +771,14 @@ export function mountProblemLibrary(
         aria: `${tl('library.action.study')} · ${s.kind}`,
       }),
     );
-    const speedrun = actionButton(`problem-speedrun-${s.id}`, compact ? '' : tl('library.action.speedrun'), () => select({ problemId: s.id, mode: 'speedrun' }), {
-      icon: uiIcon('hourglass'),
-      plain: compact,
-      aria: `${tl('library.action.speedrun')} · ${s.kind}`,
-    });
-    const rankingLabel = tl('library.rankingOf').replace('{title}', s.kind);
-    const ranking = actionButton(`problem-ranking-${s.id}`, '', () => void leaderboardPanel.show(s.id, s.kind), {
-      icon: uiIcon('crown'),
-      aria: rankingLabel,
-      plain: true,
-    });
-    ranking.disabled = false;
-    const icons = document.createElement('span');
-    icons.className = 'sdq-library__icons';
-    icons.append(speedrun, ranking);
-    acts.append(icons);
+    const interviewLabel = compact ? tl('interview.actionAria').replace('{title}', s.kind) : `${tl('interview.action')} · ${s.kind}`;
+    acts.append(
+      actionButton(`problem-interview-${s.id}`, compact ? '' : tl('interview.action'), () => select({ problemId: s.id, mode: 'interview' }), {
+        icon: uiIcon('hourglass'),
+        plain: compact,
+        aria: interviewLabel,
+      }),
+    );
     li.append(acts);
 
     if (s.current && s.unlocks) {
@@ -881,13 +868,7 @@ export function mountProblemLibrary(
           icon: uiIcon('grimoire'),
           aria: tl('board.archive.labOf').replace('{title}', row.title),
         });
-        const ranking = actionButton(`archive-ranking-${row.id}`, '', () => void leaderboardPanel.show(row.id, row.title, { archived: true }), {
-          plain: true,
-          icon: uiIcon('crown'),
-          aria: tl('board.archive.rankingOf').replace('{title}', row.title),
-        });
-        ranking.disabled = false;
-        acts.append(read, lab, ranking);
+        acts.append(read, lab);
         li.append(h, meta, acts);
         return li;
       }),

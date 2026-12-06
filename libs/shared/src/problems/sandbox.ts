@@ -17,7 +17,7 @@ export const SANDBOX_PROBLEM: Problem = {
   constraints: [],
   tags: ['sandbox', 'study-mode'],
   suggestedRequirements: { functional: [], nonFunctional: [] },
-  estimatedMinutes: { study: 30, speedrun: 30 },
+  estimatedMinutes: { study: 30 },
   rubric: {
     expectedComponents: [],
     criticalPatterns: [],

@@ -53,7 +53,7 @@ export interface MountCanvasLayoutOptions {
   problemButton?: HTMLElement | null;
   menuItems: CanvasMenuItem[];
   leftPanels?: CanvasLeftPanel[];
-  /** Modes offered in the bar; Desastre needs the failure catalog, so Speedrun leaves it out. */
+  /** Modes offered in the bar; Desastre needs the failure catalog, so the Ultimato leaves it out. */
   modes?: CanvasMode[];
   onMode?(mode: CanvasMode): void;
   onToggleMap?(): void;

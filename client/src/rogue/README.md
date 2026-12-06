@@ -10,7 +10,7 @@ const c = createRogueController({ start, mode: 'rogue', storage?, trackFn? });
 
 - `start`: `{ kind: 'daily', date: 'AAAA-MM-DD' }`, `{ kind: 'free', seed }` ou `{ kind: 'resume' }`.
   Uma corrida salva e não terminada com a mesma semente (ou o mesmo dia) é retomada; `c.resumed` diz se foi.
-- `mode` diferente de `'rogue'` lança `RogueModeError` (Speedrun não entra no Ultimato).
+- `mode` diferente de `'rogue'` lança `RogueModeError` (o modo entrevista não entra no Ultimato).
 
 Leitura:
 

@@ -8,8 +8,8 @@ import type {
 import type { ExperienceLevel } from './storage/preferences';
 
 export type GamePhase = 'briefing' | 'estimate' | 'requirements' | 'canvas' | 'result';
-/** `rogue` = Ultimato (roguelike run); never reached from Speedrun. */
-export type GameMode = 'study' | 'speedrun' | 'sandbox' | 'rogue';
+/** `rogue` = Ultimato (roguelike run); never reached from the interview mode. */
+export type GameMode = 'study' | 'interview' | 'sandbox' | 'rogue';
 export type JudgingStep = 'analyzing' | 'rigorous' | 'pragmatic' | 'consensus';
 
 export interface GameRequirements {
