@@ -234,6 +234,10 @@ function monthlyCost(graph: ArchitectureGraph, flows: Record<string, NodeFlow>):
   return Math.round(total);
 }
 
+function isResolvedEffects(chaos: ChaosContext | ChaosEffects): chaos is ChaosEffects {
+  return 'capacityMultiplierByNode' in chaos;
+}
+
 function latencyOf(dist: LatencyDistribution): PathLatency {
   return {
     p50: round1(percentileOf(dist, 50)),
@@ -246,9 +250,9 @@ function latencyOf(dist: LatencyDistribution): PathLatency {
  * Deterministic request-flow simulation: role-aware routing, cache-aside reads, queueing delay,
  * load shedding, retries, path availability and cost. Speed is visual-only and never read here.
  */
-export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContext | null): SimulationEvaluation {
+export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContext | ChaosEffects | null): SimulationEvaluation {
   const baseNormalized = normalizeGraph(graph);
-  const effects = chaos && baseNormalized.nodes.length > 0 ? resolveChaosEffects(baseNormalized, chaos) : null;
+  const effects = chaos && baseNormalized.nodes.length > 0 ? (isResolvedEffects(chaos) ? chaos : resolveChaosEffects(baseNormalized, chaos)) : null;
   const normalized = normalizeGraph(effects ? applyChaosToGraph(baseNormalized, effects) : baseNormalized);
   const sim = normalized.simulation as SimulationSettings;
   const ingress = ingressSplit(sim);
