@@ -113,6 +113,7 @@ export const ROGUE_SCREENS_PT_BR: Record<string, string> = {
   'rogueWave.state.hot': 'falhando',
 
   'rogueDuck.mark': 'Pato de borracha: {label} cede primeiro na próxima onda, aos {s} s.',
+  'rogueDuck.markStart': 'Pato de borracha: {label} cede primeiro na próxima onda, já no começo.',
   'rogueDuck.peak': 'Pato de borracha: {label} é o nó mais carregado da próxima onda ({pct} %).',
 
   'rogueCodex.tab': 'Códex',
@@ -268,6 +269,7 @@ export const ROGUE_SCREENS_EN: Record<string, string> = {
   'rogueWave.state.hot': 'failing',
 
   'rogueDuck.mark': 'Rubber duck: {label} gives way first in the next wave, at {s} s.',
+  'rogueDuck.markStart': 'Rubber duck: {label} gives way first in the next wave, right from the start.',
   'rogueDuck.peak': 'Rubber duck: {label} is the busiest node of the next wave ({pct}%).',
 
   'rogueCodex.tab': 'Codex',

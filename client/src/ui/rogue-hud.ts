@@ -1,8 +1,9 @@
-import { getCurse, type CurseFamily, type CurseId, type RunState } from '@sdq/shared';
+import { getCurse, type BoonId, type CurseFamily, type CurseId, type RunState } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
 import { uiIcon } from '../theme/runes';
 import { MQ } from './breakpoints';
 import { mountBudgetPurse, type BudgetPurse } from './budget-purse';
+import { boonIcon } from './rogue-glyphs';
 import { boonLabel, boonLeft, curseLabel, fmtInt, loc, relicLabel, tierText, usd } from './rogue-format';
 
 /** HUD of a run (roguelike design §11.1, mockup hud.html): bar items, curse strip, wave load and the main action. */
@@ -23,6 +24,8 @@ export interface RogueHud {
 export interface RogueHudOptions {
   onStartWave(): void;
   onCurse(id: CurseId): void;
+  /** A Bênção chip was activated (opens its detail). */
+  onBoon?(id: BoonId): void;
   /** Rounds in the run (ruleset). */
   rounds?: number;
 }
@@ -75,6 +78,9 @@ function injectStyles(): void {
       font: 500 14px var(--g-font-body); color: var(--g-ash); box-sizing: border-box;
     }
     .sdq-rogue-strip[hidden] { display: none; }
+    .sdq-rogue-strip[data-rows="2"] { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; }
+    .sdq-rogue-strip__row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    html.sdq-rogue-on.sdq-rogue-boons { --cv-incident: 84px; }
     .sdq-rogue-strip::-webkit-scrollbar { display: none; }
     .sdq-rogue-strip__k { flex: none; color: var(--g-dust); }
     .sdq-rogue-chip {
@@ -106,7 +112,11 @@ function injectStyles(): void {
       html.sdq-rogue-on { --cv-incident: 52px; }
       .sdq-rogue-chip { min-height: 44px; }
       .sdq-rogue-chip__when, .sdq-rogue-strip__relics { display: none; }
+      .sdq-rogue-chip[data-kind="boon"] .sdq-rogue-chip__when { display: inline; }
       .sdq-rogue-strip { padding: 0 10px; }
+      .sdq-rogue-strip[data-rows="2"] { flex-direction: row; align-items: center; justify-content: flex-start; }
+      .sdq-rogue-strip__row { display: contents; }
+      html.sdq-rogue-on.sdq-rogue-boons { --cv-incident: 52px; }
     }
   `;
   document.head.append(style);
@@ -251,16 +261,18 @@ export function mountRogueHud(statusSlot: HTMLElement, host: HTMLElement, option
     loadValue.textContent = tReplace('rogue.waveLoadValue', { rps: fmtInt(rps), read: 80 });
 
     strip.setAttribute('aria-label', t('rogue.curses.region'));
-    const parts: HTMLElement[] = [];
+    const curseRow = document.createElement('div');
+    curseRow.className = 'sdq-rogue-strip__row';
+    curseRow.setAttribute('data-testid', 'rogue-strip-curses');
     const k = document.createElement('span');
     k.className = 'sdq-rogue-strip__k';
     k.textContent = t('rogue.curses.label');
-    parts.push(k);
+    curseRow.append(k);
     if (state.curses.length === 0) {
       const none = document.createElement('span');
       none.className = 'sdq-rogue-strip__k';
       none.textContent = t('rogue.curses.none');
-      parts.push(none);
+      curseRow.append(none);
     }
     for (const c of state.curses) {
       const def = getCurse(c.curseId);
@@ -277,27 +289,35 @@ export function mountRogueHud(statusSlot: HTMLElement, host: HTMLElement, option
       }
       const el = chip(curseLabel(c.curseId), tReplace('rogue.chip.aria', { name: curseLabel(c.curseId), tier: tierText(c.tier) }), 'curse', def ? FAMILY_ICON[def.family] : 'skull', extra, () => options.onCurse(c.curseId));
       el.setAttribute('data-testid', `rogue-chip-${c.curseId}`);
-      parts.push(el);
-    }
-    if (state.boons.length > 0) {
-      const bk = document.createElement('span');
-      bk.className = 'sdq-rogue-strip__k';
-      bk.textContent = t('rogue.boons.label');
-      parts.push(bk);
-      for (const b of state.boons) {
-        const when = document.createElement('span');
-        when.className = 'sdq-rogue-chip__when';
-        when.textContent = `· ${boonLeft(b)}`;
-        const el = chip(boonLabel(b.boonId), `${boonLabel(b.boonId)}, ${boonLeft(b)}`, 'boon', 'sage', [when]);
-        el.setAttribute('data-testid', `rogue-boon-chip-${b.boonId}`);
-        parts.push(el);
-      }
+      curseRow.append(el);
     }
     const relics = document.createElement('span');
     relics.className = 'sdq-rogue-strip__relics';
     relics.textContent = tReplace('rogue.relics.label', { list: state.relics.length ? state.relics.map((r) => relicLabel(r.relicId)).join(', ') : t('rogue.relics.none') });
-    parts.push(relics);
-    strip.replaceChildren(...parts);
+    curseRow.append(relics);
+    const rows: HTMLElement[] = [curseRow];
+    if (state.boons.length > 0) {
+      const boonRow = document.createElement('div');
+      boonRow.className = 'sdq-rogue-strip__row';
+      boonRow.setAttribute('data-testid', 'rogue-strip-boons');
+      const bk = document.createElement('span');
+      bk.className = 'sdq-rogue-strip__k';
+      bk.textContent = t('rogue.boons.label');
+      boonRow.append(bk);
+      for (const b of state.boons) {
+        const when = document.createElement('span');
+        when.className = 'sdq-rogue-chip__when';
+        when.textContent = `· ${boonLeft(b)}`;
+        const el = chip(boonLabel(b.boonId), `${boonLabel(b.boonId)}, ${boonLeft(b)}`, 'boon', 'sage', [when], options.onBoon ? () => options.onBoon!(b.boonId) : undefined);
+        el.replaceChild(boonIcon(b.boonId), el.firstChild!);
+        el.setAttribute('data-testid', `rogue-boon-chip-${b.boonId}`);
+        boonRow.append(el);
+      }
+      rows.push(boonRow);
+    }
+    strip.dataset.rows = String(rows.length);
+    document.documentElement.classList.toggle('sdq-rogue-boons', rows.length > 1);
+    strip.replaceChildren(...rows);
   };
 
   return {
@@ -308,7 +328,7 @@ export function mountRogueHud(statusSlot: HTMLElement, host: HTMLElement, option
     waveLoad,
     render,
     destroy() {
-      document.documentElement.classList.remove('sdq-rogue-on');
+      document.documentElement.classList.remove('sdq-rogue-on', 'sdq-rogue-boons');
       purse.destroy();
       root.remove();
       strip.remove();

@@ -1,4 +1,4 @@
-import type { ArchitectureGraph, CurseId, RunLog, RunState, WaveResult } from '@sdq/shared';
+import { boonActsOn, type ArchitectureGraph, type CurseId, type RunLog, type RunState, type WaveResult } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
 import { mountRogueHud, type RogueHud } from '../ui/rogue-hud';
 import { mountRoguePanel, lastWaveText, type RoguePanel } from '../ui/rogue-panel';
@@ -47,6 +47,16 @@ export interface RogueChrome {
   destroy(): void;
 }
 
+/** Pato de borracha (design §13.3): while it acts, the node that gives way first in the forecast, and when. */
+export function rubberDuck(state: RunState, forecast: WaveResult | null, graph: ArchitectureGraph): { nodeId: string; label: string; second: number | null; pct: number } | null {
+  if (!forecast?.peakNodeId) return null;
+  if (!state.boons.some((b) => b.boonId === 'rubber_duck' && boonActsOn(b, state.round))) return null;
+  const nodeId = forecast.peakNodeId;
+  const label = graph.nodes.find((n) => n.id === nodeId)?.label ?? nodeId;
+  const give = forecast.segments.find((s) => s.hottestId === nodeId && s.hottestPct >= 100);
+  return { nodeId, label, second: give ? give.t0 : null, pct: Math.round(forecast.peakPct) };
+}
+
 function rejectionText(code: string, detail: string | undefined): string {
   const named = detail && code === 'BOUND_ANCHOR_BROKEN' ? curseLabel(detail as CurseId) : (detail ?? code);
   const key = `rogue.reject.${code}`;
@@ -85,6 +95,7 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
   const hud = mountRogueHud(options.statusSlot, options.host, {
     rounds: c.rules.rounds,
     onStartWave: () => void startWave(),
+    onBoon: () => options.openPanel(),
     onCurse: (id) => {
       options.openPanel();
       panel.focusCurse(id);
@@ -102,11 +113,21 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
     if (waveBusy) hud.actionButton.disabled = true;
   };
 
+  const markDuck = (): void => {
+    const state = c.state();
+    const duck = c.status() === 'building' && !held ? rubberDuck(state, forecast, options.getGraph()) : null;
+    for (const node of document.querySelectorAll<HTMLElement>('.sdq-node[data-duck]')) node.removeAttribute('data-duck');
+    if (duck) [...document.querySelectorAll<HTMLElement>('.sdq-node[data-node-id]')].find((n) => n.dataset.nodeId === duck.nodeId)?.setAttribute('data-duck', 'true');
+    panel.setDuck(duck ? (duck.second === 0 ? tReplace('rogueDuck.markStart', { label: duck.label }) : duck.second != null ? tReplace('rogueDuck.mark', { label: duck.label, s: duck.second }) : tReplace('rogueDuck.peak', { label: duck.label, pct: duck.pct })) : null);
+    if (typeof window !== 'undefined' && window.__GAME_STATE__?.rogue) window.__GAME_STATE__.rogue.duck = duck ? duck.nodeId : null;
+  };
+
   const compute = (): void => {
     pendingHandle = null;
     forecast = c.status() === 'building' ? c.forecast(options.getGraph()) : null;
     panel.setPending(false);
     render();
+    markDuck();
   };
 
   const syncScreen = (): void => {
@@ -131,6 +152,7 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
         wave.play(record, change.state, () => {
           waveBusy = false;
           held = null;
+          markDuck();
           const text = lastWaveText(c.state());
           if (text && c.status() === 'building') options.notify(text, 'rogue-wave-result');
           render();
@@ -169,6 +191,7 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
       if (pendingHandle !== null) timer.clearTimeout(pendingHandle);
       unsubscribe();
       unsubscribeEnd();
+      for (const node of document.querySelectorAll<HTMLElement>('.sdq-node[data-duck]')) node.removeAttribute('data-duck');
       screen?.destroy();
       wave.destroy();
       hud.destroy();
