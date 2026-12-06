@@ -1,5 +1,6 @@
 import type { ArchitectureGraph, ComponentConfig, ComponentNode } from '../schema/architecture-graph';
 import type { ComponentType } from '../schema/component-types';
+import { defaultConfigForType } from '../schema/normalize-graph';
 
 type NodeSpec = [id: string, type: ComponentType, replicas?: number, config?: Partial<ComponentConfig>];
 
@@ -11,14 +12,14 @@ export function drawing(nodes: NodeSpec[], edges: string[]): ArchitectureGraph {
       type,
       label: id,
       replicas: replicas ?? 1,
-      ...(config ? { config: config as ComponentConfig } : {}),
+      ...(config ? { config: { ...defaultConfigForType(type), ...config } as ComponentConfig } : {}),
       position: { x: i * 120, y: 0 },
     })),
     edges: edges.map((e, i) => {
       const [from, to] = e.split('>') as [string, string];
       return { id: `e${i}`, from, to, direction: 'forward' as const };
     }),
-    simulation: { running: false, speed: 1, traffic: 1, readRatio: 80 },
+    simulation: { running: false, speed: 1, traffic: 1, readRatio: 80, rps: 3000, readRps: 2400, writeRps: 600 },
   };
 }
 
