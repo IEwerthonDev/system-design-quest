@@ -6,7 +6,7 @@ import { evaluateRequirementContract } from '../libs/shared/src/contract/require
 import { getMission } from '../libs/shared/src/missions/fichas';
 import { getProblem } from '../libs/shared/src/problems';
 
-export const PRINTS = '/home/claude/prints/d';
+export const PRINTS = process.env.E2E_PRINTS ?? '/home/claude/prints/d';
 
 /** Stands in for /api/judge on the dev server with the same deterministic structural path (C5). */
 export async function routeStructuralJudge(page: Page): Promise<void> {
