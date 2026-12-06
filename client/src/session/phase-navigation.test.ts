@@ -513,11 +513,10 @@ describe('phase navigation', () => {
       const onExitToLibrary = vi.fn();
       const upsertSessionFn = vi.fn().mockResolvedValue({ id: 'x', status: 'partial' });
       mountPhaseNavigation(container, {
-        mode: 'speedrun',
+        mode: 'interview',
         submitForJudging: vi.fn().mockResolvedValue(sampleJudgeResult),
         upsertSessionFn,
         getNickname: () => 'tester',
-        getAuth: vi.fn().mockResolvedValue({ authenticated: false }),
         onExitToLibrary,
       });
 
@@ -525,7 +524,7 @@ describe('phase navigation', () => {
 
       container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
       clickAdvanceRequirements(container);
-      const timer = container.querySelector<HTMLElement>('[data-testid="speedrun-timer"]')!;
+      const timer = container.querySelector<HTMLElement>('[data-testid="interview-timer"]')!;
       expect(timer.closest('[data-testid="session-header-timer"]')).not.toBeNull();
 
       setGraph(sampleGraph);
@@ -859,91 +858,63 @@ describe('phase navigation', () => {
       nav.destroy();
     });
 
-    it('speedrun qualifying submit calls leaderboard when authenticated with nick', async () => {
-      const submitLeaderboardScoreFn = vi.fn().mockResolvedValue(null);
+    it('AD-066: interview mode shows the 45-minute clock, hides hints and mentor, and sends nothing to a ranking', async () => {
+      let clock = 1_000_000;
+      const fetchSpy = vi.fn().mockResolvedValue({ ok: false, status: 404, json: async () => ({}) });
+      vi.stubGlobal('fetch', fetchSpy);
       const passResult: JudgeResult = { ...sampleJudgeResult, verdict: 'PASS', score: 90 };
-
       mountPhaseNavigation(container, {
-        mode: 'speedrun',
+        mode: 'interview',
         submitForJudging: vi.fn().mockResolvedValue(passResult),
-        submitLeaderboardScoreFn,
-        getAuth: async () => ({
-          authenticated: true,
-          userId: 'u1',
-          publicNickname: 'Hero',
-        }),
-        now: () => 1_000_000,
+        upsertSessionFn: vi.fn().mockResolvedValue({ id: 'x', status: 'approved' }),
+        getNickname: () => 'tester',
+        now: () => clock,
       });
-
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-
       container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
       clickAdvanceRequirements(container);
+
+      const timer = container.querySelector<HTMLElement>('[data-testid="interview-timer"]')!;
+      expect(timer.hidden).toBe(false);
+      expect(timer.textContent).toBe('45:00');
+      expect(container.querySelector('[data-testid="mentor-fab"]')).toBeNull();
+      expect(container.querySelector('[data-testid="workload-fab"]')).toBeTruthy();
+      expect(container.querySelector('[data-testid="chaos-lab-fab"]')).toBeTruthy();
+      expect(container.querySelector<HTMLElement>('[data-testid="findings-panel"]')!.hidden).toBe(false);
+
+      clock += 12 * 60_000;
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
-
-      await vi.waitFor(() => expect(submitLeaderboardScoreFn).toHaveBeenCalled());
-      expect(submitLeaderboardScoreFn).toHaveBeenCalledWith(
-        expect.objectContaining({
-          playerNickname: 'Hero',
-          verdict: 'PASS',
-          score: 90,
-        }),
-      );
-      expect(container.querySelector('[data-testid="speedrun-auth-notice"]')).toBeNull();
+      expect(window.__GAME_STATE__.elapsedMs).toBe(12 * 60_000);
+      expect(timer.textContent).toBe('12:00');
+      expect(container.querySelector('[data-testid="interviewer-locked"], [data-testid="interviewer-questions"]')).not.toBeNull();
+      expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/api/leaderboard'))).toBe(false);
+      vi.unstubAllGlobals();
     });
 
-    it('speedrun qualifying skips leaderboard for guest', async () => {
-      const submitLeaderboardScoreFn = vi.fn();
-      const onLeaderboardSkipped = vi.fn();
-      const passResult: JudgeResult = { ...sampleJudgeResult, verdict: 'PASS', score: 90 };
-
+    it('AD-066: when the 45 minutes run out the player is told once and can still submit', async () => {
+      let clock = 1_000_000;
       mountPhaseNavigation(container, {
-        mode: 'speedrun',
-        submitForJudging: vi.fn().mockResolvedValue(passResult),
-        submitLeaderboardScoreFn,
-        getAuth: async () => ({ authenticated: false }),
-        onLeaderboardSkipped,
-      });
-
-      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-
-      container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
-      clickAdvanceRequirements(container);
-      setGraph(sampleGraph);
-      container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
-      sendAnywayIfGoalsOpen(container);
-      await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
-
-      await vi.waitFor(() => expect(onLeaderboardSkipped).toHaveBeenCalledWith('unauthenticated'));
-      expect(submitLeaderboardScoreFn).not.toHaveBeenCalled();
-      expect(container.querySelector('[data-testid="speedrun-auth-notice"]')).not.toBeNull();
-    });
-
-    it('speedrun hides findings during the attempt and shows them only with the result', async () => {
-      mountPhaseNavigation(container, {
-        mode: 'speedrun',
-        submitForJudging: vi.fn().mockResolvedValue({ ...sampleJudgeResult, verdict: 'FAIL', score: 40 }),
-        getAuth: async () => ({ authenticated: false }),
+        mode: 'interview',
+        submitForJudging: vi.fn().mockResolvedValue(sampleJudgeResult),
+        upsertSessionFn: vi.fn().mockResolvedValue({ id: 'x', status: 'partial' }),
+        getNickname: () => 'tester',
+        now: () => clock,
       });
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
       container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
       clickAdvanceRequirements(container);
+      clock += 46 * 60_000;
       setGraph(sampleGraph);
-
-      const findings = () => container.querySelector<HTMLElement>('[data-testid="findings-panel"]')!;
-      expect(getSession()?.phase).toBe('canvas');
-      expect(findings().hidden).toBe(true);
-
-      container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
+      await vi.waitFor(() => expect(container.querySelector('[data-testid="interview-expired"]')).not.toBeNull(), { timeout: 3000 });
+      expect(container.querySelector<HTMLElement>('[data-testid="interview-timer"]')!.dataset.state).toBe('over');
+      const submit = container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!;
+      expect(submit.disabled).toBe(false);
+      submit.click();
       sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
-
-      expect(findings().hidden).toBe(false);
-      expect(findings().closest('[data-testid="result-panel-host"]')).not.toBeNull();
-      expect(container.querySelector('[data-testid="findings-list"]')!.textContent).not.toBe('');
     });
 
     it('shows topology findings on canvas even when simulation is not running', () => {
@@ -1027,19 +998,6 @@ describe('phase navigation', () => {
       expect(container.querySelector('[data-testid="mentor-fab"]')).toBeTruthy();
       expect(container.querySelector('[data-testid="chaos-lab-fab"]')).toBeTruthy();
       expect(container.querySelector('[data-testid="live-metrics-fab"]')).toBeTruthy();
-    });
-
-    it('does not mount design chrome FABs in speedrun', () => {
-      mountPhaseNavigation(container, { mode: 'speedrun' });
-      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
-      clickAdvanceRequirements(container);
-      expect(getSession()?.phase).toBe('canvas');
-      expect(container.querySelector('[data-testid="workload-fab"]')).toBeNull();
-      expect(container.querySelector('[data-testid="mentor-fab"]')).toBeNull();
-      expect(container.querySelector('[data-testid="chaos-lab-fab"]')).toBeNull();
-      expect(container.querySelector('[data-testid="live-metrics-fab"]')).toBeNull();
-      expect(container.querySelector('[data-testid="quick-chaos-toolbar"]')).toBeNull();
     });
 
     it('closes other design drawers when Chaos Lab opens in Practice', () => {

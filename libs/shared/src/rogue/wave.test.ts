@@ -37,7 +37,7 @@ describe('runWave', () => {
     expect(w.outcome).toBe('clean');
     expect(w.damage.total).toBe(0);
     expect(w.rps).toBe(1000);
-    expect(w.capUsd).toBe(900);
+    expect(w.capUsd).toBe(650);
   });
 
   it('the starting drawing, round 4 (3,050 RPS): wounded, SQL bottleneck, 60 s above the p99', () => {

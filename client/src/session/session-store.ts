@@ -1,5 +1,5 @@
 import type { ArchitectureGraph, DesignSessionRecord, JudgeResult } from '@sdq/shared';
-import { DEFAULT_SIMULATION, getMission, SANDBOX_PROBLEM_ID } from '@sdq/shared';
+import { DEFAULT_SIMULATION, getMission, parseGameMode, SANDBOX_PROBLEM_ID } from '@sdq/shared';
 import type { ExperienceLevel } from '../storage/preferences';
 import type { GameMode, GamePhase } from '../test-hook';
 import { initGameState } from '../test-hook';
@@ -77,10 +77,11 @@ function syncToGameState(session: Session, now: () => number = Date.now): void {
     experienceLevel: session.experienceLevel,
     judgeResult: session.judgeResult ? cloneJudgeResult(session.judgeResult) : null,
     judgingStep: previous?.judgingStep ?? null,
-    elapsedMs: session.mode === 'speedrun' ? getElapsedMs(session, now) : null,
+    elapsedMs: session.mode === 'interview' ? getElapsedMs(session, now) : null,
     canvasInteraction: previous?.canvasInteraction ?? null,
     ...(previous?.canvasView ? { canvasView: previous.canvasView } : {}),
     ...(previous?.mission && previous.problemId === session.problemId ? { mission: previous.mission, guidedStep: previous.guidedStep } : {}),
+    ...(previous?.rogue && session.mode === 'rogue' ? { rogue: previous.rogue } : {}),
   });
   for (const listener of sessionChangeListeners) {
     listener();
@@ -121,11 +122,11 @@ export function createSession(
   options: CreateSessionOptions = {},
   now: () => number = Date.now,
 ): Session {
-  const isSandbox = mode === 'sandbox' || problemId === SANDBOX_PROBLEM_ID;
+  const isSandbox = mode === 'sandbox' || mode === 'rogue' || problemId === SANDBOX_PROBLEM_ID;
   activeSession = {
     id: generateSessionId(),
     problemId: isSandbox ? SANDBOX_PROBLEM_ID : problemId,
-    mode: isSandbox ? 'sandbox' : mode,
+    mode: mode === 'rogue' ? 'rogue' : isSandbox ? 'sandbox' : mode,
     phase: isSandbox ? 'canvas' : 'briefing',
     requirements: { functional: [], nonFunctional: [] },
     graph: isSandbox
@@ -159,6 +160,14 @@ export function createSession(
 }
 
 /**
+ * Mode a saved session reopens in. Its interview clock is long gone, so an interview (or a
+ * Speedrun saved before AD-066) comes back as practice; the lab stays the lab.
+ */
+export function reopenMode(mode: unknown): GameMode {
+  return parseGameMode(mode) === 'sandbox' ? 'sandbox' : 'study';
+}
+
+/**
  * Restore a persisted design session into the active session store (PP-08).
  * Keeps the same id so later confirm upserts update the same record.
  * Starts at canvas so the player can continue drawing / re-submit.
@@ -168,7 +177,7 @@ export function hydrateFromDesignSession(
   options: CreateSessionOptions = {},
   now: () => number = Date.now,
 ): Session {
-  const mode: GameMode = record.mode ?? 'study';
+  const mode = reopenMode(record.mode);
   activeSession = {
     id: record.id,
     problemId: record.problemId,

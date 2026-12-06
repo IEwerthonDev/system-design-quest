@@ -1,4 +1,4 @@
-import type { AuthMeResponse } from '@sdq/shared';
+import type { RunLog, RunState } from '@sdq/shared';
 import {
   analyzeTopology,
   applySimulationChange,
@@ -37,13 +37,11 @@ import type {
   SloTargets,
 } from '@sdq/shared';
 import type { submitForJudging } from '../judge/judge-api';
-import { fetchMe } from '../auth/auth-api';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import type { ExperienceLevel } from '../storage/preferences';
 import { unlockProblemLibrary } from '../storage/preferences';
 import { isQualifyingCompletion, recordCompletion } from '../storage/progress';
 import { getOrCreateNickname } from '../storage/nickname';
-import { submitLeaderboardScore } from '../leaderboard/leaderboard-api';
 import { upsertSession } from '../sessions/sessions-api';
 import type { GameMode, GamePhase } from '../test-hook';
 import {
@@ -102,7 +100,8 @@ import { mountCommandPalette, type CanvasCommand } from '../ui/command-palette';
 import { mountCanvasMinimap } from '../ui/canvas-minimap';
 import { mountDiagramView } from '../ui/diagram-view';
 import { componentUse } from '../ui/component-search';
-import { dispatchPalettePlace, resolvePaletteDropTarget, visibleCenterOf } from '../ui/palette';
+import { dispatchPalettePlace, PALETTE_DROP_EVENT, resolvePaletteDropTarget, visibleCenterOf } from '../ui/palette';
+import { juramentoGuard, lockedRefusal } from '../rogue/rogue-guards';
 import { getComponentMeta, getComponentsByCategory, type ComponentCategory, type ComponentType } from '@sdq/shared';
 import { componentDisplayName } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
@@ -131,6 +130,10 @@ import { loadProgress } from '../storage/progress';
 import { nextQuest } from '../storage/next-quest';
 import { isTouchLayout } from '../ui/breakpoints';
 import { CANVAS_ADD_HERE_EVENT } from '../blueprint/blueprint-canvas';
+import { rogueTestState, type RogueController, type RogueStart } from '../rogue/rogue-controller';
+import { mountRogueChrome, type RogueTimer } from '../rogue/rogue-session';
+import type { RogueScreens } from '../ui/rogue-screens';
+import type { RogueWaveOptions } from '../ui/rogue-wave';
 
 export interface PhaseLayerVisibility {
   briefing: boolean;
@@ -142,6 +145,18 @@ export interface PhaseLayerVisibility {
 }
 
 export interface MountPhaseNavigationOptions {
+  /** Ultimato run to play (mode `rogue`); its drawing replaces the lab's empty canvas. */
+  rogue?: RogueController;
+  /** Ultimato: start another run (end screen). */
+  onRogueRestart?: (start: RogueStart) => void;
+  /** Ultimato: the run ended (victory, cash-out, broken). */
+  onRogueEnded?: (state: RunState, log: RunLog) => void;
+  /** Ultimato: screens between waves (defaults in ui/rogue-screens). */
+  rogueScreens?: Partial<RogueScreens>;
+  /** Ultimato: timer of the forecast debounce (tests). */
+  rogueTimer?: RogueTimer;
+  /** Ultimato: wave strip timing (tests). */
+  rogueWave?: RogueWaveOptions;
   /** Free lab: load a starter design and start an incident drill right away (F4). */
   startIncident?: boolean;
   /** Game clock for incident drills (tests pass a manual clock). */
@@ -166,13 +181,8 @@ export interface MountPhaseNavigationOptions {
   storage?: Storage;
   submitForJudging?: typeof submitForJudging;
   retryLastJudging?: typeof import('../judge/judge-api').retryLastJudging;
-  submitLeaderboardScoreFn?: typeof submitLeaderboardScore;
   upsertSessionFn?: typeof upsertSession;
   getNickname?: () => string;
-  /** Auth check before speedrun leaderboard submit (defaults to fetchMe). */
-  getAuth?: () => Promise<AuthMeResponse>;
-  /** Non-blocking notice when speedrun qualify skips LB (guest / no nick). */
-  onLeaderboardSkipped?: (reason: 'unauthenticated') => void;
   /** Injectable analytics emitter (tests). */
   trackFn?: typeof track;
   now?: () => number;
@@ -231,20 +241,21 @@ function injectPhaseNavigationStyles(): void {
         padding-top: 8px;
       }
     }
-    .sdq-phase-auth-notice {
+    .sdq-phase-notice {
       position: fixed;
-      bottom: calc(16px + env(safe-area-inset-bottom));
+      top: calc(64px + env(safe-area-inset-top, 0px));
       left: 50%;
       transform: translateX(-50%);
       z-index: 35;
+      width: max-content;
       max-width: min(420px, calc(100vw - 24px));
-      padding: 12px 16px;
-      border-radius: var(--sdq-radius-sm, 6px);
-      background: var(--sdq-bg-elevated);
-      border: 1px solid var(--sdq-border, rgba(255,255,255,0.12));
-      color: var(--sdq-text);
-      font: 500 13px var(--sdq-font, system-ui, sans-serif);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      padding: 10px 14px;
+      border-radius: var(--g-r-panel);
+      background: var(--g-crypt);
+      border: 1px solid var(--g-hot);
+      color: var(--g-bone);
+      font: 500 14px/1.4 var(--g-font-body);
+      pointer-events: none;
     }
   `;
   document.head.append(style);
@@ -256,7 +267,12 @@ export function mountPhaseNavigation(
 ): PhaseNavigation {
   const problemId = options.problemId ?? URL_SHORTENER_ID;
   const mode = options.mode ?? 'study';
-  const isSandbox = mode === 'sandbox' || problemId === SANDBOX_PROBLEM_ID;
+  const rogue = mode === 'rogue' ? (options.rogue ?? null) : null;
+  const isRogue = rogue !== null;
+  /** The judge and the saved sessions only know the mission modes; an Ultimato run is never judged. */
+  const judgedMode = mode === 'rogue' ? 'sandbox' : mode;
+  if (mode === 'rogue' && !options.rogue) throw new Error('Ultimato needs a run controller');
+  const isSandbox = mode === 'sandbox' || mode === 'rogue' || problemId === SANDBOX_PROBLEM_ID;
   const guidedMode = options.guidedMode ?? false;
   const experienceLevel = options.experienceLevel ?? null;
   const problem = getProblem(isSandbox ? SANDBOX_PROBLEM_ID : problemId);
@@ -277,7 +293,7 @@ export function mountPhaseNavigation(
   } else {
     createSession(
       isSandbox ? SANDBOX_PROBLEM_ID : problemId,
-      isSandbox ? 'sandbox' : mode,
+      isRogue ? 'rogue' : isSandbox ? 'sandbox' : mode,
       { guidedMode, experienceLevel },
       now,
     );
@@ -302,14 +318,17 @@ export function mountPhaseNavigation(
   const bootBlueprint = (
     window as Window & { __BLUEPRINT__?: import('../blueprint/blueprint-canvas').BlueprintCanvas }
   ).__BLUEPRINT__;
+  if (rogue) {
+    window.__GAME_STATE__.rogue = rogueTestState(rogue.state());
+    const start = rogue.workingGraph();
+    setGraph({ ...start, simulation: applySimulationChange(start.simulation ?? DEFAULT_SIMULATION, { running: false, rps: rogue.nextWave().rps, readRatio: rogue.rules.load.readRatio }) });
+  }
   if (bootBlueprint) {
     bootBlueprint.setGraph(getGraph());
     bootBlueprint.resetHistory();
   }
 
-  const submitScore = options.submitLeaderboardScoreFn ?? submitLeaderboardScore;
   const getNickname = options.getNickname ?? getOrCreateNickname;
-  const getAuth = options.getAuth ?? (() => fetchMe());
   const upsertSessionFn = options.upsertSessionFn ?? upsertSession;
   const emitTrack = options.trackFn ?? track;
 
@@ -376,7 +395,7 @@ export function mountPhaseNavigation(
       graph: getGraph(),
       requirements: getRequirements(),
       judgeResult: getJudgeResult(),
-      mode: session.mode,
+      mode: session.mode === 'rogue' ? 'sandbox' : session.mode,
     };
     try {
       await upsertSessionFn(input);
@@ -532,15 +551,43 @@ export function mountPhaseNavigation(
     suggested: guidedMode ? [] : missionSuggestions(),
     openSchools: guidedMode ? 'all' : schoolsInUse(),
     placeNear: placeNearSelection,
+    ...(rogue
+      ? {
+          lock: {
+            isLocked: (type: ComponentType) => rogue.isLocked(type),
+            isNew: (type: ComponentType) => !rogue.rules.startUnlocked.includes(type),
+            onRefused: (type: ComponentType) => showRogueNotice(lockedRefusal(type), 'rogue-locked-refused'),
+            footerKey: 'rogue.palette.hint',
+          },
+        }
+      : {}),
   });
+  /* Ultimato (RG-02, RG-05): no locked type reaches the canvas by any path; the Juramento guards deletes. */
+  const showRogueNotice = (message: string, testId: string): void => {
+    shell.querySelector(`[data-testid="${testId}"]`)?.remove();
+    showAppNotice(shell, message, { testId, closeLabel: t('notice.close'), timeoutMs: 6000 }).classList.add('sdq-app-notice--canvas');
+  };
+  const onLockedDrop = (event: Event): void => {
+    const type = (event as CustomEvent<{ type?: ComponentType }>).detail?.type;
+    if (!rogue || !type || !rogue.isLocked(type)) return;
+    event.stopImmediatePropagation();
+    showRogueNotice(lockedRefusal(type), 'rogue-locked-refused');
+  };
+  if (rogue) document.addEventListener(PALETTE_DROP_EVENT, onLockedDrop, true);
+  const unsubscribeRogueLocks = rogue?.subscribe(() => palette.refreshLocks()) ?? null;
 
-  const sessionHeader = mountSessionHeader(shell, localizeProblem(problem, getLocale()).title);
+  const sessionTitle = (): string => {
+    if (!rogue) return localizeProblem(problem, getLocale()).title;
+    const run = rogue.state();
+    return run.mode === 'daily' ? t('rogue.title.daily') : tReplace('rogue.title.free', { seed: run.seed });
+  };
+  const sessionHeader = mountSessionHeader(shell, sessionTitle());
   const refreshSessionTitle = (): void => {
     if (!shell.isConnected) {
       window.removeEventListener(LOCALE_CHANGE_EVENT, refreshSessionTitle);
       return;
     }
-    sessionHeader.setTitle(localizeProblem(problem, getLocale()).title);
+    sessionHeader.setTitle(sessionTitle());
   };
   window.addEventListener(LOCALE_CHANGE_EVENT, refreshSessionTitle);
 
@@ -619,6 +666,7 @@ export function mountPhaseNavigation(
   const blueprint = (
     window as Window & { __BLUEPRINT__?: import('../blueprint/blueprint-canvas').BlueprintCanvas }
   ).__BLUEPRINT__;
+  if (rogue) blueprint?.setDeleteGuard?.(juramentoGuard(rogue, getGraph, emitTrack));
 
   const simControlsRef: { current: ReturnType<typeof mountSimControls> | null } = { current: null };
 
@@ -628,15 +676,17 @@ export function mountPhaseNavigation(
       bp?.selectNode?.(nodeId, { center: true });
     },
   });
-  findingsPanel.setShowEmpty(mode !== 'speedrun');
+  findingsPanel.setShowEmpty(true);
   let workloadPanel: ReturnType<typeof mountWorkloadPanel> | null = null;
   let mentorPanel: ReturnType<typeof mountMentorPanel> | null = null;
   let liveMetricsPanel: ReturnType<typeof mountLiveMetricsPanel> | null = null;
   let chaosLabPanel: ReturnType<typeof mountChaosLabPanel> | null = null;
   let quickChaos: ReturnType<typeof mountQuickChaosToolbar> | null = null;
 
-  const chaosEnabled = mode !== 'speedrun';
-  const designChrome = mode !== 'speedrun';
+  /** The Ultimato's curses are its chaos: no Desastre, Incidente or Mentor there (design §11.1). */
+  const chaosEnabled = !isRogue;
+  /** Interview mode (AD-066): no hints and no mentor while the clock runs; the rest of the canvas is the same. */
+  const isInterview = mode === 'interview';
 
   const resolveSloTargets = (): SloTargets => {
     const sim = getGraph().simulation;
@@ -710,7 +760,6 @@ export function mountPhaseNavigation(
   };
 
   const refreshLiveMetrics = (): void => {
-    if (!chaosEnabled) return;
     const g = getGraph();
     const state = getGameState();
     const chaos =
@@ -755,7 +804,7 @@ export function mountPhaseNavigation(
         layout.setCost(null);
         budgetPurse?.update(budgetReport, getLocale());
       } else {
-        layout.setCost(g.nodes.length > 0 ? evaluateSimulation(g, null).monthlyCostUsd : null);
+        layout.setCost(g.nodes.length > 0 && !isRogue ? evaluateSimulation(g, null).monthlyCostUsd : null);
       }
     }
     refreshLiveMetrics();
@@ -833,7 +882,7 @@ export function mountPhaseNavigation(
     ? mountMissionPanel({
         mission,
         hasSubmitted: () => submittedOnce,
-        speedrun: mode === 'speedrun',
+        interview: isInterview,
         autoHintLevel: guidedMode && problem.isTutorial ? 3 : 0,
         clock: options.missionClock,
         isVisible: () => getSession()?.phase === 'canvas' && (problemDrawer?.isOpen() ?? false) && problemDrawer?.selectedTab() === 'goals',
@@ -982,7 +1031,7 @@ export function mountPhaseNavigation(
         onClose: () => canvasLayoutRef.current?.syncLeft(),
       });
 
-  workloadPanel = designChrome
+  workloadPanel = !isRogue
     ? mountWorkloadPanel(shell, {
         getSettings: () => getGraph().simulation ?? { ...DEFAULT_SIMULATION },
         onChange: applySimPartial,
@@ -990,7 +1039,7 @@ export function mountPhaseNavigation(
       })
     : null;
 
-  mentorPanel = designChrome
+  mentorPanel = !isRogue && !isInterview
     ? mountMentorPanel(shell, {
         getFindings: () => latestFindings,
         onOpen: () => closeOverlaysExcept('mentor'),
@@ -1014,10 +1063,10 @@ export function mountPhaseNavigation(
       })
     : null;
 
+  liveMetricsPanel = mountLiveMetricsPanel(shell, {
+    onOpen: () => closeOverlaysExcept('metrics'),
+  });
   if (chaosEnabled) {
-    liveMetricsPanel = mountLiveMetricsPanel(shell, {
-      onOpen: () => closeOverlaysExcept('metrics'),
-    });
     chaosLabPanel = mountChaosLabPanel(shell, {
       onRun: (eventId) => applyChaosEvent(eventId),
       onClearReport: () => {
@@ -1041,8 +1090,8 @@ export function mountPhaseNavigation(
     refreshChaosChrome();
   }
 
-  /* ── incident drill (F4, AD-054): design modes only, never Speedrun ── */
-  const incidentEnabled = chaosEnabled;
+  /* ── incident drill (F4, AD-054): practice and lab only; never during an interview or the Ultimato ── */
+  const incidentEnabled = chaosEnabled && !isInterview;
   let lastIncidentGraph = getGraph();
   let incidentReported = false;
   const incidentCanStart = (): boolean => {
@@ -1128,7 +1177,7 @@ export function mountPhaseNavigation(
       })
     : null;
   const startIncidentNow = (eventId?: ChaosEventId): void => {
-    if (!incident || mode === 'speedrun' || !incidentCanStart() || incident.isActive()) return;
+    if (!incident || !incidentCanStart() || incident.isActive()) return;
     if (getGameState().activeChaosEvent) clearActiveChaos();
     incidentReported = false;
     lastIncidentGraph = getGraph();
@@ -1271,11 +1320,42 @@ export function mountPhaseNavigation(
   const historyBar = blueprintRoot?.querySelector<HTMLElement>('[data-testid="canvas-history"]') ?? null;
   const zoomBar = blueprintRoot?.querySelector<HTMLElement>('[data-testid="canvas-zoom"]') ?? null;
   const panelTabs: CanvasPanelTab[] = [];
+  const rogueChrome = rogue
+    ? mountRogueChrome({
+        controller: rogue,
+        statusSlot: sessionHeader.statusSlot,
+        host: shell,
+        getGraph,
+        applyLoad: (rps, readRatio) => {
+          if ((getGraph().simulation?.rps ?? null) !== rps) applySimPartial({ rps, readRatio });
+        },
+        notify: (message, testId) => showRogueNotice(message, testId),
+        openPanel: () => {
+          const layout = canvasLayoutRef.current;
+          if (!layout) return;
+          if (isPhoneLayout()) layout.openSheet('rogue');
+          else {
+            layout.setPanelOpen(true);
+            layout.selectTab('rogue');
+          }
+        },
+        restart: (start) => options.onRogueRestart?.(start),
+        exit: () => options.onExitToLibrary?.(),
+        onEnded: (state, log) => options.onRogueEnded?.(state, log),
+        screens: options.rogueScreens,
+        timer: options.rogueTimer,
+        wave: options.rogueWave,
+      })
+    : null;
+  if (rogueChrome) {
+    panelTabs.push({ id: 'rogue', labelKey: 'rogue.tab', root: rogueChrome.panel.root });
+    panelTabs.push({ id: 'codex', labelKey: 'rogueCodex.tab', root: rogueChrome.codex.root });
+  }
   if (incidentLive) {
     panelTabs.push({ id: 'incident', labelKey: 'panel.incident', root: incidentLive.root });
   }
   const componentPanel =
-    designChrome && blueprint?.onSelectionChange
+    blueprint?.onSelectionChange
       ? mountComponentPanel({
           getGraph,
           getLive: () => {
@@ -1333,9 +1413,7 @@ export function mountPhaseNavigation(
   if (componentPanel) {
     panelTabs.push({ id: 'inspector', labelKey: 'panel.inspector', root: componentPanel.root });
   }
-  if (designChrome) {
-    panelTabs.push({ id: 'findings', labelKey: 'panel.findings', root: findingsPanel.root });
-  }
+  panelTabs.push({ id: 'findings', labelKey: 'panel.findings', root: findingsPanel.root });
   if (liveMetricsPanel) {
     const p = liveMetricsPanel;
     panelTabs.push({ id: 'metrics', labelKey: 'panel.metrics', root: p.root, open: () => p.open(), close: () => p.close() });
@@ -1377,7 +1455,9 @@ export function mountPhaseNavigation(
     const disaster = canvasMode === 'disaster';
     if (workloadPanel) layout.setTabHidden('workload', !phone && !workloadRequested);
     if (chaosLabPanel) layout.setTabHidden('chaos', !phone && !disaster);
-    if (componentPanel) layout.setTabHidden('inspector', !phone && disaster);
+    /* Ultimato: the row already carries Ultimato and Códex, so Inspetor only shows while a node is selected. */
+    const idleInRogue = isRogue && (blueprint?.getSelectedNodeId?.() ?? null) === null;
+    if (componentPanel) layout.setTabHidden('inspector', !phone && (disaster || idleInRogue));
   };
   const configInInspector = (id: string): void => {
     const layout = canvasLayoutRef.current;
@@ -1550,7 +1630,7 @@ export function mountPhaseNavigation(
     menuItems: [
       ...(isSandbox ? [] : [{ element: problemMenuBtn, phoneOnly: true }]),
       { element: versionsMenuBtn, phoneOnly: true },
-      { element: shareBtn },
+      ...(isRogue ? [] : [{ element: shareBtn }]),
       { element: settingsPanel.root },
       { element: introLink },
     ],
@@ -1594,7 +1674,7 @@ export function mountPhaseNavigation(
     canvasLayout.setTabHidden('incident', true);
     renderIncident(null);
   }
-  const loadPopover = designChrome
+  const loadPopover = !isRogue
     ? mountLoadPopover(document.createElement('div'), {
         getSettings: () => getGraph().simulation ?? { ...DEFAULT_SIMULATION },
         onChange: applySimPartial,
@@ -1685,7 +1765,11 @@ export function mountPhaseNavigation(
             }
             return;
           }
-          if (!canvasLayout.isPanelOpen() || (incident?.isActive() ?? false)) return;
+          if (nodeId) syncPanelTabs();
+          if (!canvasLayout.isPanelOpen() || (incident?.isActive() ?? false)) {
+            if (!nodeId) syncPanelTabs();
+            return;
+          }
           if (nodeId && wasNone) {
             const current = canvasLayout.getSelectedTab();
             tabBeforeSelection = current !== 'inspector' ? current : null;
@@ -1695,9 +1779,15 @@ export function mountPhaseNavigation(
             tabBeforeSelection = null;
             if (!shell.querySelector<HTMLElement>(`[data-testid="canvas-tab-${back}"]`)?.hidden) canvasLayout.selectTab(back);
           }
+          if (!nodeId) syncPanelTabs();
         })
       : null;
-  if (componentPanel) canvasLayout.selectTab('inspector');
+  if (rogueChrome) {
+    canvasLayout.attachSubmit(rogueChrome.hud.action);
+    canvasLayout.attachLoad(rogueChrome.hud.waveLoad);
+    canvasLayout.selectTab('rogue');
+    window.setTimeout(() => blueprint?.fitToView(), 80);
+  } else if (componentPanel) canvasLayout.selectTab('inspector');
   syncPanelTabs();
   syncConfigHost();
   const onLayoutResize = (): void => {
@@ -1817,9 +1907,21 @@ export function mountPhaseNavigation(
   };
   document.addEventListener('keydown', onEscapeKey);
 
+  const showNotice = (testId: string, text: string, ms: number): void => {
+    shell.querySelector(`[data-testid="${testId}"]`)?.remove();
+    const notice = document.createElement('div');
+    notice.className = 'sdq-phase-notice';
+    notice.setAttribute('data-testid', testId);
+    notice.setAttribute('role', 'status');
+    notice.textContent = text;
+    shell.append(notice);
+    window.setTimeout(() => notice.remove(), ms);
+  };
+
   const timerPanel = mountTimerPanel(shell, {
     getMode: () => getSession()?.mode ?? mode,
     now,
+    onExpire: () => showNotice('interview-expired', t('interview.expired'), 9000),
   });
 
   const submitPanel = isSandbox
@@ -1838,11 +1940,11 @@ export function mountPhaseNavigation(
           problemId,
           requirements: getRequirements(),
           graph: normalizeGraph(graph),
-          mode,
+          mode: judgedMode,
           locale: getLocale(),
         }),
         onSubmitStart: () => {
-          if (mode === 'speedrun') {
+          if (isInterview) {
             markSubmitted(now);
             timerPanel.sync();
           }
@@ -1869,6 +1971,8 @@ export function mountPhaseNavigation(
   let unsubscribeGraphChanges: (() => void) | null = null;
 
   unsubscribeGraphChanges = subscribeGraphChanges((graph) => {
+    rogue?.saveDraft(graph);
+    rogueChrome?.graphChanged();
     minimap?.refresh();
     diagramView.refresh();
     if (incident) {
@@ -1886,57 +1990,7 @@ export function mountPhaseNavigation(
     if (componentPanel) componentPanel.render(selectedComponent && graph.nodes.some((n) => n.id === selectedComponent) ? selectedComponent : null);
   });
 
-  let leaderboardSubmitAttempted = false;
   let missionResultFor: unknown = null;
-
-  const showLeaderboardSkipNotice = (): void => {
-    options.onLeaderboardSkipped?.('unauthenticated');
-    if (shell.querySelector('[data-testid="speedrun-auth-notice"]')) {
-      return;
-    }
-    const notice = document.createElement('div');
-    notice.className = 'sdq-phase-auth-notice';
-    notice.setAttribute('data-testid', 'speedrun-auth-notice');
-    notice.setAttribute('role', 'status');
-    notice.textContent = t('speedrun.signInToRank');
-    shell.append(notice);
-    window.setTimeout(() => {
-      notice.remove();
-    }, 4500);
-  };
-
-  const trySubmitLeaderboard = async (): Promise<void> => {
-    const judgeResult = getJudgeResult();
-    const active = getSession();
-    if (!judgeResult || !active) {
-      return;
-    }
-    if (!isQualifyingCompletion(judgeResult.verdict, judgeResult.score)) {
-      return;
-    }
-    let me: AuthMeResponse;
-    try {
-      me = await getAuth();
-    } catch {
-      showLeaderboardSkipNotice();
-      return;
-    }
-    if (!me.authenticated || !me.publicNickname) {
-      showLeaderboardSkipNotice();
-      return;
-    }
-    try {
-      await submitScore({
-        problemId,
-        playerNickname: me.publicNickname,
-        elapsedMs: getElapsedMs(active, now),
-        score: judgeResult.score,
-        verdict: judgeResult.verdict,
-      });
-    } catch {
-      // Non-blocking — ranking submit must not break result UI
-    }
-  };
 
   const sync = (): void => {
     const session = getSession();
@@ -1966,9 +2020,8 @@ export function mountPhaseNavigation(
     if (submitPanel) {
       submitPanel.root.hidden = !visibility.submit;
     }
-    const findingsPhase: GamePhase = mode === 'speedrun' ? 'result' : 'canvas';
-    findingsPanel.setVisible(phase === findingsPhase);
-    if (phase === findingsPhase) {
+    findingsPanel.setVisible(phase === 'canvas');
+    if (phase === 'canvas') {
       refreshFindings();
     }
     if (workloadPanel) {
@@ -2017,7 +2070,7 @@ export function mountPhaseNavigation(
           kind: 'judged',
           problem,
           result: judgeResult,
-          mode,
+          mode: judgedMode,
           elapsedMs: active ? getElapsedMs(active, now) : undefined,
           findings: analyzeTopology(getGraph()),
           locale: getLocale(),
@@ -2031,14 +2084,6 @@ export function mountPhaseNavigation(
       }
       if (isQualifyingCompletion(judgeResult.verdict, judgeResult.score)) {
         recordCompletion(problemId, judgeResult.verdict, judgeResult.score);
-      }
-      if (
-        mode === 'speedrun' &&
-        !leaderboardSubmitAttempted &&
-        isQualifyingCompletion(judgeResult.verdict, judgeResult.score)
-      ) {
-        leaderboardSubmitAttempted = true;
-        void trySubmitLeaderboard();
       }
       if (!resultPanel) {
         const completed = new Set(Object.keys(loadProgress(options.storage).completions));
@@ -2104,10 +2149,6 @@ export function mountPhaseNavigation(
           });
         }
       }
-      if (mode === 'speedrun') {
-        findingsPanel.root.classList.add('sdq-findings--inline');
-        resultPanel.attachSection(findingsPanel.root);
-      }
 
       if (!confirmModal) {
         const status = verdictToSessionStatus(judgeResult.verdict);
@@ -2172,6 +2213,12 @@ export function mountPhaseNavigation(
     root: shell,
     sync,
     destroy: () => {
+      if (rogue) {
+        document.removeEventListener(PALETTE_DROP_EVENT, onLockedDrop, true);
+        blueprint?.setDeleteGuard?.(null);
+      }
+      unsubscribeRogueLocks?.();
+      rogueChrome?.destroy();
       draftAutosave.dispose();
       document.removeEventListener('keydown', onEscapeKey);
       window.removeEventListener(LOCALE_CHANGE_EVENT, refreshSessionTitle);

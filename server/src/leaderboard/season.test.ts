@@ -4,7 +4,6 @@ import { resolveLeaderboardBoard } from './season';
 import { createLeaderboardService, resetLeaderboardEntryCounterForTests } from './service';
 import { InMemoryLeaderboardStore } from './store';
 import { createKvLeaderboardStore, leaderboardKey, type KvLeaderboardClient } from './kv-store';
-import { parseLeaderboardSubmitBody } from '../routes/leaderboard';
 import { handleLeaderboardRequest } from '../vercel/api-leaderboard';
 
 const old = (problemId: string, playerNickname: string, elapsedMs: number): LeaderboardEntry => ({
@@ -49,7 +48,6 @@ describe('ranking v2 and frozen Archive boards (MISSOES-V2 §6.2 item 9)', () =>
     const service = createLeaderboardService(store);
     expect(await service.submit({ ...submit, problemId: 'pastebin' })).toMatchObject({ ok: false, code: 'ARCHIVED_PROBLEM' });
     expect((await service.list('pastebin', 50, 'v2')).map((e) => e.playerNickname)).toEqual(['veteran_2']);
-    expect(parseLeaderboardSubmitBody({ ...submit, problemId: 'pastebin' })).toMatchObject({ ok: false, code: 'ARCHIVED_PROBLEM' });
   });
 
   it('GET answers season and frozen for kept and archived missions', async () => {

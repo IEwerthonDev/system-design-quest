@@ -1,5 +1,7 @@
 # Speedrun Specification
 
+> **Superseded by AD-066** (`.specs/features/interview-mode/spec.md`): o Speedrun virou o modo entrevista de 45 minutos, sem ranking de tempo.
+
 ## Problem Statement
 
 Jogadores competitivos precisam de um modo com cronômetro e ranking por problema para comparar tempos — mas só quando o design passa no julgamento (AD-016). Study permanece sem pressão de tempo.

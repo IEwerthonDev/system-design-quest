@@ -3,7 +3,20 @@ import type { Locale } from './problem';
 
 export type Verdict = 'PASS' | 'PARTIAL' | 'FAIL';
 
-export type GameMode = 'study' | 'speedrun' | 'sandbox';
+export type GameMode = 'study' | 'interview' | 'sandbox';
+
+/** Interview mode (AD-066): one clock for every mission, like a real system design round. */
+export const INTERVIEW_TIME_LIMIT_MS = 45 * 60_000;
+
+/**
+ * Reads a mode from storage, the network or an old link. `speedrun` was the timed mode before
+ * AD-066 and opens as an interview; anything else unknown is null.
+ */
+export function parseGameMode(value: unknown): GameMode | null {
+  if (value === 'study' || value === 'interview' || value === 'sandbox') return value;
+  if (value === 'speedrun') return 'interview';
+  return null;
+}
 
 export interface JudgeInput {
   problemId: string;

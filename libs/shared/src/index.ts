@@ -139,6 +139,7 @@ export type {
   Verdict,
   JudgeBudget,
 } from './schema/judge';
+export { INTERVIEW_TIME_LIMIT_MS, parseGameMode } from './schema/judge';
 export type { MentorAction, MentorBudget, MentorInput, MentorResult } from './schema/mentor';
 export { MENTOR_ACTIONS, MENTOR_REQUEST_ACTIONS } from './schema/mentor';
 export { buildMentorPrompt } from './mentor/mentor-prompt';
@@ -237,14 +238,22 @@ export {
   levelThreshold,
   questXp,
   questXpPreview,
+  rogueXp,
+  ROGUE_XP_CAP,
   titleOf,
 } from './progress/xp';
 export type { IncidentGrade, QuestXpInput, TitleKey, XpLine, XpLineKey } from './progress/xp';
 export {
   ACHIEVEMENT_IDS,
   ACHIEVEMENT_XP,
+  SWIFT_INTERVIEW_MS,
   PROGRESS_LIMITS,
+  ROGUE_ACHIEVEMENT_IDS,
+  ROGUE_FLAWLESS_ROUNDS,
+  ROGUE_STACK_CURSES,
+  ROGUE_ASCETIC_OFFERS,
   applyProgressEvent,
+  isRogueRunKey,
   emptyProgress,
   mergeProgress,
   migrateMissionsV2,
@@ -263,6 +272,7 @@ export type {
   ProgressOutcome,
   ProgressState,
   QuestRecord,
+  RogueRecord,
   V1Completion,
 } from './progress/progress';
 export {

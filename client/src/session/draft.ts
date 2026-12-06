@@ -1,4 +1,4 @@
-import { getProblem, normalizeGraph, type ArchitectureGraph } from '@sdq/shared';
+import { getProblem, normalizeGraph, parseGameMode, type ArchitectureGraph } from '@sdq/shared';
 import { isValidSharedGraph } from '../share/codec';
 import type { GameMode, GamePhase } from '../test-hook';
 import { getElapsedMs, type Session, type SessionRequirements } from './session-store';
@@ -8,7 +8,7 @@ export { DRAFT_STORAGE_KEY };
 export const DRAFT_DEBOUNCE_MS = 800;
 
 const DRAFT_PHASES = new Set<GamePhase>(['requirements', 'canvas']);
-const DRAFT_MODES = new Set<GameMode>(['study', 'speedrun', 'sandbox']);
+const DRAFT_MODES = new Set<GameMode>(['study', 'interview', 'sandbox']);
 
 export interface SessionDraft {
   v: 1;
@@ -39,7 +39,7 @@ export function hasUnsavedWork(session: Session | null): boolean {
 }
 
 export function buildDraft(session: Session, now: () => number = Date.now): SessionDraft | null {
-  if (!hasUnsavedWork(session)) {
+  if (!DRAFT_MODES.has(session.mode) || !hasUnsavedWork(session)) {
     return null;
   }
   return {
@@ -88,12 +88,13 @@ export function loadDraft(storage?: Storage): SessionDraft | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<SessionDraft>;
+    const mode = parseGameMode(parsed.mode);
     const valid =
       parsed.v === 1 &&
       typeof parsed.sessionId === 'string' &&
       typeof parsed.problemId === 'string' &&
       !!getProblem(parsed.problemId) &&
-      DRAFT_MODES.has(parsed.mode as GameMode) &&
+      mode !== null &&
       DRAFT_PHASES.has(parsed.phase as GamePhase) &&
       isStringList(parsed.requirements?.functional) &&
       isStringList(parsed.requirements?.nonFunctional) &&
@@ -105,7 +106,7 @@ export function loadDraft(storage?: Storage): SessionDraft | null {
       return null;
     }
     const draft = parsed as SessionDraft;
-    return { ...draft, graph: normalizeGraph(draft.graph) };
+    return { ...draft, mode, graph: normalizeGraph(draft.graph) };
   } catch {
     clearDraft(storage);
     return null;

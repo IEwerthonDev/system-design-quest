@@ -12,7 +12,8 @@ import { MQ, layoutBand, type LayoutBand } from './breakpoints';
  * HUD of the simulated world above the canvas · hand strip (edit/navigation) under it ·
  * right column reserved for the panels. ≤900px keeps the phone dock, tab bar and sheets.
  */
-export type CanvasTabId = 'incident' | 'inspector' | 'findings' | 'metrics' | 'mentor' | 'workload' | 'chaos';
+/** `rogue` = aba Ultimato; `codex` = Catálogo (Códex de maldições), também do Ultimato. */
+export type CanvasTabId = 'incident' | 'rogue' | 'codex' | 'inspector' | 'findings' | 'metrics' | 'mentor' | 'workload' | 'chaos';
 
 export interface CanvasPanelTab {
   id: CanvasTabId;
@@ -52,7 +53,7 @@ export interface MountCanvasLayoutOptions {
   problemButton?: HTMLElement | null;
   menuItems: CanvasMenuItem[];
   leftPanels?: CanvasLeftPanel[];
-  /** Modes offered in the bar; Desastre needs the failure catalog, so Speedrun leaves it out. */
+  /** Modes offered in the bar; Desastre needs the failure catalog, so the Ultimato leaves it out. */
   modes?: CanvasMode[];
   onMode?(mode: CanvasMode): void;
   onToggleMap?(): void;
@@ -246,9 +247,9 @@ function injectStyles(): void {
     .sdq-cv-panel__tabrow[hidden] { display: none; }
     .sdq-cv-tab[data-tab="incident"] { order: -2; }
     @media ${MQ.desktop} {
-      .sdq-cv-panel__tabrow[data-incident="true"] { gap: 0; flex-wrap: nowrap; }
-      .sdq-cv-panel__tabrow[data-incident="true"] .sdq-cv-tab { flex: 0 1 auto; min-width: 0; padding: 0 4px; gap: 3px; font-size: 13px; }
-      .sdq-cv-panel__tabrow[data-incident="true"] .sdq-cv-tab > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sdq-cv-panel__tabrow[data-incident="true"], .sdq-cv-panel__tabrow[data-dense="true"] { gap: 0; flex-wrap: nowrap; }
+      .sdq-cv-panel__tabrow[data-incident="true"] .sdq-cv-tab, .sdq-cv-panel__tabrow[data-dense="true"] .sdq-cv-tab { flex: 0 1 auto; min-width: 0; padding: 0 4px; gap: 3px; font-size: 13px; }
+      .sdq-cv-panel__tabrow[data-incident="true"] .sdq-cv-tab > span:first-child, .sdq-cv-panel__tabrow[data-dense="true"] .sdq-cv-tab > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     }
     .sdq-cv-tab {
       flex: none;
@@ -801,8 +802,9 @@ function injectStyles(): void {
       .sdq-cv-modes button { padding: 0 10px; }
       .sdq-cv-modes kbd { display: none; }
       .sdq-cv-tab { padding: 0 5px; font-size: 13px; gap: 4px; }
-      .sdq-cv-panel__tabrow[data-incident="true"] .sdq-cv-tab { padding: 0 3px; font-size: 12px; }
-      .sdq-cv-panel__tabrow[data-incident="true"] .sdq-cv-badge { min-width: 16px; height: 16px; padding: 0 3px; font-size: 11px; }
+      .sdq-cv-panel__tabrow[data-incident="true"] .sdq-cv-tab, .sdq-cv-panel__tabrow[data-dense="true"] .sdq-cv-tab { padding: 0 2px; font-size: 12px; }
+      .sdq-cv-panel__head:has(.sdq-cv-panel__tabrow[data-dense="true"]) { padding-left: 4px; gap: 0; }
+      .sdq-cv-panel__tabrow[data-incident="true"] .sdq-cv-badge, .sdq-cv-panel__tabrow[data-dense="true"] .sdq-cv-badge { min-width: 16px; height: 16px; padding: 0 3px; font-size: 11px; }
       .sdq-cv-hud .sdq-sim-controls__field--traffic { display: none; }
       .sdq-cv-hud .sdq-sim-controls__clock span:first-child { display: none; }
       html.${CANVAS_LAYOUT_CLASS} .sdq-palette__search kbd { display: none; }
@@ -1235,6 +1237,8 @@ function injectStyles(): void {
 
 const TAB_ICON: Record<CanvasTabId, Parameters<typeof uiIcon>[0]> = {
   incident: 'flame',
+  rogue: 'skull',
+  codex: 'seal',
   inspector: 'grimoire',
   findings: 'eye',
   metrics: 'scales',
@@ -1390,10 +1394,12 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     tabButtons.set(tab.id, { tab: btn, badge, label, railBtn, railLabel });
   }
 
-  /* An incident adds its tab to the one row; the row tightens so every tab still fits (no second row). */
+  /* An incident, or a fifth tab, tightens the one row so every tab still fits (no second row). */
   const syncIncidentRow = (): void => {
     const incident = tabButtons.get('incident');
     mainRow.dataset.incident = String(Boolean(incident && !incident.tab.hidden));
+    const visible = [...tabButtons.values()].filter((b) => !b.tab.hidden).length;
+    mainRow.dataset.dense = String(visible >= 5);
   };
   syncIncidentRow();
 

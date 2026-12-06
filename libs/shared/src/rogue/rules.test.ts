@@ -12,10 +12,10 @@ describe('ruleset', () => {
     expect([1, 2, 3, 4, 5, 10].map((r) => roundRps(r))).toEqual([1000, 1450, 2100, 3050, 4400, 28350]);
   });
 
-  it('sets the cost ceiling at 400 + 0.5 × rps plus the treasure won', () => {
-    expect(roundCapUsd(1, 0)).toBe(900);
-    expect(roundCapUsd(4, 0)).toBe(1925);
-    expect(roundCapUsd(4, 300)).toBe(2225);
+  it('sets the cost ceiling at 300 + 0.35 × rps plus the treasure won', () => {
+    expect(roundCapUsd(1, 0)).toBe(650);
+    expect(roundCapUsd(4, 0)).toBe(1367.5);
+    expect(roundCapUsd(4, 300)).toBe(1667.5);
   });
 
   it('opens a crossroads at the end of rounds 2, 4, 6 and 8 only', () => {

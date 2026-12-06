@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRogueService, dailyStillOpen, ROGUE_SUBMITS_PER_HOUR } from './service';
+import { createRogueService, dailyStillOpen } from './service';
 import { InMemoryRogueStore, mergeIntoBoard, type RogueEntry } from './store';
 import { recordLog } from './test-logs';
 
@@ -49,14 +49,6 @@ describe('rogue service (RG-09)', () => {
     expect(await setup(Date.parse('2026-12-06T00:59:00Z')).service.submit({ userId: 'u1', nickname: 'ana', log })).toMatchObject({ ok: true });
     expect(dailyStillOpen(DAY, Date.parse('2026-12-04T23:59:00Z'))).toBe(false);
     expect(dailyStillOpen('garbage', NOON)).toBe(false);
-  });
-
-  it('limits each user to 10 submissions per hour', async () => {
-    const { service } = setup();
-    const { log } = recordLog(3);
-    for (let i = 0; i < ROGUE_SUBMITS_PER_HOUR; i++) expect((await service.submit({ userId: 'u9', nickname: 'bob', log })).ok).toBe(true);
-    expect(await service.submit({ userId: 'u9', nickname: 'bob', log })).toMatchObject({ ok: false, status: 429, code: 'RATE_LIMITED' });
-    expect((await service.submit({ userId: 'u8', nickname: 'eve', log })).ok).toBe(true);
   });
 
   it('counts the chosen curses and the offered, picked and skipped boons', async () => {

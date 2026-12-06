@@ -24,6 +24,8 @@ const SIZES = [
 const APP = process.env.AUDIT_APP_URL ? process.env.AUDIT_APP_URL.replace(/\/$/, '') : null;
 const APP_PAGES = { 'app/landing.html': '/', 'app/play.html': '/play' };
 // AUDIT_APP_PAGES=/termos.html,/404.html acrescenta páginas estáticas do app (Termos, Privacidade, Status, 404).
+// AUDIT_APP_STORAGE=<arquivo.json> semeia o localStorage antes de cada página (ex.: F2 selada para abrir o Ultimato,
+// com AUDIT_APP_PAGES=/play?ultimato=123 para auditar a corrida).
 for (const extra of (process.env.AUDIT_APP_PAGES || '').split(',').map((s) => s.trim()).filter(Boolean)) {
   APP_PAGES[`app/${extra.replace(/^\/+/, '').replace(/[^a-z0-9]+/gi, '-').replace(/-html$/, '') || 'raiz'}.html`] = extra;
 }
@@ -135,6 +137,10 @@ async function keyboard(page, w, h) {
   const report = {};
   for (const [tag, w, h, dpr] of SIZES) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: dpr, ignoreHTTPSErrors: true });
+    if (process.env.AUDIT_APP_STORAGE) {
+      const seed = JSON.parse(fs.readFileSync(process.env.AUDIT_APP_STORAGE, 'utf8'));
+      await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, seed);
+    }
     for (const p of PAGES) {
       if (filter && !filter.test(p)) continue;
       const page = await ctx.newPage();
@@ -144,6 +150,7 @@ async function keyboard(page, w, h) {
       await page.goto(url, { waitUntil: 'networkidle' }).catch((e) => errs.push(String(e)));
       if (p === 'app/landing.html') await page.waitForSelector('#landing[data-stage="ready"]', { timeout: 15000 }).catch(() => errs.push('landing não ficou pronta'));
       if (p === 'app/play.html') await page.waitForSelector('[data-testid="problem-library"]', { timeout: 15000 }).catch(() => errs.push('Quadro não abriu'));
+      if (APP && /ultimato/.test(APP_PAGES[p] || '')) await page.waitForSelector('[data-testid="rogue-hud"]', { timeout: 15000 }).catch(() => errs.push('corrida do Ultimato não abriu'));
       if (p.startsWith('vfx/')) await page.waitForSelector('html[data-ready="1"]', { timeout: 20000 }).catch(() => errs.push('vfx não ficou pronto'));
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(500);

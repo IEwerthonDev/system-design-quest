@@ -51,7 +51,7 @@ Os números abaixo são o **ruleset v1** (`ROGUE_RULES_V1`, dados em `libs/share
 - Estado inicial: desenho inicial (Cliente web → Load Balancer → App Server ×2 → SQL), **Integridade 100/100**, Grimório inicial com 6 tipos desbloqueados (`client_web`, `client_mobile`, `dns`, `load_balancer`, `app_server`, `sql_db`), nenhuma maldição, nenhuma relíquia, Espólio 0.
 - Carga da rodada r: `rps(r) = 1.000 × 1,45^(r−1)` (arredondado a 50), leitura 80 %. Rodada 10 = 28.350 RPS.
 - SLO base: disponibilidade **99,5 %**, p99 **≤ 300 ms**. Maldições podem apertar.
-- Teto de custo (Tesouro) da rodada r: `600 + 0,9 × rps(r)` USD/mês + bônus permanentes ganhos.
+- Teto de custo (Tesouro) da rodada r: `300 + 0,35 × rps(r)` USD/mês + bônus permanentes ganhos (ruleset `v2`; era `600 + 0,9 × rps` no rascunho e `400 + 0,5 × rps` até a sessão 11, BALANCEAMENTO §10 item 5).
 
 ### 5.2 Rodada
 1. **Construir:** o jogador edita o desenho no canvas (nós, arestas, réplicas, configs) usando só tipos desbloqueados. Réplicas e configs nunca são bloqueadas, só custam.

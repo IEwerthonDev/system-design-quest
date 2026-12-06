@@ -5,6 +5,9 @@ const KB = 1024;
 const minute = (max: number, global = false): RateWindow => ({ windowSec: 60, max, global });
 const hour = (max: number, global = true): RateWindow => ({ windowSec: 3600, max, global });
 
+/** Envios de corrida do Ultimato por usuário e hora (AD-058). */
+export const ROGUE_SUBMITS_PER_HOUR = 10;
+
 /**
  * Limites por rota. Janela `global` conta no KV (1 comando do Upstash por requisição e por sujeito);
  * as outras ficam na memória da instância. Por isso o KV entra onde o abuso custa (IA, escrita, login)
@@ -59,6 +62,8 @@ export const API_POLICIES = {
     ipLimits: [minute(30)],
     userLimits: [minute(20), hour(300)],
   },
+  rogueSubmit: { ...aiRoute('rogue'), userLimits: [minute(4), hour(ROGUE_SUBMITS_PER_HOUR)] },
+  rogueRead: readRoute('rogue-read'),
   cron: {
     name: 'cron',
     methods: ['GET', 'POST'],

@@ -65,6 +65,16 @@ export interface MountPaletteOptions {
   openSchools?: 'all' | ((category: ComponentCategory) => boolean);
   /** Where Enter places a component: next to the selected node when there is one. */
   placeNear?: () => { clientX: number; clientY: number } | null;
+  /**
+   * Ultimato's restricted Grimório (RG-02): locked types show a padlock and the text, and drag, tap and
+   * keyboard all refuse them (`onRefused` says why). `isNew` marks types won during the run.
+   */
+  lock?: {
+    isLocked(type: ComponentType): boolean;
+    isNew?(type: ComponentType): boolean;
+    onRefused?(type: ComponentType): void;
+    footerKey?: string;
+  };
 }
 
 export interface PaletteHandle {
@@ -80,7 +90,33 @@ export interface PaletteHandle {
   focusSearch(): void;
   setQuery(query: string): void;
   getResults(): ComponentType[];
+  /** Re-reads `lock` (a type was won as a reward). */
+  refreshLocks(): void;
   destroy(): void;
+}
+
+const SVG_NS_PALETTE = 'http://www.w3.org/2000/svg';
+
+function padlockIcon(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS_PALETTE, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'sdq-palette__lock');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  const body = document.createElementNS(SVG_NS_PALETTE, 'rect');
+  body.setAttribute('x', '5');
+  body.setAttribute('y', '11');
+  body.setAttribute('width', '14');
+  body.setAttribute('height', '10');
+  body.setAttribute('rx', '1.5');
+  const shackle = document.createElementNS(SVG_NS_PALETTE, 'path');
+  shackle.setAttribute('d', 'M8 11V8a4 4 0 0 1 8 0v3');
+  svg.append(body, shackle);
+  return svg;
 }
 
 export function resolvePaletteDropTarget(explicit?: HTMLElement): HTMLElement | null {
@@ -236,6 +272,15 @@ function injectPaletteStyles(root: HTMLElement): void {
     }
     .sdq-palette__item[data-active="true"] { border-color: var(--g-arcane); background: var(--g-arcane-night); }
     .sdq-palette__sub { display: block; font: 500 12px/1.2 var(--g-font-body); color: var(--g-dust); }
+    .sdq-palette__item[aria-disabled="true"] { cursor: not-allowed; border-style: dashed; background: none; }
+    .sdq-palette__item[aria-disabled="true"]:hover { border-color: var(--g-line-iron); background: none; }
+    .sdq-palette__item[aria-disabled="true"]:active { transform: none; }
+    .sdq-palette__item[aria-disabled="true"] .sdq-palette__glyph { opacity: 0.45; }
+    .sdq-palette__item[aria-disabled="true"] .sdq-palette__name { color: var(--g-ash); }
+    .sdq-palette__lock { width: 16px; height: 16px; color: var(--g-dust); flex: none; }
+    .sdq-palette__locked { display: flex; align-items: center; gap: 4px; font: 500 12px/1.2 var(--g-font-body); color: var(--g-dust); }
+    .sdq-palette__locked[hidden], .sdq-palette__new[hidden] { display: none; }
+    .sdq-palette__new { font: 600 12px var(--g-font-mono); color: var(--g-arcane-hi); }
     .sdq-palette__search {
       position: relative;
       display: flex;
@@ -533,7 +578,7 @@ export function mountPalette(
     clearBtn.setAttribute('aria-label', t('palette.searchClear'));
     clearBtn.title = t('palette.searchClear');
     resultsTip.textContent = t('palette.searchTip');
-    footer.textContent = t(query ? 'palette.footerSearch' : 'palette.footer');
+    footer.textContent = t(query ? 'palette.footerSearch' : (options.lock?.footerKey ?? 'palette.footer'));
     const collapsed = palette.classList.contains('sdq-palette--collapsed');
     collapseBtn.setAttribute('aria-label', t('palette.collapse'));
     collapseBtn.title = `${t('palette.collapse')} (Ctrl+B)`;
@@ -546,6 +591,7 @@ export function mountPalette(
 
   const onLocaleChange = (): void => {
     refreshChrome();
+    for (const apply of lockAppliers) apply();
     for (const apply of rarityWords) apply();
     if (query) renderResults();
   };
@@ -557,6 +603,7 @@ export function mountPalette(
   }
 
   const rarityWords: Array<() => void> = [];
+  const lockAppliers: Array<() => void> = [];
   let suppressClickUntil = 0;
   const items: HTMLLIElement[] = [];
   const allMetas = PALETTE_CATEGORY_ORDER.flatMap((c) => grouped.get(c) ?? []);
@@ -565,7 +612,14 @@ export function mountPalette(
   let resultTypes: ComponentType[] = [];
   let activeResult = 0;
 
+  const lock = options.lock;
+  const refuse = (type: ComponentType): boolean => {
+    if (!lock?.isLocked(type)) return false;
+    lock.onRefused?.(type);
+    return true;
+  };
   const placeFromKeyboard = (type: ComponentType): void => {
+    if (refuse(type)) return;
     const target = resolvePaletteDropTarget(options.dropTarget);
     if (!target) {
       return;
@@ -608,6 +662,31 @@ export function mountPalette(
       subEl.textContent = sub;
       item.append(subEl);
     }
+    if (lock) {
+      const locked = document.createElement('span');
+      locked.className = 'sdq-palette__locked';
+      locked.setAttribute('data-testid', `palette-locked-${meta.type}`);
+      const lockText = document.createElement('span');
+      locked.append(padlockIcon(), lockText);
+      const fresh = document.createElement('span');
+      fresh.className = 'sdq-palette__new';
+      item.append(locked, fresh);
+      const apply = (): void => {
+        const isLocked = lock.isLocked(meta.type);
+        item.draggable = !isLocked;
+        if (isLocked) item.setAttribute('aria-disabled', 'true');
+        else item.removeAttribute('aria-disabled');
+        locked.hidden = !isLocked;
+        lockText.textContent = t('rogue.locked.text');
+        const isNew = !isLocked && (lock.isNew?.(meta.type) ?? false);
+        fresh.hidden = !isNew;
+        fresh.textContent = t('rogue.palette.new');
+        item.setAttribute('aria-label', isLocked ? tReplace('rogue.locked.aria', { name: meta.label }) : tReplace('palette.addAria', { name: meta.label }));
+        item.title = isLocked ? `${meta.label}: ${t('rogue.locked.text')}` : meta.label;
+      };
+      apply();
+      lockAppliers.push(apply);
+    }
 
     item.addEventListener('keydown', (event: KeyboardEvent) => {
       switch (event.key) {
@@ -640,6 +719,10 @@ export function mountPalette(
     });
 
     item.addEventListener('dragstart', (event: DragEvent) => {
+      if (refuse(meta.type)) {
+        event.preventDefault();
+        return;
+      }
       if (!event.dataTransfer) {
         return;
       }
@@ -654,6 +737,7 @@ export function mountPalette(
       if (Date.now() < suppressClickUntil) {
         return;
       }
+      if (refuse(meta.type)) return;
       const coarse = isCoarsePointer();
       const phone = isPhoneLayout();
       // HTML5 DnD is unreliable on touch — tap-to-add is the mobile path.
@@ -869,6 +953,9 @@ export function mountPalette(
     },
     setQuery,
     getResults: () => [...resultTypes],
+    refreshLocks() {
+      for (const apply of lockAppliers) apply();
+    },
     setVisible(visible: boolean) {
       palette.hidden = !visible;
       fab.hidden = !visible;

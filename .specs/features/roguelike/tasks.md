@@ -5,7 +5,7 @@
 Execute com a skill `tlc-spec-driven` (fluxo Execute + Critical Rules). Uma task = um commit atômico, com o gate verde antes do commit. Testes derivam dos critérios de aceite (RG-xx da spec), nunca da implementação.
 
 **Spec:** `.specs/features/roguelike/spec.md` · **Design:** `.specs/features/roguelike/design.md`
-**Branch:** `feature/roguelike` · **Status:** aguardando aprovação
+**Branch:** `feature/roguelike` (domínio e servidor, T1–T14 e T24–T28, já na `main`) e `feature/ultimato-ui` (cliente) · **Status:** cliente T12, T15–T23, T29 e T30 feitos; falta o Verify independente do T23
 
 ## Matriz de testes
 
@@ -146,9 +146,9 @@ A Fase 7 depende de T7–T10 (efeitos, onda, gerador, reducer) e de T18–T19 (H
 ### T12 · Bots e relatório de balanceamento
 **Arquivos:** `scripts/rogue-sim.ts`, `docs/design/ROGUE-BALANCE.md` (gerado)
 **Aceite:**
-- [ ] Bots `idle`, `greedy`, `cache-first`, `textbook` rodam 200 sementes cada em < 60 s localmente.
-- [ ] Relatório com rodada da quebra, rodada do saque, pick rate e dano médio por maldição.
-- [ ] Metas do design §7.2 verificadas; o que falhar vira ajuste no ruleset (`v1` ainda não publicado) com o número antigo e o novo no relatório.
+- [x] Bots `idle`, `greedy`, `cache-first`, `textbook` rodam 200 sementes cada em < 60 s localmente.
+- [x] Relatório com rodada da quebra, rodada do saque, pick rate e dano médio por maldição.
+- [ ] Metas do design §7.2 verificadas; o que falhar vira ajuste no ruleset (`v1` ainda não publicado) com o número antigo e o novo no relatório. *Verificadas: as 4 metas falham (o `idle` chega à R6 em 65 de 200 sementes, o `greedy` vence 65 %, o `textbook` 56 %, e um caso isolado de 48 de dano no grau I); o relatório trouxe o teto atual e dois candidatos. Sessão 11: o usuário escolheu `300 + 0,35 × rps` e o `v2` mudou no lugar (o modo nunca foi jogado no ar); agora o `greedy` vence 29 %, o `textbook` 24 % (cumpre), o `idle` ainda chega à R6 em 65 sementes e o pior caso de grau I subiu para 60.*
 
 ## Fase 4 · Servidor
 
@@ -172,64 +172,64 @@ A Fase 7 depende de T7–T10 (efeitos, onda, gerador, reducer) e de T18–T19 (H
 ### T15 · `GameMode 'rogue'` e controller
 **Arquivos:** `client/src/rogue/rogue-controller.ts`, `rogue-storage.ts` (+tests), `client/src/test-hook.ts`
 **Aceite:**
-- [ ] Corrida em andamento sobrevive a recarregar a página (log em `sdq-rogue-run`).
-- [ ] `__GAME_STATE__.rogue` reflete o reducer (round, status, integrity, spoils, curses, offer, result).
-- [ ] Speedrun não tem entrada nem caminho de código para `rogue` (guarda).
+- [x] Corrida em andamento sobrevive a recarregar a página (log em `sdq-rogue-run`).
+- [x] `__GAME_STATE__.rogue` reflete o reducer (round, status, integrity, spoils, curses, offer, result).
+- [x] Speedrun não tem entrada nem caminho de código para `rogue` (guarda).
 
 ### T16 · Entrada no Quadro e link de semente
 **Arquivos:** `client/src/ui/problem-library.ts`, roteamento de `?ultimato=` (+tests)
 **Aceite (RG-01):**
-- [ ] Cartão "Ultimato" com "Jogar o do dia" e "Semente livre".
-- [ ] `?ultimato=123` inicia corrida livre; inválido mostra erro.
+- [x] Cartão "Ultimato" com "Jogar o do dia" e "Semente livre".
+- [x] `?ultimato=123` inicia corrida livre; inválido mostra erro.
 
 ### T17 · Grimório restrito e Juramento no canvas
 **Arquivos:** `client/src/ui/palette.ts`, `client/src/blueprint/*` (delete guard) (+tests)
 **Aceite (RG-02, RG-05.1–2):**
-- [ ] Tipos bloqueados com cadeado e texto; arrastar, tocar e teclado recusam.
-- [ ] Apagar a última âncora é recusado com a mensagem da maldição; `rogue_blocked_delete` emitido.
+- [x] Tipos bloqueados com cadeado e texto; arrastar, tocar e teclado recusam.
+- [x] Apagar a última âncora é recusado com a mensagem da maldição; `rogue_blocked_delete` emitido.
 
 ### T18 · HUD e aba Ultimato
 **Arquivos:** `client/src/ui/rogue-hud.ts`, `rogue-panel.ts`, `session-header.ts`, `canvas-layout.ts` (+tests)
 **Aceite:**
-- [ ] HUD com rodada, Integridade (`role="meter"`), custo/teto (budget-purse), Espólio, próxima carga, chips das maldições.
-- [ ] "Iniciar onda" é a ação principal; Submeter e Mentor não aparecem.
-- [ ] Aba Ultimato mostra a previsão "sem mudanças, esta onda: …" atualizada com debounce.
-- [ ] Layout ≤ 900 px usa a barra inferior do AD-048 (Iniciar onda no lugar de Submeter).
+- [x] HUD com rodada, Integridade (`role="meter"`), custo/teto (budget-purse), Espólio, próxima carga, chips das maldições.
+- [x] "Iniciar onda" é a ação principal; Submeter e Mentor não aparecem.
+- [x] Aba Ultimato mostra a previsão "sem mudanças, esta onda: …" atualizada com debounce.
+- [x] Layout ≤ 900 px usa a barra inferior do AD-048 (Iniciar onda no lugar de Submeter).
 
 ### T19 · Onda e Encruzilhada
 **Arquivos:** `client/src/ui/rogue-wave.ts`, `rogue-crossroads.ts` (+tests)
 **Aceite (RG-12):**
-- [ ] Faixa da onda com segmentos e resultado; movimento reduzido mostra o resultado direto.
-- [ ] 3 cartas num `radiogroup` (nome = maldição, descrição = impacto + recompensa); setas navegam; "Sacar e encerrar" sempre alcançável.
-- [ ] Mobile 390 px: lista vertical, ação fixa embaixo, alvos ≥ 44 px.
-- [ ] Raridade e perigo com palavra + ícone, não só cor.
+- [x] Faixa da onda com segmentos e resultado; movimento reduzido mostra o resultado direto.
+- [x] 3 cartas num `radiogroup` (nome = maldição, descrição = impacto + recompensa); setas navegam; "Sacar e encerrar" sempre alcançável.
+- [x] Mobile 390 px: lista vertical, ação fixa embaixo, alvos ≥ 44 px.
+- [x] Raridade e perigo com palavra + ícone, não só cor.
 
 ### T20 · Catálogo (Códex)
 **Arquivos:** `client/src/ui/rogue-codex.ts` (+test)
 **Aceite (RG-07):**
-- [ ] Lista completa com filtro por família e por estado ("Pode aparecer", "Bloqueada", "Ativa").
-- [ ] Estados recalculados quando o grafo muda; texto do pré-requisito vem de `describePrereq`.
+- [x] Lista completa com filtro por família e por estado ("Pode aparecer", "Bloqueada", "Ativa").
+- [x] Estados recalculados quando o grafo muda; texto do pré-requisito vem de `describePrereq`.
 
 ### T21 · Fim de corrida, ranking e XP
 **Arquivos:** `client/src/ui/rogue-end.ts`, `client/src/rogue/rogue-api.ts`, `libs/shared/src/progress/*`, `client/src/ui/xp-box.ts` (+tests)
 **Aceite (RG-06.4, RG-09 no cliente, RG-10):**
-- [ ] Tela final com pontuação provisória e depois a do servidor; erro de rede mantém a provisória com "não verificada".
-- [ ] `ProgressEvent { kind: 'rogue' }` uma vez; XP pela fórmula; conquistas novas.
-- [ ] `mergeProgress` e `sanitizeProgress` com o bloco `rogue` (propriedade comutativa/idempotente mantida).
+- [x] Tela final com pontuação provisória e depois a do servidor; erro de rede mantém a provisória com "não verificada".
+- [x] `ProgressEvent { kind: 'rogue' }` uma vez; XP pela fórmula; conquistas novas.
+- [x] `mergeProgress` e `sanitizeProgress` com o bloco `rogue` (propriedade comutativa/idempotente mantida).
 
 ## Fase 6 · Fechamento
 
 ### T22 · i18n, telemetria e acessibilidade
 **Aceite (RG-11):**
-- [ ] Paridade de chaves EN/PT no teste de i18n.
-- [ ] Eventos `rogue_*` com as propriedades do design §8, sem semente de corrida livre.
-- [ ] Revisão de teclado: corrida inteira jogável sem mouse.
+- [x] Paridade de chaves EN/PT no teste de i18n.
+- [x] Eventos `rogue_*` com as propriedades do design §8, sem semente de corrida livre.
+- [x] Revisão de teclado: corrida inteira jogável sem mouse.
 
 ### T23 · STATE.md e documentação
 **Aceite:**
-- [ ] AD-057 e AD-058 adicionadas ao `.specs/STATE.md`.
-- [ ] README ("O que diferencia o SDQ") cita o Ultimato.
-- [ ] Gate completo verde e Verify por sub-agente independente.
+- [x] AD-057 e AD-058 adicionadas ao `.specs/STATE.md`.
+- [x] README ("O que diferencia o SDQ") cita o Ultimato.
+- [ ] Gate completo verde e Verify por sub-agente independente. *Gate verde; Verify pendente.*
 
 ## Fase 7 · Bênçãos (design.md §13, spec §5.8, RG-13 a RG-15)
 
@@ -265,7 +265,7 @@ A Fase 7 depende de T7–T10 (efeitos, onda, gerador, reducer) e de T18–T19 (H
 - [ ] Status `blessing`, comando `bless` (escolha e `null`), expiração por onda, carga do Rollback.
 - [ ] `BOON_MISMATCH`, `NOT_AT_BLESSING`, `INVALID_INDEX`.
 - [ ] Replay de um log com Bênçãos dá a mesma pontuação do cliente.
-- [ ] Bots do T12 escolhem a Bênção de maior dano evitado (ou pulam se nenhuma evita dano); relatório com pick rate por Bênção e diferença de rodada de quebra com e sem Bênçãos. Números provisórios ajustados conforme `docs/design/BALANCEAMENTO.md`.
+- [x] Bots do T12 escolhem a Bênção de maior dano evitado (ou pulam se nenhuma evita dano); relatório com pick rate por Bênção e diferença de rodada de quebra com e sem Bênçãos. Números provisórios ajustados conforme `docs/design/BALANCEAMENTO.md`.
 
 ### T28 · Servidor: contadores das Bênçãos
 **Arquivos:** `server/src/rogue/service.ts` (+test)
@@ -276,16 +276,16 @@ A Fase 7 depende de T7–T10 (efeitos, onda, gerador, reducer) e de T18–T19 (H
 ### T29 · Tela da Bênção, HUD e Códex
 **Arquivos:** `client/src/ui/rogue-boon.ts`, `rogue-hud.ts`, `rogue-panel.ts`, `rogue-codex.ts`, `client/src/test-hook.ts` (+tests)
 **Aceite (RG-15.6–15.7):**
-- [ ] Tela conforme `docs/design/mockups/roguelike/bencao.html`: `radiogroup`, impacto previsto, duração, "Seguir sem bênção" com o valor.
-- [ ] HUD conforme `bencao-hud.html`: chips de Bênção depois das maldições, com o que falta.
-- [ ] Pato de borracha marca o nó no canvas (`data-duck`) e some quando expira.
-- [ ] Códex com a seção Bênçãos e estados calculados no desenho atual.
-- [ ] `__GAME_STATE__.rogue.boons` e `boonOffer`.
+- [x] Tela conforme `docs/design/mockups/roguelike/bencao.html`: `radiogroup`, impacto previsto, duração, "Seguir sem bênção" com o valor.
+- [x] HUD conforme `bencao-hud.html`: chips de Bênção depois das maldições, com o que falta.
+- [x] Pato de borracha marca o nó no canvas (`data-duck`) e some quando expira.
+- [x] Códex com a seção Bênçãos e estados calculados no desenho atual.
+- [x] `__GAME_STATE__.rogue.boons` e `boonOffer`.
 
 ### T30 · i18n, telemetria, conquista e AD-059
 **Aceite (RG-15.8):**
-- [ ] Paridade de chaves PT/EN das Bênçãos.
-- [ ] Eventos `rogue_boon_*` com as propriedades do design.md §13.13.
-- [ ] Conquista `rogue_ascetic` (XP 50) no `ACHIEVEMENT_XP`.
-- [ ] AD-059 adicionada ao `.specs/STATE.md`.
+- [x] Paridade de chaves PT/EN das Bênçãos.
+- [x] Eventos `rogue_boon_*` com as propriedades do design.md §13.13.
+- [x] Conquista `rogue_ascetic` (XP 50) no `ACHIEVEMENT_XP`.
+- [x] AD-059 adicionada ao `.specs/STATE.md`.
 

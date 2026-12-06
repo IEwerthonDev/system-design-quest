@@ -44,7 +44,7 @@ export function routeOf(pathname: string): RouteName {
 }
 
 /**
- * Links antigos que caíam em `/`: share (`/#sdq1.…`) e volta do OAuth (`/?auth=…`) vão direto pro
+ * Links antigos que caíam em `/`: share (`/#sdq1.…`), volta do OAuth (`/?auth=…`) e semente do Ultimato (`/?ultimato=…`) vão direto pro
  * jogo sem passar pela landing; `/?intro=1` vira `/`; `/?lang=en` vira `/en` (e `/en?lang=pt`, `/`).
  * Devolve a URL nova ou null.
  */
@@ -54,7 +54,7 @@ export function legacyRedirect({ pathname, search, hash }: UrlParts): string | n
   const hadIntro = params.has('intro');
   params.delete('intro');
   const lang = params.get('lang');
-  if (hash.startsWith(SHARE_PREFIX) || params.has('auth')) {
+  if (hash.startsWith(SHARE_PREFIX) || params.has('auth') || params.has('ultimato')) {
     const query = params.toString();
     return `${PLAY_PATH}${query ? `?${query}` : ''}${hash}`;
   }

@@ -2,7 +2,6 @@ import { mountPhaseNavigation } from './session/phase-navigation';
 import { setCanvasInteractive } from './ui/canvas-interactivity';
 import { loadPreferences, type UserPreferences } from './storage/preferences';
 import { getProblem, isArchivedProblemId, SANDBOX_PROBLEM_ID, type ArchitectureGraph, type DesignSessionStatus } from '@sdq/shared';
-import { fetchLeaderboard } from './leaderboard/leaderboard-api';
 import { mountProblemLibrary, type LibrarySelection } from './ui/problem-library';
 import { mountSessionsDashboard } from './ui/sessions-dashboard';
 import { clearShareHash, inspectShareHash } from './share/codec';
@@ -10,11 +9,21 @@ import { showAppNotice } from './ui/app-notice';
 import { isKnownAppPath, mountNotFound } from './ui/not-found';
 import { t } from './i18n/t';
 import { clearDraft, loadDraft } from './session/draft';
+import { reopenMode } from './session/session-store';
 import { sharedPayloadToDesignSession } from './share/share-design';
 import { PLAY_PATH, SANDBOX_PATH } from './routing/routes';
+import { getLocale } from './i18n/locale';
+import { tReplace } from './i18n/t';
+import { ULTIMATUM_ENABLED } from './landing/facts';
+import { createRogueController, type RogueController, type RogueStart } from './rogue/rogue-controller';
+import { readUltimatoParam, withUltimatoParam } from './rogue/rogue-start';
+import { loadProgressState } from './storage/progress';
+import { ultimatumGate } from './ui/mission-board-model';
 
 export interface BootstrapOptions {
   storage?: Storage;
+  /** VITE_ULTIMATUM_ENABLED by default (tests). */
+  ultimatumEnabled?: boolean;
   /** Injectable location for share-hash bootstrap (tests). */
   location?: Location;
   history?: Pick<History, 'replaceState'>;
@@ -23,12 +32,27 @@ export interface BootstrapOptions {
 let optionsStorage: Storage | undefined;
 let optionsHistory: Pick<History, 'replaceState'> | undefined;
 let optionsLocation: Pick<Location, 'pathname' | 'search' | 'hash'> | undefined;
+let optionsUltimatumEnabled = ULTIMATUM_ENABLED;
 
-/** A URL acompanha a tela do jogo sem empilhar histórico: Quadro = /play, Laboratório = /play/sandbox. */
-function syncPlayUrl(path: string): void {
+/**
+ * A URL acompanha a tela do jogo sem empilhar histórico: Quadro = /play, Laboratório = /play/sandbox,
+ * Ultimato = /play?ultimato=<semente> (recarregar volta à mesma corrida).
+ */
+function syncPlayUrl(path: string, run: { mode: 'daily' | 'free'; seed: number; dailyDate: string | null } | null = null): void {
   const loc = optionsLocation;
-  if (!loc || !optionsHistory || loc.pathname === path) return;
-  optionsHistory.replaceState(null, '', `${path}${loc.search ?? ''}`);
+  if (!loc || !optionsHistory) return;
+  const search = withUltimatoParam(loc.search ?? '', run);
+  if (loc.pathname === path && (loc.search ?? '') === search) return;
+  optionsHistory.replaceState(null, '', `${path}${search}`);
+}
+
+/** The Ultimato opens only with the flag on and F2 sealed (MISSOES-V2 §3.3), from the board or from a link. */
+function ultimatoGateNotice(storage?: Storage): string | null {
+  const locale = getLocale(storage);
+  const gate = ultimatumGate(loadProgressState(storage), optionsUltimatumEnabled, locale);
+  if (gate.status === 'soon') return t('rogue.link.soon');
+  if (gate.status === 'locked') return tReplace('rogue.link.locked', { kind: gate.requires.kind });
+  return null;
 }
 
 /** Clear UI chrome without destroying the blueprint host. */
@@ -49,12 +73,56 @@ export function clearAppUi(
   setCanvasInteractive(blueprintHost, false);
 }
 
+function startRogue(
+  container: HTMLElement,
+  blueprintHost: HTMLElement | null,
+  preferences: UserPreferences,
+  start: RogueStart,
+): void {
+  const blocked = ultimatoGateNotice(optionsStorage);
+  let controller: RogueController | null = null;
+  if (!blocked) {
+    try {
+      controller = createRogueController({ start, mode: 'rogue', storage: optionsStorage });
+    } catch {
+      controller = null;
+    }
+  }
+  if (!controller) {
+    syncPlayUrl(PLAY_PATH);
+    showLibrary(container, blueprintHost, preferences);
+    if (blocked) showAppNotice(container, blocked, { testId: 'rogue-link-blocked', closeLabel: t('notice.close'), timeoutMs: 8000 });
+    return;
+  }
+  syncPlayUrl(PLAY_PATH, controller.state());
+  mountPhaseNavigation(container, {
+    canvas: blueprintHost,
+    problemId: SANDBOX_PROBLEM_ID,
+    mode: 'rogue',
+    rogue: controller,
+    experienceLevel: preferences.experienceLevel,
+    storage: optionsStorage,
+    onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
+    onStartProblem: (id, nextMode) => restartWith(container, blueprintHost, preferences, id, nextMode),
+    onRogueRestart: (next) => {
+      clearAppUi(container, blueprintHost);
+      startRogue(container, blueprintHost, preferences, next);
+    },
+    onRogueEnded: () => syncPlayUrl(PLAY_PATH),
+  });
+}
+
 function startGame(
   container: HTMLElement,
   blueprintHost: HTMLElement | null,
   preferences: UserPreferences,
   selection: LibrarySelection,
 ): void {
+  if (selection.mode === 'rogue') {
+    if (selection.rogue) startRogue(container, blueprintHost, preferences, selection.rogue);
+    else showLibrary(container, blueprintHost, preferences);
+    return;
+  }
   syncPlayUrl(selection.mode === 'sandbox' && !selection.incident ? SANDBOX_PATH : PLAY_PATH);
   const notice = (): void => {
     if (selection.notice) showAppNotice(container, selection.notice, { testId: 'lab-notice', closeLabel: t('notice.close'), timeoutMs: 8000 });
@@ -170,7 +238,7 @@ function showSessionsDashboard(
       mountPhaseNavigation(container, {
         canvas: blueprintHost,
         problemId: record.problemId,
-        mode: record.mode ?? 'study',
+        mode: reopenMode(record.mode),
         designSession: record,
         experienceLevel: preferences.experienceLevel,
         storage: optionsStorage,
@@ -240,7 +308,7 @@ function showLibrary(
         mountPhaseNavigation(container, {
           canvas: blueprintHost,
           problemId: record.problemId,
-          mode: record.mode ?? 'study',
+          mode: reopenMode(record.mode),
           designSession: record,
           experienceLevel: preferences.experienceLevel,
           storage: optionsStorage,
@@ -252,7 +320,6 @@ function showLibrary(
           },
         });
       },
-      fetchLeaderboard,
     },
     optionsStorage,
   );
@@ -270,6 +337,7 @@ export function bootstrapApp(
   const history = options.history ?? (typeof window !== 'undefined' ? window.history : undefined);
   optionsHistory = history;
   optionsLocation = loc;
+  optionsUltimatumEnabled = options.ultimatumEnabled ?? ULTIMATUM_ENABLED;
   if (loc && !isKnownAppPath(loc.pathname)) {
     setCanvasInteractive(blueprintHost, false);
     mountNotFound(container, () => {
@@ -280,6 +348,21 @@ export function bootstrapApp(
     return;
   }
   const inspection = loc ? inspectShareHash(loc.hash) : { status: 'none' as const };
+  const ultimato = loc ? readUltimatoParam(loc.search) : { present: false as const };
+  if (ultimato.present && inspection.status === 'none') {
+    if (ultimato.start === null) {
+      syncPlayUrl(PLAY_PATH);
+      showLibrary(container, blueprintHost, preferences);
+      showAppNotice(container, tReplace('rogue.link.invalid', { seed: ultimato.raw.slice(0, 24) }), {
+        testId: 'rogue-link-invalid',
+        closeLabel: t('notice.close'),
+        timeoutMs: 8000,
+      });
+      return;
+    }
+    startRogue(container, blueprintHost, preferences, ultimato.start);
+    return;
+  }
   if (inspection.status === 'none' || !loc) {
     if (loc?.pathname === SANDBOX_PATH) {
       startGame(container, blueprintHost, preferences, { problemId: SANDBOX_PROBLEM_ID, mode: 'sandbox' });
