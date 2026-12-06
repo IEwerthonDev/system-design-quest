@@ -37,8 +37,17 @@ async function sheetsFor(loc: RuneLocale): Promise<RuneSheets> {
   return sheets;
 }
 
+/** Esc closes the panel first, before the canvas or a modal under it reacts. */
+function onKey(ev: KeyboardEvent): void {
+  if (ev.key !== 'Escape' || !state || state.root.hidden) return;
+  ev.stopImmediatePropagation();
+  ev.preventDefault();
+  close();
+}
+
 function close(): void {
   if (!state || state.root.hidden) return;
+  document.removeEventListener('keydown', onKey, true);
   state.root.hidden = true;
   document.documentElement.dataset.runeDrawer = 'closed';
   const back = state.opener;
@@ -64,7 +73,7 @@ function build(): DrawerState {
   index.type = 'button';
   index.className = 'rn-drawer__btn';
   index.setAttribute('data-testid', 'rune-drawer-index');
-  index.addEventListener('click', () => void render(null));
+  index.addEventListener('click', () => void render(null).then(() => body.focus({ preventScroll: true })));
   const page = document.createElement('a');
   page.className = 'rn-drawer__btn';
   page.target = '_blank';
@@ -86,13 +95,7 @@ function build(): DrawerState {
     const id = a?.dataset.rune;
     if (!a || !isRuneId(id)) return;
     ev.preventDefault();
-    void render(id);
-  });
-  root.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') {
-      ev.stopPropagation();
-      close();
-    }
+    void render(id).then(() => body.focus({ preventScroll: true }));
   });
   root.append(bar, body);
   document.body.append(root);
@@ -138,6 +141,7 @@ export async function showRuneDrawer(id: ComponentType | null, opener: HTMLEleme
   const wasOpen = !state.root.hidden;
   if (!wasOpen) state.opener = opener && !state.root.contains(opener) ? opener : null;
   state.root.hidden = false;
+  document.addEventListener('keydown', onKey, true);
   document.documentElement.dataset.runeDrawer = 'open';
   await render(id);
   state.body.focus({ preventScroll: true });

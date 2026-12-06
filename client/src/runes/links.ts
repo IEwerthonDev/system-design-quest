@@ -30,7 +30,7 @@ export const CURSE_COUNTER_RUNES: Readonly<Record<CurseId, readonly ComponentTyp
   bot_swarm: ['rate_limiter', 'waf'],
   bad_peering: ['cdn'],
   flaky_link: ['api_gateway'],
-  healthcheck_off: [],
+  healthcheck_off: ['load_balancer'],
   retry_storm: [],
   az_outage: ['nosql_db', 'object_storage', 'pub_sub', 'serverless'],
   region_outage: ['dns', 'cdn'],
