@@ -2,6 +2,7 @@ import type { ArchitectureFinding } from '../schema/architecture-graph';
 import type { GameMode, JudgeResult, Verdict } from '../schema/judge';
 import type { Difficulty, Locale, Problem } from '../schema/problem';
 import type { ChaosEventId } from '../resilience/failure-catalog';
+import type { RunResult } from '../rogue/score';
 import { listProblems, getProblem } from '../problems/index';
 import {
   isArchivedProblemId,
@@ -24,6 +25,8 @@ import {
   INCIDENT_GRADE_XP,
   POSTMORTEM_GRADE_XP,
   questXp,
+  rogueXp,
+  ROGUE_XP_CAP,
   STAR_XP,
   STARS_PER_MISSION,
   type IncidentGrade,
@@ -48,7 +51,12 @@ export type AchievementId =
   | 'full_sky'
   | 'unaided'
   | 'interviewer'
-  | 'veteran';
+  | 'veteran'
+  | 'rogue_cashout'
+  | 'rogue_victory'
+  | 'rogue_daily'
+  | 'rogue_flawless'
+  | 'rogue_stack';
 
 export const ACHIEVEMENT_XP: Record<AchievementId, number> = {
   first_seal: 25,
@@ -69,9 +77,21 @@ export const ACHIEVEMENT_XP: Record<AchievementId, number> = {
   unaided: 75,
   interviewer: 100,
   veteran: 25,
+  rogue_cashout: 25,
+  rogue_victory: 100,
+  rogue_daily: 50,
+  rogue_flawless: 100,
+  rogue_stack: 75,
 };
 
-export const ACHIEVEMENT_IDS = Object.keys(ACHIEVEMENT_XP) as AchievementId[];
+/** Ultimato achievements (RG-10.3): earned and counted, but kept out of the public grid until the mode ships. */
+export const ROGUE_ACHIEVEMENT_IDS: readonly AchievementId[] = ['rogue_cashout', 'rogue_victory', 'rogue_daily', 'rogue_flawless', 'rogue_stack'];
+
+export const ACHIEVEMENT_IDS = (Object.keys(ACHIEVEMENT_XP) as AchievementId[]).filter((id) => !ROGUE_ACHIEVEMENT_IDS.includes(id));
+
+/** Clean rounds of `rogue_flawless` and curses held at victory of `rogue_stack`. */
+export const ROGUE_FLAWLESS_ROUNDS = 10;
+export const ROGUE_STACK_CURSES = 4;
 
 export interface QuestRecord {
   problemId: string;
@@ -100,10 +120,20 @@ export interface IncidentRecord {
   updatedAt: string;
 }
 
+export interface RogueRecord {
+  /** `daily:AAAA-MM-DD` or `seed:<seed>:<rules>`. */
+  runKey: string;
+  bestXp: number;
+  bestResult: RunResult;
+  updatedAt: string;
+}
+
 export interface ProgressState {
   v: 2;
   quests: Record<string, QuestRecord>;
   incidents: Record<string, IncidentRecord>;
+  /** Ultimato runs by runKey; absent until the first run (design §10). */
+  rogue?: Record<string, RogueRecord>;
   achievements: Partial<Record<AchievementId, string>>;
   counters: { comparisons: number; survivedEvents: ChaosEventId[] };
 }
@@ -125,7 +155,17 @@ export type ProgressEvent =
   | { kind: 'star'; problemId: string; starId: string; at: string }
   | { kind: 'followUp'; problemId: string; followUpId: string; at: string }
   | { kind: 'estimate'; problemId: string; at: string }
-  | { kind: 'hint'; problemId: string; level: 1 | 2 | 3; at: string };
+  | { kind: 'hint'; problemId: string; level: 1 | 2 | 3; at: string }
+  | {
+      kind: 'rogue';
+      runKey: string;
+      result: RunResult;
+      cleanRounds: number;
+      woundedRounds: number;
+      /** Curses held when the run ended (one per crossroads). */
+      activeCurses: number;
+      at: string;
+    };
 
 export interface ProgressOutcome {
   state: ProgressState;
@@ -270,6 +310,28 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
     if (prev && prev.xp > 0) breakdown.push({ key: 'alreadyEarned', amount: -Math.min(prev.xp, xp) });
     if (gradeAtLeast(e.grade, 'A')) trigger.push('survivor');
     if (e.postmortemGrade && gradeAtLeast(e.postmortemGrade, 'A')) trigger.push('scribe');
+  } else if (e.kind === 'rogue') {
+    if (!isRogueRunKey(e.runKey) || !RUN_RESULTS.has(e.result)) return { state: s, xpGained: 0, breakdown: [], unlocked: [] };
+    const victory = e.result === 'victory';
+    const xp = rogueXp(e.cleanRounds, e.woundedRounds, victory);
+    const runs = state.rogue ?? {};
+    const prev = runs[e.runKey];
+    const record: RogueRecord = {
+      runKey: e.runKey,
+      bestXp: Math.max(prev?.bestXp ?? 0, xp),
+      bestResult: prev ? bestRunResult(prev.bestResult, e.result) : e.result,
+      updatedAt: prev ? maxIso(prev.updatedAt, e.at) : e.at,
+    };
+    const next = capRogue({ ...runs, [e.runKey]: record });
+    state = { ...state, rogue: next };
+    questGain = Math.max(0, rogueTotal(next) - rogueTotal(runs));
+    if (xp > 0) breakdown.push({ key: 'rogue', amount: xp, detail: e.result });
+    if (prev && prev.bestXp > 0 && xp > 0) breakdown.push({ key: 'alreadyEarned', amount: -Math.min(prev.bestXp, xp) });
+    if (e.result === 'cashout') trigger.push('rogue_cashout');
+    if (victory) trigger.push('rogue_victory');
+    if (e.runKey.startsWith('daily:')) trigger.push('rogue_daily');
+    if (e.cleanRounds >= ROGUE_FLAWLESS_ROUNDS) trigger.push('rogue_flawless');
+    if (victory && e.activeCurses >= ROGUE_STACK_CURSES) trigger.push('rogue_stack');
   }
 
   const unlocked = unlock(state, earnedAchievements(state, trigger), e.at);
@@ -295,6 +357,7 @@ export function totalXp(s: ProgressState): number {
   let total = 0;
   for (const q of Object.values(s.quests)) total += q.bestXp + questBonusXp(q);
   for (const i of Object.values(s.incidents)) total += i.xp;
+  for (const r of Object.values(s.rogue ?? {})) total += r.bestXp;
   for (const id of Object.keys(s.achievements) as AchievementId[]) total += ACHIEVEMENT_XP[id] ?? 0;
   return total;
 }
@@ -330,6 +393,38 @@ function mergeIncident(a: IncidentRecord, b: IncidentRecord): IncidentRecord {
   return { key: a.key, bestGrade: bestGrade(a.bestGrade, b.bestGrade), xp: Math.max(a.xp, b.xp), updatedAt: maxIso(a.updatedAt, b.updatedAt) };
 }
 
+const RUN_RESULTS = new Set<string>(['victory', 'cashout', 'broken']);
+const RUN_RESULT_RANK: Record<RunResult, number> = { victory: 2, cashout: 1, broken: 0 };
+const ROGUE_KEY = /^(daily:\d{4}-\d{2}-\d{2}|seed:\d{1,10}:[a-z0-9]{1,8})$/;
+
+export function isRogueRunKey(key: unknown): key is string {
+  return typeof key === 'string' && ROGUE_KEY.test(key);
+}
+
+function bestRunResult(a: RunResult, b: RunResult): RunResult {
+  return RUN_RESULT_RANK[a] >= RUN_RESULT_RANK[b] ? a : b;
+}
+
+function rogueTotal(runs: Record<string, RogueRecord>): number {
+  let total = 0;
+  for (const r of Object.values(runs)) total += r.bestXp;
+  return total;
+}
+
+function mergeRogue(a: RogueRecord, b: RogueRecord): RogueRecord {
+  return { runKey: a.runKey, bestXp: Math.max(a.bestXp, b.bestXp), bestResult: bestRunResult(a.bestResult, b.bestResult), updatedAt: maxIso(a.updatedAt, b.updatedAt) };
+}
+
+/** Keeps the `PROGRESS_LIMITS.rogue` best runs (XP ↓, then runKey), so a long history never invalidates the state. */
+function capRogue(runs: Record<string, RogueRecord>): Record<string, RogueRecord> {
+  const keys = Object.keys(runs);
+  if (keys.length <= PROGRESS_LIMITS.rogue) return runs;
+  const kept = keys.sort((x, y) => runs[y]!.bestXp - runs[x]!.bestXp || (x < y ? -1 : x > y ? 1 : 0)).slice(0, PROGRESS_LIMITS.rogue);
+  const out: Record<string, RogueRecord> = {};
+  for (const key of kept.sort()) out[key] = runs[key]!;
+  return out;
+}
+
 function mergeRecords<T>(a: Record<string, T>, b: Record<string, T>, fn: (x: T, y: T) => T): Record<string, T> {
   const out: Record<string, T> = {};
   for (const key of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
@@ -346,10 +441,12 @@ export function mergeProgress(a: ProgressState, b: ProgressState): ProgressState
   for (const id of [...new Set([...Object.keys(a.achievements), ...Object.keys(b.achievements)])].sort() as AchievementId[]) {
     achievements[id] = minIso(a.achievements[id], b.achievements[id]);
   }
+  const rogue = mergeRecords(a.rogue ?? {}, b.rogue ?? {}, mergeRogue);
   return {
     v: 2,
     quests: mergeRecords(a.quests, b.quests, mergeQuest),
     incidents: mergeRecords(a.incidents, b.incidents, mergeIncident),
+    ...(Object.keys(rogue).length ? { rogue } : {}),
     achievements,
     counters: {
       comparisons: Math.max(a.counters.comparisons, b.counters.comparisons),
@@ -452,7 +549,7 @@ export function nextMission(state: ProgressState): V2MissionId | null {
   return missionTrack(state).find((m) => m.open && !m.sealed)?.id ?? null;
 }
 
-export const PROGRESS_LIMITS = { quests: 200, incidents: 500 } as const;
+export const PROGRESS_LIMITS = { quests: 200, incidents: 500, rogue: 200 } as const;
 
 const VERDICTS = new Set(['PASS', 'PARTIAL', 'FAIL']);
 const GRADES = new Set(['S', 'A', 'B', 'C', 'D']);
@@ -516,6 +613,18 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
     const x = i as Record<string, unknown>;
     if (!str(key, 200) || !x || x.key !== key || !GRADES.has(x.bestGrade as string) || !n(x.xp, 1_000) || !str(x.updatedAt, 40)) return null;
     out.incidents[key] = { key, bestGrade: x.bestGrade as IncidentGrade, xp: Math.round(x.xp), updatedAt: x.updatedAt };
+  }
+  if (r.rogue !== undefined) {
+    if (!r.rogue || typeof r.rogue !== 'object' || Array.isArray(r.rogue)) return null;
+    const runs: Record<string, RogueRecord> = {};
+    for (const [key, v] of Object.entries(r.rogue as Record<string, unknown>)) {
+      const x = v as Record<string, unknown>;
+      if (!isRogueRunKey(key) || !x || x.runKey !== key || !n(x.bestXp, ROGUE_XP_CAP) || !RUN_RESULTS.has(x.bestResult as string)) return null;
+      if (!str(x.updatedAt, 40) || !ISO.test(x.updatedAt)) return null;
+      runs[key] = { runKey: key, bestXp: Math.round(x.bestXp), bestResult: x.bestResult as RunResult, updatedAt: x.updatedAt };
+    }
+    const capped = capRogue(runs);
+    if (Object.keys(capped).length) out.rogue = capped;
   }
   for (const [id, at] of Object.entries(achievementsIn)) {
     if (!(id in ACHIEVEMENT_XP) || !str(at, 40)) return null;
