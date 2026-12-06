@@ -1009,7 +1009,7 @@ export const CATALOG_EN: UiCatalog = {
     'e.g. cache-aside; 5m TTL; LRU eviction; invalidate on write',
   'config.hitRate': 'Hit rate',
   'config.hitRate.result': 'Resulting hit rate',
-  'config.hitRate.cacheHint': '{k} of {n} keys fit in memory. More memory or a longer TTL raises it; you no longer type it in.',
+  'config.hitRate.cacheHint': '{k} of {n} keys fit in memory. More memory or a longer TTL raises it, and every GB shows up on the bill.',
   'config.hitRate.cdnHint': 'Comes from the TTL: every expiry sends one request back to the origin.',
   'config.cacheTtl': 'Entry TTL (s)',
   'config.ttl': 'TTL (seconds)',

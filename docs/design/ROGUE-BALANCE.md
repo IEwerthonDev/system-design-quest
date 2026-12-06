@@ -1,9 +1,9 @@
 # Balanceamento do Ultimato — relatório dos bots
 
-> Gerado por `npx tsx scripts/rogue-sim.ts --seeds 200` (ruleset `v3`). Não edite à mão: rode o script de novo.
+> Gerado por `npx tsx scripts/rogue-sim.ts --seeds 200` (ruleset `v2`). Não edite à mão: rode o script de novo.
 
-Ruleset `v3`: carga `1000 × 1,45^(r−1)`, Tesouro (teto) `300 + 0,35 × rps` + bônus, SLO 99,5 % / p99 300 ms, Integridade 100.
-200 sementes por bot (sementes `7919 × i`), 4 bots, mais a mesma rodada sem Bênçãos: 82,9 s no total (idle 6,1 s, greedy 13,0 s, cache-first 11,3 s, textbook 10,4 s).
+Ruleset `v2`: carga `1000 × 1,45^(r−1)`, Tesouro (teto) `300 + 0,35 × rps` + bônus, SLO 99,5 % / p99 300 ms, Integridade 100.
+200 sementes por bot (sementes `7919 × i`), 4 bots, mais a mesma rodada sem Bênçãos: 73,0 s no total (idle 4,2 s, greedy 14,8 s, cache-first 16,3 s, textbook 10,1 s).
 
 ## Bots
 
@@ -126,7 +126,7 @@ Pick rate = escolhida ÷ oferecida (todas as mãos de todos os bots). Dano = dan
 
 ## Leitura
 
-- Com o Tesouro do `v3` o teto para o `greedy` em 17 % das ondas e ele vence 32% das corridas só somando réplicas onde a previsão da aba Ultimato aponta. O `idle` sempre quebra, então a corrida não é trivial; os bots têm previsão perfeita e tentam até 14 vezes por rodada, então a taxa de vitória de quem joga de verdade deve ser menor.
+- Com o Tesouro do `v2` o teto para o `greedy` em 17 % das ondas e ele vence 32% das corridas só somando réplicas onde a previsão da aba Ultimato aponta. O `idle` sempre quebra, então a corrida não é trivial; os bots têm previsão perfeita e tentam até 14 vezes por rodada, então a taxa de vitória de quem joga de verdade deve ser menor.
 - O teto era `400 + 0,5 × rps` (o `greedy` vencia 65 %, o `textbook` 56 %). Como o Ultimato nunca foi jogado no ar (UI atrás de `VITE_ULTIMATUM_ENABLED`), não há corrida gravada para preservar e o `v2` foi alterado no lugar, sem `v3`. Rode com `--proposal-cap 400,0.5` para comparar com o teto antigo.
 - Os bônus de Tesouro ficaram como estavam: a recompensa "Tesouro: +$X" é fixa por perigo e rodada e os Créditos de nuvem multiplicam o teto (×1,12), e nenhuma linha deste relatório aponta excesso (dano de custo 0, `greedy` perto do alvo). Se o Tesouro ganho começar a anular o teto, o ajuste previsto é ×0,7 na recompensa.
 - Bênçãos sem efeito na previsão da onda (as de Integridade, runa, Encruzilhada e carga de Rollback) aparecem com 0 % porque o bot só escolhe pelo dano evitado previsto; isso é limite do bot, não prova de Bênção fraca.
