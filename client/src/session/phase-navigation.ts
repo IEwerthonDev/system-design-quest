@@ -256,6 +256,8 @@ export function mountPhaseNavigation(
 ): PhaseNavigation {
   const problemId = options.problemId ?? URL_SHORTENER_ID;
   const mode = options.mode ?? 'study';
+  /** The judge and the saved sessions only know the mission modes; an Ultimato run is never judged. */
+  const judgedMode = mode === 'rogue' ? 'sandbox' : mode;
   const isSandbox = mode === 'sandbox' || problemId === SANDBOX_PROBLEM_ID;
   const guidedMode = options.guidedMode ?? false;
   const experienceLevel = options.experienceLevel ?? null;
@@ -376,7 +378,7 @@ export function mountPhaseNavigation(
       graph: getGraph(),
       requirements: getRequirements(),
       judgeResult: getJudgeResult(),
-      mode: session.mode,
+      mode: session.mode === 'rogue' ? 'sandbox' : session.mode,
     };
     try {
       await upsertSessionFn(input);
@@ -1838,7 +1840,7 @@ export function mountPhaseNavigation(
           problemId,
           requirements: getRequirements(),
           graph: normalizeGraph(graph),
-          mode,
+          mode: judgedMode,
           locale: getLocale(),
         }),
         onSubmitStart: () => {
@@ -2017,7 +2019,7 @@ export function mountPhaseNavigation(
           kind: 'judged',
           problem,
           result: judgeResult,
-          mode,
+          mode: judgedMode,
           elapsedMs: active ? getElapsedMs(active, now) : undefined,
           findings: analyzeTopology(getGraph()),
           locale: getLocale(),

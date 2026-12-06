@@ -2,10 +2,11 @@ import { CATALOG_EN, type UiStringKey } from './catalog-en';
 import { CATALOG_PT_BR } from './catalog-pt-BR';
 import { getLocale, type Locale } from './locale';
 import { MISSION_UI_EN, MISSION_UI_PT_BR } from './catalog-mission';
+import { ROGUE_UI_EN, ROGUE_UI_PT_BR } from './catalog-rogue';
 
 const CATALOGS: Record<Locale, Record<string, string>> = {
-  en: { ...CATALOG_EN, ...MISSION_UI_EN },
-  'pt-BR': { ...CATALOG_PT_BR, ...MISSION_UI_PT_BR },
+  en: { ...CATALOG_EN, ...MISSION_UI_EN, ...ROGUE_UI_EN },
+  'pt-BR': { ...CATALOG_PT_BR, ...MISSION_UI_PT_BR, ...ROGUE_UI_PT_BR },
 };
 
 /**
