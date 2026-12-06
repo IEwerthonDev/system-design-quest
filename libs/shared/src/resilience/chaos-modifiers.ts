@@ -280,3 +280,66 @@ export function resolveChaosEffects(
   }
   return fx;
 }
+
+/** Effects that change nothing: the identity of `composeChaosEffects`. */
+export function neutralChaosEffects(): ChaosEffects {
+  return emptyEffects('', '');
+}
+
+function mergeProduct(target: Record<string, number>, source: Record<string, number>): void {
+  for (const [id, v] of Object.entries(source)) target[id] = (target[id] ?? 1) * v;
+}
+
+function mergeFailure(target: Record<string, number>, source: Record<string, number>): void {
+  for (const [id, v] of Object.entries(source)) target[id] = 1 - (1 - (target[id] ?? 0)) * (1 - Math.min(1, Math.max(0, v)));
+}
+
+/** Several failures at once (AD-057): capacity and service multiply, failure rates combine as independent. */
+export function composeChaosEffects(list: readonly ChaosEffects[]): ChaosEffects {
+  if (list.length === 0) return neutralChaosEffects();
+  if (list.length === 1) return list[0]!;
+  const out = neutralChaosEffects();
+  const hit: number[] = [];
+  const en: string[] = [];
+  const pt: string[] = [];
+  for (const fx of list) {
+    mergeProduct(out.capacityMultiplierByNode, fx.capacityMultiplierByNode);
+    mergeProduct(out.serviceMultiplierByNode, fx.serviceMultiplierByNode);
+    mergeFailure(out.errorRateByNode, fx.errorRateByNode);
+    mergeFailure(out.writeErrorRateByNode, fx.writeErrorRateByNode);
+    out.ingressMultiplier *= fx.ingressMultiplier;
+    out.extraRttMs += fx.extraRttMs;
+    out.hopLossRate = 1 - (1 - out.hopLossRate) * (1 - fx.hopLossRate);
+    if (fx.hitRateOverride != null) hit.push(fx.hitRateOverride);
+    out.regionOutage ||= fx.regionOutage;
+    out.surgeIsExcess ||= fx.surgeIsExcess;
+    out.fanOutBurstMessages += fx.fanOutBurstMessages;
+    out.outageSeconds = Math.max(out.outageSeconds, fx.outageSeconds);
+    out.targetNodeId ??= fx.targetNodeId;
+    if (fx.reasonEn) en.push(fx.reasonEn);
+    if (fx.reasonPt) pt.push(fx.reasonPt);
+  }
+  out.hitRateOverride = hit.length > 0 ? Math.min(...hit) : null;
+  out.reasonEn = en.join(' + ');
+  out.reasonPt = pt.join(' + ');
+  return out;
+}
+
+function scaleEach(source: Record<string, number>, f: (v: number) => number): Record<string, number> {
+  return Object.fromEntries(Object.entries(source).map(([id, v]) => [id, f(v)]));
+}
+
+/** The same failure at intensity k (curse tiers: I = 0.5, II = 1, III = 1.5); k = 1 is the identity. */
+export function scaleChaosEffects(fx: ChaosEffects, k: number): ChaosEffects {
+  if (k === 1) return fx;
+  return {
+    ...fx,
+    capacityMultiplierByNode: scaleEach(fx.capacityMultiplierByNode, (c) => Math.max(0, 1 - (1 - c) * k)),
+    serviceMultiplierByNode: scaleEach(fx.serviceMultiplierByNode, (s) => Math.max(0, 1 + (s - 1) * k)),
+    errorRateByNode: scaleEach(fx.errorRateByNode, (e) => Math.min(1, e * k)),
+    writeErrorRateByNode: scaleEach(fx.writeErrorRateByNode, (e) => Math.min(1, e * k)),
+    ingressMultiplier: Math.max(0, 1 + (fx.ingressMultiplier - 1) * k),
+    extraRttMs: fx.extraRttMs * k,
+    hopLossRate: Math.min(1, fx.hopLossRate * k),
+  };
+}

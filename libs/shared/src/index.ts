@@ -93,7 +93,7 @@ export type {
   ChaosEventId,
   ChaosEventScope,
 } from './resilience/failure-catalog';
-export { pickChaosTarget, resolveChaosEffects } from './resilience/chaos-modifiers';
+export { composeChaosEffects, neutralChaosEffects, pickChaosTarget, resolveChaosEffects, scaleChaosEffects } from './resilience/chaos-modifiers';
 export {
   BOT_SWARM_KEY_SHARE,
   CELEBRITY_WINDOW_SECONDS,
