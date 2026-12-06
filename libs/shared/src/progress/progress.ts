@@ -16,6 +16,7 @@ import {
 import {
   bestGrade,
   bestVerdict,
+  DIAGNOSIS_XP,
   ESTIMATE_XP,
   FOLLOW_UP_XP,
   FOLLOW_UPS_PER_MISSION,
@@ -139,6 +140,8 @@ export interface ProgressState {
   incidents: Record<string, IncidentRecord>;
   /** Ultimato runs by runKey; absent until the first run (design §10). */
   rogue?: Record<string, RogueRecord>;
+  /** UTC days (YYYY-MM-DD, sorted) whose daily diagnosis the player fixed; absent until the first. */
+  diagnosis?: string[];
   achievements: Partial<Record<AchievementId, string>>;
   counters: { comparisons: number; survivedEvents: ChaosEventId[] };
 }
@@ -163,6 +166,7 @@ export type ProgressEvent =
   | { kind: 'followUp'; problemId: string; followUpId: string; at: string }
   | { kind: 'estimate'; problemId: string; at: string }
   | { kind: 'hint'; problemId: string; level: 1 | 2 | 3; at: string }
+  | { kind: 'diagnosis'; date: string; at: string }
   | {
       kind: 'rogue';
       runKey: string;
@@ -322,6 +326,12 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
     if (prev && prev.xp > 0) breakdown.push({ key: 'alreadyEarned', amount: -Math.min(prev.xp, xp) });
     if (gradeAtLeast(e.grade, 'A')) trigger.push('survivor');
     if (e.postmortemGrade && gradeAtLeast(e.postmortemGrade, 'A')) trigger.push('scribe');
+  } else if (e.kind === 'diagnosis') {
+    const days = state.diagnosis ?? [];
+    if (!UTC_DAY.test(e.date) || days.includes(e.date)) return { state: s, xpGained: 0, breakdown: [], unlocked: [] };
+    state = { ...state, diagnosis: capDays(union(days, [e.date])) };
+    questGain = DIAGNOSIS_XP;
+    breakdown.push({ key: 'diagnosis', amount: DIAGNOSIS_XP, detail: e.date });
   } else if (e.kind === 'rogue') {
     if (!isRogueRunKey(e.runKey) || !RUN_RESULTS.has(e.result)) return { state: s, xpGained: 0, breakdown: [], unlocked: [] };
     const victory = e.result === 'victory';
@@ -371,6 +381,7 @@ export function totalXp(s: ProgressState): number {
   for (const q of Object.values(s.quests)) total += q.bestXp + questBonusXp(q);
   for (const i of Object.values(s.incidents)) total += i.xp;
   for (const r of Object.values(s.rogue ?? {})) total += r.bestXp;
+  total += (s.diagnosis?.length ?? 0) * DIAGNOSIS_XP;
   for (const id of Object.keys(s.achievements) as AchievementId[]) total += ACHIEVEMENT_XP[id] ?? 0;
   return total;
 }
@@ -460,11 +471,13 @@ export function mergeProgress(a: ProgressState, b: ProgressState): ProgressState
     achievements[id] = minIso(a.achievements[id], b.achievements[id]);
   }
   const rogue = mergeRecords(a.rogue ?? {}, b.rogue ?? {}, mergeRogue);
+  const diagnosis = capDays(union(a.diagnosis ?? [], b.diagnosis ?? []));
   return {
     v: 2,
     quests: mergeRecords(a.quests, b.quests, mergeQuest),
     incidents: mergeRecords(a.incidents, b.incidents, mergeIncident),
     ...(Object.keys(rogue).length ? { rogue } : {}),
+    ...(diagnosis.length ? { diagnosis } : {}),
     achievements,
     counters: {
       comparisons: Math.max(a.counters.comparisons, b.counters.comparisons),
@@ -523,7 +536,30 @@ export function nextMissionAfter(state: ProgressState, currentId: string | null)
   return missionTrack(state).find((m) => m.open && !m.sealed && m.id !== currentId)?.id ?? null;
 }
 
-export const PROGRESS_LIMITS = { quests: 200, incidents: 500, rogue: 200 } as const;
+export const PROGRESS_LIMITS = { quests: 200, incidents: 500, rogue: 200, diagnosis: 400 } as const;
+
+const UTC_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Keeps the most recent `PROGRESS_LIMITS.diagnosis` days, so a long habit never invalidates the state. */
+function capDays(days: string[]): string[] {
+  return days.length <= PROGRESS_LIMITS.diagnosis ? days : days.slice(-PROGRESS_LIMITS.diagnosis);
+}
+
+function previousDay(day: string): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Consecutive fixed diagnoses ending today, or yesterday when today's is still open. */
+export function diagnosisStreak(state: ProgressState, today: string): number {
+  const days = new Set(state.diagnosis ?? []);
+  let day = days.has(today) ? today : previousDay(today);
+  let streak = 0;
+  while (days.has(day)) {
+    streak += 1;
+    day = previousDay(day);
+  }
+  return streak;
+}
 
 const VERDICTS = new Set(['PASS', 'PARTIAL', 'FAIL']);
 const GRADES = new Set(['S', 'A', 'B', 'C', 'D']);
@@ -600,6 +636,11 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
     }
     const capped = capRogue(runs);
     if (Object.keys(capped).length) out.rogue = capped;
+  }
+  if (r.diagnosis !== undefined) {
+    if (!Array.isArray(r.diagnosis) || r.diagnosis.length > PROGRESS_LIMITS.diagnosis || !r.diagnosis.every((d) => typeof d === 'string' && UTC_DAY.test(d))) return null;
+    const days = union([], r.diagnosis as string[]);
+    if (days.length) out.diagnosis = days;
   }
   for (const [id, at] of Object.entries(achievementsIn)) {
     if (!(id in ACHIEVEMENT_XP) || !str(at, 40)) return null;

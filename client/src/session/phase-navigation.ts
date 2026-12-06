@@ -3,6 +3,7 @@ import {
   analyzeTopology,
   applySimulationChange,
   DEFAULT_SIMULATION,
+  diagnosisStreak,
   deriveLiveMetrics,
   evaluateCostBudget,
   levelOf,
@@ -75,6 +76,8 @@ import { mountMissionPanel, type MissionPanel } from '../ui/mission-panel';
 import { mountMissionCelebration } from '../ui/mission-celebration';
 import { renderResultMission, submissionGoals } from '../ui/result-mission';
 import { loadProgressState } from '../storage/progress';
+import { mountDiagnosisCheck } from '../diagnosis/diagnosis-check';
+import type { DailyDiagnosis } from '../diagnosis/daily-diagnosis';
 import { currentGoal, goalStatusText, openGoalTitles } from '../mission/goal-status';
 import { createMissionTracker, type MissionChange, type MissionClock, type MissionSnapshot, type MissionTracker } from '../mission/mission-tracker';
 import { mountFindingsPanel } from '../ui/findings-panel';
@@ -168,6 +171,8 @@ export interface MountPhaseNavigationOptions {
   rogueWave?: RogueWaveOptions;
   /** Free lab: load a starter design and start an incident drill right away (F4). */
   startIncident?: boolean;
+  /** Free lab: today's diagnosis, checked on the player's drawing from a card over the canvas. */
+  diagnosis?: DailyDiagnosis;
   /** Game clock for incident drills (tests pass a manual clock). */
   incidentClock?: IncidentClock;
   /** Seed for incident drills (tests); defaults to the time. */
@@ -1961,6 +1966,17 @@ export function mountPhaseNavigation(
     onExpire: () => showNotice('interview-expired', t('interview.expired'), 9000),
   });
 
+  const diagnosisCheck = options.diagnosis && isSandbox && !isRogue
+    ? mountDiagnosisCheck(shell, {
+        diagnosis: options.diagnosis,
+        getGraph,
+        onFixed: (date) => {
+          const outcome = recordProgress({ kind: 'diagnosis', date, at: new Date(now()).toISOString() });
+          return { xp: outcome?.xpGained ?? 0, streak: diagnosisStreak(loadProgressState(options.storage), date) };
+        },
+      })
+    : null;
+
   const submitPanel = isSandbox
     ? null
     : mountSubmitPanel(shell, {
@@ -2316,6 +2332,7 @@ export function mountPhaseNavigation(
       quickChaos?.destroy();
       submitPanel?.root.remove();
       timerPanel.destroy();
+      diagnosisCheck?.destroy();
       destroyConfirmModal();
     },
   };

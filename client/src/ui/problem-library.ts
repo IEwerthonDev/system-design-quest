@@ -1,4 +1,5 @@
 import {
+  diagnosisStreak,
   formatUsd,
   levelOf,
   questXpPreview,
@@ -26,7 +27,7 @@ import { loadProgressState } from '../storage/progress';
 import { loadVersions } from '../storage/versions';
 import { isProgressSynced, syncProgress } from '../progress/progress-sync';
 import { mountProfilePanel } from './profile-panel';
-import { dailyDiagnosis } from '../diagnosis/daily-diagnosis';
+import { dailyDiagnosis, type DailyDiagnosis } from '../diagnosis/daily-diagnosis';
 import { landingPath } from '../routing/routes';
 import { ULTIMATUM_ENABLED } from '../landing/facts';
 import { savedRunSummary, type RogueStart } from '../rogue/rogue-controller';
@@ -52,6 +53,8 @@ export interface LibrarySelection {
   graph?: ArchitectureGraph;
   /** One-line notice shown over the lab when it opens. */
   notice?: string;
+  /** Daily diagnosis to check in the lab (`graph` is its broken drawing). */
+  diagnosis?: DailyDiagnosis;
   /** Ultimato (mode `rogue`): which run to open. */
   rogue?: RogueStart;
 }
@@ -920,11 +923,21 @@ export function mountProblemLibrary(
     const p = document.createElement('p');
     p.textContent = tl('board.diagnosis.prompt');
     box.append(small, p);
+    const streak = diagnosisStreak(state, today.date);
+    if (streak > 0) {
+      const record = document.createElement('p');
+      record.className = 'sdq-library__archive-meta';
+      record.setAttribute('data-testid', 'library-diagnosis-streak');
+      const done = state.diagnosis?.includes(today.date) ? `${tl('board.diagnosis.done')} ` : '';
+      record.textContent = `${done}${tl('board.diagnosis.streak').replace('{n}', String(streak))}`;
+      box.append(record);
+    }
     const cta = actionButton('library-diagnosis-cta', tl('board.diagnosis.cta'), () =>
       select({
         problemId: SANDBOX_PROBLEM_ID,
         mode: 'sandbox',
         graph: today.graph,
+        diagnosis: today,
         notice: tl('board.diagnosis.notice').replace('{kind}', ref.kind),
       }),
     );

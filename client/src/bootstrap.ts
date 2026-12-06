@@ -139,6 +139,7 @@ function startGame(
       problemId: SANDBOX_PROBLEM_ID,
       mode: 'sandbox',
       designSession: record,
+      ...(selection.diagnosis ? { diagnosis: selection.diagnosis } : {}),
       storage: optionsStorage,
       onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
       onStartProblem: (id, nextMode) => restartWith(container, blueprintHost, preferences, id, nextMode),
