@@ -28,6 +28,7 @@ import {
   runResilienceProbe,
   SANDBOX_PROBLEM_ID,
   statusHeadroom,
+  triggeredPitfalls,
   URL_SHORTENER_ID,
   verdictToSessionStatus,
 } from '@sdq/shared';
@@ -1097,6 +1098,7 @@ export function mountPhaseNavigation(
           return {
             requirements: mentorRequirements(contract.flush()),
             ...(snap && mission ? { goals: mentorGoals(mission, snap.evaluation, getLocale()) } : {}),
+            ...(mission ? { pitfalls: triggeredPitfalls(mission, getGraph()).map((p) => p.text[getLocale()]) } : {}),
           };
         },
         onAsk: () => {

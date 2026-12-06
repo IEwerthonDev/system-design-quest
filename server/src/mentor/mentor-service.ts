@@ -137,6 +137,9 @@ export function parseMentorRequestBody(
       : null,
   );
   const goals = parseList(record.goals, 12, (r) => (typeof r.title === 'string' && typeof r.done === 'boolean' ? { title: r.title.slice(0, 200), done: r.done } : null));
+  const pitfalls = Array.isArray(record.pitfalls)
+    ? record.pitfalls.slice(0, 8).filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.slice(0, 300))
+    : [];
   const problemBrief = typeof record.problemBrief === 'string' && record.problemBrief.trim() ? record.problemBrief.slice(0, 2_000) : undefined;
   let postmortem: PostmortemDraft | undefined;
   let incident: IncidentSummary | undefined;
@@ -154,6 +157,7 @@ export function parseMentorRequestBody(
       ...(budget ? { budget } : {}),
       ...(requirements ? { requirements } : {}),
       ...(goals ? { goals } : {}),
+      ...(pitfalls.length ? { pitfalls } : {}),
       ...(problemBrief ? { problemBrief } : {}),
       ...(postmortem ? { postmortem } : {}),
       ...(incident ? { incident } : {}),
@@ -251,7 +255,12 @@ export function buildMockMentorResult(input: MentorInput): MentorResult {
       break;
     case 'hint': {
       const tip = missing[0] ?? spofs[0] ?? findings[0];
-      body = tip
+      const pitfall = input.pitfalls?.[0];
+      body = pitfall
+        ? locale === 'en'
+          ? `Classic pitfall in this design: ${pitfall}`
+          : `Armadilha clássica neste desenho: ${pitfall}`
+        : tip
         ? locale === 'en'
           ? `Focus here first: ${tip.reasonEn}`
           : `Foque nisto primeiro: ${tip.reasonPt}`

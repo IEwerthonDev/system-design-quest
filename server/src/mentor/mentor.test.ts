@@ -15,6 +15,20 @@ describe('mentor', () => {
     }
   });
 
+  it('keeps the pitfalls (strings only, capped) and the mock hint names the first one', () => {
+    const parsed = parseMentorRequestBody({
+      action: 'hint',
+      graph: { nodes: [{ id: 'a', type: 'app_server', position: { x: 0, y: 0 } }], edges: [] },
+      locale: 'pt-BR',
+      pitfalls: ['Cache solto, fora do caminho da requisição.', 42, ...Array.from({ length: 10 }, (_, i) => `p${i}`)],
+    });
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.input.pitfalls?.[0]).toBe('Cache solto, fora do caminho da requisição.');
+    expect(parsed.input.pitfalls!.length).toBeLessThanOrEqual(8);
+    expect(buildMockMentorResult(parsed.input).body).toContain('Armadilha clássica neste desenho: Cache solto');
+  });
+
   it('rejects invalid action', () => {
     const parsed = parseMentorRequestBody({
       action: 'dance',

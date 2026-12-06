@@ -847,7 +847,7 @@ export interface Mission {
   steps: MissionStep[];
   bonuses: [MissionBonus, MissionBonus, MissionBonus];
   references: [ReferenceDesign, ReferenceDesign, ReferenceDesign];
-  pitfalls: Text[];
+  pitfalls: { text: Text; trap?: Predicate }[]; // trap: o desenho cai nela (mostrada no resultado e passada ao mentor)
   disasters: MissionDisaster[];
   followUps: [FollowUp, FollowUp, FollowUp];
   unlocks: { requires: MissionId[]; legacyUnlock?: string[] };

@@ -344,12 +344,12 @@ export const F2_MISSION: Mission = {
     },
   ],
   pitfalls: [
-    t('Limite por servidor em vez de global.', 'A per-server limit instead of a shared one.'),
-    t('Ler e depois escrever o contador (corrida); o certo é incremento atômico.', 'Reading then writing the counter (a race); the right way is an atomic increment.'),
-    t('Não dizer o que fazer quando o Cache cai: falhar aberto deixa o abuso passar, fechado derruba os honestos.', 'Not saying what happens when the Cache is down: failing open lets abuse through, failing closed knocks honest users out.'),
-    t('Janela fixa e a rajada na virada do minuto.', 'A fixed window and the burst at the turn of the minute.'),
-    t('Responder 500 em vez de 429: o cliente tenta de novo na hora e piora.', 'Answering 500 instead of 429: the client retries right away and makes it worse.'),
-    t('Retentativa sem espera nem limite.', 'Retries with no backoff and no cap.'),
+    { text: t('Limite por servidor em vez de global.', 'A per-server limit instead of a shared one.'), trap: { kind: 'all', of: [{ kind: 'has', type: 'rate_limiter' }, { kind: 'not', of: { kind: 'edge', from: 'rate_limiter', to: 'cache_redis' } }] } },
+    { text: t('Ler e depois escrever o contador (corrida); o certo é incremento atômico.', 'Reading then writing the counter (a race); the right way is an atomic increment.') },
+    { text: t('Não dizer o que fazer quando o Cache cai: falhar aberto deixa o abuso passar, fechado derruba os honestos.', 'Not saying what happens when the Cache is down: failing open lets abuse through, failing closed knocks honest users out.') },
+    { text: t('Janela fixa e a rajada na virada do minuto.', 'A fixed window and the burst at the turn of the minute.'), trap: { kind: 'config', type: 'rate_limiter', field: 'algorithm', cmp: 'eq', value: 'fixed_window' } },
+    { text: t('Responder 500 em vez de 429: o cliente tenta de novo na hora e piora.', 'Answering 500 instead of 429: the client retries right away and makes it worse.') },
+    { text: t('Retentativa sem espera nem limite.', 'Retries with no backoff and no cap.'), trap: { kind: 'config', type: 'api_gateway', field: 'retryMax', cmp: 'gt', value: 2 } },
   ],
   disasters: [
     { event: 'traffic_surge', magnitude: 4, name: t('Abertura da feira', 'The fair opens') },

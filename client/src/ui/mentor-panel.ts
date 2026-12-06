@@ -31,7 +31,7 @@ export interface MountMentorPanelOptions {
   getProblemBrief?: () => string | undefined;
   getBudget?: () => MentorInput['budget'] | undefined;
   /** Requirements contract and mission goals sent with each request (C6). */
-  getContext?: () => Pick<MentorInput, 'requirements' | 'goals'>;
+  getContext?: () => Pick<MentorInput, 'requirements' | 'goals' | 'pitfalls'>;
   /** The player asked the mentor: it counts as a hint (blocks the `unaided` achievement). */
   onAsk?: () => void;
 }

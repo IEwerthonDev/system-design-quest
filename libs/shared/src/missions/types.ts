@@ -170,6 +170,12 @@ export interface MissionDisaster {
   plantInDiagnosis?: boolean;
 }
 
+/** A classic interview mistake; `trap` holds on a drawing that falls into it (absent = not visible in a drawing). */
+export interface MissionPitfall {
+  text: MissionText;
+  trap?: Predicate;
+}
+
 export interface Mission {
   id: MissionId;
   tier: MissionTier;
@@ -186,7 +192,7 @@ export interface Mission {
   steps: MissionStep[];
   bonuses: [MissionBonus, MissionBonus, MissionBonus];
   references: [ReferenceDesign, ReferenceDesign, ReferenceDesign];
-  pitfalls: MissionText[];
+  pitfalls: MissionPitfall[];
   disasters: MissionDisaster[];
   followUps: [FollowUp, FollowUp, FollowUp];
   unlocks: { requires: MissionId[] };

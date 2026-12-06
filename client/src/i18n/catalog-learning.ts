@@ -22,6 +22,8 @@ export const LEARNING_UI_PT_BR: Record<string, string> = {
   'board.diagnosis.streak': 'Sequência: {n} dias',
   'board.diagnosis.done': 'Consertado hoje.',
   'xp.line.diagnosis': 'Diagnóstico do dia',
+  'pitfalls.title': 'Armadilhas clássicas desta missão',
+  'pitfalls.intro': 'Seu desenho caiu nestas. São erros comuns em entrevista:',
 };
 
 export const LEARNING_UI_EN: Record<string, string> = {
@@ -47,4 +49,6 @@ export const LEARNING_UI_EN: Record<string, string> = {
   'board.diagnosis.streak': 'Streak: {n} days',
   'board.diagnosis.done': 'Fixed today.',
   'xp.line.diagnosis': 'Daily diagnosis',
+  'pitfalls.title': 'Classic pitfalls of this quest',
+  'pitfalls.intro': 'Your design fell into these. They are common interview mistakes:',
 };
