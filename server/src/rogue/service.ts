@@ -89,6 +89,9 @@ export function createRogueService(store: RogueStore, now: () => number = Date.n
 
       await stat(today, `result:${summary.result}`);
       for (const id of summary.chosenCurses) await stat(today, `choice:${id}`);
+      for (const id of summary.boonsOffered) await stat(today, `boon_offered:${id}`);
+      for (const id of summary.boonsPicked) await stat(today, `boon:${id}`);
+      for (let i = 0; i < summary.boonSkips; i++) await stat(today, 'boon:skip');
 
       return { ok: true, score: summary.score, result: summary.result, official, rank, summary };
     },

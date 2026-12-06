@@ -59,6 +59,20 @@ describe('rogue service (RG-09)', () => {
     expect((await service.submit({ userId: 'u8', nickname: 'eve', log })).ok).toBe(true);
   });
 
+  it('counts the chosen curses and the offered, picked and skipped boons', async () => {
+    const { store, service } = setup();
+    let found = false;
+    for (let seed = 1; seed < 40 && !found; seed++) {
+      const { log, state } = recordLog(seed, { cashOutAt: null });
+      if (state.boonHistory.length === 0) continue;
+      found = true;
+      await service.submit({ userId: 'u1', nickname: 'ana', log });
+      for (const h of state.offerHistory) if (h.chosen) expect(store.counters.get(`stats:rogue:${DAY}:choice:${h.chosen}`)).toBeGreaterThan(0);
+      for (const id of state.boonHistory[0]!.ids) expect(store.counters.get(`stats:rogue:${DAY}:boon_offered:${id}`)).toBeGreaterThan(0);
+      expect(store.counters.get(`stats:rogue:${DAY}:boon:skip`)).toBe(state.boonHistory.length);
+    }
+    expect(found).toBe(true);
+  });
 });
 
 describe('rogue board', () => {
