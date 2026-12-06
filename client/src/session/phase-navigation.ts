@@ -424,15 +424,23 @@ export function mountPhaseNavigation(
       sync();
     },
   });
-  briefingPanel.render(localizeProblem(problem, getLocale()));
 
   const mission = isSandbox ? undefined : getMission(problemId);
+  const hasEstimate = Boolean(mission && mission.estimate.length > 0);
+  const phaseAtMount = getSession()?.phase ?? 'briefing';
+  let estimateDone = !hasEstimate || (phaseAtMount !== 'briefing' && phaseAtMount !== 'estimate');
+  const renderBriefing = (): void => {
+    briefingPanel.render(localizeProblem(problem, getLocale()), { hideScale: !estimateDone });
+  };
+  renderBriefing();
   const estimatePanel =
-    mission && mission.estimate.length > 0
+    mission && hasEstimate
       ? mountEstimatePanel(shell, {
           prefill: guidedMode,
           onDone: ({ skipped, allOk }) => {
             if (!skipped && allOk) recordProgress({ kind: 'estimate', problemId, at: new Date(now()).toISOString() });
+            estimateDone = true;
+            renderBriefing();
             advancePhase();
             sync();
           },

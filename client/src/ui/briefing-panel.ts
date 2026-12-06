@@ -15,9 +15,24 @@ export interface BriefingPanelCallbacks {
   xpPreview?: (problem: Problem) => number | null;
 }
 
+export interface BriefingRenderOptions {
+  /**
+   * v2 missions before the napkin estimate: the scale answers (peak RPS, writes, storage) stay hidden so the
+   * briefing does not give the estimate away (MISSOES-V2 §2.1).
+   */
+  hideScale?: boolean;
+}
+
 export interface BriefingPanel {
   root: HTMLElement;
-  render(problem: Problem): void;
+  render(problem: Problem, options?: BriefingRenderOptions): void;
+}
+
+/** Metrics the napkin estimate asks the player to work out; the inputs (DAU, read/write ratio) stay visible. */
+const SCALE_ANSWER_LABELS = new Set(['Read RPS (pico)', 'Write RPS (pico)', 'RPS (pico)', 'Storage']);
+
+export function isScaleAnswer(label: string): boolean {
+  return SCALE_ANSWER_LABELS.has(label);
 }
 
 export function formatCompactNumber(value: number): string {
@@ -204,6 +219,13 @@ function injectBriefingStyles(root: HTMLElement): void {
       gap: 10px;
       margin-bottom: 18px;
     }
+    .sdq-briefing__metrics[hidden], .sdq-briefing__scale-note[hidden] { display: none; }
+    .sdq-briefing__scale-note {
+      margin: 0 0 18px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--g-ash);
+    }
     .sdq-briefing__metric {
       background: var(--g-stone);
       border: 0;
@@ -330,6 +352,11 @@ export function mountBriefingPanel(
   metricsGrid.className = 'sdq-briefing__metrics';
   metricsGrid.setAttribute('data-testid', 'briefing-metrics');
 
+  const scaleNote = document.createElement('p');
+  scaleNote.className = 'sdq-briefing__scale-note';
+  scaleNote.setAttribute('data-testid', 'briefing-scale-hidden');
+  scaleNote.hidden = true;
+
   const reward = document.createElement('div');
   reward.className = 'sdq-briefing__reward';
   reward.setAttribute('data-testid', 'briefing-reward');
@@ -360,6 +387,7 @@ export function mountBriefingPanel(
     description,
     metricsTitle,
     metricsGrid,
+    scaleNote,
     reward,
     tagsTitle,
     tagsContainer,
@@ -386,7 +414,7 @@ export function mountBriefingPanel(
     return item;
   };
 
-  const renderReward = (problem: Problem): void => {
+  const renderReward = (problem: Problem, hideScale: boolean): void => {
     reward.replaceChildren();
     const locale = getLocale();
     const xp = callbacks.xpPreview?.(problem) ?? null;
@@ -406,24 +434,32 @@ export function mountBriefingPanel(
       rule.className = 'sdq-briefing__reward-rule';
       rule.setAttribute('data-testid', 'briefing-budget-rule');
       const rps = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR').format(budget.workload.readRps + budget.workload.writeRps);
-      rule.textContent = t(budget.enforcement === 'hard' ? 'budget.briefing.rule.hard' : 'budget.briefing.rule.soft').replace('{rps}', rps);
+      rule.textContent = hideScale
+        ? t(budget.enforcement === 'hard' ? 'briefing.budgetRule.hardHidden' : 'briefing.budgetRule.softHidden')
+        : t(budget.enforcement === 'hard' ? 'budget.briefing.rule.hard' : 'budget.briefing.rule.soft').replace('{rps}', rps);
       reward.append(rule);
     }
     reward.hidden = reward.childElementCount === 0;
   };
 
-  const render = (problem: Problem): void => {
+  const render = (problem: Problem, options: BriefingRenderOptions = {}): void => {
+    const hideScale = options.hideScale === true;
     badge.className = `sdq-briefing__badge sdq-briefing__badge--${problem.difficulty}`;
     badge.textContent = difficultyLabel(problem.difficulty);
     title.textContent = problem.title;
     description.textContent = problem.description;
 
     metricsGrid.replaceChildren();
-    for (const entry of buildMetricEntries(problem.metrics)) {
+    const entries = buildMetricEntries(problem.metrics);
+    const shown = hideScale ? entries.filter((entry) => !isScaleAnswer(entry.label)) : entries;
+    for (const entry of shown) {
       metricsGrid.append(createMetricCard(entry));
     }
+    metricsGrid.hidden = shown.length === 0;
+    scaleNote.hidden = !hideScale || shown.length === entries.length;
+    scaleNote.textContent = scaleNote.hidden ? '' : t('briefing.scaleHidden');
 
-    renderReward(problem);
+    renderReward(problem, hideScale);
 
     tagsContainer.replaceChildren();
     for (const tag of problem.tags) {
