@@ -1,5 +1,5 @@
 import { mountBlueprintCanvas, type BlueprintCanvas } from '../blueprint/blueprint-canvas';
-import { bootstrapApp } from '../bootstrap';
+import { bootstrapApp, reenterFromUrl } from '../bootstrap';
 import { applyDocumentLanguage, getLocale } from '../i18n/locale';
 import { startResponsiveLayout } from '../ui/responsive';
 import { watchKeyboardInset, watchLayoutBand } from '../ui/breakpoints';
@@ -7,9 +7,15 @@ import { installE2eHooks } from '../e2e-hooks';
 
 let started = false;
 
-/** Monta o jogo uma vez (Quadro de missões, canvas, painéis). Carregado sob demanda ao entrar em /play. */
+/**
+ * Monta o jogo uma vez (Quadro de missões, canvas, painéis). Carregado sob demanda ao entrar em /play.
+ * Já montado, um /play?ultimato= vindo da landing abre a corrida.
+ */
 export function startGame(app: HTMLElement): void {
-  if (started) return;
+  if (started) {
+    reenterFromUrl(app, document.getElementById('blueprint-root'));
+    return;
+  }
   started = true;
   const blueprintHost =
     (document.getElementById('blueprint-root') as HTMLElement | null) ??

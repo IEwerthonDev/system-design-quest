@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bootstrapApp, clearAppUi } from './bootstrap';
 import { completeOnboardingExperienced, resetPreferences } from './storage/preferences';
-import { recordCompletion } from './storage/progress';
 import { dailySeed } from '@sdq/shared';
 
 vi.mock('./session/phase-navigation', () => ({
@@ -310,14 +309,10 @@ describe('bootstrapApp', () => {
   });
 
   describe('Ultimato entry (T16, RG-01)', () => {
-    const sealF2 = (): void => {
-      recordCompletion('rate-limiter', 'PASS', 88, storage);
-    };
     const at = (search: string, replaceState = vi.fn()) =>
       bootstrapApp(container, null, { storage, ultimatumEnabled: true, location: { hash: '', pathname: '/play', search } as Location, history: { replaceState } });
 
     it('RG-01.3: /play?ultimato=123 opens a free run with seed 123', () => {
-      sealF2();
       at('?ultimato=123');
       expect(mountProblemLibrary).not.toHaveBeenCalled();
       const opts = vi.mocked(mountPhaseNavigation).mock.calls[0]![1]!;
@@ -326,7 +321,6 @@ describe('bootstrapApp', () => {
     });
 
     it('RG-01.3: an invalid seed shows an error, starts nothing and cleans the URL', () => {
-      sealF2();
       const replaceState = vi.fn();
       at('?ultimato=12x', replaceState);
       expect(mountPhaseNavigation).not.toHaveBeenCalled();
@@ -335,18 +329,31 @@ describe('bootstrapApp', () => {
       expect(replaceState).toHaveBeenCalledWith(null, '', '/play');
     });
 
-    it('stays closed without F2 sealed or with the flag off, and says why', () => {
+    it('AD-067: opens from the start, with no mission sealed; with the flag off the link just lands on the board', () => {
       at('?ultimato=5');
-      expect(mountPhaseNavigation).not.toHaveBeenCalled();
-      expect(container.querySelector('[data-testid="rogue-link-blocked"]')!.textContent).toContain('a API que aguenta picos');
+      expect(vi.mocked(mountPhaseNavigation).mock.calls[0]![1]!.mode).toBe('rogue');
+      vi.mocked(mountPhaseNavigation).mockClear();
       container.replaceChildren();
-      sealF2();
-      bootstrapApp(container, null, { storage, ultimatumEnabled: false, location: { hash: '', pathname: '/play', search: '?ultimato=5' } as Location, history: { replaceState: vi.fn() } });
+      bootstrapApp(container, null, { storage, ultimatumEnabled: false, location: { hash: '', pathname: '/play', search: '?ultimato=6' } as Location, history: { replaceState: vi.fn() } });
       expect(mountPhaseNavigation).not.toHaveBeenCalled();
+      expect(mountProblemLibrary).toHaveBeenCalled();
+      expect(container.querySelector('[data-testid="rogue-link-blocked"]')).toBeNull();
+    });
+
+    it('AD-067: a fresh run shows the non-blocking intro (role=status) and "Treinar nas Missões" goes to the board; a resumed run does not', () => {
+      at('?ultimato=77');
+      const intro = container.querySelector<HTMLElement>('[data-testid="ultimato-intro"]')!;
+      expect(intro.getAttribute('role')).toBe('status');
+      expect(intro.getAttribute('aria-live')).toBe('polite');
+      expect(intro.textContent).toContain('Missões');
+      intro.querySelector<HTMLButtonElement>('[data-testid="ultimato-intro-missions"]')!.click();
+      expect(mountProblemLibrary).toHaveBeenCalled();
+      container.replaceChildren();
+      at('?ultimato=77');
+      expect(container.querySelector('[data-testid="ultimato-intro"]')).toBeNull();
     });
 
     it('picking "Jogar o do dia" on the board opens the daily run and puts its seed in the URL', () => {
-      sealF2();
       const replaceState = vi.fn();
       at('', replaceState);
       vi.mocked(mountProblemLibrary).mock.calls[0]![1].onSelect({ problemId: '__sandbox__', mode: 'rogue', rogue: { kind: 'daily', date: '2026-12-06' } });

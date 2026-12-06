@@ -17,8 +17,7 @@ import { tReplace } from './i18n/t';
 import { ULTIMATUM_ENABLED } from './landing/facts';
 import { createRogueController, type RogueController, type RogueStart } from './rogue/rogue-controller';
 import { readUltimatoParam, withUltimatoParam } from './rogue/rogue-start';
-import { loadProgressState } from './storage/progress';
-import { ultimatumGate } from './ui/mission-board-model';
+import { showUltimatoIntro } from './ui/ultimato-intro';
 
 export interface BootstrapOptions {
   storage?: Storage;
@@ -46,15 +45,6 @@ function syncPlayUrl(path: string, run: { mode: 'daily' | 'free'; seed: number; 
   optionsHistory.replaceState(null, '', `${path}${search}`);
 }
 
-/** The Ultimato opens only with the flag on and F2 sealed (MISSOES-V2 §3.3), from the board or from a link. */
-function ultimatoGateNotice(storage?: Storage): string | null {
-  const locale = getLocale(storage);
-  const gate = ultimatumGate(loadProgressState(storage), optionsUltimatumEnabled, locale);
-  if (gate.status === 'soon') return t('rogue.link.soon');
-  if (gate.status === 'locked') return tReplace('rogue.link.locked', { kind: gate.requires.kind });
-  return null;
-}
-
 /** Clear UI chrome without destroying the blueprint host. */
 export function clearAppUi(
   container: HTMLElement,
@@ -79,9 +69,8 @@ function startRogue(
   preferences: UserPreferences,
   start: RogueStart,
 ): void {
-  const blocked = ultimatoGateNotice(optionsStorage);
   let controller: RogueController | null = null;
-  if (!blocked) {
+  if (optionsUltimatumEnabled) {
     try {
       controller = createRogueController({ start, mode: 'rogue', storage: optionsStorage });
     } catch {
@@ -91,7 +80,6 @@ function startRogue(
   if (!controller) {
     syncPlayUrl(PLAY_PATH);
     showLibrary(container, blueprintHost, preferences);
-    if (blocked) showAppNotice(container, blocked, { testId: 'rogue-link-blocked', closeLabel: t('notice.close'), timeoutMs: 8000 });
     return;
   }
   syncPlayUrl(PLAY_PATH, controller.state());
@@ -110,6 +98,24 @@ function startRogue(
     },
     onRogueEnded: () => syncPlayUrl(PLAY_PATH),
   });
+  if (!controller.resumed) {
+    showUltimatoIntro(container, {
+      locale: getLocale(optionsStorage),
+      onMissions: () => returnHome(container, blueprintHost, preferences),
+    });
+  }
+}
+
+/**
+ * The game is already mounted on the board and the URL now asks for an Ultimato run (the landing's
+ * "Ultimato" after a visit to the board): open it, like a fresh /play?ultimato= load would.
+ */
+export function reenterFromUrl(container: HTMLElement, blueprintHost: HTMLElement | null): void {
+  const loc = optionsLocation;
+  const ultimato = loc ? readUltimatoParam(loc.search ?? '') : { present: false as const };
+  if (!ultimato.present || !ultimato.start || !container.querySelector('[data-testid="problem-library"]')) return;
+  clearAppUi(container, blueprintHost);
+  startRogue(container, blueprintHost, loadPreferences(optionsStorage), ultimato.start);
 }
 
 function startGame(
