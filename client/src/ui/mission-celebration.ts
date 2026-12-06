@@ -1,5 +1,7 @@
 import { playGameSound } from '../audio/game-sounds';
 import { t, tReplace } from '../i18n/t';
+import { publishFx } from '../vfx/fx-bus';
+import { motionChoice } from '../vfx/motion';
 import { windowClock, type MissionClock } from '../mission/mission-tracker';
 
 export interface GoalDone {
@@ -70,7 +72,7 @@ export function mountMissionCelebration(host: HTMLElement, options: MissionCeleb
   injectStyles();
   const clock = options.clock ?? windowClock;
   const reduced = (): boolean =>
-    options.reducedMotion?.() ?? (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    options.reducedMotion?.() ?? motionChoice() ?? (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const sound = options.playSound ?? (() => playGameSound('goal'));
 
   const toast = document.createElement('div');
@@ -121,6 +123,7 @@ export function mountMissionCelebration(host: HTMLElement, options: MissionCeleb
         ? tReplace('goals.announce.next', { n: goal.index, m: goal.total, title: goal.title, next: goal.next.title })
         : tReplace('goals.announce', { n: goal.index, m: goal.total, title: goal.title });
       sound();
+      publishFx({ kind: 'mission.goal.met', index: goal.index, total: goal.total, title: goal.title });
     },
     objectiveDone(afterGoal = false) {
       show(t('goals.toast.ready'), '', null);
@@ -132,6 +135,7 @@ export function mountMissionCelebration(host: HTMLElement, options: MissionCeleb
         btn.classList.add('sdq-submit-glow');
         clock.setTimeout(() => btn.classList.remove('sdq-submit-glow'), 1300);
       }
+      publishFx({ kind: 'mission.objective.met' });
     },
     hide() {
       if (hideHandle != null) clock.clearTimeout(hideHandle);

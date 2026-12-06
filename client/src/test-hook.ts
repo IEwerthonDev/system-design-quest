@@ -5,6 +5,7 @@ import type {
   LiveMetrics,
   ResilienceResult,
 } from '@sdq/shared';
+import type { FxTestState } from './vfx/effects-director';
 
 export type GamePhase = 'briefing' | 'estimate' | 'requirements' | 'canvas' | 'result';
 /** `rogue` = Ultimato (roguelike run); never reached from the interview mode. */
@@ -80,6 +81,8 @@ export interface GameState {
   } | null;
   /** Ultimato run (T15, design §11.3 + §13.7); mirrors the reducer, never persisted on the graph. */
   rogue?: RogueTestState | null;
+  /** Effects layer (VFX.md §3.2): what fired, without looking at pixels. */
+  fx?: FxTestState;
 }
 
 export interface RogueTestState {

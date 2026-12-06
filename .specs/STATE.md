@@ -25,7 +25,7 @@ Jogo educativo no browser para aprender System Design desenhando arquiteturas em
 | **Feature ativa** | (none) |
 | **Branch** | `main` |
 | **Bloqueios** | None |
-| **Decisões** | AD-031·032·033·034·035·036·037·038·039·**040**·**041**·**042** · AD-067 (Ultimato aberto, selo único) · AD-068·069·070 (contrato de requisitos, carga única, juiz único) |
+| **Decisões** | AD-031·032·033·034·035·036·037·038·039·**040**·**041**·**042** · AD-067 (Ultimato aberto, selo único) · AD-068·069·070 (contrato de requisitos, carga única, juiz único) · AD-071 (VFX) |
 | **Gate** | `nx run-many -t lint test --skip-nx-cache` green (shared 193 · client 464 · server 153) |
 | **Production URL** | https://system-design-quest.vercel.app |
 | **Deploy** | Vercel Git integration: every push to `main` deploys |
@@ -276,3 +276,6 @@ O jogo não foi lançado e não há corrida gravada a preservar (decisão do aut
 
 ### AD-084: Referências e tetos depois do passe de realismo (emenda AD-062 e AD-064)
 Workers com concorrência 4× maior (mesma vazão sob a Lei de Little); tópicos com partições ≥ workers (M1 48, M2 288, D1 24 e 6); caches dimensionados em memória (F1 8 GB, M1 8 GB, M2 14 × 64 GB, D1 16 GB). Tetos: M2 `$116.000` (era `$108.500`), youtube arquivada `$1.700` (era `$1.900`); os outros ficaram. Metas de acerto das fichas (F1 ≥ 80 %, M2 ≥ 85 % e ≥ 95 %) agora se cumprem com memória: 4 GB dão 81,8 %, 8 GB 85,6 %, 64 GB 96,8 %.
+
+### AD-071: Camada de efeitos (VFX) com EffectsDirector único (docs/design/VFX.md)
+Código de jogo nunca desenha efeito: publica o que aconteceu (`vfx/fx-bus.ts`: canvas, metas, XP; `adapters/rogue-fx.ts`: transições da corrida e eventos `rogue:card-*`) e um `EffectsDirector` por sessão de canvas toca a receita (`vfx/recipes.ts`) sobre um palco DOM (`dom-stage.ts`: camada no mundo do canvas, canvas 2D para partículas, camada fixa na tela). Um laço `requestAnimationFrame` só, que para quando nada está vivo; pool fixo de partículas; orçamento por nível (`quality.ts`, `auto` escolhe pelo aparelho e desce quando o frame pesa); no máximo 4 receitas grandes; animação só `transform`/`opacity`; nada pulsa acima de 1 Hz. **Mesma informação sem efeito:** cada receita tem `reduced` com a marca final no card (selo da maldição, aura da Bênção, bandeira de gargalo/ferida com %, fila de recusados) e o texto na linha de status (`role="status"`, fila curta para um aviso não cobrir o outro). "Reduzir movimento" (Configurações, padrão = `prefers-reduced-motion`, salvo em `reduceMotion`) e "Efeitos: Desligados" levam ao mesmo caminho; todo gate de animação do jogo pergunta a `vfx/motion.ts`. A ferida da onda lista erro, p99 e custo do maior para o menor, só culpa um nó acima de 85 % quando erro ou p99 pesaram, e diz quanto o Rollback segurou. Estado em `window.__GAME_STATE__.fx`. Sem `three`.

@@ -1,3 +1,4 @@
+import { motionChoice } from '../vfx/motion';
 import { formatMillions, type ConnectionEdge, type ConnectionPairStatus, type Locale } from '@sdq/shared';
 import { getLocale } from '../i18n/locale';
 import { SDQ_COLORS } from '../theme/tokens';
@@ -37,6 +38,8 @@ export function placePill(
 
 /** Reduced motion (DESIGN §A.6): no packets; the running edge becomes a static dashed stroke. */
 export function prefersReducedMotion(): boolean {
+  const choice = motionChoice();
+  if (choice !== null) return choice;
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
     : false;

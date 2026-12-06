@@ -1,8 +1,12 @@
+import { getLocale, LOCALE_CHANGE_EVENT, setLocale, type Locale } from '../i18n/locale';
 import { t } from '../i18n/t';
 import { loadPreferences, setSoundEnabled, type UserPreferences } from '../storage/preferences';
+import { fxQualityChoice, isReducedMotion, MOTION_CHANGE_EVENT, setFxQuality, setReduceMotion, type FxQualityChoice } from '../vfx/motion';
 
 export interface SettingsPanelCallbacks {
   onSoundChange?: (preferences: UserPreferences) => void;
+  onMotionChange?: (reduce: boolean) => void;
+  onLocaleChange?: (locale: Locale) => void;
   storage?: Storage;
   /** When set, the open button is mounted here instead of fixed FAB. */
   anchor?: HTMLElement;
@@ -96,6 +100,15 @@ function injectSettingsStyles(): void {
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 10px;
+      min-height: 36px;
+    }
+    .sdq-settings-panel__row:last-child { margin-bottom: 0; }
+    .sdq-settings-panel__row input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: var(--g-arcane, #c493ea); }
+    .sdq-settings-panel__text { display: grid; gap: 2px; min-width: 0; }
+    .sdq-settings-panel__hint { font-size: 13px; line-height: 1.35; color: var(--sdq-text-muted); }
+    .sdq-settings-panel__row select {
+      min-height: 36px; padding: 4px 8px; border-radius: var(--sdq-radius-sm); border: 1px solid var(--sdq-border-strong);
+      background: var(--sdq-bg-elevated); color: var(--sdq-text); font: 500 14px var(--sdq-font);
     }
   `;
   document.head.appendChild(style);
@@ -135,7 +148,90 @@ export function mountSettingsPanel(
   soundToggle.checked = loadPreferences(storage).soundEnabled;
   soundRow.append(soundLabel, soundToggle);
 
-  panel.append(title, soundRow);
+  const motionRow = document.createElement('div');
+  motionRow.className = 'sdq-settings-panel__row';
+  const motionText = document.createElement('div');
+  motionText.className = 'sdq-settings-panel__text';
+  const motionLabel = document.createElement('label');
+  motionLabel.htmlFor = 'sdq-motion-toggle';
+  const motionHint = document.createElement('span');
+  motionHint.className = 'sdq-settings-panel__hint';
+  motionHint.id = 'sdq-motion-hint';
+  motionText.append(motionLabel, motionHint);
+  const motionToggle = document.createElement('input');
+  motionToggle.type = 'checkbox';
+  motionToggle.id = 'sdq-motion-toggle';
+  motionToggle.setAttribute('aria-describedby', motionHint.id);
+  motionToggle.setAttribute('data-testid', 'settings-motion-toggle');
+  motionToggle.checked = isReducedMotion(storage);
+  motionRow.append(motionText, motionToggle);
+
+  const fxRow = document.createElement('div');
+  fxRow.className = 'sdq-settings-panel__row';
+  const fxLabel = document.createElement('label');
+  fxLabel.htmlFor = 'sdq-fx-select';
+  const fxSelect = document.createElement('select');
+  fxSelect.id = 'sdq-fx-select';
+  fxSelect.setAttribute('data-testid', 'settings-fx-select');
+  const fxOptions = (['auto', 'high', 'medium', 'low', 'off'] as const).map((value) => {
+    const option = document.createElement('option');
+    option.value = value;
+    fxSelect.append(option);
+    return option;
+  });
+  fxSelect.value = fxQualityChoice(storage);
+  fxRow.append(fxLabel, fxSelect);
+
+  const localeRow = document.createElement('div');
+  localeRow.className = 'sdq-settings-panel__row';
+  const localeLabel = document.createElement('label');
+  localeLabel.htmlFor = 'sdq-locale-select';
+  const localeSelect = document.createElement('select');
+  localeSelect.id = 'sdq-locale-select';
+  localeSelect.setAttribute('data-testid', 'settings-locale-select');
+  for (const [value, name, lang] of [['pt-BR', 'Português (Brasil)', 'pt-BR'], ['en', 'English', 'en']] as const) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = name;
+    option.lang = lang;
+    localeSelect.append(option);
+  }
+  const readLocale = (): Locale => {
+    try {
+      return getLocale(storage);
+    } catch {
+      return 'pt-BR';
+    }
+  };
+  localeSelect.value = readLocale();
+  localeRow.append(localeLabel, localeSelect);
+
+  const paint = (): void => {
+    openBtn.textContent = t('settings.title', undefined, storage);
+    title.textContent = t('settings.title', undefined, storage);
+    soundLabel.textContent = t('settings.sound', undefined, storage);
+    motionLabel.textContent = t('settings.motion', undefined, storage);
+    motionHint.textContent = t('settings.motionHint', undefined, storage);
+    localeLabel.textContent = t('settings.language', undefined, storage);
+    fxLabel.textContent = t('settings.fx', undefined, storage);
+    for (const option of fxOptions) option.textContent = t(`settings.fx.${option.value}`, undefined, storage);
+    localeSelect.value = readLocale();
+  };
+  paint();
+  const onMotionEvent = (): void => {
+    motionToggle.checked = isReducedMotion(storage);
+    fxSelect.value = fxQualityChoice(storage);
+  };
+  const onLocaleEvent = (): void => {
+    if (!root.isConnected) {
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onLocaleEvent);
+      window.removeEventListener(MOTION_CHANGE_EVENT, onMotionEvent);
+      return;
+    }
+    paint();
+  };
+
+  panel.append(title, soundRow, motionRow, fxRow, localeRow);
 
   const root = document.createElement('div');
   root.className = 'sdq-settings-root';
@@ -164,6 +260,18 @@ export function mountSettingsPanel(
     const prefs = setSoundEnabled(soundToggle.checked, storage);
     callbacks.onSoundChange?.(prefs);
   });
+  motionToggle.addEventListener('change', () => {
+    setReduceMotion(motionToggle.checked, storage);
+    callbacks.onMotionChange?.(motionToggle.checked);
+  });
+  fxSelect.addEventListener('change', () => setFxQuality(fxSelect.value as FxQualityChoice, storage));
+  localeSelect.addEventListener('change', () => {
+    const next = localeSelect.value as Locale;
+    setLocale(next, storage);
+    callbacks.onLocaleChange?.(next);
+  });
+  window.addEventListener(LOCALE_CHANGE_EVENT, onLocaleEvent);
+  window.addEventListener(MOTION_CHANGE_EVENT, onMotionEvent);
 
   return {
     root,

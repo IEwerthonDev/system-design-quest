@@ -3,10 +3,16 @@ export { PREFERENCES_STORAGE_KEY };
 
 export interface UserPreferences {
   soundEnabled: boolean;
+  /** "Reduzir movimento": null follows the system preference. */
+  reduceMotion: boolean | null;
+  /** "Efeitos": `auto` picks by device and steps down if frames get slow. */
+  fxQuality: 'auto' | 'high' | 'medium' | 'low' | 'off';
 }
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   soundEnabled: true,
+  reduceMotion: null,
+  fxQuality: 'auto',
 };
 
 function resolveStorage(storage?: Storage): Storage {

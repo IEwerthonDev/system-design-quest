@@ -1,5 +1,6 @@
 import type { RoundRecord, RunState, WaveSegment } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
+import { motionChoice } from '../vfx/motion';
 import { uiIcon } from '../theme/runes';
 import { MQ } from './breakpoints';
 import { strikeIcon } from './rogue-glyphs';
@@ -41,6 +42,8 @@ export interface RogueWave {
 }
 
 function defaultReduced(): boolean {
+  const choice = motionChoice();
+  if (choice !== null) return choice;
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
