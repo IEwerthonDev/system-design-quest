@@ -137,6 +137,25 @@ export function fronts(ctx: FlowContext, cacheId: string): boolean {
   return forwardEdges(ctx, cacheId).some((e) => isStore(ctx.nodes.get(e.to)) || roleOf(ctx.nodes.get(e.to)!) === 'store');
 }
 
+/**
+ * Stores a cache passes writes on to (write-through): those it fronts that accept writes and that no
+ * node feeding the cache also writes to directly. When the app writes the store itself the cache is
+ * write-around (only invalidated), so writes are never counted twice.
+ */
+export function writeThroughStores(ctx: FlowContext, cacheId: string): Set<string> {
+  const through = new Set<string>();
+  const cache = ctx.nodes.get(cacheId);
+  if (cache?.type !== 'cache_redis') return through;
+  const feeders = (ctx.incoming.get(cacheId) ?? []).filter((e) => !ctx.backEdges.has(e.id)).map((e) => e.from);
+  for (const e of forwardEdges(ctx, cacheId)) {
+    const store = ctx.nodes.get(e.to);
+    if (!isStore(store) || !storeAccepts(store!).writes) continue;
+    const direct = feeders.some((f) => forwardEdges(ctx, f).some((fe) => fe.to === e.to));
+    if (!direct) through.add(e.to);
+  }
+  return through;
+}
+
 export function asideCache(ctx: FlowContext, computeId: string): ComponentNode | undefined {
   for (const e of forwardEdges(ctx, computeId)) {
     const n = ctx.nodes.get(e.to);
@@ -186,9 +205,11 @@ export function emit(ctx: FlowContext, node: ComponentNode, served: Rw): EdgeLoa
       break;
     case 'cache': {
       const hit = ctx.down.has(node.id) ? 0 : hitRateOf(node);
+      const through = writeThroughStores(ctx, node.id);
       for (const edge of rest) {
         const t = target(edge);
-        loads.push({ edge, load: isStore(t) || roleOf(t) === 'store' ? { r: served.r * (1 - hit), w: 0 } : { r: 0, w: 0 } });
+        const w = through.has(t.id) ? served.w : 0;
+        loads.push({ edge, load: isStore(t) || roleOf(t) === 'store' ? { r: served.r * (1 - hit), w } : { r: 0, w: 0 } });
       }
       break;
     }
@@ -242,7 +263,7 @@ function emitCompute(ctx: FlowContext, node: ComponentNode, served: Rw, edges: C
     switch (t.type) {
       case 'cache_redis':
         if (!ctx.down.has(t.id)) loads.push({ edge, load: { r: served.r, w: served.w } });
-        else if (fronts(ctx, t.id)) loads.push({ edge, load: { r: served.r, w: 0 } });
+        else if (fronts(ctx, t.id)) loads.push({ edge, load: { r: served.r, w: writeThroughStores(ctx, t.id).size > 0 ? served.w : 0 } });
         break;
       case 'search_engine':
         loads.push({ edge, load: { r: served.r, w: 0 } });

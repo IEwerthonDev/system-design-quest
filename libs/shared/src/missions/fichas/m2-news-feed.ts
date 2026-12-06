@@ -13,7 +13,7 @@ const QUEUE = ['message_queue', 'kafka'] as const;
  * same per-second burst (2 million writes/s on top of the 600 thousand of normal fan-out).
  */
 export const M2_CELEBRITY_MESSAGES = 120_000_000;
-export const M2_TARGETS = { p99Read: 150, capUsd: 257_000, lagSec: 5 } as const;
+export const M2_TARGETS = { p99Read: 150, capUsd: 108_500, lagSec: 5 } as const;
 
 const WORKLOAD: MissionWorkload = {
   totalRps: 306_000,

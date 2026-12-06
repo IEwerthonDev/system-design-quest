@@ -6,7 +6,7 @@ import { budgetLoad, cache, design, e, hints, kafka, n, nosql, sql, t, worker, w
 const CLIENT = ['client_web', 'client_mobile'] as const;
 const QUEUE = ['message_queue', 'kafka'] as const;
 
-export const M1_TARGETS = { p99: 200, capUsd: 68_500 } as const;
+export const M1_TARGETS = { p99: 200, capUsd: 57_000 } as const;
 
 const WORKLOAD: MissionWorkload = { totalRps: 23_000, readRatio: 50, connections: 5_000_000 };
 

@@ -1,11 +1,12 @@
 # Balanceamento do motor: números de referência e propostas
 
-Base: `design/v2` (commit `6dc404e`). Escopo: componentes que as 5 missões usam (ENTREVISTAS.md §7) e os parâmetros do Ultimato (`.specs/features/roguelike/{spec,design}.md`). **Nenhum código do motor foi alterado.** As medições vêm dos scripts em `docs/design/tools/balanceamento/` (rodam o motor real via loader TS, com os perfis alterados só em memória quando `--proposta`):
+Base: `design/v2` (commit `6dc404e`). Escopo: componentes que as 5 missões usam (ENTREVISTAS.md §7) e os parâmetros do Ultimato (`.specs/features/roguelike/{spec,design}.md`). **Status (2026-12-05, AD-064):** itens 1–4 do §10 aplicados no motor, com o API Gateway revisto (§3.1); itens 9–13 já estavam (AD-063); itens 5–8 (Ultimato v2), 14 e 15 continuam propostos. As tabelas §1–§5 descrevem o motor **antes** da AD-064. As medições vêm dos scripts em `docs/design/tools/balanceamento/` (rodam o motor real via loader TS, com os perfis alterados só em memória quando `--proposta`):
 
 ```
 cd docs/design/tools/balanceamento
 node --no-warnings --import ./ts-loader.mjs sim-ultimato.mjs tabela|surto|fixo [--proposta]
 node --no-warnings --import ./ts-loader.mjs sim-missoes.mjs missoes|teto|bots|dano|fila [--proposta] [--surto=1.5]
+node --no-warnings --experimental-transform-types --import ./ts-loader.mjs sim-missoes.mjs fichas [--fatias] [--preco-antigo]
 python3 -I curva-fila.py
 ```
 
@@ -120,7 +121,7 @@ Pôr um DNS ou um CDN estoura o teto em qualquer rodada. A causa é o custo por 
 | load_balancer | $0,20/milhão + $25 | ~$16/mês + LCU [4]; com keep-alive, o LCU é dominado por bytes: 1.000 RPS × 2–10 KB = 7–36 GB/h ≈ $0,016–0,08/milhão | 3–10× caro | **$0,05/milhão**, fixo **$20** |
 | cdn | $0,75/milhão + $20 | $0,75–1,00/milhão na lista do CloudFront [7]; ≈ $0 por requisição em planos fixos [8][9] | o valor está dentro da faixa, mas o motor não cobra saída de dados da origem, então o CDN só aparece como custo e nunca como economia | **$0,10/milhão** (parâmetro de jogo, entre os dois extremos; testado: com $0,20 o CDN 99 % ainda estoura o teto proposto em 12–18 %, com $0,10 fica em 68–83 %) agora; na leva seguinte, cobrar **saída da origem** (~$0,09/GB) com `avgResponseKb` para o CDN se pagar com resposta grande |
 | serverless | $3,50/milhão | $0,20/milhão + duração [11] (o $3,50 é o preço do API Gateway REST [10]) | ~10× caro, mistura dois serviços | **$0,40/milhão** |
-| api_gateway | $1,00/milhão | $1,00/milhão (HTTP API) [10] | correto; fica caríssimo em alta escala, e isso é verdade | manter |
+| api_gateway | $1,00/milhão + $10 | $1,00/milhão até 300 M e $0,90 depois (HTTP API gerenciado) [10]; autogerenciado (Envoy/NGINX numa instância de ~$60 a ~10k RPS) ≈ $0,002/milhão | o preço do gerenciado está certo, mas o motor modela o gateway com capacidade **por réplica** (10k RPS cada), que é o autogerenciado; a $1/milhão ele era ~90 % da conta da F2 e o desenho ruim sem gateway custava metade do ótimo (MISSOES-V2 §10) | **$0,10/milhão**, fixo **$30 por réplica** (parâmetro de jogo: entre os dois extremos, na ordem do CDN; aplicado na AD-064) |
 | app_server | $62 | $59,57 [12] | correto | manter |
 | sql_db | $190 | $164–190 [14] | correto | manter |
 | cache_redis | $110 | $115–160 [18] | correto (≈ cache.m7g.large) | manter |
@@ -354,6 +355,7 @@ Em ordem de impacto. Números do Ultimato entram como **ruleset v2** (nunca muda
 | 2 | Custo do LB | idem | $0,20/M + $25 → **$0,05/M + $20** | LCU com keep-alive [4] |
 | 3 | Custo do CDN | idem | $0,75/M → **$0,10/M** | parâmetro de jogo entre a lista do CloudFront e planos fixos [7][8][9] |
 | 4 | Custo do serverless | idem | $3,50/M → **$0,40/M** | Lambda [11]; $3,50 é o preço do API Gateway REST [10] |
+| 4b | Custo do API Gateway | idem | $1/M + $10 → **$0,10/M + $30/réplica** | capacidade por réplica = autogerenciado; a $1/M dominava a F2 (§3.1) |
 | 5 | Teto do Ultimato | `rogue/rules.ts` (v2) | `600 + 0,9 × rps` → **`400 + 0,5 × rps`** | com os custos novos, desenho bom em 46–64 % do teto (§5.2) |
 | 6 | Viralizou por grau | catálogo de maldições (v2) | ×2 / ×3 / ×5 → **×1,5 / ×2 / ×3** | ×2 no grau I mata o greedy de 55 % (§5.3) |
 | 7 | Dano de budget | `rogue/score.ts` (v2) | linear, satura em queima 4× → **`min(60, round(15 × log2(queima)))`** | alinha com 14,4× do SRE [23] |
@@ -366,4 +368,6 @@ Em ordem de impacto. Números do Ultimato entram como **ruleset v2** (nunca muda
 | 14 | Curva de fila | `queueing.ts` | manter (opção A); limitar p99 ao `timeoutMs` do gateway | §4.2; opção B só depois de playtest |
 | 15 | Saída de dados da origem | `evaluate-simulation.ts` | — → **~$0,09/GB × avgResponseKb** | faz o CDN se pagar com resposta grande (leva seguinte) |
 
-Mudanças 1–4 alteram custos dos modos atuais (missões, Laboratório): as fixtures de custo (`problems/budget-fixtures.ts`) precisam ser re-medidas no mesmo commit. Mudanças 9 e 10 alteram a disponibilidade de desenhos existentes: rodar `realistic-simulation.test.ts` e revisar os limites de "aprovado" das missões.
+Mudanças 1–4 alteram custos dos modos atuais (missões, Laboratório): as fixtures de custo (`problems/budget-fixtures.ts`) precisam ser re-medidas no mesmo commit.
+
+**Aplicado (AD-064, 2026-12-05):** itens 1–4 e 4b no motor; tetos das 5 fichas e das 3 arquivadas re-medidos (MISSOES-V2 §10: F2 $4.000, M1 $57.000, M2 $108.500, D1 $20.000, Bolsa leve da F1 $3.800). Item 11 já existia nas missões como `primary_failover` (10/20/40 s sem escrita). Itens 9, 10, 12 e 13 entraram na AD-063, e o cache em série agora repassa escritas ao banco (write-through quando o cache é o único caminho, write-around quando o App também escreve no banco). Itens 5–8 esperam o ruleset v2 do Ultimato (`libs/shared/src/rogue` ainda não existe); 14 e 15 continuam propostos. Achado da re-medição: na F1 o banco à força custa só ~11 % a mais que o desenho com cache (LB e App iguais nos dois; um banco à força mais enxuto, 3 × RF 2, sai $3.439 e levaria a Bolsa leve); por isso a Bolsa leve passou a exigir cache no caminho de leitura (decisão do usuário); o item 15 (saída de dados) faria o cache também ganhar no custo. Mudanças 9 e 10 alteram a disponibilidade de desenhos existentes: rodar `realistic-simulation.test.ts` e revisar os limites de "aprovado" das missões.

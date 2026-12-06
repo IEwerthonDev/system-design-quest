@@ -26,6 +26,7 @@ import {
   isCounterStore,
   legitServedFraction,
   roleOf,
+  writeThroughStores,
   type FlowContext,
   type NodeFlow,
   type Rw,
@@ -247,7 +248,8 @@ export function createPathEvaluator(inputs: PathInputs) {
       if (stores.includes(e)) continue;
       const t = nodeOf(e.to);
       if (t.type === 'cache_redis') {
-        if (kind === 'write' && !ctx.down.has(t.id)) dist = sequence(dist, bestEffort(via(node, e, 'write')));
+        if (kind === 'write' && writeThroughStores(ctx, t.id).size > 0) dist = sequence(dist, via(node, e, 'write'));
+        else if (kind === 'write' && !ctx.down.has(t.id)) dist = sequence(dist, bestEffort(via(node, e, 'write')));
         continue;
       }
       const role = roleOf(t);
@@ -293,9 +295,13 @@ export function createPathEvaluator(inputs: PathInputs) {
       }
       case 'cache': {
         const stores = syncEdges(node.id).filter((e) => roleOf(nodeOf(e.to)) === 'store');
+        const through = kind === 'write' ? stores.filter((e) => writeThroughStores(ctx, node.id).has(e.to)) : [];
         if (kind === 'read' && stores.length > 0) {
           const answers = ctx.down.has(node.id) ? 0 : massOf(own);
           dist = cacheOrStore(own, answers, hitRateOf(node), routed(node, stores, 'read'));
+        } else if (through.length > 0) {
+          const answers = ctx.down.has(node.id) ? 0 : massOf(own);
+          dist = cacheOrStore(own, answers, 0, routed(node, through, 'write'));
         } else {
           dist = own;
         }
