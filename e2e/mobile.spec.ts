@@ -95,7 +95,7 @@ test.describe('mobile canvas (MOBILE.md §6)', () => {
     if (b === 'portrait') {
       await expect(page.getByTestId('canvas-tabbar')).toBeVisible();
       const labels = await page.getByTestId('canvas-tabbar').locator(':scope > button').allInnerTexts();
-      expect(labels.map((l) => l.replace(/\d+$/, '').trim())).toEqual(['Componentes', 'Missão', 'Painéis', 'Desastre']);
+      expect(labels.map((l) => l.replace(/\d+(\/\d+)?$/, '').trim())).toEqual(['Componentes', 'Missão', 'Painéis', 'Desastre']);
       await expect(page.getByTestId('canvas-tabbar').getByTestId('submit-button')).toBeVisible();
     } else if (b === 'landscape') {
       await expect(page.getByTestId('canvas-land')).toBeVisible();

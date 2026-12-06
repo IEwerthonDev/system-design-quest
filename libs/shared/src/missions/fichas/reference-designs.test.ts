@@ -87,3 +87,26 @@ describe('preço ensina a lição de custo (MISSOES-V2 §10)', () => {
     }
   });
 });
+
+describe('F1: Bolsa leve exige cache no caminho de leitura', () => {
+  const f1 = MISSIONS.find((m) => m.tier === 'F1')!;
+  const cheapDone = (graph: Parameters<typeof evaluateMission>[1]) =>
+    evaluateMission(f1, graph).bonuses.find((b) => b.id === 'cheap')!.done;
+
+  it('o ótimo com cache leva a estrela', () => {
+    expect(cheapDone(MISSION_FIXTURES['url-shortener/great']!)).toBe(true);
+  });
+
+  it('o banco à força enxuto (3 partições × RF 2, 10 App Servers) segura a carga abaixo do limite de custo e mesmo assim não leva', () => {
+    const lean = structuredClone(MISSION_FIXTURES['url-shortener/ok']!);
+    const db = lean.nodes.find((n) => n.id === 'db')!;
+    if (db.config?.kind !== 'sql_db') throw new Error('fixture sem SQL');
+    db.config.shardCount = 3;
+    db.config.replicationFactor = 2;
+    const result = evaluateMission(f1, lean);
+    const cost = new MissionContext(f1, normalizeGraph(lean)).scenario().evaluation().monthlyCostUsd;
+    expect(result.steps.find((s) => s.id === 'hold')!.done).toBe(true);
+    expect(cost).toBeLessThanOrEqual(3_800);
+    expect(cheapDone(lean)).toBe(false);
+  });
+});

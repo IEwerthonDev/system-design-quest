@@ -4,6 +4,7 @@ import { setLocale } from '../i18n/locale';
 import {
   hasAnsweredMergePrompt,
   markMergePromptAnswered,
+  legalNote,
   mountAuthUi,
   parseAuthQuery,
 } from './auth-ui';
@@ -159,7 +160,16 @@ describe('auth-ui', () => {
     expect(document.querySelector('[data-testid="auth-nick-input"]')).not.toBeNull();
     expect(document.querySelector('[data-testid="auth-nick-submit"]')).not.toBeNull();
     expect(clearAuthQuery).toHaveBeenCalled();
+    const legal = [...document.querySelectorAll<HTMLAnchorElement>('[data-testid="auth-legal"] a')].map((a) => a.getAttribute('href'));
+    expect(legal).toEqual(['/en/terms', '/en/privacy']);
     ui.destroy();
+  });
+
+  it('cadastro em PT liga para os Termos e a Privacidade em português', () => {
+    setLocale('pt-BR', storage);
+    const note = legalNote(storage);
+    expect(note.textContent).toBe('Ao continuar, você concorda com os Termos de uso e a Política de privacidade.');
+    expect([...note.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/termos', '/privacidade']);
   });
 
   it('claim nickname submit closes modal and refreshes chip', async () => {

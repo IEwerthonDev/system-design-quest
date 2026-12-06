@@ -114,6 +114,10 @@ export interface CanvasLayout {
   /** Phone: a one-time badge on Painéis without opening the sheet (incident start). */
   flagPanels(on: boolean): void;
   setCapacity(readout: CapacityReadout): void;
+  /** v2 mission: the current goal at the end of the HUD status line (MISSOES-V2 §5.4); null hides it. */
+  setMissionGoal(text: string | null): void;
+  /** v2 mission: "3/5" on the Missão button of the phone bars (MISSOES-V2 §5.4); null hides it. */
+  setMissionProgress(progress: { done: number; total: number } | null): void;
   setCost(monthlyUsd: number | null): void;
   /** Submeter: header corner on desktop, last tab-bar slot on phones. */
   attachSubmit(el: HTMLElement): void;
@@ -233,7 +237,6 @@ function injectStyles(): void {
       flex: 1;
       min-width: 0;
     }
-    /* Contextual tabs (Incidente, Componente) get their own row so the fixed tabs never scroll. */
     .sdq-cv-panel__tabrow {
       display: flex;
       flex-wrap: wrap;
@@ -241,7 +244,12 @@ function injectStyles(): void {
       min-width: 0;
     }
     .sdq-cv-panel__tabrow[hidden] { display: none; }
-    .sdq-cv-panel__tabrow--context { border-bottom: 1px solid var(--g-line-iron); }
+    .sdq-cv-tab[data-tab="incident"] { order: -2; }
+    @media ${MQ.desktop} {
+      .sdq-cv-panel__tabrow[data-incident="true"] { gap: 0; flex-wrap: nowrap; }
+      .sdq-cv-panel__tabrow[data-incident="true"] .sdq-cv-tab { flex: 0 1 auto; min-width: 0; padding: 0 4px; gap: 3px; font-size: 13px; }
+      .sdq-cv-panel__tabrow[data-incident="true"] .sdq-cv-tab > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
     .sdq-cv-tab {
       flex: none;
       min-height: var(--g-touch);
@@ -584,6 +592,24 @@ function injectStyles(): void {
     .sdq-cv-capacity[data-over="true"], .sdq-cv-capacity [data-short="true"] { color: var(--g-hot); }
     .sdq-cv-capacity b { font: 600 13px var(--g-font-mono); color: inherit; }
     .sdq-cv-capacity__mission { color: var(--g-dust); }
+    .sdq-cv-capacity__goal { color: var(--g-bone); }
+    .sdq-cv-capacity__goal[hidden] { display: none; }
+    .sdq-cv-count {
+      min-width: 28px;
+      height: 18px;
+      padding: 0 4px;
+      display: inline-grid;
+      place-items: center;
+      box-sizing: border-box;
+      font: 700 11px var(--g-font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--g-bone);
+      background: var(--g-stone-hi);
+      border: 1px solid var(--g-line-iron);
+      border-radius: var(--g-r-badge);
+    }
+    .sdq-cv-count[data-done="true"] { color: var(--g-ok); border-color: color-mix(in srgb, var(--g-ok) 55%, transparent); }
+    .sdq-cv-count[hidden] { display: none; }
     .sdq-cv-dock .sdq-blueprint-zoom {
       position: static;
       flex: none;
@@ -775,6 +801,8 @@ function injectStyles(): void {
       .sdq-cv-modes button { padding: 0 10px; }
       .sdq-cv-modes kbd { display: none; }
       .sdq-cv-tab { padding: 0 5px; font-size: 13px; gap: 4px; }
+      .sdq-cv-panel__tabrow[data-incident="true"] .sdq-cv-tab { padding: 0 3px; font-size: 12px; }
+      .sdq-cv-panel__tabrow[data-incident="true"] .sdq-cv-badge { min-width: 16px; height: 16px; padding: 0 3px; font-size: 11px; }
       .sdq-cv-hud .sdq-sim-controls__field--traffic { display: none; }
       .sdq-cv-hud .sdq-sim-controls__clock span:first-child { display: none; }
       html.${CANVAS_LAYOUT_CLASS} .sdq-palette__search kbd { display: none; }
@@ -848,7 +876,7 @@ function injectStyles(): void {
       .sdq-cv-status-cost span { display: none; }
       html.${CANVAS_LAYOUT_CLASS} .sdq-blueprint-link-hint { top: calc(var(--cv-top) + var(--cv-hud) + 8px); }
       html.${CANVAS_LAYOUT_CLASS} .sdq-minimap { display: none !important; }
-      .sdq-cv-capacity__mission { display: none; }
+      .sdq-cv-capacity__mission, .sdq-cv-capacity__goal { display: none; }
       .sdq-cv-tabbar > button[aria-expanded="true"], .sdq-cv-land__btn[aria-expanded="true"] {
         color: var(--g-bone); background: var(--g-arcane-night); border-color: var(--g-arcane);
       }
@@ -1009,6 +1037,7 @@ function injectStyles(): void {
         margin: 0 2px;
       }
       .sdq-cv-tabbar .sdq-cv-badge { position: absolute; top: 2px; right: calc(50% - 26px); }
+      .sdq-cv-tabbar .sdq-cv-count { position: absolute; top: 2px; left: calc(50% + 13px); }
     }
 
     /* Upright tablet: sheets centred so the canvas shows on the sides. */
@@ -1078,6 +1107,7 @@ function injectStyles(): void {
       }
       .sdq-cv-land__btn svg { width: 22px; height: 22px; }
       .sdq-cv-land .sdq-cv-badge { position: absolute; top: 2px; right: 6px; }
+      .sdq-cv-land .sdq-cv-count { height: 16px; min-width: 26px; font-size: 11px; }
       .sdq-cv-land__sep { flex: 1 0 6px; }
       .sdq-cv-land .sdq-blueprint-history { position: static; display: flex; flex-direction: column; gap: 2px; }
       .sdq-cv-land .sdq-blueprint-history button {
@@ -1214,7 +1244,6 @@ const TAB_ICON: Record<CanvasTabId, Parameters<typeof uiIcon>[0]> = {
 };
 
 /** Tabs that only exist while something is going on (a drill). */
-const CONTEXT_TABS: ReadonlySet<CanvasTabId> = new Set(['incident']);
 
 export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayoutOptions): CanvasLayout {
   injectStyles();
@@ -1233,15 +1262,11 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
   const tablist = document.createElement('div');
   tablist.className = 'sdq-cv-panel__tabs';
   tablist.setAttribute('role', 'tablist');
-  const contextRow = document.createElement('div');
-  contextRow.className = 'sdq-cv-panel__tabrow sdq-cv-panel__tabrow--context';
-  contextRow.setAttribute('role', 'presentation');
-  contextRow.setAttribute('data-testid', 'canvas-tabs-context');
   const mainRow = document.createElement('div');
   mainRow.className = 'sdq-cv-panel__tabrow';
   mainRow.setAttribute('role', 'presentation');
   mainRow.setAttribute('data-testid', 'canvas-tabs-main');
-  tablist.append(contextRow, mainRow);
+  tablist.append(mainRow);
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'sdq-cv-iconbtn';
@@ -1350,7 +1375,7 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
       selectTab(next);
       tabButtons.get(next)?.tab.focus();
     });
-    (CONTEXT_TABS.has(tab.id) ? contextRow : mainRow).append(btn);
+    mainRow.append(btn);
 
     const railBtn = document.createElement('button');
     railBtn.type = 'button';
@@ -1365,10 +1390,12 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     tabButtons.set(tab.id, { tab: btn, badge, label, railBtn, railLabel });
   }
 
-  const syncContextRow = (): void => {
-    contextRow.hidden = ![...contextRow.children].some((el) => !(el as HTMLElement).hidden);
+  /* An incident adds its tab to the one row; the row tightens so every tab still fits (no second row). */
+  const syncIncidentRow = (): void => {
+    const incident = tabButtons.get('incident');
+    mainRow.dataset.incident = String(Boolean(incident && !incident.tab.hidden));
   };
-  syncContextRow();
+  syncIncidentRow();
 
   closeBtn.addEventListener('click', () => {
     if (isPhone()) setSheet(false);
@@ -1391,7 +1418,11 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
   const capacityMission = document.createElement('span');
   capacityMission.className = 'sdq-cv-capacity__mission';
   capacityMission.setAttribute('data-testid', 'canvas-capacity-mission');
-  capacity.append(capacityMain, capacityMission);
+  const capacityGoal = document.createElement('span');
+  capacityGoal.className = 'sdq-cv-capacity__goal';
+  capacityGoal.setAttribute('data-testid', 'canvas-capacity-goal');
+  capacityGoal.hidden = true;
+  capacity.append(capacityMain, capacityMission, capacityGoal);
   const zoomValue = document.createElement('span');
   zoomValue.className = 'sdq-cv-zoom-value';
   zoomValue.setAttribute('data-testid', 'canvas-zoom-value');
@@ -1635,7 +1666,8 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     panels: 'canvas.panels',
     disaster: 'panel.chaos',
   };
-  const handButtons: Array<{ id: HandId; btn: HTMLButtonElement; label: HTMLSpanElement; badge?: HTMLSpanElement }> = [];
+  const handButtons: Array<{ id: HandId; btn: HTMLButtonElement; label: HTMLSpanElement; badge?: HTMLSpanElement; count?: HTMLSpanElement }> = [];
+  let missionProgress: { done: number; total: number } | null = null;
   const isHandOpen = (id: HandId): boolean => {
     if (id === 'components') return leftPanels.find((p) => p.id === 'grimoire')?.isOpen() ?? false;
     if (id === 'mission') return leftPanels.find((p) => p.id === 'mission')?.isOpen() ?? false;
@@ -1694,9 +1726,18 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
       badge.hidden = true;
       btn.append(badge);
     }
+    let count: HTMLSpanElement | undefined;
+    if (id === 'mission') {
+      count = document.createElement('span');
+      count.className = 'sdq-cv-count';
+      count.setAttribute('data-testid', `${testId}-count`);
+      count.setAttribute('aria-hidden', 'true');
+      count.hidden = true;
+      btn.append(count);
+    }
     btn.addEventListener('click', () => onHand(id));
     host.append(btn);
-    handButtons.push({ id, btn, label, badge });
+    handButtons.push({ id, btn, label, badge, count });
   };
   const handIds: HandId[] = ['components', ...(hasMission ? (['mission'] as const) : []), 'panels', ...(hasDisaster ? (['disaster'] as const) : [])];
   for (const id of handIds) makeHand(id, tabbar, '', id === 'components' ? 'tabbar-components' : `tabbar-${id}`);
@@ -1708,6 +1749,18 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
   const panelsBtn = handButtons.find((h) => h.id === 'panels' && h.btn.parentElement === tabbar)!.btn;
   const panelsBadges = handButtons.filter((h) => h.badge).map((h) => h.badge!);
   if (options.tabs.length === 0) for (const h of handButtons) if (h.id === 'panels') h.btn.hidden = true;
+  function renderMissionProgress(): void {
+    for (const h of handButtons) {
+      if (!h.count) continue;
+      const p = missionProgress;
+      h.count.hidden = !p;
+      h.count.textContent = p ? `${p.done}/${p.total}` : '';
+      h.count.dataset.done = String(Boolean(p && p.done >= p.total));
+      const name = t(h.btn.dataset.labelKey ?? handLabelKey[h.id]);
+      if (p) h.btn.setAttribute('aria-label', `${name}, ${tReplace('goals.progress', { n: p.done, m: p.total })}`);
+      else h.btn.removeAttribute('aria-label');
+    }
+  }
   function syncExpanded(): void {
     for (const h of handButtons) h.btn.setAttribute('aria-expanded', String(isHandOpen(h.id)));
   }
@@ -1785,6 +1838,7 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
     moreBtn.setAttribute('aria-label', t('canvas.more'));
     moreBtn.title = t('canvas.more');
     for (const h of handButtons) h.label.textContent = t(h.btn.dataset.labelKey ?? handLabelKey[h.id]);
+    renderMissionProgress();
     land.setAttribute('aria-label', t('canvas.land.label'));
     rhand.setAttribute('aria-label', t('canvas.rhand.label'));
     tabbar.setAttribute('aria-label', t('canvas.tabbar.label'));
@@ -1923,7 +1977,7 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
       if (!btns) return;
       btns.tab.hidden = hidden;
       btns.railBtn.hidden = hidden;
-      syncContextRow();
+      syncIncidentRow();
       if (hidden && selected === id) {
         const fallback = options.tabs.find((x) => x.id !== id && !tabButtons.get(x.id)?.tab.hidden);
         if (fallback) selectTab(fallback.id);
@@ -1948,6 +2002,15 @@ export function mountCanvasLayout(shell: HTMLElement, options: MountCanvasLayout
       capacityMission.textContent = mission ? ` · ${mission.text}` : '';
       capacityMission.dataset.short = String(Boolean(mission?.short));
       capacity.dataset.over = String(over);
+    },
+    setMissionGoal(text) {
+      capacityGoal.hidden = !text;
+      const next = text ? ` · ${text}` : '';
+      if (capacityGoal.textContent !== next) capacityGoal.textContent = next;
+    },
+    setMissionProgress(progress) {
+      missionProgress = progress;
+      renderMissionProgress();
     },
     setCost(monthlyUsd) {
       cost.hidden = monthlyUsd == null;

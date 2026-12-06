@@ -62,10 +62,15 @@ describe('prerendered landing in PT and EN (LANDING-V2 §9)', () => {
     expect(prerenderIndexHtml(en, { locale: 'pt-BR', ultimatumEnabled: false })).toBe(pt);
   });
 
-  it('vercel.json serves the PT file for every non-asset path, so the CDN never caches the EN page under /', () => {
+  it('vercel.json serves the PT file for the game (/play, /play/*), never by query, so the CDN never caches the EN page under /', () => {
     expect(vercel.rewrites.some((r) => r.has)).toBe(false);
-    const all = vercel.rewrites.find((r) => r.source === '/((?!assets/|api/).*)');
-    expect(all?.destination).toBe(`/${LANDING_FILES['pt-BR']}`);
+    for (const source of ['/play', '/play/:path*']) {
+      expect(vercel.rewrites.find((r) => r.source === source)?.destination).toBe(`/${LANDING_FILES['pt-BR']}`);
+    }
+  });
+
+  it('unknown paths are not rewritten to the app: they fall to the static 404 page with a real 404 status', () => {
+    expect(vercel.rewrites.some((r) => r.source.startsWith('/((?!'))).toBe(false);
   });
 
   it('/en has its own file, rewritten statically (no query) and before the catch-all', () => {
@@ -73,7 +78,7 @@ describe('prerendered landing in PT and EN (LANDING-V2 §9)', () => {
     const index = (source: string) => vercel.rewrites.findIndex((r) => r.source === source);
     for (const source of ['/en', '/en/']) {
       expect(vercel.rewrites[index(source)]?.destination).toBe('/en/index.html');
-      expect(index(source)).toBeLessThan(index('/((?!assets/|api/).*)'));
+      expect(index(source)).toBeGreaterThanOrEqual(0);
     }
   });
 

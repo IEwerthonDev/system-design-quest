@@ -2,7 +2,7 @@ import type { JudgeInput, JudgeResult } from '@sdq/shared';
 import type { JudgingStep } from '../test-hook';
 import { setJudgingStep } from '../test-hook';
 import { JUDGING_STEP_ORDER } from './judging-progress';
-import { t } from '../i18n/t';
+import { t, tReplace } from '../i18n/t';
 
 export const JUDGE_API_URL = '/api/judge';
 export const DEFAULT_JUDGE_TIMEOUT_MS = 60_000;
@@ -11,6 +11,7 @@ export const DEFAULT_STEP_INTERVAL_MS = 3_000;
 export type JudgeApiErrorCode =
   | 'timeout'
   | 'rate_limit'
+  | 'busy'
   | 'server_error'
   | 'network'
   | 'client_error'
@@ -139,6 +140,15 @@ export async function submitForJudging(
             : 3600;
 
       throw new JudgeApiError(formatRateLimitMessage(retryAfterSec), 'rate_limit', retryAfterSec);
+    }
+
+    if (response.status === 503) {
+      const body = await parseErrorBody(response);
+      if (body.code === 'JUDGE_BUSY') {
+        const headerRetry = Number(response.headers.get('Retry-After'));
+        const sec = typeof body.retryAfterSec === 'number' ? body.retryAfterSec : headerRetry > 0 ? headerRetry : 15;
+        throw new JudgeApiError(tReplace('judge.busy', { sec }), 'busy', sec);
+      }
     }
 
     if (response.status >= 500) {

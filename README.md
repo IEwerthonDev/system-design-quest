@@ -1,97 +1,68 @@
 # Systems Grimoire
 
-**Jogar:** https://systems-grimoire.vercel.app
+[English](README.en.md) · **Jogar:** https://systems-grimoire.vercel.app
 
-Jogo educativo no browser para aprender **System Design** desenhando arquiteturas 3D — **newbie-friendly** com tutorial guiado, tooltips e feedback em linguagem simples.
+Jogo de system design no navegador. Você lê o pedido de um cliente, liga servidor, cache, fila e banco num canvas, e um simulador joga tráfego de verdade em cima do desenho: mostra latência, fila, erro, disponibilidade, custo por mês e o primeiro componente que satura. Grátis, sem login para jogar.
 
-Resolva problemas reais organizados em **3 níveis** — 🟢 Fácil, 🟡 Médio, 🔴 Difícil — do encurtador de links ao app de entregas, passando por chat em tempo real e feed de publicações.
+## Como jogar
 
-## Para Iniciantes
+1. **Escolha uma missão** no Quadro. São cinco, em trilha: Encurtador de links, API que aguenta picos, Chat em tempo real, Feed de publicações e App de entregas (fácil, médio e difícil).
+2. **Leia o pedido** do cliente e faça as contas de estimativa (RPS, armazenamento, banda).
+3. **Desenhe** no canvas: arraste componentes do Grimório, ligue com setas, ajuste réplicas e configurações (TTL do cache, partições da fila, réplica de leitura do banco...).
+4. **Simule** com a carga da missão e veja onde o desenho quebra. No modo Desastre, derrube um nó, corte a rede ou mande um pico e veja a cascata.
+5. **Submeta.** As metas da missão são checadas pelo motor (nunca por IA); o juiz dá nota, aponta o que falta e explica por quê. Missão cumprida ganha selo, XP e estrelas.
+6. **Ultimato** (chegando): modo de desafio com maldições empilhadas e relíquias, para quem já selou as missões.
 
-- **Onboarding** na primeira visita — escolha "Sou iniciante" para o tutorial guiado
-- **URL Shortener** como primeiro problema (Easy) com highlights passo a passo
-- **Tooltips** em cada componente e métrica — passe o mouse e aprenda
-- **Sugestões de requisitos** clicáveis — aprenda o formato antes de escrever os seus
-- **Feedback em camadas** — resumo simples primeiro, detalhes técnicos depois
+Também há Sandbox (desenho livre), versões do desenho para comparar, simulado de incidente com postmortem, ranking por missão e um mentor de IA opcional. O mentor pode usar a sua própria chave, guardada num cofre isolado no navegador ([como funciona](docs/SECURITY-KEY-VAULT.md)).
 
-Detalhes em [docs/NEWBIE-FRIENDLY.md](docs/NEWBIE-FRIENDLY.md).
+## Stack
 
-## O que diferencia o Systems Grimoire
+- **Client:** Vite + TypeScript, UI em DOM e canvas em DOM + SVG, PT e EN.
+- **Motor e regras:** `libs/shared` (simulação, rubrica estrutural, missões, progressão), puro TypeScript e testado.
+- **API:** funções serverless da Vercel em `api/*.js`, geradas por esbuild a partir de `server/src/vercel/`; Fastify para rodar local.
+- **Dados:** Upstash Redis (KV) para sessões, ranking, progresso e rate limit; `localStorage` para quem joga sem conta.
+- **Login:** Google OAuth com cookie de sessão assinado.
+- **Juiz:** rubrica estrutural determinística sempre; IA (qualquer API compatível com OpenAI) quando há chave no servidor, com fila, prazo e volta para a rubrica se a IA falhar.
+- **Métricas:** Vercel Web Analytics e Speed Insights.
+- **Testes:** Vitest, Playwright, auditoria mobile e teste de carga com autocannon. Monorepo Nx.
 
-- O desenho é avaliado por um motor de simulação, que calcula latência, fila, erro, disponibilidade e custo a partir do grafo.
-- O tráfego vai de 500 a 80 mil RPS e cada conexão mostra o volume que passa por ela.
-- O painel diz até quantos RPS o desenho aguenta e qual componente satura primeiro.
-- As falhas são estruturais (nó fora, partição, retry storm, região fora) e o efeito em cascata é calculado.
-- O mentor de IA é opcional e usa a chave do próprio jogador, guardada num cofre isolado ([como funciona](docs/SECURITY-KEY-VAULT.md)).
-- O código é aberto.
+## Rodar local
 
-## Modos de Jogo
-
-| Modo | Timer | Ranking | Para quem |
-| ---- | ----- | ------- | --------- |
-| **Study** | Não | Não | Estudar sem pressão |
-| **Speedrun** | Sim | Sim (por problema) | Competir — só entra no ranking se o design estiver correto |
-
-## Fluxo
-
-1. **Briefing** — leia o problema com métricas (RPS, DAU, storage…)
-2. **Requisitos** — liste requisitos funcionais e não-funcionais
-3. **Canvas 3D** — arraste componentes, conecte com setas animadas
-4. **Resultado** — veredito + feedback: o que funciona, o que falta, como melhorar e por quê
-
-## Status do Projeto
-
-| Fase | Branch | Status |
-| ---- | ------ | ------ |
-| 0 Foundation | `main` | ✅ Merge completo |
-| 1 MVP Canvas | `main` | ✅ Merge completo (22 tasks, 3 sub-fases) |
-| 2 AI Judge | `main` | ✅ Merge completo (dual-LLM + feedback em camadas) |
-| 3 Problem Library | `feature/problem-library` | 📋 Próxima fase |
-| 4 Speedrun | `feature/speedrun` | 📋 Planejado |
-| 5 Polish | `feature/polish` | 📋 Planejado |
-
-## Tech Stack
-
-- **Client:** Vite + TypeScript + Three.js (vanilla)
-- **Server:** Fastify
-- **Monorepo:** Nx (`client/`, `server/`, `libs/shared/`)
-- **Tests:** Vitest
-
-## Desenvolvimento
-
-Este projeto segue **TLC Spec-Driven Development**. Specs ficam em `.specs/`.
+Precisa de Node 22+.
 
 ```bash
-npm install
-npm run dev        # client :4200 + server :3000
-npm test           # todos os testes
-npm run lint       # ESLint em todos os projetos
+npm ci
+npm run dev          # client em http://localhost:4200 + API Fastify em :3000
+npm test             # testes de todos os projetos
+npm run lint
+npx nx run client:build && npx vite preview --config client/vite.config.ts   # build de produção
 ```
 
-### Estrutura
+Sem nenhuma variável de ambiente o jogo funciona inteiro no navegador e o juiz usa a rubrica local. Para login, ranking e juiz com IA, copie `.env.example` para `.env` e preencha (KV, Google OAuth, `AUTH_SECRET`, `LLM_API_KEY`). Segredo só em variável de ambiente, nunca no código.
+
+Teste de carga (só contra a máquina local): veja [docs/LANCAMENTO.md](docs/LANCAMENTO.md).
+
+## Estrutura
 
 ```
-client/          # Vite + Three.js canvas + DOM UI panels
-server/          # Fastify API (judge, leaderboard)
-libs/shared/     # Types, problem definitions, validation
-.specs/          # Spec-driven docs
-docs/            # Roadmap, component catalog
+client/          # jogo, landing e páginas estáticas (Termos, Privacidade, Status, 404)
+server/          # API: juiz, mentor, auth, sessões, ranking, progresso; server/src/platform = rate limit, fila, guarda
+libs/shared/     # tipos, motor de simulação, missões, rubrica do juiz
+api/             # funções da Vercel (geradas no build)
+docs/            # design, missões, balanceamento, lançamento
+tools/load/      # harness local e teste de carga
+.specs/          # specs e decisões (STATE.md)
 ```
 
 ## Documentação
 
-- [Newbie-Friendly](docs/NEWBIE-FRIENDLY.md) — princípios para iniciantes
-- [Roadmap](docs/ROADMAP.md) — fases e entregas
-- [Catálogo de Componentes 3D](docs/COMPONENT-CATALOG.md) — ícones e categorias
-- [Product Spec](.specs/features/product/spec.md) — requisitos completos
-- [Project State](.specs/STATE.md) — decisões e handoff
-- [AGENTS.md](AGENTS.md) — guia para agentes de IA
+- [Lançamento: limites do plano grátis e o que acontece no pico](docs/LANCAMENTO.md)
+- [Design: o grimório arcano](docs/design/DESIGN.md) e [marca](docs/design/MARCA.md)
+- [Missões v2](docs/design/MISSOES-V2.md) · [Balanceamento](docs/design/BALANCEAMENTO.md)
+- [Cofre da chave de IA](docs/SECURITY-KEY-VAULT.md)
+- [Decisões do projeto](.specs/STATE.md) · [Guia para agentes](AGENTS.md)
+- [Termos de uso](https://systems-grimoire.vercel.app/termos) · [Privacidade](https://systems-grimoire.vercel.app/privacidade)
 
-## Branch Strategy
+## Licença
 
-- `main` — produção
-- `feature/<story-slug>` — desenvolvimento e teste antes do merge
-
-## License
-
-MIT
+[MIT](LICENSE).

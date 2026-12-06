@@ -187,6 +187,19 @@ describe('judge API client', () => {
     await assertion;
   });
 
+  it('juiz ocupado (503 JUDGE_BUSY): erro "busy" com o tempo para tentar de novo', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: 'JUDGE_BUSY', code: 'JUDGE_BUSY', retryAfterSec: 15 }), {
+        status: 503,
+        headers: { 'Retry-After': '15', 'Content-Type': 'application/json' },
+      }),
+    );
+    const promise = submitForJudging(sampleInput, () => undefined, { fetchFn, stepIntervalMs: 5_000 });
+    const assertion = expect(promise).rejects.toMatchObject({ code: 'busy', retryAfterSec: 15, message: expect.stringContaining('15') });
+    await vi.runAllTimersAsync();
+    await assertion;
+  });
+
   it('retryLastJudging reuses cached payload without requiring a new input', async () => {
     const bodies: string[] = [];
     const fetchFn = vi.fn().mockImplementation(async (_url, init) => {

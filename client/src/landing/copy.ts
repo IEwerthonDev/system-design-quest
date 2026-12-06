@@ -120,6 +120,8 @@ const PT = {
   'close.p': 'A primeira missão é um encurtador de URL, com guia passo a passo. Leva uns 20 minutos.',
   'foot.repo': 'Código no GitHub',
   'foot.made': 'Feito no Brasil',
+  'foot.terms': 'Termos de uso',
+  'foot.privacy': 'Privacidade',
 } as const;
 
 export type CopyKey = keyof typeof PT;
@@ -243,6 +245,8 @@ const EN: Record<CopyKey, string> = {
   'close.p': 'The first quest is a URL shortener, guided step by step. It takes about 20 minutes.',
   'foot.repo': 'Code on GitHub',
   'foot.made': 'Made in Brazil',
+  'foot.terms': 'Terms of use',
+  'foot.privacy': 'Privacy',
 };
 
 const TABLE: Record<LandingLocale, Record<CopyKey, string>> = { 'pt-BR': PT, en: EN };

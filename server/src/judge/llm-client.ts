@@ -5,6 +5,8 @@ export interface LlmConfig {
   apiKey: string;
   baseUrl?: string;
   model?: string;
+  /** Prazo de cada chamada à IA; a requisição é abortada depois disso. */
+  timeoutMs?: number;
 }
 
 interface ChatCompletionResponse {
@@ -28,6 +30,7 @@ export function createLlmClient(config: LlmConfig): LlmClient {
           Authorization: `Bearer ${config.apiKey}`,
           'Content-Type': 'application/json',
         },
+        signal: AbortSignal.timeout(config.timeoutMs ?? 30_000),
         body: JSON.stringify({
           model,
           response_format: { type: 'json_object' },

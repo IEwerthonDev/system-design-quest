@@ -93,6 +93,8 @@ test.describe('study session happy path', () => {
         new MouseEvent('click', { bubbles: true, cancelable: true, view: window }),
       );
     });
+    // Open mission goals ask first (MISSOES-V2 §2.5); sending anyway is always allowed.
+    if (await page.getByTestId('submit-goals-send').isVisible()) await page.getByTestId('submit-goals-send').click();
 
     await expect
       .poll(async () => page.evaluate(() => window.__GAME_STATE__.phase), {

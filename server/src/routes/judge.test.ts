@@ -97,7 +97,7 @@ describe('POST /api/judge', () => {
     expect(response.json().message).toContain('at least one component');
   });
 
-  it('returns 502 when LLM response cannot be parsed after repair', async () => {
+  it('falls back to the structural judge when the LLM response cannot be parsed after repair', async () => {
     const app = await buildApp({
       env: { NODE_ENV: 'test' },
       llmClient: {
@@ -113,13 +113,9 @@ describe('POST /api/judge', () => {
       payload: validPayload(),
     });
 
-    expect(response.statusCode).toBe(502);
-    expect(response.json()).toEqual(
-      expect.objectContaining({
-        error: 'Bad gateway',
-        message: 'Erro ao processar resposta da IA. Tente novamente.',
-      }),
-    );
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['x-judge-mode']).toBe('structural-fallback');
+    expect(response.json()).toEqual(expect.objectContaining({ verdict: expect.any(String), score: expect.any(Number) }));
   });
 
   it('returns 200 with mock in production when LLM_API_KEY is missing', async () => {

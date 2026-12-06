@@ -1,4 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { API_POLICIES } from '../platform/policies';
+import { withApiGuard } from '../platform/request-guard';
 import { LEADERBOARD_DEFAULT_LIMIT } from '@sdq/shared';
 import { resolveLeaderboardBoard } from '../leaderboard/season';
 import { parseLeaderboardSubmitBody } from '../routes/leaderboard';
@@ -230,7 +232,7 @@ export async function handleLeaderboardRequest(
   };
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   const result = await handleLeaderboardRequest({
     method: req.method,
     url: req.url,
@@ -240,4 +242,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     env: process.env,
   });
   res.status(result.status).json(result.body);
+}
+
+const readGuard = withApiGuard(API_POLICIES.leaderboardRead, handler);
+const writeGuard = withApiGuard(API_POLICIES.leaderboardWrite, handler);
+
+/** GET público com cache curto na CDN; POST com limite de escrita por IP e conta. */
+export default function guardedLeaderboard(req: VercelRequest, res: VercelResponse): Promise<void> {
+  return (req.method ?? 'GET').toUpperCase() === 'POST' ? writeGuard(req, res) : readGuard(req, res);
 }

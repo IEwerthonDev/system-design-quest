@@ -96,8 +96,9 @@ describe('simulation workload controls drive the engine', () => {
       expect(getGameState().liveMetrics?.totalRps).toBe(25_000);
       expect(edgeTraffic()).toBe('25k/s');
       expect(container.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!.value).toBe('599');
+      // Study: the Estimativa set the mission mix (F1: 91 % reads); sandbox keeps the default 80 %.
       expect(container.querySelector<HTMLInputElement>('[data-testid="workload-readRps"]')!.value).toBe(
-        '20000',
+        mode === 'study' ? '22750' : '20000',
       );
     });
   }

@@ -74,6 +74,9 @@ export async function mountLanding(root: HTMLElement, options: LandingOptions): 
     for (const el of root.querySelectorAll<HTMLElement>('[data-pt][data-en]')) {
       el.textContent = next === 'en' ? el.dataset.en! : el.dataset.pt!;
     }
+    for (const a of root.querySelectorAll<HTMLAnchorElement>('[data-href-pt][data-href-en]')) {
+      a.setAttribute('href', next === 'en' ? a.dataset.hrefEn! : a.dataset.hrefPt!);
+    }
     for (const b of root.querySelectorAll<HTMLButtonElement>('[data-lang]')) {
       b.setAttribute('aria-pressed', String(b.dataset.lang === next));
     }

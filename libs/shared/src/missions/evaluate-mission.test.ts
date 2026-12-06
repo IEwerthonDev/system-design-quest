@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ArchitectureGraph, ComponentConfig, ComponentNode } from '../schema/architecture-graph';
 import type { ComponentType } from '../schema/component-types';
-import { checkPredicate, evaluateMission } from './evaluate-mission';
+import { checkPredicate, evaluateMission, isProofPredicate } from './evaluate-mission';
+import { getMission } from './fichas';
 import type { Mission, MissionWorkload, Predicate } from './types';
 
 type NodeSpec = [id: string, type: ComponentType, extra?: { replicas?: number; config?: Partial<ComponentConfig> }];
@@ -208,5 +209,15 @@ describe('evaluateMission', () => {
     const ev = evaluateMission(miniMission(), threeTier);
     expect(ev.currentStepId).toBeNull();
     expect(evaluateMission(miniMission(), threeTier)).toBe(ev);
+  });
+});
+
+describe('metas de prova (MISSOES-V2 §2.3, §5.4)', () => {
+  it('meta que roda o motor é de prova; meta de forma do desenho não é', () => {
+    const f1 = getMission('url-shortener')!;
+    const proof = Object.fromEntries(f1.steps.map((s) => [s.id, isProofPredicate(s.check)]));
+    expect(proof).toMatchObject({ client: false, door: false, hold: true });
+    expect(isProofPredicate({ kind: 'atLoad', multiplier: 5, then: { kind: 'has', type: 'app_server' } })).toBe(true);
+    expect(isProofPredicate({ kind: 'not', of: { kind: 'edge', from: 'app_server', to: 'sql_db' } })).toBe(false);
   });
 });

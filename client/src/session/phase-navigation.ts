@@ -14,7 +14,6 @@ import {
   type ProgressEvent,
   type ProgressOutcome,
   evaluateSimulation,
-  findHeadroom,
   getChaosEvent,
   getMission,
   getProblem,
@@ -25,6 +24,7 @@ import {
   pickChaosTarget,
   runResilienceProbe,
   SANDBOX_PROBLEM_ID,
+  statusHeadroom,
   URL_SHORTENER_ID,
   verdictToSessionStatus,
 } from '@sdq/shared';
@@ -78,6 +78,7 @@ import { mountMissionPanel, type MissionPanel } from '../ui/mission-panel';
 import { mountMissionCelebration } from '../ui/mission-celebration';
 import { renderResultMission } from '../ui/result-mission';
 import { loadProgressState } from '../storage/progress';
+import { currentGoal, goalStatusText, openGoalTitles } from '../mission/goal-status';
 import { createMissionTracker, type MissionChange, type MissionClock, type MissionSnapshot, type MissionTracker } from '../mission/mission-tracker';
 import { mountFindingsPanel } from '../ui/findings-panel';
 import { mountWorkloadPanel } from '../ui/workload-panel';
@@ -220,6 +221,14 @@ function injectPhaseNavigationStyles(): void {
     @media (max-width: 768px) {
       .sdq-phase-result-bar:not(:empty) ~ [data-testid="result-panel-host"] .sdq-result {
         top: calc(64px + env(safe-area-inset-top, 0px));
+      }
+    }
+    /* Phone on its side: the result scrolls below the fixed Início button instead of under it. */
+    @media (orientation: landscape) and (max-height: 500px) {
+      .sdq-phase-result-bar { top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
+      .sdq-phase-result-bar:not(:empty) ~ [data-testid="result-panel-host"] .sdq-result {
+        top: calc(56px + env(safe-area-inset-top, 0px));
+        padding-top: 8px;
       }
     }
     .sdq-phase-auth-notice {
@@ -424,15 +433,24 @@ export function mountPhaseNavigation(
       sync();
     },
   });
-  briefingPanel.render(localizeProblem(problem, getLocale()));
 
   const mission = isSandbox ? undefined : getMission(problemId);
+  const hasEstimate = Boolean(mission && mission.estimate.length > 0);
+  const phaseAtMount = getSession()?.phase ?? 'briefing';
+  let estimateDone = !hasEstimate || (phaseAtMount !== 'briefing' && phaseAtMount !== 'estimate');
+  const renderBriefing = (): void => {
+    briefingPanel.render(localizeProblem(problem, getLocale()), { hideScale: !estimateDone });
+  };
+  renderBriefing();
   const estimatePanel =
-    mission && mission.estimate.length > 0
+    mission && hasEstimate
       ? mountEstimatePanel(shell, {
           prefill: guidedMode,
           onDone: ({ skipped, allOk }) => {
             if (!skipped && allOk) recordProgress({ kind: 'estimate', problemId, at: new Date(now()).toISOString() });
+            estimateDone = true;
+            renderBriefing();
+            applySimPartial({ rps: mission.workload.totalRps, readRatio: mission.workload.readRatio });
             advancePhase();
             sync();
           },
@@ -713,9 +731,14 @@ export function mountPhaseNavigation(
     const layout = canvasLayoutRef.current;
     if (layout) {
       layout.setBadge('findings', latestFindings.length);
-      const headroom = g.nodes.length > 0 && g.edges.length > 0 ? findHeadroom(g) : null;
+      const headroom = g.nodes.length > 0 && g.edges.length > 0 ? statusHeadroom(g, mission) : null;
       const budgetReport = problem.costBudget && !isSandbox ? evaluateCostBudget(problem, g, getLocale()) : null;
-      const missionRps = budgetReport ? budgetReport.workload.readRps + budgetReport.workload.writeRps : null;
+      const missionRps = mission
+        ? mission.workload.totalRps
+        : budgetReport
+          ? budgetReport.workload.readRps + budgetReport.workload.writeRps
+          : null;
+      const missionOk = mission ? (headroom ? headroom.factor >= 1 : null) : (budgetReport?.capacityOk ?? null);
       layout.setCapacity(
         headroom
           ? {
@@ -724,7 +747,7 @@ export function mountPhaseNavigation(
               bottleneck: headroom.bottleneckLabel ?? (headroom.bottleneckId ? componentDisplayName(headroom.bottleneckId) : null),
               ceiling: headroom.bottleneckId === null,
               missionRps,
-              missionOk: budgetReport?.capacityOk ?? null,
+              missionOk,
             }
           : { maxRps: null, currentRps: 0, bottleneck: null },
       );
@@ -892,9 +915,22 @@ export function mountPhaseNavigation(
     target.setAttribute('data-tutorial-target', 'true');
     tutorialTarget = target;
   };
+  let refreshInspectorEmpty: () => void = () => undefined;
+  const syncMissionChrome = (): void => {
+    const layout = canvasLayoutRef.current;
+    const snap = lastMissionSnap;
+    if (!mission || !snap) return;
+    if (layout) {
+      const loc = getLocale();
+      layout.setMissionProgress({ done: snap.evaluation.steps.filter((s) => s.done).length, total: mission.steps.length });
+      layout.setMissionGoal(goalStatusText(mission, snap.evaluation, loc));
+    }
+    refreshInspectorEmpty();
+  };
   const onMissionUpdate = (snap: MissionSnapshot, change: MissionChange): void => {
     lastMissionSnap = snap;
     missionPanel?.render(snap, change.newlyDone);
+    syncMissionChrome();
     if (tutorial) {
       setGuidedStep(snap.evaluation.currentStepId);
       if (snap.evaluation.currentStepId === null && !tutorialDone) {
@@ -1166,7 +1202,14 @@ export function mountPhaseNavigation(
     if (budgetPurse) refreshFindings();
   };
   labelCanvasChrome();
-  window.addEventListener(LOCALE_CHANGE_EVENT, labelCanvasChrome);
+  const onCanvasChromeLocale = (): void => {
+    if (!shell.isConnected) {
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onCanvasChromeLocale);
+      return;
+    }
+    labelCanvasChrome();
+  };
+  window.addEventListener(LOCALE_CHANGE_EVENT, onCanvasChromeLocale);
   problemBtn.addEventListener('click', () => problemDrawer?.toggle());
   problemMenuBtn.addEventListener('click', () => {
     canvasLayout.closeMenu();
@@ -1251,7 +1294,7 @@ export function mountPhaseNavigation(
           onNotesChange: (id, notes) => blueprint.setNodeNotes?.(id, notes),
           getOverview: () => {
             const g = getGraph();
-            const headroom = g.nodes.length > 0 && g.edges.length > 0 ? findHeadroom(g) : null;
+            const headroom = g.nodes.length > 0 && g.edges.length > 0 ? statusHeadroom(g, mission) : null;
             return {
               costUsd:
                 g.nodes.length === 0
@@ -1271,7 +1314,19 @@ export function mountPhaseNavigation(
                   ).text
                 : null,
               findings: latestFindings.length,
+              mission: (() => {
+                const snap = lastMissionSnap;
+                if (!mission || !snap) return null;
+                const goal = currentGoal(mission, snap.evaluation, getLocale());
+                return { next: goal?.title ?? null, done: !goal && snap.evaluation.objectiveDone };
+              })(),
             };
+          },
+          onOpenMission: () => {
+            const layout = canvasLayoutRef.current;
+            if (!layout) return;
+            if (layout.isSheetOpen()) layout.closeSheet();
+            layout.setLeftPanel('mission');
           },
         })
       : null;
@@ -1503,6 +1558,7 @@ export function mountPhaseNavigation(
     onClosePalette: () => palette.close(),
   });
   canvasLayoutRef.current = canvasLayout;
+  syncMissionChrome();
   canvasLayout.setRailBadge('versions', versionsDrawer.count());
   const leftObserver =
     typeof MutationObserver === 'function'
@@ -1557,6 +1613,9 @@ export function mountPhaseNavigation(
     canvasLayout.attachLoad(loadPopover.root);
   }
   let selectedComponent: string | null = null;
+  refreshInspectorEmpty = () => {
+    if (componentPanel && selectedComponent === null) componentPanel.render(null);
+  };
   let tabBeforeSelection: CanvasTabId | null = null;
   /**
    * Touch (CANVAS-V2 §5, MOBILE §3): tapping a card opens the component sheet (portrait) or the right
@@ -1767,6 +1826,14 @@ export function mountPhaseNavigation(
     ? null
     : mountSubmitPanel(shell, {
         getGraph,
+        ...(missionTracker && mission
+          ? {
+              getOpenGoals: () => {
+                missionTracker.flush();
+                return openGoalTitles(mission, missionTracker.snapshot().evaluation, getLocale());
+              },
+            }
+          : {}),
         buildJudgeInput: (graph) => ({
           problemId,
           requirements: getRequirements(),
@@ -2120,7 +2187,7 @@ export function mountPhaseNavigation(
       blueprint?.root?.removeEventListener(CANVAS_ADD_HERE_EVENT, onAddHere);
       clearTutorialTarget();
       unbindZoom?.();
-      window.removeEventListener(LOCALE_CHANGE_EVENT, labelCanvasChrome);
+      window.removeEventListener(LOCALE_CHANGE_EVENT, onCanvasChromeLocale);
       if (blueprintRoot) {
         if (historyBar) blueprintRoot.append(historyBar);
         if (zoomBar) blueprintRoot.append(zoomBar);

@@ -954,7 +954,7 @@ Cada task é um commit atômico com teste (AGENTS.md). Ordem sugerida. **Pré-re
 
 Metas de p99 (ficha · ótimo medido): F1 80 ms · 66; F2 100 ms · 75; M1 200 ms · 76; M2 leitura 150 ms · 50; D1 300 ms · 84. Os preços não mexem em latência nem capacidade.
 
-Tetos (soft, AD-051, 1,25× o ótimo arredondado a $500): F2 **$4.000** · M1 **$57.000** · M2 **$108.500** · D1 **$20.000**. F1 não tem teto; a estrela Bolsa leve é **$3.800**. Estrelas atreladas ao teto: F2 Bolsa leve ≤ 85 % ($3.400), M2 Híbrido ≤ 83 % ($90.055).
+Tetos (soft, AD-051, 1,25× o ótimo arredondado a $500): F2 **$4.000** · M1 **$57.000** · M2 **$108.500** · D1 **$20.000**. F1 não tem teto; a estrela Bolsa leve pede cache no caminho de leitura e custo até **$3.800**. Estrelas atreladas ao teto: F2 Bolsa leve ≤ 85 % ($3.400), M2 Híbrido ≤ 83 % ($90.055).
 
 Antes × depois (preços antigos → AD-064):
 
@@ -970,7 +970,7 @@ O que a medição mostra:
 
 - **F2** era o caso torto: o gateway a $1/milhão fazia o desenho ruim (sem gateway) custar metade do ótimo e passar no teto. Agora o ruim estoura o teto (1,72× o ótimo) e perde a meta "Dentro do teto".
 - **M2**: o pull fica 3× o push; o LB ainda é a maior fatia (306 mil RPS × $0,05/milhão ≈ $40 mil), mas abaixo de metade da conta.
-- **F1**: a separação entre o banco à força (ok) e o desenho com cache é só ~11 %. LB e App Server custam igual nos dois, e o cache economiza 3 réplicas de SQL ao preço de 2 Caches; o ótimo ainda mantém RF 3 para a estrela "Aguenta o cache esfriar". Um banco à força mais enxuto (3 partições × RF 2, 10 App Servers) custa $3.439, segura a carga e também levaria a Bolsa leve. Para a Bolsa leve virar lição de custo de verdade falta cobrar saída de dados (BALANCEAMENTO §10 item 15) ou repensar a estrela (pedir cache, ou ser incompatível com RF 3).
+- **F1**: a separação de custo entre o banco à força (ok) e o desenho com cache é só ~11 %. LB e App Server custam igual nos dois, e o cache economiza 3 réplicas de SQL ao preço de 2 Caches; o ótimo ainda mantém RF 3 para a estrela "Aguenta o cache esfriar". Um banco à força mais enxuto (3 partições × RF 2, 10 App Servers) custa $3.439 e segura a carga, abaixo do limite de $3.800. Por isso a **Bolsa leve exige cache no caminho de leitura** (mesmo predicado da meta "Lembrar o que é lido") além do custo, por decisão do usuário: o banco à força, enxuto ou não, não leva a estrela (`reference-designs.test.ts`).
 - **M1**: Notificação ($0,50/milhão) e Pub/Sub ($0,40/milhão) por requisição são ~60 % da conta; não entraram nesta leva.
 
 Regras do motor que as fichas fixaram (M-05): fluxo nomeado por aresta (`simulation.flows`), conexões por réplica no WebSocket (`ws.connectionsPerReplica` + `concurrentUsers`), seta Rate Limiter → Cache como contador compartilhado (não divide tráfego, falha aberta) e Pub/Sub que entrega de volta ao gateway (seta que fecha ciclo) contado como consumidor. Um Cache na frente do banco em série (App → Cache → banco) repassa as escritas ao banco (write-through) quando o App não tem seta própria para o banco; com as duas setas é write-around e a escrita vai só pela seta do App (AD-063, AD-064). As fichas continuam em cache-aside (App → Cache e App → banco).

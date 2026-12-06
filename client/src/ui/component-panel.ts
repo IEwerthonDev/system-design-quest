@@ -23,6 +23,8 @@ export interface InspectorOverview {
   /** The capacity line of the HUD, already worded. */
   capacity: string | null;
   findings: number;
+  /** v2 mission: the next open goal ("Próximo passo"), or done when every goal and the objective hold. */
+  mission?: { next: string | null; done: boolean } | null;
 }
 
 export interface ComponentPanelCallbacks {
@@ -36,6 +38,8 @@ export interface ComponentPanelCallbacks {
   onConfigChange?(nodeId: string, config: ComponentConfig): void;
   onNotesChange?(nodeId: string, notes: string): void;
   getOverview?(): InspectorOverview;
+  /** "Abrir a missão" under the mission's next step. */
+  onOpenMission?(): void;
 }
 
 export interface ComponentPanel {
@@ -111,6 +115,15 @@ function injectStyles(): void {
     .sdq-comp__empty p { margin: 0; color: var(--g-ash); font-size: 14px; line-height: 1.5; }
     .sdq-comp__next { padding: 10px 12px; border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel); }
     .sdq-comp__next b { display: block; margin-bottom: 2px; font: 700 14px var(--g-font-body); color: var(--g-bone); }
+    .sdq-comp__next[data-goal="true"] { border-color: color-mix(in srgb, var(--g-warn) 60%, var(--g-line-rune)); }
+    .sdq-comp__next[data-goal="true"] span { display: block; color: var(--g-bone); font-weight: 600; }
+    .sdq-comp__next-open {
+      margin-top: 8px; min-height: 36px; padding: 0 12px; cursor: pointer;
+      background: none; color: var(--g-bone); border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl);
+      font: 600 14px var(--g-font-body);
+    }
+    .sdq-comp__next-open:hover { border-color: var(--g-ash); }
+    @media (pointer: coarse) { .sdq-comp__next-open { min-height: var(--g-touch); } }
   `;
   document.head.append(style);
 }
@@ -224,17 +237,29 @@ export function mountComponentPanel(cb: ComponentPanelCallbacks): ComponentPanel
     const nb = document.createElement('b');
     nb.textContent = t('inspector.nextTitle');
     const nt = document.createElement('span');
-    nt.textContent =
-      graph.nodes.length === 0
-        ? t('inspector.next.empty')
-        : graph.edges.length === 0
-          ? t('inspector.next.connect')
-          : (overview?.findings ?? 0) > 0
-            ? (overview?.findings ?? 0) === 1
-              ? t('inspector.next.findingsOne')
-              : tReplace('inspector.next.findings', { n: overview?.findings ?? 0 })
-            : t('inspector.next.simulate');
+    const goal = overview?.mission ?? null;
+    const findings = overview?.findings ?? 0;
+    const generic = (): string => {
+      if (graph.nodes.length === 0) return t('inspector.next.empty');
+      if (graph.edges.length === 0) return t('inspector.next.connect');
+      if (findings === 1) return t('inspector.next.findingsOne');
+      if (findings > 1) return tReplace('inspector.next.findings', { n: findings });
+      return t('inspector.next.simulate');
+    };
+    nt.textContent = goal?.next ?? (goal?.done ? t('goals.inspector.done') : generic());
     next.append(nb, nt);
+    if (goal?.next) {
+      next.dataset.goal = 'true';
+      if (cb.onOpenMission) {
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'sdq-comp__next-open';
+        open.setAttribute('data-testid', 'inspector-open-mission');
+        open.textContent = t('goals.inspector.open');
+        open.addEventListener('click', () => cb.onOpenMission?.());
+        next.append(open);
+      }
+    }
     wrap.append(h, p, rows, next);
     info.replaceChildren(wrap);
     editorHost.hidden = true;

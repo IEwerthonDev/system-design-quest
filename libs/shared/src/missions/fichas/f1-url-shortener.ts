@@ -17,6 +17,15 @@ const hold: Predicate = {
   ],
 };
 
+const cacheOnReadPath: Predicate = {
+  kind: 'all',
+  of: [
+    { kind: 'has', type: 'cache_redis' },
+    { kind: 'noFinding', code: 'CACHE_OFF_PATH' },
+    { kind: 'config', type: 'cache_redis', field: 'hitRate', cmp: 'gte', value: 80 },
+  ],
+};
+
 export const F1_FIXTURES: Record<'bad' | 'ok' | 'great', ArchitectureGraph> = {
   bad: design(
     [n('client', 'client_web', 1, undefined, 'Web'), n('app', 'app_server', 1, undefined, 'App Server'), n('db', 'sql_db', 1, sql(), 'SQL')],
@@ -240,14 +249,7 @@ export const F1_MISSION: Mission = {
       key: true,
       title: t('Lembrar o que é lido', 'Remember what is read'),
       howToKnow: t('Um Cache no caminho até o banco, com acerto de 80 % ou mais.', 'A Cache on the path to the database, with a hit rate of 80% or more.'),
-      check: {
-        kind: 'all',
-        of: [
-          { kind: 'has', type: 'cache_redis' },
-          { kind: 'noFinding', code: 'CACHE_OFF_PATH' },
-          { kind: 'config', type: 'cache_redis', field: 'hitRate', cmp: 'gte', value: 80 },
-        ],
-      },
+      check: cacheOnReadPath,
       live: { text: t('Acerto do cache: {value} · precisa de 80 % e estar no caminho', 'Cache hit rate: {value} · needs 80% and to be on the path'), metric: 'cacheHitRate', on: 'cache_redis' },
       hints: hints(
         t('De cada 100 cliques, 91 só leem. Precisa ir ao banco toda vez?', 'Out of 100 clicks, 91 only read. Does each one need to go to the database?'),
@@ -278,8 +280,11 @@ export const F1_MISSION: Mission = {
     },
     {
       id: 'cheap',
-      title: t(`Bolsa leve: até $${F1_TARGETS.cheapStarUsd.toLocaleString('pt-BR')}/mês`, `Light purse: up to $${F1_TARGETS.cheapStarUsd.toLocaleString('en-US')}/month`),
-      check: { kind: 'all', of: [hold, { kind: 'metric', metric: 'monthlyCost', cmp: 'lte', value: F1_TARGETS.cheapStarUsd }] },
+      title: t(
+        `Bolsa leve: cache no caminho de leitura e até $${F1_TARGETS.cheapStarUsd.toLocaleString('pt-BR')}/mês`,
+        `Light purse: a cache on the read path and up to $${F1_TARGETS.cheapStarUsd.toLocaleString('en-US')}/month`,
+      ),
+      check: { kind: 'all', of: [hold, cacheOnReadPath, { kind: 'metric', metric: 'monthlyCost', cmp: 'lte', value: F1_TARGETS.cheapStarUsd }] },
     },
     {
       id: 'cold-cache',

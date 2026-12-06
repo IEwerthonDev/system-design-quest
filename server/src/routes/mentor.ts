@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { LlmClient } from '../judge/mock-llm-client';
+import { checkRateLimit } from '../judge/rate-limit';
 import { handleMentorRequest } from '../mentor/handle-mentor-request';
 
 export interface MentorRouteOptions {
@@ -14,6 +15,18 @@ export async function registerMentorRoutes(
   const env = options.env ?? process.env;
 
   app.post('/api/mentor', async (request: FastifyRequest, reply: FastifyReply) => {
+    const limit = checkRateLimit(request.ip, env);
+    if (!limit.allowed) {
+      return reply
+        .code(429)
+        .header('Retry-After', String(limit.retryAfterSec ?? 3600))
+        .send({
+          error: 'Rate limit exceeded',
+          message: 'Too many mentor requests from this IP. Try again later.',
+          retryAfterSec: limit.retryAfterSec,
+        });
+    }
+
     const result = await handleMentorRequest({
       body: request.body,
       ip: request.ip,

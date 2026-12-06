@@ -50,24 +50,28 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     expect(document.documentElement.classList.contains(CANVAS_LAYOUT_CLASS)).toBe(true);
   });
 
-  it('one row of tabs: Inspetor · Achados · Métricas · Mentor; only Incidente gets its own row (CANVAS-V2 §1.3)', () => {
+  it('one row of tabs: Inspetor · Achados · Métricas · Mentor; during an incident Incidente joins that same row, first', () => {
     const { shell, layout } = setup(['incident', 'inspector', 'findings', 'metrics', 'mentor', 'workload', 'chaos']);
     layout.setActive(true);
-    const ctx = shell.querySelector<HTMLElement>('[data-testid="canvas-tabs-context"]')!;
+    const rows = shell.querySelectorAll<HTMLElement>('.sdq-cv-panel__tabrow');
     const main = shell.querySelector<HTMLElement>('[data-testid="canvas-tabs-main"]')!;
-    const labels = (row: HTMLElement) => [...row.querySelectorAll('[role="tab"]:not([hidden])')].map((el) => el.textContent?.trim());
+    const labels = () => [...main.querySelectorAll('[role="tab"]:not([hidden])')].map((el) => el.textContent?.trim());
+    expect(rows).toHaveLength(1);
     layout.setTabHidden('workload', true);
     layout.setTabHidden('chaos', true);
-    expect(labels(main)).toEqual(['Inspetor', 'Achados', 'Métricas', 'Mentor']);
     layout.setTabHidden('incident', true);
-    expect(ctx.hidden).toBe(true);
+    expect(labels()).toEqual(['Inspetor', 'Achados', 'Métricas', 'Mentor']);
+    expect(main.dataset.incident).toBe('false');
     layout.setTabHidden('incident', false);
-    expect(labels(ctx)).toEqual(['Incidente']);
+    expect(labels()).toEqual(['Incidente', 'Inspetor', 'Achados', 'Métricas', 'Mentor']);
+    expect(main.dataset.incident).toBe('true');
+    expect(shell.querySelector('[data-testid="canvas-tabs-context"]')).toBeNull();
     const css = document.getElementById('sdq-canvas-layout-styles')?.textContent ?? '';
     expect(css).toMatch(/\.sdq-cv-tab\[data-tab="chaos"\] \{ order: -1; \}/);
+    expect(css).toMatch(/\.sdq-cv-tab\[data-tab="incident"\] \{ order: -2; \}/);
+    expect(css).toMatch(/\.sdq-cv-panel__tabrow\[data-incident="true"\] \.sdq-cv-tab \{[^}]*padding: 0 4px/);
     const tabsRule = css.match(/\.sdq-cv-panel__tabs \{[^}]*\}/)?.[0] ?? '';
     expect(tabsRule).not.toMatch(/overflow-x/);
-    expect(css).toMatch(/\.sdq-cv-panel__tabrow \{[^}]*flex-wrap:\s*wrap/);
   });
 
   it('selecting a tab shows only that panel and opens it', () => {
