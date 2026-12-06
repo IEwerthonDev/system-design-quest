@@ -96,6 +96,10 @@
   color: var(--g-arcane);
   text-underline-offset: 3px;
 }
+.lp-foot .lp-link {
+  min-width: var(--g-touch);
+  justify-content: center;
+}
 .lp-link:hover {
   color: var(--g-arcane-hi);
 }
