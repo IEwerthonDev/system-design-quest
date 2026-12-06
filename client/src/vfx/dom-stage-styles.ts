@@ -61,7 +61,7 @@ export const FX_STYLES = `
   .sdq-fx-flag {
     right: 6px; top: auto; bottom: calc(100% - 6px); padding: 4px 7px; border: 1px solid currentColor; border-radius: var(--g-r-ctl, 4px);
     background: var(--g-hot-night); color: var(--g-hot); font: 700 calc(13px * var(--fx-k))/1 var(--g-font-body); white-space: nowrap;
-    max-width: calc(100% - 12px); box-sizing: border-box; display: flex;
+    max-width: calc(100% + 64px); box-sizing: border-box; display: flex;
   }
   .sdq-fx-flag__word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .sdq-fx-flag > b { flex: none; font: inherit; }

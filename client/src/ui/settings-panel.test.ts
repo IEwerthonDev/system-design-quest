@@ -76,7 +76,7 @@ describe('settings-panel', () => {
 
   it('reduzir movimento: começa pela preferência do sistema e a escolha do jogador fica salva', () => {
     const original = window.matchMedia;
-    window.matchMedia = ((q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof window.matchMedia;
     try {
       mountSettingsPanel(host, { storage });
       const toggle = host.querySelector('[data-testid="settings-motion-toggle"]') as HTMLInputElement;
