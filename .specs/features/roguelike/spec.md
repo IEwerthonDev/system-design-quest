@@ -102,7 +102,9 @@ Detalhe, catálogo e justificativas em design.md §13. Os limites seguem `docs/d
 
 ### RG-01 · Iniciar corrida
 **Como** jogador **quero** iniciar um Ultimato pelo Quadro de missões **para** jogar sem escolher missão.
-1. O Quadro mostra o cartão "Ultimato" com duas ações: "Jogar o do dia" e "Semente livre". Em Speedrun não há entrada.
+1. O Quadro mostra o cartão "Ultimato" ao lado do cartão "Missões", com o mesmo peso visual, e duas ações: "Jogar o do dia" e "Semente livre". A landing tem a mesma dupla. Em Entrevista não há entrada.
+5. O Ultimato abre desde o início, sem missão selada (AD-067). Só a flag `VITE_ULTIMATUM_ENABLED` desligada o fecha ("Em breve"; link `?ultimato=` cai no Quadro sem aviso).
+6. Ao entrar numa corrida nova (não ao retomar), um aviso `role="status"` com `aria-live="polite"` aparece por ~5 s, some sozinho, espera enquanto o ponteiro ou o foco está nele, fecha no × ou Esc, nunca bloqueia nem rouba o foco e oferece "Treinar nas Missões" (volta ao Quadro; a corrida fica salva). Entrada e saída animadas só sem `prefers-reduced-motion`.
 2. Iniciar cria `RunState` com `round = 1`, `integrity = 100`, desenho inicial e os 6 tipos desbloqueados; `__GAME_STATE__.rogue.round === 1`.
 3. Abrir `/?ultimato=123` inicia uma corrida livre com `seed = 123`; semente inválida mostra erro e não inicia.
 4. A mesma semente diária é igual para qualquer jogador no mesmo dia UTC (teste com data injetada).
@@ -160,7 +162,7 @@ Detalhe, catálogo e justificativas em design.md §13. Os limites seguem `docs/d
 ### RG-10 · XP e conquistas
 1. Fim de corrida emite um `ProgressEvent { kind: 'rogue' }` uma vez.
 2. XP = `min(300, 20 × rodadasLimpas + 10 × rodadasFeridas + (vitória ? 100 : 0))`; só a melhoria sobre o melhor registro da mesma `runKey` conta (AD-053).
-3. Conquistas novas: `rogue_cashout`, `rogue_victory`, `rogue_daily`, `rogue_flawless` (10 rodadas Limpas), `rogue_stack` (vencer com 4 maldições ativas, uma por Encruzilhada).
+3. Conquistas novas: `rogue_cashout`, `rogue_victory`, `rogue_daily`, `rogue_flawless` (10 rodadas Limpas), `rogue_stack` (vencer com 4 maldições ativas, uma por Encruzilhada), `rogue_ascetic`. Aparecem no perfil junto das outras (AD-067).
 4. `sanitizeProgress` aceita até 200 registros de Ultimato; o servidor recalcula o total.
 
 ### RG-11 · Telemetria

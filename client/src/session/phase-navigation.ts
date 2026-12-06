@@ -17,7 +17,7 @@ import {
   getChaosEvent,
   getMission,
   getProblem,
-  listProblems,
+  nextMissionAfter,
   localizeProblem,
   normalizeGraph,
   DEFAULT_TARGET_AVAILABILITY,
@@ -38,9 +38,6 @@ import type {
 } from '@sdq/shared';
 import type { submitForJudging } from '../judge/judge-api';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
-import type { ExperienceLevel } from '../storage/preferences';
-import { unlockProblemLibrary } from '../storage/preferences';
-import { isQualifyingCompletion, recordCompletion } from '../storage/progress';
 import { getOrCreateNickname } from '../storage/nickname';
 import { upsertSession } from '../sessions/sessions-api';
 import type { GameMode, GamePhase } from '../test-hook';
@@ -74,7 +71,7 @@ import { mountSimControls } from '../ui/sim-controls';
 import { mountProblemDrawer } from '../ui/problem-drawer';
 import { mountMissionPanel, type MissionPanel } from '../ui/mission-panel';
 import { mountMissionCelebration } from '../ui/mission-celebration';
-import { renderResultMission } from '../ui/result-mission';
+import { renderResultMission, submissionGoals } from '../ui/result-mission';
 import { loadProgressState } from '../storage/progress';
 import { currentGoal, goalStatusText, openGoalTitles } from '../mission/goal-status';
 import { createMissionTracker, type MissionChange, type MissionClock, type MissionSnapshot, type MissionTracker } from '../mission/mission-tracker';
@@ -126,8 +123,6 @@ import {
   subscribeSessionChanges,
 } from './session-store';
 import { bindDraftAutosave, type SessionDraft } from './draft';
-import { loadProgress } from '../storage/progress';
-import { nextQuest } from '../storage/next-quest';
 import { isTouchLayout } from '../ui/breakpoints';
 import { CANVAS_ADD_HERE_EVENT } from '../blueprint/blueprint-canvas';
 import { rogueTestState, type RogueController, type RogueStart } from '../rogue/rogue-controller';
@@ -170,7 +165,6 @@ export interface MountPhaseNavigationOptions {
   mode?: GameMode;
   canvas?: HTMLElement | null;
   guidedMode?: boolean;
-  experienceLevel?: ExperienceLevel | null;
   /** When set, hydrate this persisted session instead of creating a new one (PP-08). */
   designSession?: DesignSessionRecord;
   /** Local draft to resume at the phase where the player left. */
@@ -275,7 +269,6 @@ export function mountPhaseNavigation(
   if (mode === 'rogue' && !options.rogue) throw new Error('Ultimato needs a run controller');
   const isSandbox = mode === 'sandbox' || mode === 'rogue' || problemId === SANDBOX_PROBLEM_ID;
   const guidedMode = options.guidedMode ?? false;
-  const experienceLevel = options.experienceLevel ?? null;
   const problem = getProblem(isSandbox ? SANDBOX_PROBLEM_ID : problemId);
   if (!problem) {
     throw new Error(`Unknown problem: ${problemId}`);
@@ -284,18 +277,18 @@ export function mountPhaseNavigation(
   injectPhaseNavigationStyles();
   const now = options.now ?? Date.now;
   if (options.draft) {
-    hydrateFromDraft(options.draft, { guidedMode, experienceLevel }, now);
+    hydrateFromDraft(options.draft, { guidedMode }, now);
   } else if (options.designSession) {
     hydrateFromDesignSession(
       options.designSession,
-      { guidedMode, experienceLevel },
+      { guidedMode },
       now,
     );
   } else {
     createSession(
       isSandbox ? SANDBOX_PROBLEM_ID : problemId,
       isRogue ? 'rogue' : isSandbox ? 'sandbox' : mode,
-      { guidedMode, experienceLevel },
+      { guidedMode },
       now,
     );
   }
@@ -333,7 +326,6 @@ export function mountPhaseNavigation(
   const upsertSessionFn = options.upsertSessionFn ?? upsertSession;
   const emitTrack = options.trackFn ?? track;
 
-  let beginnerMode = experienceLevel === 'beginner';
   let lastTrackedPhase: GamePhase | null = null;
   let reachedResult = false;
 
@@ -941,7 +933,6 @@ export function mountPhaseNavigation(
   /* F1 tutorial (MISSOES-V2 F1 · Tutorial, M-15): the goals are the tutorial; the spotlight follows the current goal. */
   const tutorial = Boolean(mission && guidedMode && problem.isTutorial);
   let tutorialOpened = false;
-  let tutorialDone = false;
   let tutorialTarget: Element | null = null;
   let lastMissionSnap: MissionSnapshot | null = null;
   const clearTutorialTarget = (): void => {
@@ -983,10 +974,6 @@ export function mountPhaseNavigation(
     syncMissionChrome();
     if (tutorial) {
       setGuidedStep(snap.evaluation.currentStepId);
-      if (snap.evaluation.currentStepId === null && !tutorialDone) {
-        tutorialDone = true;
-        unlockProblemLibrary(options.storage);
-      }
       if (getSession()?.phase === 'canvas') pointTutorial();
     }
     if (!mission || !celebration) return;
@@ -2076,6 +2063,7 @@ export function mountPhaseNavigation(
           elapsedMs: active ? getElapsedMs(active, now) : undefined,
           findings: analyzeTopology(getGraph()),
           locale: getLocale(),
+          goals: mission ? submissionGoals(mission, getGraph()) : null,
           at: new Date(now()).toISOString(),
         });
         if (outcome) {
@@ -2084,12 +2072,9 @@ export function mountPhaseNavigation(
           lastProgress = { result: judgeResult, outcome, total, levelUp };
         }
       }
-      if (isQualifyingCompletion(judgeResult.verdict, judgeResult.score)) {
-        recordCompletion(problemId, judgeResult.verdict, judgeResult.score);
-      }
       if (!resultPanel) {
-        const completed = new Set(Object.keys(loadProgress(options.storage).completions));
-        const next = isSandbox ? null : nextQuest(listProblems(), completed, problemId);
+        const nextId = isSandbox ? null : nextMissionAfter(loadProgressState(options.storage), problemId);
+        const next = nextId ? getProblem(nextId) ?? null : null;
         const saveThen = async (then: () => void): Promise<void> => {
           if (confirmModal) {
             await handleResultConfirm();
@@ -2098,11 +2083,7 @@ export function mountPhaseNavigation(
           then();
         };
         resultPanel = mountResultPanel(resultHost, judgeResult, {
-          beginnerMode,
           problemTitle: localizeProblem(problem, getLocale()).title,
-          onToggleBeginner: (enabled) => {
-            beginnerMode = enabled;
-          },
           onOpenSessions: options.onOpenSessions ? () => handleOpenSessions() : undefined,
           onBackToCanvas: () => handleResultBack(),
           onRetry: options.onStartProblem
@@ -2125,7 +2106,6 @@ export function mountPhaseNavigation(
         });
       } else {
         resultPanel.render(judgeResult);
-        resultPanel.setBeginnerMode(beginnerMode);
       }
       resultHost.hidden = false;
       if (resultPanel && mission && missionResultFor !== judgeResult) {

@@ -84,13 +84,13 @@ describe('Ultimato achievements (RG-10.3)', () => {
     expect(applyProgressEvent(emptyProgress(), run({ result: 'cashout', boonOffers: 3, boonsPicked: 0 })).unlocked).toEqual(['rogue_cashout']);
   });
 
-  it('unlock once, with 25 to 100 XP each, and stay out of the public grid', () => {
+  it('unlock once, with 25 to 100 XP each, and show in the public grid with the rest (AD-067)', () => {
     const once = applyProgressEvent(emptyProgress(), run()).state;
     expect(applyProgressEvent(once, run({ runKey: 'seed:7:v2' })).unlocked).toEqual([]);
     for (const id of ROGUE_ACHIEVEMENT_IDS) {
       expect(ACHIEVEMENT_XP[id]).toBeGreaterThanOrEqual(25);
       expect(ACHIEVEMENT_XP[id]).toBeLessThanOrEqual(100);
-      expect(ACHIEVEMENT_IDS).not.toContain(id);
+      expect(ACHIEVEMENT_IDS).toContain(id);
     }
   });
 });

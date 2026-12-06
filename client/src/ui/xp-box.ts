@@ -66,7 +66,11 @@ export function xpLineLabel(line: XpLine, ctx: XpBoxContext): string {
       return t(ctx.rogue ? 'xp.line.rogueAlready' : 'xp.line.alreadyEarned');
     case 'quest': {
       const base = ctx.problem ? BASE_XP[ctx.problem.difficulty] : 0;
-      return t('xp.line.quest').replace('{score}', `${ctx.score ?? 0}%`).replace('{base}', String(base));
+      return t(line.detail === 'half' ? 'xp.line.questHalf' : 'xp.line.quest').replace('{score}', `${ctx.score ?? 0}%`).replace('{base}', String(base));
+    }
+    case 'goals': {
+      const [met = '0', total = '0'] = (line.detail ?? '').split('/');
+      return t('xp.line.goals').replace('{met}', met).replace('{total}', total);
     }
     case 'incident':
     case 'postmortem':

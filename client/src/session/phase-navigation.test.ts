@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { BUDGET_REFERENCE_GRAPHS, evaluateCostBudget, getGoldenGraph, getProblem, type ArchitectureGraph, type JudgeResult } from '@sdq/shared';
+import { BUDGET_REFERENCE_GRAPHS, evaluateCostBudget, getGoldenGraph, getMission, getProblem, questXp, type ArchitectureGraph, type JudgeResult } from '@sdq/shared';
+import { submissionGoals } from '../ui/result-mission';
 import { clearCachedJudgePayload } from '../judge/judge-api';
 import { setLocale } from '../i18n/locale';
 import { VERDICT_LABELS } from '../ui/result-panel';
@@ -304,7 +305,7 @@ describe('phase navigation', () => {
       localStorage.removeItem('sdq-versions:url-shortener');
     });
 
-    it('F3: a judged result records progress once and fills the XP box with the math', async () => {
+    it('F3 + AD-067: a judged result records progress once; with goals open it is not sealed and the XP box shows the goals math', async () => {
       localStorage.removeItem('sdq-progress');
       const pass = { ...sampleJudgeResult, verdict: 'PASS' as const, score: 85, criticalIssues: [] };
       const nav = mountPhaseNavigation(container, { submitForJudging: vi.fn().mockResolvedValue(pass) });
@@ -315,15 +316,21 @@ describe('phase navigation', () => {
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
+      const goals = submissionGoals(getMission('url-shortener')!, sampleGraph);
+      expect(goals.met).toBeLessThan(goals.total);
+      const expected = questXp({ problem: getProblem('url-shortener')!, verdict: 'PASS', score: 85, goals }).xp;
+      expect(expected).toBeLessThan(85);
       const box = container.querySelector('[data-testid="result-xp"] [data-testid="result-xp-box"]')!;
       expect(box).toBeTruthy();
-      expect(box.querySelector('[data-testid="result-xp-lines"]')!.textContent).toContain('+85');
-      expect(box.querySelector('[data-testid="result-achievements"] [data-achievement="first_seal"]')).not.toBeNull();
-      const stored = JSON.parse(localStorage.getItem('sdq-progress')!) as { v: number; quests: Record<string, { bestXp: number }> };
+      expect(box.querySelector('[data-testid="result-xp-lines"]')!.textContent).toContain('Missão (85% × metade de 100)+43');
+      expect(box.querySelector('[data-testid="result-achievements"] [data-achievement="first_seal"]')).toBeNull();
+      const stored = JSON.parse(localStorage.getItem('sdq-progress')!) as { v: number; quests: Record<string, { bestXp: number; sealed?: boolean }> };
       expect(stored.v).toBe(2);
-      expect(stored.quests['url-shortener']!.bestXp).toBe(85);
+      expect(stored.quests['url-shortener']!.bestXp).toBe(expected);
+      expect(stored.quests['url-shortener']!.sealed).toBe(false);
+      expect('completions' in stored).toBe(false);
       nav.sync();
-      expect(JSON.parse(localStorage.getItem('sdq-progress')!).quests['url-shortener'].bestXp).toBe(85);
+      expect(JSON.parse(localStorage.getItem('sdq-progress')!).quests['url-shortener'].bestXp).toBe(expected);
       expect(container.querySelectorAll('[data-testid="result-xp-box"]')).toHaveLength(1);
       localStorage.removeItem('sdq-progress');
     });
@@ -601,29 +608,6 @@ describe('phase navigation', () => {
         expect(container.querySelector('[data-testid="session-confirm-modal"]')).toBeNull(),
       );
       expect(storage.getItem('sdq-sessions')).toContain(getSession()!.id);
-    });
-
-    it('defaults beginner mode from session experienceLevel', async () => {
-      mountPhaseNavigation(container, {
-        experienceLevel: 'beginner',
-        submitForJudging: vi.fn().mockResolvedValue(sampleJudgeResult),
-      });
-
-      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-
-      container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
-      clickAdvanceRequirements(container);
-      setGraph(sampleGraph);
-      container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
-      sendAnywayIfGoalsOpen(container);
-
-      await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
-
-      const toggle = container.querySelector<HTMLInputElement>('[data-testid="result-beginner-toggle"]');
-      expect(toggle?.checked).toBe(true);
-      expect(container.querySelector('[data-testid="result-summary"]')?.textContent).toBe(
-        sampleJudgeResult.summary,
-      );
     });
 
     it('renders FAIL verdict in result panel for bad golden graph via mocked fetch', async () => {

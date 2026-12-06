@@ -38,7 +38,6 @@ import {
   missionStations,
   type ArchiveRow,
   missionRef,
-  ultimatumGate,
   type MissionRef,
   type StationView,
 } from './mission-board-model';
@@ -216,7 +215,27 @@ function injectLibraryStyles(root: HTMLElement): void {
     .sdq-library__action:disabled { opacity: 0.45; cursor: not-allowed; }
     .sdq-library__action svg { width: 18px; height: 18px; }
 
-    .sdq-library__side { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 24px; padding-top: 20px; border-top: 1px solid var(--g-line-iron); }
+    .sdq-library__modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .sdq-library__modecard {
+      display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px 20px;
+      background: var(--g-crypt); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel);
+    }
+    .sdq-library__modecard h2 { margin: 0; font: 700 24px/1.15 var(--g-font-display); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .sdq-library__modecard h2 svg { width: 22px; height: 22px; color: var(--g-unique); }
+    .sdq-library__modecard p { margin: 0; font-size: 15px; color: var(--g-ash); max-width: 52ch; }
+    .sdq-library__modecard .sdq-library__modemeta { font-size: 14px; color: var(--g-dust); }
+    .sdq-library__modecard > .sdq-library__acts { margin-top: auto; padding-top: 6px; }
+    .sdq-library__modecard .sdq-library__modemeta .sdq-library__kind { font: 700 14px var(--g-font-body); }
+    .sdq-library__modecard .sdq-library__acts .sdq-btn--primary { min-height: 52px; padding: 0 22px; font-size: 17px; }
+    .sdq-library__modecard .sdq-library__acts .sdq-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .sdq-library__seedbox > summary, .sdq-library__modelink {
+      list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: var(--g-touch);
+      color: var(--g-arcane); font: 500 15px var(--g-font-body); text-decoration: underline; text-underline-offset: 3px;
+    }
+    .sdq-library__modelink { align-self: flex-start; padding: 0; background: none; border: 0; }
+    .sdq-library__seedbox > summary::-webkit-details-marker { display: none; }
+    .sdq-library__seedbox[open] > summary { margin-bottom: 4px; }
+    .sdq-library__side { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-top: 20px; border-top: 1px solid var(--g-line-iron); }
     .sdq-library__mode { display: grid; gap: 8px; align-content: start; min-width: 0; }
     .sdq-library__mode h2 { margin: 0; font: 700 18px var(--g-font-body); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .sdq-library__mode h2 svg { width: 18px; height: 18px; color: var(--g-ash); }
@@ -227,8 +246,8 @@ function injectLibraryStyles(root: HTMLElement): void {
     .sdq-library__seed-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .sdq-library__seed input { flex: 1 1 140px; min-width: 0; max-width: 220px; min-height: var(--g-touch); padding: 0 10px; background: var(--g-stone); color: var(--g-bone); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); font: 500 15px var(--g-font-mono); }
     .sdq-library__seed input[aria-invalid="true"] { border-color: var(--g-hot); }
-    .sdq-library__mode .sdq-library__seed-hint { font-size: 13px; color: var(--g-dust); }
-    .sdq-library__mode .sdq-library__seed-error { font-size: 14px; color: var(--g-hot); }
+    .sdq-library__seed .sdq-library__seed-hint { font-size: 13px; color: var(--g-dust); }
+    .sdq-library__seed .sdq-library__seed-error { font-size: 14px; color: var(--g-hot); }
     .sdq-library__today { display: grid; gap: 2px; padding: 10px 12px; background: var(--g-stone); border: 1px solid var(--g-line-iron); border-radius: var(--g-r-panel); }
     .sdq-library__today small { font: 500 12px var(--g-font-mono); color: var(--g-dust); }
     .sdq-library__today small .sdq-library__kind { font: 700 13px var(--g-font-body); }
@@ -278,7 +297,6 @@ function injectLibraryStyles(root: HTMLElement): void {
       .sdq-library__station[data-current="true"] { grid-column: span 2; }
       .sdq-library__station + .sdq-library__station::before { display: none; }
       .sdq-library__side { grid-template-columns: 1fr 1fr; }
-      .sdq-library__side > :first-child { grid-column: 1 / -1; }
     }
     @media (max-width: 760px) {
       .sdq-library__scroll { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
@@ -290,6 +308,9 @@ function injectLibraryStyles(root: HTMLElement): void {
       .sdq-library__station[data-current="true"] .sdq-library__name .sdq-library__kind { font-size: 22px; }
       .sdq-library__station[data-current="true"] .sdq-library__acts .sdq-btn--primary { flex: 1; }
       .sdq-library__side { grid-template-columns: minmax(0, 1fr); }
+      .sdq-library__modes { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .sdq-library__modecard { padding: 16px; }
+      .sdq-library__modecard .sdq-library__acts .sdq-btn--primary { flex: 1; }
       .sdq-library__archive-list { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 600px) and (min-height: 501px) {
@@ -316,7 +337,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       .sdq-library__station[data-current="true"] { grid-column: 2; grid-row: 1 / span 2; padding: 16px; }
       .sdq-library__station[data-current="true"] .sdq-library__name .sdq-library__kind { font-size: 22px; }
       .sdq-library__side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .sdq-library__side > :first-child { grid-column: auto; }
+      .sdq-library__modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   `;
   root.append(style);
@@ -526,10 +547,18 @@ export function mountProblemLibrary(
   const diagnosisBox = document.createElement('div');
   diagnosisBox.className = 'sdq-library__mode sdq-library__mode--daily';
   diagnosisBox.setAttribute('data-testid', 'library-diagnosis');
-  const ultimatumBox = document.createElement('div');
-  ultimatumBox.className = 'sdq-library__mode';
+  side.append(diagnosisBox);
+
+  const modes = document.createElement('section');
+  modes.className = 'sdq-library__modes';
+  modes.setAttribute('data-testid', 'library-modes');
+  const missionsBox = document.createElement('article');
+  missionsBox.className = 'sdq-library__modecard';
+  missionsBox.setAttribute('data-testid', 'library-mode-missions');
+  const ultimatumBox = document.createElement('article');
+  ultimatumBox.className = 'sdq-library__modecard';
   ultimatumBox.setAttribute('data-testid', 'library-ultimatum');
-  side.append(diagnosisBox, ultimatumBox);
+  modes.append(missionsBox, ultimatumBox);
 
   const sandboxHero = document.createElement('div');
   sandboxHero.className = 'sdq-library__mode';
@@ -598,7 +627,7 @@ export function mountProblemLibrary(
   repoLink.target = '_blank';
   footer.append(introLink, repoLink);
 
-  inner.append(header, titlebar, subtitle, edgeBanner, draftRow, trail, side, archive, footer);
+  inner.append(header, titlebar, subtitle, edgeBanner, draftRow, modes, trail, side, archive, footer);
   scroll.append(inner);
   panel.append(scroll, dialog);
   container.append(panel);
@@ -782,8 +811,7 @@ export function mountProblemLibrary(
     li.append(acts);
 
     if (s.current && s.unlocks) {
-      const template =
-        s.tier === 'F1' ? tl('board.unlocks.diagnosis') : s.tier === 'F2' && ultimatumEnabled ? tl('board.unlocks.ultimatum') : tl('board.unlocks');
+      const template = s.tier === 'F1' ? tl('board.unlocks.diagnosis') : tl('board.unlocks');
       li.append(whyLine(`problem-unlocks-${s.id}`, template, s.unlocks));
     }
     return li;
@@ -911,96 +939,142 @@ export function mountProblemLibrary(
     diagnosisBox.replaceChildren(h, box, cta);
   };
 
-  const renderUltimatum = (state: ProgressState): void => {
-    const gate = ultimatumGate(state, ultimatumEnabled, currentLocale);
-    ultimatumBox.dataset.status = gate.status;
+  const showTrail = (): void => {
+    trail.scrollIntoView?.({ block: 'start' });
+    trail.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  };
+
+  const renderMissionsMode = (stations: readonly StationView[], firstVisit: boolean): void => {
+    const h = document.createElement('h2');
+    h.append(uiIcon('seal'), document.createTextNode(tl('modes.missions.title')));
+    const blurb = document.createElement('p');
+    blurb.textContent = tl('modes.missions.blurb');
+    const current = stations.find((s) => s.current) ?? null;
+    const meta = document.createElement('p');
+    meta.className = 'sdq-library__modemeta';
+    meta.setAttribute('data-testid', 'library-mode-missions-next');
+    if (current) {
+      const tpl = tl('modes.missions.next');
+      const [before, after = ''] = tpl.split('{kind}');
+      const b = document.createElement('b');
+      b.className = 'sdq-library__kind';
+      b.textContent = current.kind;
+      meta.append(document.createTextNode(before ?? ''), b, document.createTextNode(after));
+    } else {
+      meta.textContent = tl('modes.missions.done');
+    }
+    const acts = document.createElement('div');
+    acts.className = 'sdq-library__acts';
+    let cta: HTMLButtonElement;
+    if (current?.problem.isTutorial && firstVisit) {
+      cta = actionButton('library-mode-missions-cta', tl('modes.missions.tutorial'), () => select({ problemId: current.id, mode: 'study', guided: true }), { primary: true });
+    } else if (current) {
+      cta = actionButton('library-mode-missions-cta', tl('modes.missions.play'), () => select({ problemId: current.id, mode: 'study' }), {
+        primary: true,
+        aria: tl('modes.missions.playAria').replace('{kind}', current.kind),
+      });
+    } else {
+      cta = actionButton('library-mode-missions-cta', tl('modes.missions.review'), showTrail, { primary: true });
+    }
+    acts.append(cta);
+    const parts: HTMLElement[] = [h, blurb, meta, acts];
+    if (current) {
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.className = 'sdq-library__modelink';
+      all.setAttribute('data-testid', 'library-mode-missions-all');
+      all.textContent = tl('modes.missions.review');
+      all.addEventListener('click', showTrail);
+      parts.push(all);
+    }
+    missionsBox.replaceChildren(...parts);
+  };
+
+  const renderUltimatum = (): void => {
+    ultimatumBox.dataset.status = ultimatumEnabled ? 'open' : 'soon';
     const h = document.createElement('h2');
     h.append(uiIcon('flame'), document.createTextNode(tl('board.ult.title')));
-    if (gate.status === 'soon') {
-      const tag = document.createElement('span');
-      tag.className = 'sdq-library__tag';
-      tag.setAttribute('data-testid', 'library-ultimatum-soon');
-      tag.textContent = tl('board.ult.soon');
-      h.append(tag);
-    }
+    const tag = document.createElement('span');
+    tag.className = 'sdq-library__tag';
+    tag.setAttribute('data-testid', ultimatumEnabled ? 'library-ultimatum-new' : 'library-ultimatum-soon');
+    tag.textContent = ultimatumEnabled ? tl('rogue.board.newTag') : tl('board.ult.soon');
+    h.append(tag);
     const blurb = document.createElement('p');
     blurb.textContent = tl('board.ult.blurb');
-    const parts: HTMLElement[] = [h, blurb];
-    if (gate.status === 'soon') parts.push(whyLine('library-ultimatum-why', tl('board.ult.soonWhy'), gate.requires));
-    if (gate.status === 'locked') parts.push(whyLine('library-ultimatum-lock', tl('board.lock'), gate.requires));
-    if (gate.status !== 'soon') {
-      const tag = document.createElement('span');
-      tag.className = 'sdq-library__tag';
-      tag.setAttribute('data-testid', 'library-ultimatum-new');
-      tag.textContent = tl('rogue.board.newTag');
-      h.append(tag);
+    const meta = document.createElement('p');
+    meta.className = 'sdq-library__modemeta';
+    meta.textContent = tl('modes.ult.meta');
+    const acts = document.createElement('div');
+    acts.className = 'sdq-library__acts';
+    if (!ultimatumEnabled) {
+      const soon = actionButton('library-ultimatum-soon-cta', tl('board.ult.soon'), () => undefined, { primary: true });
+      soon.disabled = true;
+      acts.append(soon);
+      ultimatumBox.replaceChildren(h, blurb, meta, acts);
+      return;
     }
-    if (gate.status === 'open') {
-      const ready = document.createElement('p');
-      ready.setAttribute('data-testid', 'library-ultimatum-ready');
-      ready.textContent = tl('board.ult.ready');
-      parts.push(ready);
-      const openRun = (start: RogueStart): void => select({ problemId: SANDBOX_PROBLEM_ID, mode: 'rogue', rogue: start });
-      const saved = savedRunSummary(storage);
-      const acts = document.createElement('div');
-      acts.className = 'sdq-library__acts';
-      if (saved && !saved.ended) {
-        acts.append(
-          actionButton('library-ultimatum-resume', tl('rogue.board.resume').replace('{n}', String(saved.round)), () => openRun({ kind: 'resume' }), { primary: true }),
-        );
+    const openRun = (start: RogueStart): void => select({ problemId: SANDBOX_PROBLEM_ID, mode: 'rogue', rogue: start });
+    const saved = savedRunSummary(storage);
+    if (saved && !saved.ended) {
+      acts.append(
+        actionButton('library-ultimatum-resume', tl('rogue.board.resume').replace('{n}', String(saved.round)), () => openRun({ kind: 'resume' }), { primary: true }),
+      );
+    }
+    const today = utcDay((callbacks.now ?? (() => new Date()))());
+    acts.append(actionButton('library-ultimatum-daily', tl('rogue.board.daily'), () => openRun({ kind: 'daily', date: today }), { primary: !saved || saved.ended }));
+    const seedBox = document.createElement('details');
+    seedBox.className = 'sdq-library__seedbox';
+    const seedSummary = document.createElement('summary');
+    seedSummary.setAttribute('data-testid', 'library-ultimatum-seed-toggle');
+    seedSummary.textContent = tl('modes.ult.seed');
+    const form = document.createElement('form');
+    form.className = 'sdq-library__seed';
+    form.setAttribute('data-testid', 'library-ultimatum-seed-form');
+    form.noValidate = true;
+    const label = document.createElement('label');
+    const fieldId = 'sdq-library-ult-seed';
+    label.htmlFor = fieldId;
+    label.textContent = tl('rogue.board.seedLabel');
+    const row = document.createElement('div');
+    row.className = 'sdq-library__seed-row';
+    const input = document.createElement('input');
+    input.id = fieldId;
+    input.type = 'text';
+    input.inputMode = 'numeric';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('data-testid', 'library-ultimatum-seed');
+    const hint = document.createElement('p');
+    hint.id = `${fieldId}-hint`;
+    hint.className = 'sdq-library__seed-hint';
+    hint.textContent = tl('rogue.board.seedHint');
+    const error = document.createElement('p');
+    error.id = `${fieldId}-error`;
+    error.className = 'sdq-library__seed-error';
+    error.setAttribute('data-testid', 'library-ultimatum-seed-error');
+    error.setAttribute('role', 'alert');
+    error.hidden = true;
+    input.setAttribute('aria-describedby', hint.id);
+    const free = actionButton('library-ultimatum-free', tl('rogue.board.free'), () => undefined);
+    free.type = 'submit';
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const raw = input.value.trim();
+      const seed = raw === '' ? randomSeed() : parseSeed(raw);
+      if (seed === null) {
+        error.textContent = tl('rogue.board.seedInvalid');
+        error.hidden = false;
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', `${hint.id} ${error.id}`);
+        input.focus();
+        return;
       }
-      const today = utcDay((callbacks.now ?? (() => new Date()))());
-      acts.append(actionButton('library-ultimatum-daily', tl('rogue.board.daily'), () => openRun({ kind: 'daily', date: today }), { primary: !saved || saved.ended }));
-      parts.push(acts);
-      const form = document.createElement('form');
-      form.className = 'sdq-library__seed';
-      form.setAttribute('data-testid', 'library-ultimatum-seed-form');
-      form.noValidate = true;
-      const label = document.createElement('label');
-      const fieldId = 'sdq-library-ult-seed';
-      label.htmlFor = fieldId;
-      label.textContent = tl('rogue.board.seedLabel');
-      const row = document.createElement('div');
-      row.className = 'sdq-library__seed-row';
-      const input = document.createElement('input');
-      input.id = fieldId;
-      input.type = 'text';
-      input.inputMode = 'numeric';
-      input.autocomplete = 'off';
-      input.spellcheck = false;
-      input.setAttribute('data-testid', 'library-ultimatum-seed');
-      const hint = document.createElement('p');
-      hint.id = `${fieldId}-hint`;
-      hint.className = 'sdq-library__seed-hint';
-      hint.textContent = tl('rogue.board.seedHint');
-      const error = document.createElement('p');
-      error.id = `${fieldId}-error`;
-      error.className = 'sdq-library__seed-error';
-      error.setAttribute('data-testid', 'library-ultimatum-seed-error');
-      error.setAttribute('role', 'alert');
-      error.hidden = true;
-      input.setAttribute('aria-describedby', hint.id);
-      const free = actionButton('library-ultimatum-free', tl('rogue.board.free'), () => undefined);
-      free.type = 'submit';
-      form.addEventListener('submit', (ev) => {
-        ev.preventDefault();
-        const raw = input.value.trim();
-        const seed = raw === '' ? randomSeed() : parseSeed(raw);
-        if (seed === null) {
-          error.textContent = tl('rogue.board.seedInvalid');
-          error.hidden = false;
-          input.setAttribute('aria-invalid', 'true');
-          input.setAttribute('aria-describedby', `${hint.id} ${error.id}`);
-          input.focus();
-          return;
-        }
-        openRun({ kind: 'free', seed });
-      });
-      row.append(input, free);
-      form.append(label, row, hint, error);
-      parts.push(form);
-    }
-    ultimatumBox.replaceChildren(...parts);
+      openRun({ kind: 'free', seed });
+    });
+    row.append(input, free);
+    form.append(label, row, hint, error);
+    seedBox.append(seedSummary, form);
+    ultimatumBox.replaceChildren(h, blurb, meta, acts, seedBox);
   };
 
   const renderDraft = (): void => {
@@ -1045,7 +1119,8 @@ export function mountProblemLibrary(
       .replace('{starsTotal}', String(summary.starsTotal));
     renderArchive(state);
     renderDiagnosis(state);
-    renderUltimatum(state);
+    renderMissionsMode(stations, firstVisit);
+    renderUltimatum();
     sandboxBtn.disabled = edgeFlags.maintenance;
     incidentBtn.disabled = edgeFlags.maintenance;
   };
@@ -1060,6 +1135,7 @@ export function mountProblemLibrary(
     sessionsButton.title = tl('library.sessions');
     continueBtn.textContent = tl('continue.cta');
     side.setAttribute('aria-label', tl('board.side.label'));
+    modes.setAttribute('aria-label', tl('modes.label'));
     sandboxTitle.replaceChildren(uiIcon('grimoire'), document.createTextNode(tl('library.sandbox.title')));
     sandboxBlurb.textContent = tl('library.sandbox.blurb');
     sandboxBtn.textContent = tl('library.action.sandbox');

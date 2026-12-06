@@ -99,7 +99,6 @@ export {
   CELEBRITY_WINDOW_SECONDS,
   getMissionEvent,
   isMissionEvent,
-  listMissionEvents,
   PRIMARY_FAILOVER_SECONDS,
   type MissionEventDef,
 } from './resilience/mission-events';
@@ -144,15 +143,7 @@ export type { MentorAction, MentorBudget, MentorInput, MentorResult } from './sc
 export { MENTOR_ACTIONS, MENTOR_REQUEST_ACTIONS } from './schema/mentor';
 export { buildMentorPrompt } from './mentor/mentor-prompt';
 export { SANDBOX_PROBLEM } from './problems/index';
-export type { LeaderboardEntry, LeaderboardSeason, LeaderboardSubmitInput } from './schema/leaderboard';
-export {
-  isQualifyingForLeaderboard,
-  isValidNickname,
-  LEADERBOARD_DEFAULT_LIMIT,
-  normalizeNickname,
-  NICKNAME_MAX_LENGTH,
-  NICKNAME_MIN_LENGTH,
-} from './schema/leaderboard';
+export { isValidNickname, normalizeNickname, NICKNAME_MAX_LENGTH, NICKNAME_MIN_LENGTH } from './schema/nickname';
 export type {
   AuthMeResponse,
   AuthMergeInput,
@@ -193,22 +184,17 @@ export type {
 export { getGoldenGraph } from './judge/golden-graphs';
 export type { GoldenGraphTier } from './judge/golden-graphs';
 export {
-  countByDifficulty,
-  filterProblems,
   getProblem,
-  getRecommendedProblems,
   listProblems,
   listArchivedProblems,
   listProblemsByDifficulty,
   URL_SHORTENER,
   URL_SHORTENER_ID,
 } from './problems/index';
-export type { ProblemFilter } from './problems/index';
 export {
   CATEGORY_RARITY,
   componentDisplayName,
   getComponentMeta,
-  rarityOfCategory,
   getComponentsByCategory,
   getComponentsForTier,
   TIER_1_TYPES,
@@ -243,6 +229,8 @@ export {
   titleOf,
 } from './progress/xp';
 export type { IncidentGrade, QuestXpInput, TitleKey, XpLine, XpLineKey } from './progress/xp';
+export { SEAL_MIN_SCORE, goalShare, goalsComplete, isQuestSealed, isSealed, sealGap } from './progress/seal';
+export type { GoalTally, SealCheck, SealGap } from './progress/seal';
 export {
   ACHIEVEMENT_IDS,
   ACHIEVEMENT_XP,
@@ -260,6 +248,7 @@ export {
   migrateV1,
   missionTrack,
   nextMission,
+  nextMissionAfter,
   questBonusXp,
   sanitizeProgress,
   totalXp,

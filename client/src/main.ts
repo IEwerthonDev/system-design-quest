@@ -98,6 +98,10 @@ function showLanding(): void {
       markIntroSeen(storage);
       router?.navigate(PLAY_PATH);
     },
+    onPlayUltimato: (href) => {
+      markIntroSeen(storage);
+      router?.navigate(href);
+    },
     onPrefetch: preloadGame,
     onLocaleChange: (next) => {
       if (storage) setLocale(next, storage);

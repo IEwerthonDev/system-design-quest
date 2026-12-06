@@ -32,6 +32,7 @@ import {
   type IncidentGrade,
   type XpLine,
 } from './xp';
+import { isQuestSealed, isSealed, type GoalTally } from './seal';
 
 export type AchievementId =
   | 'first_seal'
@@ -89,10 +90,10 @@ export const ACHIEVEMENT_XP: Record<AchievementId, number> = {
   rogue_ascetic: 50,
 };
 
-/** Ultimato achievements (RG-10.3): earned and counted, but kept out of the public grid until the mode ships. */
+/** Ultimato achievements (RG-10.3); the Ultimato is open from the start (AD-067), so they show with the rest. */
 export const ROGUE_ACHIEVEMENT_IDS: readonly AchievementId[] = ['rogue_cashout', 'rogue_victory', 'rogue_daily', 'rogue_flawless', 'rogue_stack', 'rogue_ascetic'];
 
-export const ACHIEVEMENT_IDS = (Object.keys(ACHIEVEMENT_XP) as AchievementId[]).filter((id) => !ROGUE_ACHIEVEMENT_IDS.includes(id));
+export const ACHIEVEMENT_IDS = Object.keys(ACHIEVEMENT_XP) as AchievementId[];
 
 /** Clean rounds of `rogue_flawless` and curses held at victory of `rogue_stack`. */
 export const ROGUE_FLAWLESS_ROUNDS = 10;
@@ -118,6 +119,8 @@ export interface QuestRecord {
   hintL3?: boolean;
   /** Record of a mission that moved to the Archive (read-only, no new XP). */
   legacy?: true;
+  /** A submission met the seal rule (`isSealed`, AD-067). Absent on records saved before it: see `isQuestSealed`. */
+  sealed?: boolean;
 }
 
 export interface IncidentRecord {
@@ -154,6 +157,8 @@ export type ProgressEvent =
       elapsedMs?: number;
       findings: Pick<ArchitectureFinding, 'code'>[];
       locale: Locale;
+      /** Objective and goals met on the submitted drawing (v2 missions); absent for quests without goals. */
+      goals?: GoalTally | null;
       at: string;
     }
   | { kind: 'compared'; at: string }
@@ -211,27 +216,27 @@ function actComplete(state: ProgressState, difficulty: Difficulty): boolean {
   const ids = listProblems()
     .filter((p) => p.difficulty === difficulty && !isArchivedProblemId(p.id))
     .map((p) => p.id);
-  return ids.length > 0 && ids.every((id) => state.quests[id]?.bestVerdict === 'PASS');
+  return ids.length > 0 && ids.every((id) => isQuestSealed(state.quests[id]));
 }
 
 /** Achievements whose condition holds now; `trigger` adds the event-only ones. */
 function earnedAchievements(state: ProgressState, trigger: AchievementId[]): AchievementId[] {
   const out = new Set<AchievementId>(trigger);
-  if (Object.values(state.quests).some((q) => q.bestVerdict === 'PASS')) out.add('first_seal');
+  if (Object.values(state.quests).some((q) => isQuestSealed(q))) out.add('first_seal');
   if (actComplete(state, 'easy')) out.add('act_1');
   if (actComplete(state, 'medium')) out.add('act_2');
   if (actComplete(state, 'hard')) out.add('act_3');
-  if (Object.values(state.quests).some((q) => q.bestVerdict === 'PASS' && q.bestScore >= 95)) out.add('flawless');
+  if (Object.values(state.quests).some((q) => isQuestSealed(q) && q.bestScore >= 95)) out.add('flawless');
   if (Object.values(state.quests).some((q) => q.locales.includes('en') && q.locales.includes('pt-BR'))) out.add('polyglot');
   if (state.counters.comparisons > 0) out.add('cartographer');
   if (state.counters.survivedEvents.length >= 5) out.add('chaos_tamer');
   const quests = Object.values(state.quests);
-  if (quests.some((q) => q.bestVerdict === 'PASS' && isArchivedProblemId(q.problemId))) out.add('veteran');
+  if (quests.some((q) => isQuestSealed(q) && isArchivedProblemId(q.problemId))) out.add('veteran');
   const v2 = V2_MISSION_IDS.map((id) => state.quests[id]);
   if (v2.some((q) => (q?.stars?.length ?? 0) >= STARS_PER_MISSION)) out.add('constellation');
   if (v2.every((q) => (q?.stars?.length ?? 0) >= STARS_PER_MISSION)) out.add('full_sky');
   if (v2.every((q) => (q?.followUps?.length ?? 0) >= FOLLOW_UPS_PER_MISSION)) out.add('interviewer');
-  if (v2.every((q) => q?.bestVerdict === 'PASS' && !q.hintL3)) out.add('unaided');
+  if (v2.every((q) => isQuestSealed(q) && !q!.hintL3)) out.add('unaided');
   return [...out];
 }
 
@@ -280,10 +285,12 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
     const budgetRatio = e.result.budget && e.result.budget.capUsd > 0 ? e.result.budget.costUsd / e.result.budget.capUsd : null;
     const mode = parseGameMode(e.mode) ?? 'study';
     const interviewElapsedMs = mode === 'interview' && e.elapsedMs != null ? e.elapsedMs : null;
-    const { xp, lines } = questXp({ problem: e.problem, verdict: e.result.verdict, score: e.result.score, interviewElapsedMs, budgetRatio });
+    const goals = e.goals ?? null;
+    const { xp, lines } = questXp({ problem: e.problem, verdict: e.result.verdict, score: e.result.score, interviewElapsedMs, budgetRatio, goals });
     const prev = state.quests[e.problem.id];
     const prevBest = prev?.bestXp ?? 0;
     const pass = e.result.verdict === 'PASS';
+    const sealedNow = isSealed({ verdict: e.result.verdict, score: e.result.score, goals });
     const record: QuestRecord = {
       ...v2Extras(prev ?? {}, {}),
       problemId: e.problem.id,
@@ -294,6 +301,7 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
       modes: union(prev?.modes ?? [], [mode]),
       locales: union(prev?.locales ?? [], [e.locale]),
       ...(pass || prev?.firstPassAt ? { firstPassAt: minIso(prev?.firstPassAt, pass ? e.at : undefined) } : {}),
+      sealed: isQuestSealed(prev) || sealedNow,
     };
     state = { ...state, quests: { ...state.quests, [e.problem.id]: record } };
     questGain = Math.max(0, xp - prevBest);
@@ -301,9 +309,9 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
       breakdown.push(...lines);
       if (prevBest > 0) breakdown.push({ key: 'alreadyEarned', amount: -Math.min(prevBest, xp) });
     }
-    if (pass && !e.findings.some((f) => f.code === 'SPOF')) trigger.push('no_spof');
-    if (pass && budgetRatio != null && budgetRatio <= 0.85) trigger.push('light_purse');
-    if (pass && interviewElapsedMs != null && interviewElapsedMs <= SWIFT_INTERVIEW_MS) trigger.push('swift');
+    if (sealedNow && !e.findings.some((f) => f.code === 'SPOF')) trigger.push('no_spof');
+    if (sealedNow && budgetRatio != null && budgetRatio <= 0.85) trigger.push('light_purse');
+    if (sealedNow && interviewElapsedMs != null && interviewElapsedMs <= SWIFT_INTERVIEW_MS) trigger.push('swift');
   } else if (e.kind === 'compared') {
     state.counters = { ...state.counters, comparisons: state.counters.comparisons + 1 };
   } else if (e.kind === 'resilience') {
@@ -391,6 +399,12 @@ function v2Extras(a: Partial<QuestRecord>, b: Partial<QuestRecord>): Partial<Que
   };
 }
 
+/** Both records from before AD-067 stay without `sealed`; otherwise either seal counts. */
+function mergeSealed(a: QuestRecord, b: QuestRecord): Partial<QuestRecord> {
+  if (a.sealed === undefined && b.sealed === undefined) return {};
+  return { sealed: isQuestSealed(a) || isQuestSealed(b) };
+}
+
 function mergeQuest(a: QuestRecord, b: QuestRecord): QuestRecord {
   const firstPassAt = minIso(a.firstPassAt, b.firstPassAt);
   return {
@@ -403,6 +417,7 @@ function mergeQuest(a: QuestRecord, b: QuestRecord): QuestRecord {
     modes: union(normalizeModes(a.modes), normalizeModes(b.modes)),
     locales: union(a.locales, b.locales),
     ...(firstPassAt ? { firstPassAt } : {}),
+    ...mergeSealed(a, b),
   };
 }
 
@@ -534,11 +549,11 @@ export interface MissionTrackEntry {
   veteran: boolean;
 }
 
-const sealed = (state: ProgressState, id: string): boolean => state.quests[id]?.bestVerdict === 'PASS';
+const sealed = (state: ProgressState, id: string): boolean => isQuestSealed(state.quests[id]);
 
 /** Linear track F1 → F2 → M1 → M2 → D1 with the veteran exceptions of §6.2. */
 export function missionTrack(state: ProgressState): MissionTrackEntry[] {
-  const legacySeals = Object.values(state.quests).filter((q) => q.bestVerdict === 'PASS').map((q) => legacyDifficulty(q.problemId));
+  const legacySeals = Object.values(state.quests).filter((q) => isQuestSealed(q)).map((q) => legacyDifficulty(q.problemId));
   const veteranOpen: Record<V2MissionId, boolean> = {
     'url-shortener': false,
     'rate-limiter': legacySeals.includes('easy'),
@@ -564,6 +579,14 @@ export function missionTrack(state: ProgressState): MissionTrackEntry[] {
 /** First open, unsealed mission of the track; null once all five are sealed. */
 export function nextMission(state: ProgressState): V2MissionId | null {
   return missionTrack(state).find((m) => m.open && !m.sealed)?.id ?? null;
+}
+
+/**
+ * "Próxima missão" on the verdict screen: the first open, unsealed mission other than `currentId`.
+ * Never a locked one; null when nothing else is open and unsealed.
+ */
+export function nextMissionAfter(state: ProgressState, currentId: string | null): V2MissionId | null {
+  return missionTrack(state).find((m) => m.open && !m.sealed && m.id !== currentId)?.id ?? null;
 }
 
 export const PROGRESS_LIMITS = { quests: 200, incidents: 500, rogue: 200 } as const;
@@ -607,6 +630,7 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
     if (x.firstPassAt !== undefined && !(str(x.firstPassAt, 40) && ISO.test(x.firstPassAt))) return null;
     const ids = (v: unknown, max: number) => v === undefined || (Array.isArray(v) && v.length <= max && v.every((e) => str(e, 60)));
     if (!ids(x.stars, STARS_PER_MISSION) || !ids(x.followUps, FOLLOW_UPS_PER_MISSION)) return null;
+    if (x.sealed !== undefined && typeof x.sealed !== 'boolean') return null;
     for (const flag of ['estimateOk', 'hintL3', 'legacy'] as const) if (x[flag] !== undefined && typeof x[flag] !== 'boolean') return null;
     const archived = isArchivedProblemId(id);
     out.quests[id] = {
@@ -624,6 +648,7 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
       modes: normalizeModes(x.modes),
       locales: union([], x.locales as Locale[]),
       ...(x.firstPassAt ? { firstPassAt: x.firstPassAt as string } : {}),
+      ...(typeof x.sealed === 'boolean' ? { sealed: x.sealed } : {}),
     };
   }
   for (const [key, i] of Object.entries(incidents)) {
