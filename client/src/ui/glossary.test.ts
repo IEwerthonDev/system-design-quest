@@ -93,6 +93,20 @@ describe('palette component tooltips', () => {
     expect(item.classList.contains('sdq-palette__item--tooltip-active')).toBe(true);
   });
 
+  it('the tooltip says what the rune rarity means: cost and work to run it', () => {
+    mountPalette(container, { tier: 1 });
+    const db = container.querySelector('[data-component-type="sql_db"]') as HTMLElement;
+    db.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    const rarity = document.querySelector<HTMLElement>('[data-testid="component-tooltip-rarity"]')!;
+    expect(rarity.dataset.rarity).toBe('unique');
+    expect(rarity.textContent).toContain('a mais cara de operar');
+    const lb = container.querySelector('[data-component-type="load_balancer"]') as HTMLElement;
+    lb.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    expect(document.querySelector<HTMLElement>('[data-testid="component-tooltip-rarity"]')!.dataset.rarity).toBe('magic');
+    const heading = container.querySelector<HTMLElement>('[data-rarity-word="unique"]')!;
+    expect(heading.title).toContain('quanto dá trabalho operar');
+  });
+
   it('hides tooltip on mouse leave', () => {
     mountPalette(container, { tier: 1 });
 

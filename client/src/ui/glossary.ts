@@ -1,4 +1,4 @@
-import { getComponentMeta, getProblem, localizeProblem, type ComponentType } from '@sdq/shared';
+import { CATEGORY_RARITY, getComponentMeta, getProblem, localizeProblem, type ComponentType, type RuneRarity } from '@sdq/shared';
 import { missionGlossary } from '../glossary/glossary-terms';
 import { getLocale, type Locale } from '../i18n/locale';
 import { t } from '../i18n/t';
@@ -325,6 +325,10 @@ function injectGlossaryStyles(root: HTMLElement): void {
       color: var(--g-magic);
       font-weight: 600;
     }
+    .sdq-component-tooltip__rarity { margin: 8px 0 0; font-size: 12px; color: var(--sdq-text-muted); }
+    .sdq-component-tooltip__rarity[data-rarity="magic"] { color: var(--g-magic); }
+    .sdq-component-tooltip__rarity[data-rarity="rare"] { color: var(--g-rare); }
+    .sdq-component-tooltip__rarity[data-rarity="unique"] { color: var(--g-unique); }
     .sdq-palette__item--tooltip-active {
       border-color: rgba(196, 147, 234, 0.55);
       background: var(--sdq-bg-elevated);
@@ -347,7 +351,12 @@ function getSharedTooltip(): HTMLElement {
   return sharedTooltip;
 }
 
-function renderTooltipContent(tooltip: HTMLElement, content: TooltipContent): void {
+/** What a rune's rarity means in play: how much the part costs and how much work it is to run. */
+export function rarityHint(rarity: RuneRarity, locale: Locale = getLocale()): string {
+  return t(`rarity.hint.${rarity}`, locale);
+}
+
+function renderTooltipContent(tooltip: HTMLElement, content: TooltipContent, rarity: RuneRarity): void {
   tooltip.replaceChildren();
 
   const name = document.createElement('p');
@@ -363,9 +372,17 @@ function renderTooltipContent(tooltip: HTMLElement, content: TooltipContent): vo
   const when = document.createElement('p');
   when.className = 'sdq-component-tooltip__when';
   when.setAttribute('data-testid', 'component-tooltip-when');
-  when.innerHTML = `<strong>Quando usar:</strong> ${content.whenToUse}`;
+  const whenLabel = document.createElement('strong');
+  whenLabel.textContent = t('tooltip.when');
+  when.append(whenLabel, document.createTextNode(` ${content.whenToUse}`));
 
-  tooltip.append(name, description, when);
+  const rarityLine = document.createElement('p');
+  rarityLine.className = 'sdq-component-tooltip__rarity';
+  rarityLine.setAttribute('data-testid', 'component-tooltip-rarity');
+  rarityLine.dataset.rarity = rarity;
+  rarityLine.textContent = rarityHint(rarity);
+
+  tooltip.append(name, description, when, rarityLine);
 }
 
 function positionTooltip(tooltip: HTMLElement, anchor: HTMLElement): void {
@@ -393,7 +410,7 @@ export function bindComponentTooltip(item: HTMLElement, type: ComponentType): ()
   const show = (): void => {
     const tooltip = getSharedTooltip();
     tooltip.id = tooltipId;
-    renderTooltipContent(tooltip, content);
+    renderTooltipContent(tooltip, content, CATEGORY_RARITY[getComponentMeta(type).category]);
     positionTooltip(tooltip, item);
     tooltip.hidden = false;
     item.classList.add('sdq-palette__item--tooltip-active');

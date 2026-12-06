@@ -28,6 +28,12 @@ export const LEARNING_UI_PT_BR: Record<string, string> = {
   'glossary.shortcut': 'atalho G',
   'glossary.close': 'Fechar glossário',
   'glossary.empty': 'Sem termos para esta missão.',
+  'tooltip.when': 'Quando usar:',
+  'rarity.hint.normal': 'Runa Normal: barata e simples de manter.',
+  'rarity.hint.magic': 'Runa Mágica: custo médio, pede alguma configuração.',
+  'rarity.hint.rare': 'Runa Rara: mais cara e mais coisa para vigiar quando cresce.',
+  'rarity.hint.unique': 'Runa Única: a mais cara de operar. Guarda os dados, então perder uma dói.',
+  'rarity.hint.title': 'Raridade mostra quanto custa e quanto dá trabalho operar a peça.',
 };
 
 export const LEARNING_UI_EN: Record<string, string> = {
@@ -59,4 +65,10 @@ export const LEARNING_UI_EN: Record<string, string> = {
   'glossary.shortcut': 'shortcut G',
   'glossary.close': 'Close glossary',
   'glossary.empty': 'No terms for this quest.',
+  'tooltip.when': 'When to use:',
+  'rarity.hint.normal': 'Normal rune: cheap and simple to run.',
+  'rarity.hint.magic': 'Magic rune: mid cost, needs some tuning.',
+  'rarity.hint.rare': 'Rare rune: pricier, and more to watch as it grows.',
+  'rarity.hint.unique': 'Unique rune: the most expensive to run. It holds the data, so losing one hurts.',
+  'rarity.hint.title': 'Rarity shows how much a part costs and how much work it is to run.',
 };
