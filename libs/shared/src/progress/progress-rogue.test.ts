@@ -75,6 +75,15 @@ describe('Ultimato achievements (RG-10.3)', () => {
     expect(applyProgressEvent(emptyProgress(), run({ result: 'broken', activeCurses: 4 })).unlocked).toEqual([]);
   });
 
+  it('Asceta (design §13.9): a victory that turned down every Bênção, with at least 2 offered, gives 50 XP', () => {
+    expect(ACHIEVEMENT_XP.rogue_ascetic).toBe(50);
+    expect(applyProgressEvent(emptyProgress(), run({ result: 'victory', cleanRounds: 8, woundedRounds: 2, boonOffers: 2, boonsPicked: 0 })).unlocked).toEqual(['rogue_ascetic', 'rogue_victory']);
+    expect(applyProgressEvent(emptyProgress(), run({ result: 'victory', cleanRounds: 8, woundedRounds: 2, boonOffers: 3, boonsPicked: 1 })).unlocked).toEqual(['rogue_victory']);
+    expect(applyProgressEvent(emptyProgress(), run({ result: 'victory', cleanRounds: 8, woundedRounds: 2, boonOffers: 1, boonsPicked: 0 })).unlocked).toEqual(['rogue_victory']);
+    expect(applyProgressEvent(emptyProgress(), run({ result: 'victory', cleanRounds: 8, woundedRounds: 2 })).unlocked).toEqual(['rogue_victory']);
+    expect(applyProgressEvent(emptyProgress(), run({ result: 'cashout', boonOffers: 3, boonsPicked: 0 })).unlocked).toEqual(['rogue_cashout']);
+  });
+
   it('unlock once, with 25 to 100 XP each, and stay out of the public grid', () => {
     const once = applyProgressEvent(emptyProgress(), run()).state;
     expect(applyProgressEvent(once, run({ runKey: 'seed:7:v2' })).unlocked).toEqual([]);

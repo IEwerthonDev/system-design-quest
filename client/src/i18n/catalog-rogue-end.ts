@@ -66,6 +66,8 @@ export const ROGUE_END_PT_BR: Record<string, string> = {
   'ach.rogue_flawless.desc': 'Dez rodadas limpas numa corrida do Ultimato.',
   'ach.rogue_stack.name': 'Quatro pesos nas costas',
   'ach.rogue_stack.desc': 'Venceu o Ultimato com 4 maldições ativas, uma de cada Encruzilhada.',
+  'ach.rogue_ascetic.name': 'Asceta',
+  'ach.rogue_ascetic.desc': 'Venceu o Ultimato recusando todas as Bênçãos oferecidas (pelo menos duas).',
 };
 
 export const ROGUE_END_EN: Record<string, string> = {
@@ -135,4 +137,6 @@ export const ROGUE_END_EN: Record<string, string> = {
   'ach.rogue_flawless.desc': 'Ten clean rounds in an Ultimatum run.',
   'ach.rogue_stack.name': 'Four weights to carry',
   'ach.rogue_stack.desc': 'Won the Ultimatum with 4 active curses, one from each Crossroads.',
+  'ach.rogue_ascetic.name': 'Ascetic',
+  'ach.rogue_ascetic.desc': 'Won the Ultimatum turning down every boon offered (at least two).',
 };

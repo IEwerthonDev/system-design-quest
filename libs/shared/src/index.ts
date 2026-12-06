@@ -249,6 +249,7 @@ export {
   ROGUE_ACHIEVEMENT_IDS,
   ROGUE_FLAWLESS_ROUNDS,
   ROGUE_STACK_CURSES,
+  ROGUE_ASCETIC_OFFERS,
   applyProgressEvent,
   isRogueRunKey,
   emptyProgress,

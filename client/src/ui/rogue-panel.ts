@@ -10,6 +10,8 @@ export interface RoguePanel {
   render(state: RunState, forecast: WaveResult | null): void;
   /** Scrolls to an active curse and focuses it (chip in the strip). */
   focusCurse(id: CurseId): void;
+  /** Pato de borracha line under the forecast (null hides it). */
+  setDuck(text: string | null): void;
   destroy(): void;
 }
 
@@ -39,6 +41,8 @@ function injectStyles(): void {
     .sdq-rogue-panel__meta { font-size: 13px; color: var(--g-dust); }
     .sdq-rogue-panel__list p { font-size: 14px; color: var(--g-ash); }
     .sdq-rogue-panel__empty { font-size: 14px; color: var(--g-ash); }
+    .sdq-rogue-panel__duck { padding: 10px 12px; border: 1px dashed var(--g-arcane-hi); border-radius: var(--g-r-panel); font-size: 14px; color: var(--g-bone); }
+    .sdq-node[data-duck="true"] { outline: 2px dashed var(--g-arcane-hi); outline-offset: 4px; }
     .sdq-rogue-panel__last { padding: 10px 12px; background: var(--g-stone); border-radius: var(--g-r-panel); }
   `;
   document.head.append(style);
@@ -96,7 +100,12 @@ export function mountRoguePanel(rules: Ruleset): RoguePanel {
   relics.className = 'sdq-rogue-panel__list';
   relics.setAttribute('data-testid', 'rogue-relics-list');
 
-  root.append(forecastBox, stats, lastBox, cursesTitle, curses, boonsTitle, boons, relicsTitle, relics);
+  const duck = document.createElement('p');
+  duck.className = 'sdq-rogue-panel__duck';
+  duck.setAttribute('data-testid', 'rogue-duck');
+  duck.hidden = true;
+
+  root.append(forecastBox, stats, duck, lastBox, cursesTitle, curses, boonsTitle, boons, relicsTitle, relics);
 
   let pending = false;
   let lastState: RunState | null = null;
@@ -223,6 +232,10 @@ export function mountRoguePanel(rules: Ruleset): RoguePanel {
       if (lastState) renderForecast(lastState, lastState.status === 'building' ? lastForecast : null);
     },
     render,
+    setDuck(text) {
+      duck.hidden = text == null;
+      duck.textContent = text ?? '';
+    },
     focusCurse(id) {
       const li = curses.querySelector<HTMLElement>(`[data-curse="${id}"]`);
       li?.scrollIntoView?.({ block: 'nearest' });

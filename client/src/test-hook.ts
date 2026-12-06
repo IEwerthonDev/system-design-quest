@@ -101,6 +101,8 @@ export interface RogueTestState {
   result: 'victory' | 'cashout' | 'broken' | null;
   finalScore: number | null;
   lastWave: { round: number; outcome: 'clean' | 'wounded'; damage: number; points: number } | null;
+  /** Node the Pato de borracha marks on the canvas (`data-duck`), while it acts. */
+  duck?: string | null;
 }
 
 declare global {

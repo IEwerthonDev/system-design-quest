@@ -135,6 +135,7 @@ import { CANVAS_ADD_HERE_EVENT } from '../blueprint/blueprint-canvas';
 import { rogueTestState, type RogueController, type RogueStart } from '../rogue/rogue-controller';
 import { mountRogueChrome, type RogueTimer } from '../rogue/rogue-session';
 import type { RogueScreens } from '../ui/rogue-screens';
+import type { RogueWaveOptions } from '../ui/rogue-wave';
 
 export interface PhaseLayerVisibility {
   briefing: boolean;
@@ -152,10 +153,12 @@ export interface MountPhaseNavigationOptions {
   onRogueRestart?: (start: RogueStart) => void;
   /** Ultimato: the run ended (victory, cash-out, broken). */
   onRogueEnded?: (state: RunState, log: RunLog) => void;
-  /** Ultimato: screens between waves (defaults are the placeholders in ui/rogue-screens). */
+  /** Ultimato: screens between waves (defaults in ui/rogue-screens). */
   rogueScreens?: Partial<RogueScreens>;
   /** Ultimato: timer of the forecast debounce (tests). */
   rogueTimer?: RogueTimer;
+  /** Ultimato: wave strip timing (tests). */
+  rogueWave?: RogueWaveOptions;
   /** Free lab: load a starter design and start an incident drill right away (F4). */
   startIncident?: boolean;
   /** Game clock for incident drills (tests pass a manual clock). */
@@ -1352,10 +1355,12 @@ export function mountPhaseNavigation(
         onEnded: (state, log) => options.onRogueEnded?.(state, log),
         screens: options.rogueScreens,
         timer: options.rogueTimer,
+        wave: options.rogueWave,
       })
     : null;
   if (rogueChrome) {
     panelTabs.push({ id: 'rogue', labelKey: 'rogue.tab', root: rogueChrome.panel.root });
+    panelTabs.push({ id: 'codex', labelKey: 'rogueCodex.tab', root: rogueChrome.codex.root });
   }
   if (incidentLive) {
     panelTabs.push({ id: 'incident', labelKey: 'panel.incident', root: incidentLive.root });
