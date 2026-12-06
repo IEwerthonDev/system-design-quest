@@ -102,7 +102,8 @@ import { mountCommandPalette, type CanvasCommand } from '../ui/command-palette';
 import { mountCanvasMinimap } from '../ui/canvas-minimap';
 import { mountDiagramView } from '../ui/diagram-view';
 import { componentUse } from '../ui/component-search';
-import { dispatchPalettePlace, resolvePaletteDropTarget, visibleCenterOf } from '../ui/palette';
+import { dispatchPalettePlace, PALETTE_DROP_EVENT, resolvePaletteDropTarget, visibleCenterOf } from '../ui/palette';
+import { juramentoGuard, lockedRefusal } from '../rogue/rogue-guards';
 import { getComponentMeta, getComponentsByCategory, type ComponentCategory, type ComponentType } from '@sdq/shared';
 import { componentDisplayName } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
@@ -545,7 +546,30 @@ export function mountPhaseNavigation(
     suggested: guidedMode ? [] : missionSuggestions(),
     openSchools: guidedMode ? 'all' : schoolsInUse(),
     placeNear: placeNearSelection,
+    ...(rogue
+      ? {
+          lock: {
+            isLocked: (type: ComponentType) => rogue.isLocked(type),
+            isNew: (type: ComponentType) => !rogue.rules.startUnlocked.includes(type),
+            onRefused: (type: ComponentType) => showRogueNotice(lockedRefusal(type), 'rogue-locked-refused'),
+            footerKey: 'rogue.palette.hint',
+          },
+        }
+      : {}),
   });
+  /* Ultimato (RG-02, RG-05): no locked type reaches the canvas by any path; the Juramento guards deletes. */
+  const showRogueNotice = (message: string, testId: string): void => {
+    shell.querySelector(`[data-testid="${testId}"]`)?.remove();
+    showAppNotice(shell, message, { testId, closeLabel: t('notice.close'), timeoutMs: 6000 });
+  };
+  const onLockedDrop = (event: Event): void => {
+    const type = (event as CustomEvent<{ type?: ComponentType }>).detail?.type;
+    if (!rogue || !type || !rogue.isLocked(type)) return;
+    event.stopImmediatePropagation();
+    showRogueNotice(lockedRefusal(type), 'rogue-locked-refused');
+  };
+  if (rogue) document.addEventListener(PALETTE_DROP_EVENT, onLockedDrop, true);
+  const unsubscribeRogueLocks = rogue?.subscribe(() => palette.refreshLocks()) ?? null;
 
   const sessionTitle = (): string => {
     if (!rogue) return localizeProblem(problem, getLocale()).title;
@@ -637,6 +661,7 @@ export function mountPhaseNavigation(
   const blueprint = (
     window as Window & { __BLUEPRINT__?: import('../blueprint/blueprint-canvas').BlueprintCanvas }
   ).__BLUEPRINT__;
+  if (rogue) blueprint?.setDeleteGuard?.(juramentoGuard(rogue, getGraph, emitTrack));
 
   const simControlsRef: { current: ReturnType<typeof mountSimControls> | null } = { current: null };
 
@@ -2195,6 +2220,11 @@ export function mountPhaseNavigation(
     root: shell,
     sync,
     destroy: () => {
+      if (rogue) {
+        document.removeEventListener(PALETTE_DROP_EVENT, onLockedDrop, true);
+        blueprint?.setDeleteGuard?.(null);
+      }
+      unsubscribeRogueLocks?.();
       draftAutosave.dispose();
       document.removeEventListener('keydown', onEscapeKey);
       window.removeEventListener(LOCALE_CHANGE_EVENT, refreshSessionTitle);

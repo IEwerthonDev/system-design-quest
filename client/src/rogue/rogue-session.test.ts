@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROGUE_START_GRAPH } from '@sdq/shared';
 import { setLocale } from '../i18n/locale';
+import { PALETTE_DROP_EVENT } from '../ui/palette';
 import { mountPhaseNavigation, type PhaseNavigation } from '../session/phase-navigation';
 import { getGraph, getSession, resetSessionStore, setGraph } from '../session/session-store';
 import { initGameState } from '../test-hook';
@@ -73,5 +74,43 @@ describe('Ultimato session on the canvas', () => {
     nav = mountPhaseNavigation(container, { mode: 'speedrun', storage });
     expect(window.__GAME_STATE__.rogue ?? null).toBeNull();
     expect(q('[data-testid="rogue-hud"]')).toBeNull();
+  });
+});
+
+describe('Ultimato session: restricted Grimório (T17)', () => {
+  let container: HTMLDivElement;
+  let nav: PhaseNavigation | null = null;
+  beforeEach(() => {
+    setLocale('pt-BR');
+    resetSessionStore();
+    initGameState();
+    container = document.createElement('div');
+    document.body.append(container);
+  });
+  afterEach(() => {
+    nav?.destroy();
+    nav = null;
+    container.remove();
+  });
+
+  it('a locked type dropped on the canvas by any path never reaches it and the player is told why', () => {
+    const canvas = document.createElement('div');
+    container.append(canvas);
+    const storage = memoryStorage();
+    nav = mountPhaseNavigation(container, { mode: 'rogue', problemId: '__sandbox__', canvas, storage, rogue: createRogueController({ start: { kind: 'free', seed: 11 }, mode: 'rogue', storage }) });
+    const reached = vi.fn();
+    canvas.addEventListener(PALETTE_DROP_EVENT, reached);
+    canvas.dispatchEvent(new CustomEvent(PALETTE_DROP_EVENT, { detail: { type: 'cache_redis', clientX: 10, clientY: 10 }, bubbles: true }));
+    expect(reached).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-testid="rogue-locked-refused"]')!.textContent).toContain('Cache está bloqueada nesta corrida');
+    canvas.dispatchEvent(new CustomEvent(PALETTE_DROP_EVENT, { detail: { type: 'app_server', clientX: 10, clientY: 10 }, bubbles: true }));
+    expect(reached).toHaveBeenCalledTimes(1);
+  });
+
+  it('the Grimório shows the run locks', () => {
+    const storage = memoryStorage();
+    nav = mountPhaseNavigation(container, { mode: 'rogue', problemId: '__sandbox__', storage, rogue: createRogueController({ start: { kind: 'free', seed: 12 }, mode: 'rogue', storage }) });
+    expect(container.querySelector('.sdq-palette__browse [data-component-type="cache_redis"]')!.getAttribute('aria-disabled')).toBe('true');
+    expect(container.querySelector('.sdq-palette__browse [data-component-type="sql_db"]')!.hasAttribute('aria-disabled')).toBe(false);
   });
 });
