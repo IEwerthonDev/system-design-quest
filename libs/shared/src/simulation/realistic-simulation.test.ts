@@ -3,6 +3,7 @@ import type { ArchitectureGraph, ComponentNode } from '../schema/architecture-gr
 import { COMPONENT_PROFILES, TRAFFIC_TIER_RPS } from './component-profiles';
 import { evaluateSimulation } from './evaluate-simulation';
 import { meanWaitMs } from './queueing';
+import { cacheFor } from './cache-fixture';
 
 const at = { x: 0, y: 0 };
 
@@ -26,7 +27,7 @@ function sql(id: string, replicationFactor = 1): ComponentNode {
 }
 
 function cache(id: string, hitRate: number): ComponentNode {
-  return node(id, 'cache_redis', { config: { kind: 'cache', hitRate, eviction: 'lru', maxMemoryGb: 8 } });
+  return node(id, 'cache_redis', { config: { kind: 'cache', hitRate, eviction: 'lru', ...cacheFor(hitRate) } });
 }
 
 function edge(from: string, to: string, label?: string) {

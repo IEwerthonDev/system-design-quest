@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ArchitectureGraph } from '../schema/architecture-graph';
 import { evaluateSimulation } from './evaluate-simulation';
+import { cacheFor } from './cache-fixture';
 
 function urlShortenerFixture(hitRate: number, traffic: number, appReplicas = 1): ArchitectureGraph {
   return {
@@ -25,7 +26,7 @@ function urlShortenerFixture(hitRate: number, traffic: number, appReplicas = 1):
         label: 'Cache',
         replicas: 1,
         position: { x: 200, y: 0 },
-        config: { kind: 'cache', hitRate, eviction: 'lru', maxMemoryGb: 4 },
+        config: { kind: 'cache', hitRate, eviction: 'lru', ...cacheFor(hitRate) },
       },
       {
         id: 'db',

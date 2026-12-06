@@ -61,27 +61,6 @@ export function cdnHitRate(ttlSeconds: number): number {
   return clamp01(CDN_CACHEABLE_SHARE * ttlFreshness(ttlSeconds));
 }
 
-/**
- * Memory and TTL that reproduce a hit rate typed into an older drawing: memory grows (powers of two) while the
- * typed rate is above what fits; a typed rate below it becomes a shorter TTL.
- */
-export function sizingForHitRate(
-  hitRatePct: number,
-  given: { maxMemoryGb: number; ttlSeconds: number },
-  workload: CacheWorkload,
-  limits: { maxMemoryGb: number; maxTtlSeconds: number },
-): { maxMemoryGb: number; ttlSeconds: number } {
-  const target = clamp01(hitRatePct / 100);
-  let maxMemoryGb = given.maxMemoryGb;
-  const coverageAt = (gb: number) => cacheHitRate({ maxMemoryGb: gb, ttlSeconds: given.ttlSeconds }, workload).coverage;
-  while (maxMemoryGb < limits.maxMemoryGb && coverageAt(maxMemoryGb) < target - 0.005) maxMemoryGb = Math.min(limits.maxMemoryGb, maxMemoryGb * 2);
-  const coverage = coverageAt(maxMemoryGb);
-  if (coverage <= 0) return { maxMemoryGb, ttlSeconds: given.ttlSeconds };
-  const freshness = target / coverage;
-  const ttl = freshness >= 1 ? limits.maxTtlSeconds : Math.round((TTL_REFRESH_SECONDS * freshness) / (1 - freshness));
-  return { maxMemoryGb, ttlSeconds: Math.min(limits.maxTtlSeconds, Math.max(1, ttl)) };
-}
-
 export function percent1(rate: number): number {
   return Math.round(clamp01(rate) * 1000) / 10;
 }

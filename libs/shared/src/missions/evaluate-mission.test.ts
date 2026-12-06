@@ -4,6 +4,7 @@ import type { ComponentType } from '../schema/component-types';
 import { checkPredicate, evaluateMission, isProofPredicate } from './evaluate-mission';
 import { getMission } from './fichas';
 import type { Mission, MissionWorkload, Predicate } from './types';
+import { cacheFor } from '../simulation/cache-fixture';
 
 type NodeSpec = [id: string, type: ComponentType, extra?: { replicas?: number; config?: Partial<ComponentConfig> }];
 
@@ -32,7 +33,7 @@ const threeTier = graph(
     ['c', 'client_web'],
     ['lb', 'load_balancer'],
     ['app', 'app_server', { replicas: 2 }],
-    ['cache', 'cache_redis', { config: { kind: 'cache', hitRate: 90 } }],
+    ['cache', 'cache_redis', { config: { kind: 'cache', hitRate: 90, ...cacheFor(90) } }],
     ['db', 'sql_db'],
   ],
   [
@@ -80,7 +81,7 @@ describe('predicados de missão (MISSOES-V2 §7)', () => {
     expect(check(threeTier, { kind: 'config', type: 'cache_redis', field: 'hitRate', cmp: 'gte', value: 95 }).ok).toBe(false);
     expect(check(threeTier, { kind: 'config', type: 'cache_redis', field: 'eviction', cmp: 'eq', value: 'lru' }).ok).toBe(true);
     const two = graph(
-      [['a', 'cache_redis', { config: { kind: 'cache', hitRate: 90 } }], ['b', 'cache_redis', { config: { kind: 'cache', hitRate: 50 } }]],
+      [['a', 'cache_redis', { config: { kind: 'cache', hitRate: 90, ...cacheFor(90) } }], ['b', 'cache_redis', { config: { kind: 'cache', hitRate: 50, ...cacheFor(50) } }]],
       [],
     );
     expect(check(two, { kind: 'config', type: 'cache_redis', field: 'hitRate', cmp: 'gte', value: 80 }).ok).toBe(true);

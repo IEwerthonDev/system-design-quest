@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ArchitectureGraph, ComponentConfig, ComponentNode } from '../schema/architecture-graph';
 import type { ComponentType } from '../schema/component-types';
 import { evaluateSimulation } from './evaluate-simulation';
+import { cacheFor } from './cache-fixture';
 
 function node(id: string, type: ComponentType, replicas = 1, config?: ComponentConfig): ComponentNode {
   return { id, type, label: id, replicas, position: { x: 0, y: 0 }, ...(config ? { config } : {}) };
@@ -18,7 +19,7 @@ const sql: ComponentConfig = {
   replicationFactor: 2,
   consistency: 'strong',
 };
-const cache: ComponentConfig = { kind: 'cache', hitRate: 90, eviction: 'lru', maxMemoryGb: 4 };
+const cache: ComponentConfig = { kind: 'cache', hitRate: 90, eviction: 'lru', ...cacheFor(90) };
 
 function noCache(): ArchitectureGraph {
   return {

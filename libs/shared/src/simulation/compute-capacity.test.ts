@@ -49,13 +49,11 @@ describe('RPS per replica = vCPU × 1000 ÷ CPU ms per request', () => {
     expect(at(4).costByNode!.app).toBe(4 * COMPUTE_USD_PER_VCPU_MONTH);
   });
 
-  it('the RPS on the node is always the derived one: a typed value only picks the nearest size up', () => {
+  it('the RPS on the node is always the derived one: a typed value is ignored and vCPU snaps to the nearest size up', () => {
     const typed = (maxRpsPerReplica: number, vcpu?: number) =>
       normalizeNode({ id: 'a', type: 'app_server', label: 'a', position: { x: 0, y: 0 }, config: { kind: 'compute', stateless: true, maxRpsPerReplica, ...(vcpu ? { vcpu } : {}) } }).config as ComputeConfig;
     expect(typed(100_000, 4)).toMatchObject({ vcpu: 4, maxRpsPerReplica: 2_000 });
-    expect(typed(200)).toMatchObject({ vcpu: 1, maxRpsPerReplica: 500 });
-    expect(typed(2_000)).toMatchObject({ vcpu: 4, maxRpsPerReplica: 2_000 });
-    expect(typed(100_000)).toMatchObject({ vcpu: 64, maxRpsPerReplica: 32_000 });
+    expect(typed(100_000)).toEqual(typed(10));
     expect(typed(2_000, 5)).toMatchObject({ vcpu: 8 });
   });
 });

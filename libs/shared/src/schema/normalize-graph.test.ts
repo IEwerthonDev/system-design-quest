@@ -115,27 +115,22 @@ describe('normalizeGraph', () => {
     expect(low.simulation?.traffic).toBe(1);
   });
 
-  it('a hit rate typed into an older drawing is never kept: it becomes the memory and TTL that reproduce it', () => {
-    const legacy = (hitRate: number) =>
+  it('a hit rate in the input is ignored: it always comes from memory and TTL', () => {
+    const cache = (hitRate: number) =>
       normalizeNode({
         id: 'c',
         type: 'cache_redis',
         label: 'Cache',
         replicas: 2,
         position: { x: 0, y: 0 },
-        config: { kind: 'cache', hitRate, eviction: 'lru', maxMemoryGb: 4 },
+        config: { kind: 'cache', hitRate, eviction: 'lru', maxMemoryGb: 4, ttlSeconds: 300 },
       }).config as CacheConfig;
-    expect(legacy(150)).toEqual({ kind: 'cache', hitRate: 100, eviction: 'lru', maxMemoryGb: 128, ttlSeconds: 86_400 });
-    const high = legacy(95);
-    expect(high.maxMemoryGb).toBe(64);
-    expect(high.hitRate).toBeCloseTo(95, 0);
-    const low = legacy(40);
-    expect(low.maxMemoryGb).toBe(4);
-    expect(low.ttlSeconds).toBeLessThan(60);
-    expect(low.hitRate).toBeCloseTo(40, 0);
+    expect(cache(150)).toEqual(cache(5));
+    expect(cache(150).maxMemoryGb).toBe(4);
+    expect(cache(150).ttlSeconds).toBe(300);
   });
 
-  it('normalizing twice changes nothing (the migrated config already carries its TTL)', () => {
+  it('normalizing twice changes nothing', () => {
     const once = normalizeGraph({
       nodes: [{ id: 'c', type: 'cache_redis', label: 'Cache', position: { x: 0, y: 0 }, config: { kind: 'cache', hitRate: 95, eviction: 'lru', maxMemoryGb: 4 } }],
       edges: [],

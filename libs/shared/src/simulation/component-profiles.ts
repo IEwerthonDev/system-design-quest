@@ -139,15 +139,6 @@ export function computeMonthlyCostUsd(vcpu: number): number {
   return COMPUTE_USD_PER_VCPU_MONTH * Math.max(0, vcpu);
 }
 
-/** Smallest instance size that reaches `rps` per replica; migrates drawings saved with a typed-in RPS. */
-export function vcpuForRps(type: ComponentType, rps: number): number {
-  for (const size of VCPU_SIZES) {
-    const got = computeRpsPerReplica(type, size);
-    if (got != null && got >= rps) return size;
-  }
-  return VCPU_SIZES[VCPU_SIZES.length - 1]!;
-}
-
 /** Copies a managed NoSQL store keeps of every shard (quorum = 2 of 3). */
 export const NOSQL_REPLICATION_FACTOR = 3;
 export const INTRA_DC_HOP_MS = 0.5;

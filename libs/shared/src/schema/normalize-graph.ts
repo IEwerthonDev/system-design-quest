@@ -1,11 +1,10 @@
-import { computeRpsPerReplica, DEFAULT_CLIENT_RTT_MS, DEFAULT_VCPU, profileOf, TRAFFIC_TIER_RPS, vcpuForRps, VCPU_SIZES } from '../simulation/component-profiles';
+import { computeRpsPerReplica, DEFAULT_CLIENT_RTT_MS, DEFAULT_VCPU, profileOf, TRAFFIC_TIER_RPS, VCPU_SIZES } from '../simulation/component-profiles';
 import { MAX_CONFIG_RATE, MAX_INGRESS_RPS, MAX_REPLICAS } from '../simulation/traffic-scale';
 import { MAX_WORKER_CONCURRENCY } from '../simulation/node-capacity';
 import {
   cacheHitRate,
   cdnHitRate,
   DEFAULT_CACHE_TTL_SECONDS,
-  sizingForHitRate,
   percent1,
   type CacheWorkload,
 } from '../simulation/cache-hit-rate';
@@ -399,15 +398,8 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
 
   if (raw.kind === 'cache') {
     const r = asRecord(raw);
-    const legacy = typeof r.ttlSeconds !== 'number';
-    const given = {
-      maxMemoryGb: clamp(Math.round(typeof r.maxMemoryGb === 'number' ? r.maxMemoryGb : DEFAULT_CACHE_MEMORY_GB), 1, MAX_CACHE_MEMORY_GB),
-      ttlSeconds: clamp(Math.round(legacy ? DEFAULT_CACHE_TTL_SECONDS : Number(r.ttlSeconds)), 1, MAX_CACHE_TTL_SECONDS),
-    };
-    const typed = legacy && typeof r.hitRate === 'number' && Number.isFinite(r.hitRate);
-    const { maxMemoryGb, ttlSeconds } = typed
-      ? sizingForHitRate(clamp(Number(r.hitRate), 0, 100), given, workload, { maxMemoryGb: MAX_CACHE_MEMORY_GB, maxTtlSeconds: MAX_CACHE_TTL_SECONDS })
-      : given;
+    const maxMemoryGb = clamp(Math.round(typeof r.maxMemoryGb === 'number' ? r.maxMemoryGb : DEFAULT_CACHE_MEMORY_GB), 1, MAX_CACHE_MEMORY_GB);
+    const ttlSeconds = clamp(Math.round(typeof r.ttlSeconds === 'number' ? r.ttlSeconds : DEFAULT_CACHE_TTL_SECONDS), 1, MAX_CACHE_TTL_SECONDS);
     const hitRateScale = hitRateScaleOf(r.hitRateScale);
     return {
       kind: 'cache',
@@ -562,11 +554,7 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
 
   if (raw.kind === 'compute') {
     const typedVcpu = Number(raw.vcpu);
-    const wanted = Number.isFinite(typedVcpu) && typedVcpu > 0
-      ? typedVcpu
-      : Number.isFinite(raw.maxRpsPerReplica) && raw.maxRpsPerReplica > 0
-        ? vcpuForRps(node.type, raw.maxRpsPerReplica)
-        : DEFAULT_VCPU;
+    const wanted = Number.isFinite(typedVcpu) && typedVcpu > 0 ? typedVcpu : DEFAULT_VCPU;
     const vcpu = VCPU_SIZES.find((size) => size >= wanted) ?? VCPU_SIZES[VCPU_SIZES.length - 1]!;
     return {
       kind: 'compute',
