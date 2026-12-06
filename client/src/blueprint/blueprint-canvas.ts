@@ -171,7 +171,8 @@ function injectBlueprintStyles(): void {
       left: 50%;
       top: 72px;
       transform: translateX(-50%);
-      z-index: 21;
+      z-index: 41;
+      width: max-content;
       max-width: min(92vw, 420px);
       padding: 10px 14px;
       border-radius: var(--sdq-radius);
@@ -464,7 +465,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   linkCancel.className = 'sdq-btn sdq-btn--primary sdq-blueprint-link-hint__cancel';
   linkCancel.setAttribute('data-testid', 'blueprint-link-cancel');
   linkHint.append(linkHintText, linkCancel);
-  root.append(linkHint);
+  // On body so the hint and its Cancel button stack above app notices (goal toast) while a link is armed.
+  document.body.append(linkHint);
 
   const coarsePointer = (): boolean =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;

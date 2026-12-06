@@ -839,7 +839,7 @@ describe('config popover mount', () => {
       const out = host.querySelector(`[data-testid="blueprint-node-${a}"] [data-handle="out"]`) as HTMLElement;
       out.dispatchEvent(createPointerEvent('pointerdown', { clientX: 100, clientY: 60, pointerType }));
       window.dispatchEvent(createPointerEvent('pointerup', { clientX: 100, clientY: 60, pointerType }));
-      const hint = host.querySelector('[data-testid="blueprint-link-hint"]') as HTMLElement;
+      const hint = document.querySelector('[data-testid="blueprint-link-hint"]') as HTMLElement;
       return { host, canvas, a, hint };
     };
 
