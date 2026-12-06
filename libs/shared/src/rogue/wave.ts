@@ -62,6 +62,12 @@ export interface WaveResult {
   peakPct: number;
   peakNodeId: string | null;
   bottleneckLabel: string | null;
+  /** Bottleneck of the clean drawing (no curses), with withBottleneck. */
+  bottleneckId?: string | null;
+  /** Label of the hottest node of the wave (with curses), with withBottleneck. */
+  peakLabel?: string | null;
+  /** Curses that pushed the hottest node in its peak stretch (targeted at it, else every active one), with withBottleneck. */
+  peakCurses?: CurseId[];
 }
 
 /** What the wave reads from the run. */
@@ -193,6 +199,7 @@ export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Rules
   const extra = hooks.stretch ? hooks.stretch(g0, base) : {};
 
   const segments: WaveSegment[] = [];
+  const segmentCurses: CurseInstance[][] = [];
   for (let i = 0; i + 1 < cuts.length; i++) {
     const t0 = cuts[i]!;
     const t1 = cuts[i + 1]!;
@@ -204,6 +211,7 @@ export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Rules
     const stretch = resolveStretch(g0, { curses: active, relics, ...extra });
     const ev = evaluateSimulation(stretch.graph, stretch.chaos);
     const hot = hottestNode(stretch.graph, ev);
+    segmentCurses.push(active);
     segments.push({
       t0,
       t1,
@@ -240,6 +248,7 @@ export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Rules
   const damage = waveDamage(budgetUsedPct, breach, costUsd, capUsd, rules, staleReadPct);
   const clean = budgetUsedPct <= 100 && breach <= rules.wave.p99GraceS && costUsd <= capUsd && staleReadPct <= rules.consistency.staleReadSloPct;
   const peak = segments.reduce<WaveSegment | null>((best, s) => (best == null || s.hottestPct > best.hottestPct ? s : best), null);
+  const neck = opts.withBottleneck ? bottleneckExplain(g0, peak, peak ? segmentCurses[segments.indexOf(peak)]! : []) : null;
 
   return {
     round: state.round,
@@ -259,6 +268,21 @@ export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Rules
     dangerSum: curses.reduce((s, c) => s + c.def.danger * c.tier, 0),
     peakPct: peak?.hottestPct ?? 0,
     peakNodeId: peak?.hottestId ?? null,
-    bottleneckLabel: opts.withBottleneck ? (findHeadroom(g0)?.bottleneckLabel ?? null) : null,
+    bottleneckLabel: neck?.bottleneckLabel ?? null,
+    ...(neck ? { bottleneckId: neck.bottleneckId, peakLabel: neck.peakLabel, peakCurses: neck.peakCurses } : {}),
+  };
+}
+
+function bottleneckExplain(g0: ArchitectureGraph, peak: WaveSegment | null, active: readonly CurseInstance[]) {
+  const head = findHeadroom(g0);
+  const peakId = peak?.hottestId ?? null;
+  const node = peakId ? g0.nodes.find((n) => n.id === peakId) : undefined;
+  const aimed = active.filter((c) => c.targetId === peakId);
+  const pushing = aimed.length > 0 ? aimed : active;
+  return {
+    bottleneckLabel: head?.bottleneckLabel ?? null,
+    bottleneckId: head?.bottleneckId ?? null,
+    peakLabel: node ? (node.label ?? node.type) : null,
+    peakCurses: [...new Set(pushing.map((c) => c.def.id))],
   };
 }

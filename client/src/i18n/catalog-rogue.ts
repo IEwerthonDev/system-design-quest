@@ -70,6 +70,7 @@ export const ROGUE_UI_PT_BR: Record<string, string> = {
   'rogue.wave.cleanFull': 'Onda {n} Limpa: +{points} no Espólio.',
   'rogue.wave.wounded': 'Onda {n} Ferida: −{damage} de Integridade, +{points} no Espólio.',
   'rogue.wave.bottleneck': 'Gargalo: {label}.',
+  'rogue.wave.bottleneckCursed': 'Sem maldições, o gargalo é {label}. Nesta onda, com {curses}, quem mais apanhou foi {peak}.',
 
   'rogue.locked.text': 'Bloqueada: ganhe como recompensa',
   'rogue.locked.aria': '{name}, bloqueada: ganhe como recompensa',
@@ -164,6 +165,7 @@ export const ROGUE_UI_EN: Record<string, string> = {
   'rogue.wave.cleanFull': 'Wave {n} Clean: +{points} spoils.',
   'rogue.wave.wounded': 'Wave {n} Wounded: −{damage} integrity, +{points} spoils.',
   'rogue.wave.bottleneck': 'Bottleneck: {label}.',
+  'rogue.wave.bottleneckCursed': 'Without curses, the bottleneck is {label}. This wave, with {curses}, {peak} took the worst of it.',
 
   'rogue.locked.text': 'Locked: earn it as a reward',
   'rogue.locked.aria': '{name}, locked: earn it as a reward',

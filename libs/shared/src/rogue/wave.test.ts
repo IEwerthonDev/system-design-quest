@@ -56,6 +56,21 @@ describe('runWave', () => {
     expect(w.p99BreachS).toBe(60);
   });
 
+  it('a curse that heats another node: the clean bottleneck stays App Server and the wave names SQL and the curse', () => {
+    const w = runWave(ROGUE_START_GRAPH, state(4, [{ curseId: 'missing_index', tier: 1, targetNodeId: 'sql', since: 2 }]), R, { withBottleneck: true });
+    expect(w.bottleneckLabel).toBe('App Server');
+    expect(w.bottleneckId).toBe('app');
+    expect(w.peakNodeId).toBe('sql');
+    expect(w.peakLabel).toBe('SQL');
+    expect(w.peakCurses).toEqual(['missing_index']);
+  });
+
+  it('without withBottleneck the explanation fields stay out', () => {
+    const w = runWave(ROGUE_START_GRAPH, state(4), R);
+    expect(w.bottleneckLabel).toBeNull();
+    expect('peakCurses' in w).toBe(false);
+  });
+
   it('cost above the ceiling wounds and drops the efficiency bonus', () => {
     const w = runWave(CACHED, state(1, [], { bonusCapUsd: -600 }), R);
     expect(w.costUsd).toBeGreaterThan(w.capUsd);

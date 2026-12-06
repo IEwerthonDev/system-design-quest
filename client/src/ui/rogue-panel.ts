@@ -2,7 +2,7 @@ import { counterRunes } from '../runes/links';
 import { readLinks } from '../runes/read-links';
 import { roundPoints, type CurseId, type RunState, type Ruleset, type WaveResult } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
-import { boonLabel, boonLeft, boonText, curseCounter, curseLabel, fmtDec, fmtInt, outcomeWord, relicLabel, tierText, usd } from './rogue-format';
+import { boonLabel, boonLeft, boonText, curseCounter, curseLabel, fmtDec, fmtInt, loc, outcomeWord, relicLabel, tierText, usd } from './rogue-format';
 
 /** Ultimato tab (design §11.1): forecast of the next wave, last wave, active curses, relics and boons. */
 export interface RoguePanel {
@@ -57,7 +57,27 @@ export function lastWaveText(state: RunState): string | null {
     last.wave.outcome === 'clean'
       ? tReplace('rogue.wave.cleanFull', { n: last.round, points: fmtInt(last.points) })
       : tReplace('rogue.wave.wounded', { n: last.round, damage: last.damage, points: fmtInt(last.points) });
-  return last.wave.bottleneckLabel ? `${main} ${tReplace('rogue.wave.bottleneck', { label: last.wave.bottleneckLabel })}` : main;
+  const neck = bottleneckText(last.wave);
+  return neck ? `${main} ${neck}` : main;
+}
+
+/** Peak utilization from which a curse is named as the one that moved the bottleneck (same bar as the wounded effect). */
+const CURSED_PEAK_PCT = 85;
+
+/** The clean-drawing bottleneck, or both it and the node the wave's curses pushed hardest when they differ. */
+export function bottleneckText(wave: WaveResult): string | null {
+  if (!wave.bottleneckLabel) return null;
+  const curses = wave.peakCurses ?? [];
+  const moved = wave.peakNodeId != null && wave.bottleneckId != null && wave.peakNodeId !== wave.bottleneckId;
+  if (moved && curses.length > 0 && wave.peakLabel && wave.peakPct >= CURSED_PEAK_PCT) {
+    const list = new Intl.ListFormat(loc() === 'en' ? 'en-US' : 'pt-BR', { type: 'conjunction' });
+    return tReplace('rogue.wave.bottleneckCursed', {
+      label: wave.bottleneckLabel,
+      curses: list.format(curses.map(curseLabel)),
+      peak: wave.peakLabel,
+    });
+  }
+  return tReplace('rogue.wave.bottleneck', { label: wave.bottleneckLabel });
 }
 
 export function mountRoguePanel(rules: Ruleset): RoguePanel {
