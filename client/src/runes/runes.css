@@ -1,0 +1,519 @@
+/* Fichas das runas (AD-100): a mesma ficha na página pública e no painel por cima do canvas. Display só no nome
+   e nos títulos, texto em Alegreya, fio de 1px, cor da raridade só na moldura da runa. */
+.rn-sheet {
+  --rc: var(--g-normal);
+  color: var(--g-bone);
+  font: 400 17px/1.6 var(--g-font-body);
+}
+.rn-sheet *,
+.rn-sheet *::before,
+.rn-sheet *::after {
+  box-sizing: border-box;
+}
+.rn-sheet p,
+.rn-sheet li {
+  text-wrap: pretty;
+}
+.rn-sheet code {
+  font: 0.86em var(--g-font-mono);
+  padding: 1px 5px;
+  border-radius: var(--g-r-ctl);
+  background: var(--g-stone);
+  overflow-wrap: anywhere;
+}
+.rn-sock {
+  --rc: var(--g-normal);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--g-crypt);
+  color: var(--rc);
+  border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent);
+}
+:is(.rn-sheet, .rn-main, .rn-drawer) [data-rarity='magic'] {
+  --rc: var(--g-magic);
+}
+:is(.rn-sheet, .rn-main, .rn-drawer) [data-rarity='rare'] {
+  --rc: var(--g-rare);
+}
+:is(.rn-sheet, .rn-main, .rn-drawer) [data-rarity='unique'] {
+  --rc: var(--g-unique);
+}
+.rn-sock__glyph {
+  width: 32px;
+  height: 32px;
+}
+.rn-sheet__head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.rn-sheet__name {
+  margin: 0;
+  font: 700 clamp(32px, 6vw, 44px) / 1.05 var(--g-font-display);
+  overflow-wrap: anywhere;
+}
+h2.rn-sheet__name {
+  font-size: 30px;
+}
+.rn-sheet__tag {
+  margin: 4px 0 0;
+  color: var(--g-dust);
+  font-size: 15px;
+}
+.rn-sheet__what {
+  margin: 0 0 8px;
+  font-size: 20px;
+  line-height: 1.45;
+  color: var(--g-bone);
+}
+.rn-sec {
+  padding-top: 20px;
+  margin-top: 20px;
+  border-top: 1px solid var(--g-line-iron);
+}
+.rn-sec > h2,
+.rn-sec > h3 {
+  margin: 0 0 8px;
+  font: 700 22px/1.25 var(--g-font-display);
+  letter-spacing: 0.01em;
+  color: var(--g-bone);
+}
+.rn-sec p {
+  margin: 0 0 10px;
+}
+.rn-sec ul,
+.rn-sec ol {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+.rn-sec li + li {
+  margin-top: 6px;
+}
+.rn-sec li::marker {
+  color: var(--g-arcane);
+}
+.rn-sec ol li::marker {
+  font-family: var(--g-font-mono);
+  font-size: 0.9em;
+}
+.rn-pair {
+  display: grid;
+  gap: 0 32px;
+}
+@media (min-width: 760px) {
+  .rn-main .rn-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.rn-cost {
+  padding: 10px 12px;
+  border: 1px solid var(--g-line-iron);
+  border-radius: var(--g-r-panel);
+  background: var(--g-crypt);
+  color: var(--g-ash);
+}
+.rn-cost b {
+  color: var(--g-bone);
+}
+.rn-sec--mistake {
+  border-top-color: color-mix(in srgb, var(--g-warn) 45%, var(--g-line-iron));
+}
+.rn-sec--mistake > h2,
+.rn-sec--mistake > h3 {
+  color: var(--g-warn);
+}
+.rn-sec--game {
+  border-top-color: var(--g-line-rune);
+}
+.rn-vs {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--g-line-rune);
+  border-radius: var(--g-r-panel);
+}
+.rn-vs__title {
+  margin: 0 0 4px;
+  font-weight: 700;
+  color: var(--g-arcane-hi);
+}
+.rn-vs p:last-child {
+  margin: 0;
+}
+.rn-engine {
+  width: 100%;
+  margin: 8px 0 0;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.rn-engine caption {
+  text-align: left;
+  padding-bottom: 6px;
+  color: var(--g-dust);
+  font-size: 14px;
+}
+.rn-engine th,
+.rn-engine td {
+  padding: 7px 0;
+  border-top: 1px solid var(--g-line-iron);
+  vertical-align: top;
+}
+.rn-engine th {
+  font-weight: 400;
+  color: var(--g-ash);
+  text-align: left;
+  padding-right: 12px;
+}
+.rn-engine td {
+  text-align: right;
+  font: 600 14px var(--g-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.rn-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.rn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--g-touch);
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--g-line-iron);
+  border-radius: var(--g-r-ctl);
+  color: var(--g-bone);
+  text-decoration: none;
+  font-weight: 700;
+}
+.rn-chip:hover {
+  border-color: var(--rc);
+}
+.rn-chip__glyph {
+  width: 22px;
+  height: 22px;
+  color: var(--rc);
+}
+.rn-curses {
+  list-style: none;
+  padding: 0 !important;
+}
+.rn-curses li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-top: 1px solid var(--g-line-iron);
+}
+.rn-curses li:first-child {
+  border-top: 0;
+}
+.rn-curses span,
+.rn-muted {
+  color: var(--g-ash);
+}
+.rn-terms {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.rn-terms dt {
+  font-weight: 700;
+}
+.rn-terms dd {
+  margin: 0;
+  color: var(--g-ash);
+}
+
+/* diagrama */
+.rn-dg {
+  margin: 16px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--g-line-iron);
+  border-radius: var(--g-r-panel);
+  background: var(--g-crypt);
+}
+.rn-dg__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  overflow: visible;
+}
+.rn-dg__box rect {
+  fill: var(--g-stone);
+  stroke: var(--g-line-rune);
+  stroke-width: 1;
+}
+.rn-dg__box text {
+  fill: var(--g-bone);
+  font: 600 13px var(--g-font-body);
+}
+.rn-dg__box--hi rect {
+  fill: var(--g-arcane-night);
+  stroke: var(--g-arcane);
+  stroke-width: 1.5;
+}
+.rn-dg__edge {
+  fill: none;
+  stroke: var(--g-ash);
+  stroke-width: 1.4;
+}
+.rn-dg__edge--dashed {
+  stroke-dasharray: 5 4;
+}
+.rn-dg marker path {
+  fill: var(--g-ash);
+}
+.rn-dg__edge-label {
+  fill: var(--g-arcane-hi);
+  font: 600 11px var(--g-font-body);
+  paint-order: stroke;
+  stroke: var(--g-crypt);
+  stroke-width: 4px;
+}
+.rn-dg figcaption {
+  margin-top: 8px;
+  color: var(--g-dust);
+  font-size: 14px;
+}
+
+/* página pública */
+.pg.pg--runes {
+  --pg-wrap: min(1040px, 100% - 32px);
+}
+.rn-main {
+  width: var(--pg-wrap);
+  margin: 0 auto;
+  padding: 40px 0 64px;
+  flex: 1;
+}
+.rn-main[data-runes-page='sheet'] > * {
+  max-width: 760px;
+}
+.rn-crumb {
+  margin: 0 0 16px;
+}
+.rn-crumb .pg-link,
+.rn-nav .pg-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--g-touch);
+}
+.rn-cta {
+  margin: 32px 0 8px;
+}
+.rn-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--g-line-iron);
+}
+.rn-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: 6px;
+  margin: 24px 0 8px;
+  padding: 12px 0;
+  background: var(--g-abyss);
+  border-bottom: 1px solid var(--g-line-iron);
+}
+.rn-search label {
+  font-weight: 700;
+}
+.rn-search input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--g-line-rune);
+  border-radius: var(--g-r-ctl);
+  background: var(--g-crypt);
+  color: var(--g-bone);
+  font: 400 17px var(--g-font-body);
+}
+.rn-search input:focus-visible {
+  outline: none;
+  box-shadow: var(--g-focus);
+}
+.rn-search__count {
+  margin: 0;
+  min-height: 1.4em;
+  color: var(--g-dust);
+  font-size: 14px;
+}
+.rn-school {
+  margin-top: 32px;
+}
+.rn-school > h2,
+.rn-school > h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 12px;
+  font: 700 26px/1.2 var(--g-font-display);
+}
+.rn-rarity {
+  font: 600 13px var(--g-font-body);
+  color: var(--rc);
+}
+.rn-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+@media (min-width: 640px) {
+  .rn-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1000px) {
+  .rn-main .rn-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.rn-card > a {
+  height: 100%;
+  display: flex;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--g-line-iron);
+  border-radius: var(--g-r-panel);
+  background: var(--g-crypt);
+  color: var(--g-bone);
+  text-decoration: none;
+  transition: border-color 0.15s var(--g-ease);
+}
+.rn-card > a:hover {
+  border-color: var(--rc);
+}
+.rn-card .rn-sock {
+  width: 44px;
+  height: 44px;
+}
+.rn-card .rn-sock__glyph {
+  width: 26px;
+  height: 26px;
+}
+.rn-card__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.rn-card__name {
+  font-weight: 700;
+  font-size: 18px;
+}
+.rn-card__what {
+  color: var(--g-ash);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.rn-card[hidden],
+.rn-school[hidden] {
+  display: none;
+}
+
+/* painel por cima do canvas */
+.rn-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  width: min(560px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--g-abyss);
+  border-left: 1px solid var(--g-line-rune);
+  box-shadow: var(--g-float);
+  color: var(--g-bone);
+  font-family: var(--g-font-body);
+  padding-right: env(safe-area-inset-right);
+}
+.rn-drawer[hidden] {
+  display: none;
+}
+.rn-drawer__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) 12px 8px 16px;
+  border-bottom: 1px solid var(--g-line-iron);
+}
+.rn-drawer__title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font: 600 14px var(--g-font-body);
+  color: var(--g-dust);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rn-drawer__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--g-touch);
+  min-height: var(--g-touch);
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--g-r-ctl);
+  background: none;
+  color: var(--g-ash);
+  font: 600 14px var(--g-font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.rn-drawer__btn:hover {
+  color: var(--g-bone);
+  border-color: var(--g-line-rune);
+}
+.rn-drawer__btn:focus-visible,
+.rn-drawer a:focus-visible {
+  outline: none;
+  box-shadow: var(--g-focus);
+}
+.rn-drawer__btn svg {
+  width: 18px;
+  height: 18px;
+}
+.rn-drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 20px calc(32px + env(safe-area-inset-bottom));
+}
+.rn-drawer .rn-sheet {
+  font-size: 16px;
+}
+.rn-drawer .rn-sheet__what {
+  font-size: 18px;
+}
+.rn-drawer .rn-search {
+  top: -20px;
+}
+.rn-drawer a {
+  color: var(--g-arcane);
+}
+.rn-drawer .rn-chip,
+.rn-drawer .rn-card > a {
+  color: var(--g-bone);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .rn-drawer {
+    width: min(520px, 62vw);
+  }
+}

@@ -9,6 +9,10 @@ import { extractCriticalCss, inlineCriticalCss } from './src/landing/critical-cs
 import { LANDING_FILES, prerenderIndexHtml } from './src/landing/prerender';
 import { PAGE_FILES } from './src/pages/copy';
 import { applyPageTemplate, pageIdOfHtml } from './src/pages/render';
+import { RUNE_IDS, runeFile, runePageOf, type RuneLocale } from './src/runes/ids';
+import { applyRunesTemplate, renderSitemap } from './src/runes/render';
+import { SHEETS_EN } from './src/runes/sheets/en';
+import { SHEETS_PT } from './src/runes/sheets/pt';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -66,6 +70,60 @@ function prerenderPages(): Plugin {
         await mkdir(path.dirname(en), { recursive: true });
         await writeFile(en, applyPageTemplate(pt, id, 'en'));
       }
+    },
+  };
+}
+
+const runeSheets = (locale: RuneLocale) => (locale === 'en' ? SHEETS_EN : SHEETS_PT);
+const isRunesTemplate = (html: string): boolean => html.includes('data-page="runes"');
+
+/**
+ * Runas (AD-100): `/runas`, `/runas/<id>`, `/en/runes` e `/en/runes/<id>` saem prontas no HTML, uma por arquivo,
+ * mais o sitemap. No dev server o mesmo template é montado na hora para esses caminhos.
+ */
+function prerenderRunes(): Plugin {
+  let outDir = '';
+  return {
+    name: 'prerender-runes',
+    configResolved(config) {
+      if (config.command === 'build') outDir = path.resolve(config.root, config.build.outDir);
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = (req.url ?? '/').split('?')[0]!;
+        const page = runePageOf(pathname);
+        if (!page) {
+          next();
+          return;
+        }
+        readFile(path.join(root, 'runas.html'), 'utf8')
+          .then((raw) => server.transformIndexHtml(pathname, applyRunesTemplate(raw, page, runeSheets(page.locale))))
+          .then((html) => {
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.end(html);
+          })
+          .catch(next);
+      });
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        if (!isRunesTemplate(html) || html.includes('<!--/runes:body-->')) return html;
+        return applyRunesTemplate(html, { id: null, locale: 'pt-BR' }, SHEETS_PT);
+      },
+    },
+    async closeBundle() {
+      if (!outDir) return;
+      const template = await readFile(path.join(outDir, 'runas.html'), 'utf8').catch(() => '');
+      if (!isRunesTemplate(template)) return;
+      for (const locale of ['pt-BR', 'en'] as const) {
+        for (const id of [null, ...RUNE_IDS]) {
+          const file = path.join(outDir, runeFile(id, locale));
+          await mkdir(path.dirname(file), { recursive: true });
+          await writeFile(file, applyRunesTemplate(template, { id, locale }, runeSheets(locale)));
+        }
+      }
+      await writeFile(path.join(outDir, 'sitemap.xml'), renderSitemap());
     },
   };
 }
@@ -132,7 +190,7 @@ export default defineConfig(({ mode }) => ({
       allow: ['..'],
     },
   },
-  plugins: [nxViteTsPaths(), prerenderPages(), prerenderLanding(loadEnv(mode, root, 'VITE_').VITE_ULTIMATUM_ENABLED === 'true'), gamePreload(), criticalCss()],
+  plugins: [nxViteTsPaths(), prerenderPages(), prerenderRunes(), prerenderLanding(loadEnv(mode, root, 'VITE_').VITE_ULTIMATUM_ENABLED === 'true'), gamePreload(), criticalCss()],
   build: {
     outDir: '../dist/client',
     emptyOutDir: true,
@@ -144,6 +202,7 @@ export default defineConfig(({ mode }) => ({
         privacy: path.join(root, 'privacidade.html'),
         status: path.join(root, 'status.html'),
         notFound: path.join(root, '404.html'),
+        runes: path.join(root, 'runas.html'),
       },
     },
   },

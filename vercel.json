@@ -78,6 +78,22 @@
       "destination": "/en/status.html"
     },
     {
+      "source": "/runas",
+      "destination": "/runas.html"
+    },
+    {
+      "source": "/runas/:id",
+      "destination": "/runas/:id.html"
+    },
+    {
+      "source": "/en/runes",
+      "destination": "/en/runes.html"
+    },
+    {
+      "source": "/en/runes/:id",
+      "destination": "/en/runes/:id.html"
+    },
+    {
       "source": "/play",
       "destination": "/index.pt.html"
     },
