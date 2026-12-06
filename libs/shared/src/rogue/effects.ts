@@ -333,18 +333,24 @@ export interface StretchInput {
   /** Multiplier on the errors curses add (Pair programming). */
   curseErrorScale?: number;
   preTransforms?: readonly ((g: ArchitectureGraph) => ArchitectureGraph)[];
+  /** After the curses and relics (e.g. a boon that clamps retries). */
+  postTransforms?: readonly ((g: ArchitectureGraph) => ArchitectureGraph)[];
   extraChaos?: readonly ChaosEffects[];
+  /** Relic effects lent for this wave only (a boon that acts like a relic). */
+  extraRelics?: readonly RelicId[];
 }
 
 /** Everything active in one stretch of a wave, as one drawing copy and one composed chaos. */
 export function resolveStretch(g0: ArchitectureGraph, input: StretchInput): ResolvedStretch {
+  const relics = input.extraRelics?.length ? new Set([...input.relics, ...input.extraRelics]) : input.relics;
   let g = applyRelicPreTransform(cloneGraph(g0), input.relics);
   for (const t of input.preTransforms ?? []) g = t(g);
-  for (const c of input.curses) g = applyCurseTransform(g, c, input.relics);
-  g = applyRelicTransform(g, input.relics);
+  for (const c of input.curses) g = applyCurseTransform(g, c, relics);
+  g = applyRelicTransform(g, relics);
+  for (const t of input.postTransforms ?? []) g = t(g);
   const list: ChaosEffects[] = [];
   for (const c of input.curses) {
-    const fx = curseChaos(g, c, input.relics, input.curseErrorScale ?? 1);
+    const fx = curseChaos(g, c, relics, input.curseErrorScale ?? 1);
     if (fx) list.push(fx);
   }
   const relic = relicChaos(g, input.relics);

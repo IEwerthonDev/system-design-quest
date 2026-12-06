@@ -13,6 +13,7 @@ import {
   type ActiveCurse,
   type CurseInstance,
   type SloSpec,
+  type StretchInput,
 } from './effects';
 import { buildPrereqContext, matches, nodesMatching, type PrereqContext } from './prereq';
 import type { RelicId } from './relics';
@@ -82,7 +83,7 @@ export interface WaveHooks {
   strikeSeconds?: (curse: CurseInstance, seconds: number) => number;
   /** Intensity of a strike, given the strikes of the wave in start order. */
   strikeScale?: (curse: CurseInstance, start: number, strikes: readonly { curse: CurseInstance; start: number }[]) => number;
-  stretch?: (g0: ArchitectureGraph, base: SimulationEvaluation) => Pick<Parameters<typeof resolveStretch>[1], 'preTransforms' | 'extraChaos' | 'curseErrorScale'>;
+  stretch?: (g0: ArchitectureGraph, base: SimulationEvaluation) => Pick<StretchInput, 'preTransforms' | 'postTransforms' | 'extraChaos' | 'curseErrorScale' | 'extraRelics'>;
   costByNode?: (g0: ArchitectureGraph, cost: Record<string, number>, base: SimulationEvaluation) => Record<string, number>;
   capMultiplier?: number;
 }
