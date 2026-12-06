@@ -67,6 +67,51 @@ export function resetSoundContextForTests(): void {
   sharedContext = undefined;
 }
 
+export interface Tone {
+  /** Hz. */
+  freq: number;
+  /** Seconds after "now". */
+  at?: number;
+  /** Seconds. */
+  dur?: number;
+  gain?: number;
+  type?: 'sine' | 'triangle' | 'square' | 'sawtooth';
+}
+
+/** A short synthesized phrase (effects layer): same context, same gate as `playSound`. */
+export function playTones(tones: readonly Tone[], options: PlaySoundOptions = {}): void {
+  if (options.enabled === false || tones.length === 0) {
+    return;
+  }
+  try {
+    const ctx = options.context !== undefined ? options.context : getAudioContext();
+    if (!ctx) {
+      return;
+    }
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => undefined);
+    }
+    const now = ctx.currentTime;
+    for (const tone of tones) {
+      const start = now + (tone.at ?? 0);
+      const dur = tone.dur ?? 0.12;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = tone.type ?? 'sine';
+      osc.frequency.setValueAtTime(tone.freq, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(tone.gain ?? 0.06, start + Math.min(0.02, dur / 4));
+      gain.gain.linearRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    }
+  } catch {
+    // Autoplay / unsupported — fail silently
+  }
+}
+
 export function playSound(id: SoundId, options: PlaySoundOptions = {}): void {
   if (options.enabled === false) {
     return;
