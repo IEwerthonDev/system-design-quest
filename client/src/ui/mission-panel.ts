@@ -1,3 +1,4 @@
+import { motionChoice } from '../vfx/motion';
 import { formatMetric, type Cmp, type Hint, type Locale, type MetricKey, type Mission } from '@sdq/shared';
 import { getLocale } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
@@ -165,7 +166,7 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
   let nudgeHandle: unknown = null;
   const clock = options.clock ?? windowClock;
   const reduced = (): boolean =>
-    options.reducedMotion?.() ?? (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    options.reducedMotion?.() ?? motionChoice() ?? (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   const publishHints = (): void => {
     const state = getGameState().mission;

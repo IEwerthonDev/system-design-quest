@@ -1,5 +1,6 @@
 import type { RogueAxis } from '@sdq/shared';
 import { t } from '../i18n/t';
+import { motionChoice } from '../vfx/motion';
 import { el, facts, pickedBadge, rarityTag, wireRadioCards, type Interlude } from './rogue-interlude';
 import type { RarityKey } from './rogue-glyphs';
 
@@ -143,6 +144,8 @@ export interface OfferWiring {
 }
 
 export function prefersReducedMotion(): boolean {
+  const choice = motionChoice();
+  if (choice !== null) return choice;
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

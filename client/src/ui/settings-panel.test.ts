@@ -73,4 +73,35 @@ describe('settings-panel', () => {
     toggle.dispatchEvent(new Event('change'));
     expect(loadPreferences(storage).soundEnabled).toBe(false);
   });
+
+  it('reduzir movimento: começa pela preferência do sistema e a escolha do jogador fica salva', () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      mountSettingsPanel(host, { storage });
+      const toggle = host.querySelector('[data-testid="settings-motion-toggle"]') as HTMLInputElement;
+      expect(toggle.checked).toBe(true);
+      toggle.checked = false;
+      toggle.dispatchEvent(new Event('change'));
+      expect(loadPreferences(storage).reduceMotion).toBe(false);
+      host.replaceChildren();
+      mountSettingsPanel(host, { storage });
+      expect((host.querySelector('[data-testid="settings-motion-toggle"]') as HTMLInputElement).checked).toBe(false);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it('idioma: trocar no seletor muda o texto do painel e fica salvo', () => {
+    let changed: string | null = null;
+    mountSettingsPanel(host, { storage, onLocaleChange: (l) => (changed = l) });
+    const select = host.querySelector('[data-testid="settings-locale-select"]') as HTMLSelectElement;
+    expect(select.value).toBe('pt-BR');
+    expect(host.querySelector('[data-testid="settings-panel"]')?.textContent).toContain('Reduzir movimento');
+    select.value = 'en';
+    select.dispatchEvent(new Event('change'));
+    expect(changed).toBe('en');
+    expect(storage.getItem('sdq-locale')).toBe('en');
+    expect(host.querySelector('[data-testid="settings-panel"]')?.textContent).toContain('Reduce motion');
+  });
 });

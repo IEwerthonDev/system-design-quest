@@ -9,6 +9,10 @@ export interface UserPreferences {
   guidedModeRequested: boolean;
   libraryUnlocked: boolean;
   soundEnabled: boolean;
+  /** "Reduzir movimento": null follows the system preference. */
+  reduceMotion: boolean | null;
+  /** "Efeitos": `auto` picks by device and steps down if frames get slow. */
+  fxQuality: 'auto' | 'high' | 'medium' | 'low' | 'off';
 }
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
@@ -17,6 +21,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   guidedModeRequested: false,
   libraryUnlocked: false,
   soundEnabled: true,
+  reduceMotion: null,
+  fxQuality: 'auto',
 };
 
 function resolveStorage(storage?: Storage): Storage {
