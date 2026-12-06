@@ -114,3 +114,113 @@ describe('Ultimato session: restricted Grimório (T17)', () => {
     expect(container.querySelector('.sdq-palette__browse [data-component-type="sql_db"]')!.hasAttribute('aria-disabled')).toBe(false);
   });
 });
+
+describe('Ultimato HUD, tab and waves (T18)', () => {
+  let container: HTMLDivElement;
+  let nav: PhaseNavigation | null = null;
+  let pending: (() => void) | null = null;
+  const timer = { setTimeout: (fn: () => void) => ((pending = fn), 1), clearTimeout: () => void (pending = null) };
+  const q = <T extends Element = HTMLElement>(sel: string): T | null => document.querySelector<T>(sel);
+  const mountRun = (seed: number): RogueController => {
+    const storage = memoryStorage();
+    const c = createRogueController({ start: { kind: 'free', seed }, mode: 'rogue', storage });
+    nav = mountPhaseNavigation(container, { mode: 'rogue', problemId: '__sandbox__', storage, rogue: c, rogueTimer: timer });
+    return c;
+  };
+  beforeEach(() => {
+    setLocale('pt-BR');
+    resetSessionStore();
+    initGameState();
+    pending = null;
+    container = document.createElement('div');
+    document.body.append(container);
+  });
+  afterEach(() => {
+    nav?.destroy();
+    nav = null;
+    container.remove();
+    document.querySelectorAll('[data-testid^="rogue-"]').forEach((el) => el.remove());
+  });
+
+  it('HUD shows round, Integridade as a meter, Espólio, next load and cost against the ceiling', () => {
+    mountRun(21);
+    const integrity = q('[data-testid="rogue-hud-integrity"]')!;
+    expect(integrity.getAttribute('role')).toBe('meter');
+    expect(integrity.getAttribute('aria-valuenow')).toBe('100');
+    expect(integrity.getAttribute('aria-valuemax')).toBe('100');
+    expect(q('[data-testid="rogue-hud-round"]')!.textContent).toContain('1/10');
+    expect(q('[data-testid="rogue-hud-spoils"]')!.textContent).toContain('Espólio');
+    expect(q('[data-testid="rogue-hud-wave"]')!.textContent).toBe('1.000 RPS · 80% leitura');
+    expect(q('[data-testid="rogue-wave-load"]')!.textContent).toContain('Carga da onda 1 (fixa)');
+    const purse = q('[data-testid="budget-purse"]')!;
+    expect(purse.getAttribute('role')).toBe('meter');
+    expect(purse.hidden).toBe(false);
+    expect(Number(purse.getAttribute('aria-valuemax'))).toBeGreaterThan(0);
+    expect(q('[data-testid="rogue-strip"]')!.textContent).toContain('Maldições:');
+  });
+
+  it('"Iniciar onda" is the main action; Submeter and Mentor are not there', () => {
+    mountRun(22);
+    const start = q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!;
+    expect(start.textContent).toBe('Iniciar onda');
+    expect(start.closest('[data-testid="session-header-trailing"]')).not.toBeNull();
+    expect(q('[data-testid="submit-button"]')).toBeNull();
+    expect(q('[data-testid="canvas-tab-mentor"]')).toBeNull();
+    expect(q('[data-testid="canvas-tab-rogue"]')).not.toBeNull();
+  });
+
+  it('the Ultimato tab says "sem mudanças, esta onda: …" and refreshes after the debounce', () => {
+    mountRun(23);
+    const forecast = q('[data-testid="rogue-forecast"]')!;
+    expect(forecast.textContent).toBe('Sem mudanças, esta onda: Limpa.');
+    const g = getGraph();
+    setGraph({ ...g, nodes: g.nodes.map((n) => (n.id === 'app' ? { ...n, replicas: 3 } : n)) });
+    expect(forecast.textContent).toBe('Recalculando a previsão');
+    pending!();
+    expect(forecast.textContent).toMatch(/^Sem mudanças, esta onda: (Limpa\.|Ferida, −\d+ de Integridade\.)$/);
+  });
+
+  it('a whole cycle: two waves, the Crossroads placeholder, a choice, and the curse shows in the HUD', () => {
+    const c = mountRun(24);
+    q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
+    expect(window.__GAME_STATE__.rogue).toMatchObject({ round: 2, status: 'building', lastWave: { round: 1 } });
+    expect(q('[data-testid="rogue-wave-result"]')!.textContent).toContain('Onda 1');
+    expect(getGraph().simulation?.rps).toBe(1450);
+    q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
+    expect(c.status()).toBe('crossroads');
+    const screen = q('[data-testid="rogue-crossroads"]')!;
+    expect(screen.querySelector('[role="dialog"]')!.getAttribute('aria-modal')).toBe('true');
+    expect(screen.querySelectorAll('[role="radiogroup"] [role="radio"]')).toHaveLength(3);
+    expect(q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.disabled).toBe(true);
+    const choose = q<HTMLButtonElement>('[data-testid="rogue-crossroads-choose"]')!;
+    expect(choose.disabled).toBe(true);
+    expect(q('[data-testid="rogue-crossroads-cashout"]')!.textContent).toContain('Sacar e encerrar');
+    q('[data-testid="rogue-card-0"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(q('[data-testid="rogue-card-1"]')!.getAttribute('aria-checked')).toBe('true');
+    choose.click();
+    expect(q('[data-testid="rogue-crossroads"]')).toBeNull();
+    const curse = c.state().curses[0]!.curseId;
+    expect(window.__GAME_STATE__.rogue).toMatchObject({ round: 3, status: 'building', curses: [{ id: curse }] });
+    expect(q(`[data-testid="rogue-chip-${curse}"]`)).not.toBeNull();
+  });
+
+  it('cashing out at the Crossroads ends the run and the end placeholder offers a new run and the board', () => {
+    const c = mountRun(25);
+    q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
+    q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
+    q<HTMLButtonElement>('[data-testid="rogue-crossroads-cashout"]')!.click();
+    expect(c.state()).toMatchObject({ status: 'ended', result: 'cashout' });
+    expect(q('[data-testid="rogue-end-score"]')!.textContent).toBe(`${c.state().finalScore!.toLocaleString('pt-BR')} pontos`);
+    expect(q('[data-testid="rogue-end-new"]')).not.toBeNull();
+    expect(q('[data-testid="rogue-end-board"]')).not.toBeNull();
+  });
+
+  it('a refused wave tells why (locked type in the drawing)', () => {
+    mountRun(26);
+    const g = getGraph();
+    setGraph({ ...g, nodes: [...g.nodes, { id: 'x', type: 'cache_redis', label: 'Cache', position: { x: 0, y: 300 } }] });
+    q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
+    expect(q('[data-testid="rogue-wave-rejected"]')!.textContent).toContain('componente bloqueado (cache_redis)');
+    expect(window.__GAME_STATE__.rogue!.round).toBe(1);
+  });
+});

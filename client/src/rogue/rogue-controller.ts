@@ -52,6 +52,8 @@ export interface RogueControllerOptions {
   trackFn?: TrackFn;
   /** Writes `window.__GAME_STATE__.rogue` on every change (default true). */
   testHook?: boolean;
+  /** Called once when the run ends (victory, cash-out or broken): the end screen and the ranking hang here. */
+  onEnded?: (state: RunState, log: RunLog) => void;
 }
 
 export interface RogueController {
@@ -80,11 +82,18 @@ export interface RogueController {
   bless(index: number | null): RogueResult;
   useRelic(relicId: RelicId, curseId?: CurseId): RogueResult;
   subscribe(listener: (change: RogueChange) => void): () => void;
+  /** Like `onEnded`, for code that gets the controller after it was created. Fires at once if already ended. */
+  onEnded(listener: (state: RunState, log: RunLog) => void): () => void;
   /** Forgets the saved run (the state in memory stays until the controller is dropped). */
   abandon(): void;
 }
 
 export class RogueModeError extends Error {}
+
+/** The start drawing with room between cards on the canvas (the domain only cares about the topology). */
+function spacedStart(): ArchitectureGraph {
+  return { ...ROGUE_START_GRAPH, nodes: ROGUE_START_GRAPH.nodes.map((n) => ({ ...n, position: { ...n.position, x: n.position.x * 1.6 } })) };
+}
 
 /** The saved run, replayed: what the board shows on "Continuar corrida". */
 export function savedRunSummary(storage?: Storage): { seed: number; mode: 'daily' | 'free'; dailyDate: string | null; round: number; ended: boolean } | null {
@@ -212,6 +221,8 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
   }
   const rules = getRuleset(state.rules)!;
   const listeners = new Set<(change: RogueChange) => void>();
+  const endListeners = new Set<(state: RunState, log: RunLog) => void>();
+  if (options.onEnded) endListeners.add(options.onEnded);
   let abandoned = false;
 
   const persist = (): void => {
@@ -229,6 +240,15 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
   if (!resumed) emit('rogue_start', { seedKind: state.mode, rules: state.rules });
   publish({ state, events: [], cause: resumed ? 'resume' : 'start' });
 
+  const makeLog = (): RunLog => ({
+    v: 1,
+    rules: state!.rules,
+    seed: state!.seed,
+    mode: state!.mode,
+    ...(state!.dailyDate ? { dailyDate: state!.dailyDate } : {}),
+    commands: [...commands],
+  });
+
   const run = (cmd: RunCommand): RogueResult => {
     const before = state!;
     const step = applyRunCommand(before, cmd);
@@ -239,6 +259,10 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
     persist();
     emitTelemetry(emit, before, state, step.events);
     publish({ state, events: step.events, cause: cmd.kind });
+    if (state.status === 'ended' && before.status !== 'ended') {
+      const log = makeLog();
+      for (const listener of [...endListeners]) listener(state, log);
+    }
     return { ok: true, events: step.events };
   };
 
@@ -247,15 +271,8 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
     resumed,
     state: () => state!,
     status: () => state!.status,
-    log: () => ({
-      v: 1,
-      rules: state!.rules,
-      seed: state!.seed,
-      mode: state!.mode,
-      ...(state!.dailyDate ? { dailyDate: state!.dailyDate } : {}),
-      commands: [...commands],
-    }),
-    workingGraph: () => normalizeGraph(draft ?? state!.lastGraph ?? ROGUE_START_GRAPH),
+    log: () => makeLog(),
+    workingGraph: () => normalizeGraph(draft ?? state!.lastGraph ?? spacedStart()),
     saveDraft(graph) {
       if (state!.status === 'ended') return;
       draft = graph;
@@ -297,6 +314,11 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    onEnded(listener) {
+      if (state!.status === 'ended') listener(state!, makeLog());
+      endListeners.add(listener);
+      return () => endListeners.delete(listener);
     },
     abandon() {
       abandoned = true;

@@ -12,11 +12,10 @@ import { t } from './i18n/t';
 import { clearDraft, loadDraft } from './session/draft';
 import { sharedPayloadToDesignSession } from './share/share-design';
 import { PLAY_PATH, SANDBOX_PATH } from './routing/routes';
-import { dailySeed } from '@sdq/shared';
 import { getLocale } from './i18n/locale';
 import { tReplace } from './i18n/t';
 import { ULTIMATUM_ENABLED } from './landing/facts';
-import { createRogueController, savedRunSummary, type RogueController, type RogueStart } from './rogue/rogue-controller';
+import { createRogueController, type RogueController, type RogueStart } from './rogue/rogue-controller';
 import { readUltimatoParam, withUltimatoParam } from './rogue/rogue-start';
 import { loadProgressState } from './storage/progress';
 import { ultimatumGate } from './ui/mission-board-model';
@@ -39,18 +38,12 @@ let optionsUltimatumEnabled = ULTIMATUM_ENABLED;
  * A URL acompanha a tela do jogo sem empilhar histórico: Quadro = /play, Laboratório = /play/sandbox,
  * Ultimato = /play?ultimato=<semente> (recarregar volta à mesma corrida).
  */
-function syncPlayUrl(path: string, ultimatoSeed: number | null = null): void {
+function syncPlayUrl(path: string, run: { mode: 'daily' | 'free'; seed: number; dailyDate: string | null } | null = null): void {
   const loc = optionsLocation;
   if (!loc || !optionsHistory) return;
-  const search = withUltimatoParam(loc.search ?? '', ultimatoSeed);
+  const search = withUltimatoParam(loc.search ?? '', run);
   if (loc.pathname === path && (loc.search ?? '') === search) return;
   optionsHistory.replaceState(null, '', `${path}${search}`);
-}
-
-function rogueSeedOf(start: RogueStart, storage?: Storage): number | null {
-  if (start.kind === 'daily') return dailySeed(start.date);
-  if (start.kind === 'free') return start.seed;
-  return savedRunSummary(storage)?.seed ?? null;
 }
 
 /** The Ultimato opens only with the flag on and F2 sealed (MISSOES-V2 §3.3), from the board or from a link. */
@@ -101,7 +94,7 @@ function startRogue(
     if (blocked) showAppNotice(container, blocked, { testId: 'rogue-link-blocked', closeLabel: t('notice.close'), timeoutMs: 8000 });
     return;
   }
-  syncPlayUrl(PLAY_PATH, controller.state().seed);
+  syncPlayUrl(PLAY_PATH, controller.state());
   mountPhaseNavigation(container, {
     canvas: blueprintHost,
     problemId: SANDBOX_PROBLEM_ID,
@@ -111,6 +104,11 @@ function startRogue(
     storage: optionsStorage,
     onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
     onStartProblem: (id, nextMode) => restartWith(container, blueprintHost, preferences, id, nextMode),
+    onRogueRestart: (next) => {
+      clearAppUi(container, blueprintHost);
+      startRogue(container, blueprintHost, preferences, next);
+    },
+    onRogueEnded: () => syncPlayUrl(PLAY_PATH),
   });
 }
 
@@ -353,7 +351,7 @@ export function bootstrapApp(
   const inspection = loc ? inspectShareHash(loc.hash) : { status: 'none' as const };
   const ultimato = loc ? readUltimatoParam(loc.search) : { present: false as const };
   if (ultimato.present && inspection.status === 'none') {
-    if (ultimato.seed === null) {
+    if (ultimato.start === null) {
       syncPlayUrl(PLAY_PATH);
       showLibrary(container, blueprintHost, preferences);
       showAppNotice(container, tReplace('rogue.link.invalid', { seed: ultimato.raw.slice(0, 24) }), {
@@ -363,7 +361,7 @@ export function bootstrapApp(
       });
       return;
     }
-    startRogue(container, blueprintHost, preferences, { kind: 'free', seed: ultimato.seed });
+    startRogue(container, blueprintHost, preferences, ultimato.start);
     return;
   }
   if (inspection.status === 'none' || !loc) {

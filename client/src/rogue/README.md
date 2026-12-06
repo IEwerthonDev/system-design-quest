@@ -43,3 +43,28 @@ Eventos: `subscribe((change) => …)` recebe `{ state, events, cause }` depois d
 (`WaveResolved`, `OfferPresented`, `BoonOffered`, `RunBroken`…). Cada mudança também escreve
 `window.__GAME_STATE__.rogue` e salva o log em `localStorage['sdq-rogue-run']`.
 A telemetria `rogue_*` (design §8 e §13.13) sai do próprio controller.
+- `onEnded((state, log) => …)` (ou a opção `onEnded` na criação) dispara uma vez quando a corrida termina
+  (vitória, saque ou quebra); dispara na hora se a corrida já veio terminada do storage. É aqui que entram a tela
+  final e o envio ao ranking.
+
+## Na tela (`rogue-session.ts`)
+
+`mountPhaseNavigation(…, { mode: 'rogue', rogue: controller, rogueScreens?, onRogueRestart?, onRogueEnded? })`
+monta HUD (`ui/rogue-hud.ts`), faixa de maldições, aba Ultimato (`ui/rogue-panel.ts`) e o botão "Iniciar onda".
+A onda roda no clique (`controller.startWave`); o resultado sai num aviso e na aba.
+
+Telas entre ondas (`ui/rogue-screens.ts`): a sessão monta a tela do `status` atual e a desmonta quando ele muda.
+
+```ts
+interface RogueScreens {
+  crossroads(host, ctx): { destroy() };  // status 'crossroads' → ctx.controller.choose / cashout / reroll
+  blessing(host, ctx): { destroy() };    // status 'blessing'   → ctx.controller.bless(index | null)
+  end(host, ctx): { destroy() };         // status 'ended'      → ctx.restart(start) / ctx.exit()
+}
+```
+
+As de hoje são placeholders acessíveis (radiogroup simples). Para trocar: mude a entrada em `ROGUE_SCREENS`
+ou passe `rogueScreens` no `mountPhaseNavigation`. A aba do Códex tem id reservado `codex` em `CanvasTabId`.
+
+Links: `?ultimato=<semente>`, `?ultimato=<semente>&rules=v2`, `?ultimato=daily&date=AAAA-MM-DD` (`rogue-start.ts`).
+Durante a corrida a URL fica num desses formatos, então recarregar volta à mesma corrida.

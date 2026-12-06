@@ -352,7 +352,7 @@ describe('bootstrapApp', () => {
       vi.mocked(mountProblemLibrary).mock.calls[0]![1].onSelect({ problemId: '__sandbox__', mode: 'rogue', rogue: { kind: 'daily', date: '2026-12-06' } });
       const opts = vi.mocked(mountPhaseNavigation).mock.calls[0]![1]!;
       expect(opts.rogue!.state()).toMatchObject({ mode: 'daily', dailyDate: '2026-12-06', seed: dailySeed('2026-12-06') });
-      expect(replaceState).toHaveBeenLastCalledWith(null, '', `/play?ultimato=${dailySeed('2026-12-06')}`);
+      expect(replaceState).toHaveBeenLastCalledWith(null, "", "/play?ultimato=daily&date=2026-12-06");
     });
   });
 });

@@ -1,4 +1,4 @@
-import type { AuthMeResponse } from '@sdq/shared';
+import type { AuthMeResponse, RunLog, RunState } from '@sdq/shared';
 import {
   analyzeTopology,
   applySimulationChange,
@@ -132,7 +132,9 @@ import { loadProgress } from '../storage/progress';
 import { nextQuest } from '../storage/next-quest';
 import { isTouchLayout } from '../ui/breakpoints';
 import { CANVAS_ADD_HERE_EVENT } from '../blueprint/blueprint-canvas';
-import { rogueTestState, type RogueController } from '../rogue/rogue-controller';
+import { rogueTestState, type RogueController, type RogueStart } from '../rogue/rogue-controller';
+import { mountRogueChrome, type RogueTimer } from '../rogue/rogue-session';
+import type { RogueScreens } from '../ui/rogue-screens';
 
 export interface PhaseLayerVisibility {
   briefing: boolean;
@@ -146,6 +148,14 @@ export interface PhaseLayerVisibility {
 export interface MountPhaseNavigationOptions {
   /** Ultimato run to play (mode `rogue`); its drawing replaces the lab's empty canvas. */
   rogue?: RogueController;
+  /** Ultimato: start another run (end screen). */
+  onRogueRestart?: (start: RogueStart) => void;
+  /** Ultimato: the run ended (victory, cash-out, broken). */
+  onRogueEnded?: (state: RunState, log: RunLog) => void;
+  /** Ultimato: screens between waves (defaults are the placeholders in ui/rogue-screens). */
+  rogueScreens?: Partial<RogueScreens>;
+  /** Ultimato: timer of the forecast debounce (tests). */
+  rogueTimer?: RogueTimer;
   /** Free lab: load a starter design and start an incident drill right away (F4). */
   startIncident?: boolean;
   /** Game clock for incident drills (tests pass a manual clock). */
@@ -800,7 +810,7 @@ export function mountPhaseNavigation(
         layout.setCost(null);
         budgetPurse?.update(budgetReport, getLocale());
       } else {
-        layout.setCost(g.nodes.length > 0 ? evaluateSimulation(g, null).monthlyCostUsd : null);
+        layout.setCost(g.nodes.length > 0 && !isRogue ? evaluateSimulation(g, null).monthlyCostUsd : null);
       }
     }
     refreshLiveMetrics();
@@ -1027,7 +1037,7 @@ export function mountPhaseNavigation(
         onClose: () => canvasLayoutRef.current?.syncLeft(),
       });
 
-  workloadPanel = designChrome
+  workloadPanel = designChrome && !isRogue
     ? mountWorkloadPanel(shell, {
         getSettings: () => getGraph().simulation ?? { ...DEFAULT_SIMULATION },
         onChange: applySimPartial,
@@ -1318,6 +1328,35 @@ export function mountPhaseNavigation(
   const historyBar = blueprintRoot?.querySelector<HTMLElement>('[data-testid="canvas-history"]') ?? null;
   const zoomBar = blueprintRoot?.querySelector<HTMLElement>('[data-testid="canvas-zoom"]') ?? null;
   const panelTabs: CanvasPanelTab[] = [];
+  const rogueChrome = rogue
+    ? mountRogueChrome({
+        controller: rogue,
+        statusSlot: sessionHeader.statusSlot,
+        host: shell,
+        getGraph,
+        applyLoad: (rps, readRatio) => {
+          if ((getGraph().simulation?.rps ?? null) !== rps) applySimPartial({ rps, readRatio });
+        },
+        notify: (message, testId) => showRogueNotice(message, testId),
+        openPanel: () => {
+          const layout = canvasLayoutRef.current;
+          if (!layout) return;
+          if (isPhoneLayout()) layout.openSheet('rogue');
+          else {
+            layout.setPanelOpen(true);
+            layout.selectTab('rogue');
+          }
+        },
+        restart: (start) => options.onRogueRestart?.(start),
+        exit: () => options.onExitToLibrary?.(),
+        onEnded: (state, log) => options.onRogueEnded?.(state, log),
+        screens: options.rogueScreens,
+        timer: options.rogueTimer,
+      })
+    : null;
+  if (rogueChrome) {
+    panelTabs.push({ id: 'rogue', labelKey: 'rogue.tab', root: rogueChrome.panel.root });
+  }
   if (incidentLive) {
     panelTabs.push({ id: 'incident', labelKey: 'panel.incident', root: incidentLive.root });
   }
@@ -1641,7 +1680,7 @@ export function mountPhaseNavigation(
     canvasLayout.setTabHidden('incident', true);
     renderIncident(null);
   }
-  const loadPopover = designChrome
+  const loadPopover = designChrome && !isRogue
     ? mountLoadPopover(document.createElement('div'), {
         getSettings: () => getGraph().simulation ?? { ...DEFAULT_SIMULATION },
         onChange: applySimPartial,
@@ -1744,7 +1783,12 @@ export function mountPhaseNavigation(
           }
         })
       : null;
-  if (componentPanel) canvasLayout.selectTab('inspector');
+  if (rogueChrome) {
+    canvasLayout.attachSubmit(rogueChrome.hud.action);
+    canvasLayout.attachLoad(rogueChrome.hud.waveLoad);
+    canvasLayout.selectTab('rogue');
+    window.setTimeout(() => blueprint?.fitToView(), 80);
+  } else if (componentPanel) canvasLayout.selectTab('inspector');
   syncPanelTabs();
   syncConfigHost();
   const onLayoutResize = (): void => {
@@ -1917,6 +1961,7 @@ export function mountPhaseNavigation(
 
   unsubscribeGraphChanges = subscribeGraphChanges((graph) => {
     rogue?.saveDraft(graph);
+    rogueChrome?.graphChanged();
     minimap?.refresh();
     diagramView.refresh();
     if (incident) {
@@ -2225,6 +2270,7 @@ export function mountPhaseNavigation(
         blueprint?.setDeleteGuard?.(null);
       }
       unsubscribeRogueLocks?.();
+      rogueChrome?.destroy();
       draftAutosave.dispose();
       document.removeEventListener('keydown', onEscapeKey);
       window.removeEventListener(LOCALE_CHANGE_EVENT, refreshSessionTitle);
