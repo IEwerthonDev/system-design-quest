@@ -24,6 +24,7 @@
     "@playwright/test": "^1.52.0",
     "@types/node": "^22.0.0",
     "@types/three": "^0.185.0",
+    "autocannon": "^9.0.0",
     "concurrently": "^9.1.2",
     "eslint": "^9.0.0",
     "jsdom": "^26.0.0",
