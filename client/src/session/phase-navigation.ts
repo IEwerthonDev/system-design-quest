@@ -223,6 +223,14 @@ function injectPhaseNavigationStyles(): void {
         top: calc(64px + env(safe-area-inset-top, 0px));
       }
     }
+    /* Phone on its side: the result scrolls below the fixed Início button instead of under it. */
+    @media (orientation: landscape) and (max-height: 500px) {
+      .sdq-phase-result-bar { top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
+      .sdq-phase-result-bar:not(:empty) ~ [data-testid="result-panel-host"] .sdq-result {
+        top: calc(56px + env(safe-area-inset-top, 0px));
+        padding-top: 8px;
+      }
+    }
     .sdq-phase-auth-notice {
       position: fixed;
       bottom: calc(16px + env(safe-area-inset-bottom));
