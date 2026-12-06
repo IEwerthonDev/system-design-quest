@@ -3,6 +3,7 @@ import { ARCHIVED_PROBLEM_IDS, getGoldenGraph, URL_SHORTENER_ID } from '@sdq/sha
 import { handleJudgeRequest } from './handle-judge-request';
 import { resetRateLimitsForTests } from './rate-limit';
 import { LlmParseError } from './parse-llm-json';
+import { createConcurrencyGate } from '../platform/concurrency';
 
 const TEST_IP = '203.0.113.55';
 
@@ -93,11 +94,12 @@ describe('handleJudgeRequest', () => {
     );
   });
 
-  it('returns 502 when LLM parse fails', async () => {
+  it('IA devolveu lixo: cai para a avaliação estrutural, marcada no header', async () => {
     const result = await handleJudgeRequest({
       body: validPayload(),
       ip: TEST_IP,
       env: { NODE_ENV: 'test' },
+      kv: null,
       llmClient: {
         completeJson: async () => {
           throw new LlmParseError();
@@ -105,6 +107,52 @@ describe('handleJudgeRequest', () => {
       },
     });
 
-    expect(result.status).toBe(502);
+    expect(result.status).toBe(200);
+    expect(result.headers?.['X-Judge-Mode']).toBe('structural-fallback');
+    expect(result.body).toEqual(expect.objectContaining({ verdict: expect.any(String), score: expect.any(Number) }));
+  });
+
+  it('IA fora do ar (erro de rede): também cai para a estrutural', async () => {
+    const result = await handleJudgeRequest({
+      body: validPayload(),
+      ip: TEST_IP,
+      env: { NODE_ENV: 'test' },
+      kv: null,
+      llmClient: { completeJson: async () => Promise.reject(new TypeError('fetch failed')) },
+    });
+    expect(result.status).toBe(200);
+    expect(result.headers?.['X-Judge-Mode']).toBe('structural-fallback');
+  });
+
+  it('IA que não responde no prazo: estrutural, sem esperar a IA', async () => {
+    const result = await handleJudgeRequest({
+      body: validPayload(),
+      ip: TEST_IP,
+      env: { NODE_ENV: 'test' },
+      kv: null,
+      timeoutMs: 10,
+      llmClient: { completeJson: () => new Promise(() => undefined) },
+    });
+    expect(result.status).toBe(200);
+    expect(result.headers?.['X-Judge-Mode']).toBe('structural-fallback');
+  });
+
+  it('fila do juiz cheia: 503 JUDGE_BUSY com Retry-After', async () => {
+    const gate = createConcurrencyGate({ maxConcurrent: 1, maxQueue: 0, queueTimeoutMs: 10, retryAfterSec: 12 });
+    let release!: () => void;
+    const hold = gate.run(() => new Promise<void>((r) => (release = r)));
+    const result = await handleJudgeRequest({
+      body: validPayload(),
+      ip: TEST_IP,
+      env: { NODE_ENV: 'test' },
+      kv: null,
+      gate,
+      llmClient: { completeJson: async () => ({}) as never },
+    });
+    release();
+    await hold;
+    expect(result.status).toBe(503);
+    expect(result.headers?.['Retry-After']).toBe('12');
+    expect(result.body).toMatchObject({ code: 'JUDGE_BUSY' });
   });
 });

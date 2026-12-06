@@ -1,6 +1,5 @@
 import type { MentorResult } from '@sdq/shared';
 import { analyzeTopology } from '@sdq/shared';
-import { checkRateLimit } from '../judge/rate-limit';
 import { createJudgeLlmClient } from '../judge/handle-judge-request';
 import { shouldUseMock, type LlmClient } from '../judge/mock-llm-client';
 import {
@@ -8,6 +7,9 @@ import {
   buildMockMentorResult,
   parseMentorRequestBody,
 } from './mentor-service';
+import { logRouteError } from '../observability/route-error-log';
+import { BusyError, createConcurrencyGate, type ConcurrencyGate } from '../platform/concurrency';
+import { withTimeout } from '../platform/timeout';
 
 export interface MentorHttpResponse {
   status: number;
@@ -20,25 +22,20 @@ export interface HandleMentorRequestOptions {
   ip: string;
   env?: NodeJS.ProcessEnv;
   llmClient?: LlmClient;
+  gate?: ConcurrencyGate;
+  timeoutMs?: number;
 }
+
+export const MENTOR_MODE_HEADER = 'X-Mentor-Mode';
+
+let moduleGate: ConcurrencyGate | null = null;
+const defaultGate = (): ConcurrencyGate =>
+  (moduleGate ??= createConcurrencyGate({ maxConcurrent: 4, maxQueue: 8, queueTimeoutMs: 5_000 }));
 
 export async function handleMentorRequest(
   options: HandleMentorRequestOptions,
 ): Promise<MentorHttpResponse> {
   const env = options.env ?? process.env;
-  const rateLimit = checkRateLimit(options.ip, env);
-  if (!rateLimit.allowed) {
-    return {
-      status: 429,
-      headers: { 'Retry-After': String(rateLimit.retryAfterSec ?? 3600) },
-      body: {
-        error: 'Rate limit exceeded',
-        message: 'Too many mentor requests from this IP. Try again later.',
-        retryAfterSec: rateLimit.retryAfterSec,
-      },
-    };
-  }
-
   const parsed = parseMentorRequestBody(options.body);
   if (!parsed.ok) {
     return {
@@ -59,18 +56,30 @@ export async function handleMentorRequest(
     return { status: 200, body: buildMockMentorResult(input) };
   }
 
+  const fallback = (): MentorHttpResponse => ({
+    status: 200,
+    headers: { [MENTOR_MODE_HEADER]: 'fallback' },
+    body: buildMockMentorResult(input),
+  });
   try {
     const promptText = buildMentorPrompt(input, findings);
-    const json = await client.completeJson<{ title?: string; body?: string }>({
-      role: 'pragmatic',
-      graph: input.graph,
-      locale: input.locale,
-      text: promptText,
-      problemId: '__sandbox__',
-    });
+    const json = await (options.gate ?? defaultGate()).run(() =>
+      withTimeout(
+        client.completeJson<{ title?: string; body?: string }>({
+          role: 'pragmatic',
+          graph: input.graph,
+          locale: input.locale,
+          text: promptText,
+          problemId: '__sandbox__',
+        }),
+        options.timeoutMs ?? 25_000,
+        'AI mentor',
+      ),
+    );
     const mock = buildMockMentorResult(input);
     return {
       status: 200,
+      headers: { [MENTOR_MODE_HEADER]: 'ai' },
       body: {
         action: input.action,
         title: typeof json.title === 'string' && json.title.trim() ? json.title : mock.title,
@@ -78,7 +87,8 @@ export async function handleMentorRequest(
         relatedFindings: findings.map((f) => f.code),
       },
     };
-  } catch {
-    return { status: 200, body: buildMockMentorResult(input) };
+  } catch (err) {
+    if (!(err instanceof BusyError)) logRouteError('POST /api/mentor (AI)', err);
+    return fallback();
   }
 }
