@@ -10,9 +10,9 @@ function run(over: Partial<RunPredState> = {}): RunPredState {
 const ctx = (r: RunPredState) => buildPrereqContext(START, { round: 5, run: r });
 
 describe('boon catalogue', () => {
-  it('has 21 boons in 7 families (14 common, 5 rare, 2 legendary) with texts and lessons in both languages', () => {
-    expect(BOONS).toHaveLength(21);
-    expect(new Set(BOONS.map((b) => b.id)).size).toBe(21);
+  it('has 20 boons in 7 families (13 common, 5 rare, 2 legendary) with texts and lessons in both languages', () => {
+    expect(BOONS).toHaveLength(20);
+    expect(new Set(BOONS.map((b) => b.id)).size).toBe(20);
     const families: Record<string, number> = {};
     const rarities: Record<string, number> = {};
     for (const b of BOONS) {
@@ -20,15 +20,15 @@ describe('boon catalogue', () => {
       rarities[b.rarity] = (rarities[b.rarity] ?? 0) + 1;
       for (const t of [b.namePt, b.nameEn, b.textPt, b.textEn, b.lessonPt, b.lessonEn]) expect(t.trim().length).toBeGreaterThan(0);
       if (b.rarity === 'legendary') expect(b.minRound).toBeGreaterThanOrEqual(5);
-      expect(['wave', 'risk', 'forecast', 'integrity', 'offer', 'rune', 'purse']).toContain(b.useful);
+      expect(['wave', 'delayed', 'risk', 'forecast', 'integrity', 'offer', 'rune', 'purse']).toContain(b.useful);
     }
-    expect(families).toEqual({ capacity: 4, data: 2, traffic: 3, incident: 3, team: 4, vision: 3, economy: 2 });
-    expect(rarities).toEqual({ common: 14, rare: 5, legendary: 2 });
+    expect(families).toEqual({ capacity: 4, data: 2, traffic: 3, incident: 3, team: 4, vision: 2, economy: 2 });
+    expect(rarities).toEqual({ common: 13, rare: 5, legendary: 2 });
   });
 
   it('only effect boons with a duration count toward the two-at-once limit', () => {
     expect(countsAsTimed(getBoon('coffee')!)).toBe(true);
-    expect(countsAsTimed(getBoon('dark_mode')!)).toBe(true);
+    expect(countsAsTimed(getBoon('spot_instances')!)).toBe(true);
     expect(countsAsTimed(getBoon('rubber_duck')!)).toBe(false);
     expect(countsAsTimed(getBoon('calm_oncall')!)).toBe(false);
     expect(countsAsTimed(getBoon('friday_freeze')!)).toBe(false);
@@ -68,5 +68,10 @@ describe('run predicates', () => {
 
   it('run predicates are false without run state', () => {
     expect(matches({ curseNot: 'vendor_freeze' }, buildPrereqContext(START))).toBe(false);
+  });
+
+  it('every boon on offer does something: nothing without an effect is in the draw', () => {
+    expect(getBoon('load_test')).toBeUndefined();
+    expect(getBoon('dark_mode')).toBeUndefined();
   });
 });

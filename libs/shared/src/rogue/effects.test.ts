@@ -113,10 +113,23 @@ describe('relic effects', () => {
     expect(out.chaos.serviceMultiplierByNode.fn).toBe(0.8);
   });
 
-  it('Disjuntor: gateway retries capped at 1 even under a retry storm, flaky link halved', () => {
+  it('Disjuntor: fails fast (1 retry within a 10 % budget, even under a retry storm) and turns no failure into a success without a fallback', () => {
     const out = resolveStretch(QUEUED, { curses: [inst('retry_storm'), inst('flaky_link', 'app')], relics: relicSet('circuit_breaker') });
-    expect(out.graph.nodes.find((n) => n.id === 'gw')!.config).toMatchObject({ retryMax: 1 });
-    expect(out.chaos.errorRateByNode.app).toBeCloseTo(0.1, 10);
+    expect(out.graph.nodes.find((n) => n.id === 'gw')!.config).toMatchObject({ retryMax: 1, retryBudgetPct: 10 });
+    expect(out.chaos.errorRateByNode.app).toBeCloseTo(0.2, 10);
+    expect(out.chaos.errorRateByNode.app).toBe(resolveStretch(QUEUED, { curses: [inst('flaky_link', 'app')], relics: relicSet() }).chaos.errorRateByNode.app);
+  });
+
+  it('Disjuntor with a fallback cache: reads the cache holds succeed, writes fail exactly as before', () => {
+    const plain = resolveStretch(EDGE, { curses: [inst('flaky_link', 'app')], relics: relicSet() }).chaos;
+    const broken = resolveStretch(EDGE, { curses: [inst('flaky_link', 'app')], relics: relicSet('circuit_breaker') }).chaos;
+    const h = hit(EDGE, 'cache') / 100;
+    expect(broken.errorRateByNode.app).toBeCloseTo(0.2 * (1 - h), 10);
+    const writeFailure = 1 - (1 - broken.errorRateByNode.app!) * (1 - broken.writeErrorRateByNode.app!);
+    expect(writeFailure).toBeCloseTo(plain.errorRateByNode.app!, 10);
+  });
+
+  it('a retry storm keeps its retries without the breaker', () => {
     const storm = resolveStretch(QUEUED, { curses: [inst('retry_storm')], relics: relicSet() });
     expect(storm.graph.nodes.find((n) => n.id === 'gw')!.config).toMatchObject({ retryMax: 3 });
   });

@@ -36,6 +36,8 @@ export interface ChaosEffects {
   writeErrorRateByNode: Record<string, number>;
   /** Fraction of the reads served at the node that return data older than the last write (consistency, not availability). */
   staleReadRateByNode: Record<string, number>;
+  /** Queues hold a depth limit: what the consumers cannot take goes back to the producer as 429 instead of piling up (backpressure). */
+  boundedQueues: boolean;
   /** How long the outage lasts, in simulated seconds (primary_failover). */
   outageSeconds: number;
   targetNodeId: string | null;
@@ -141,6 +143,7 @@ function emptyEffects(reasonEn: string, reasonPt: string): ChaosEffects {
     fanOutBurstMessages: 0,
     writeErrorRateByNode: {},
     staleReadRateByNode: {},
+    boundedQueues: false,
     outageSeconds: 0,
     targetNodeId: null,
     reasonEn,
@@ -330,6 +333,7 @@ export function composeChaosEffects(list: readonly ChaosEffects[]): ChaosEffects
     if (fx.hitRateOverride != null) hit.push(fx.hitRateOverride);
     out.regionOutage ||= fx.regionOutage;
     out.surgeIsExcess ||= fx.surgeIsExcess;
+    out.boundedQueues ||= fx.boundedQueues;
     out.fanOutBurstMessages += fx.fanOutBurstMessages;
     out.outageSeconds = Math.max(out.outageSeconds, fx.outageSeconds);
     out.targetNodeId ??= fx.targetNodeId;

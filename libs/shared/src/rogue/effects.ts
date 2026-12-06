@@ -145,6 +145,20 @@ function lostInstances(fx: ChaosEffects, g: ArchitectureGraph, target: Component
   if (reps > lost && lbWithoutCheck) fx.errorRateByNode[target.id] = Math.min(1, (lost / reps) * (halfErrors ? 0.5 : 1));
 }
 
+/**
+ * What an open breaker can still answer: reads the node's cache already holds. Without a fallback a breaker
+ * only fails fast; writes never have one.
+ */
+export function fallbackHitRate(g: ArchitectureGraph, node: ComponentNode): number {
+  let best = 0;
+  for (const e of g.edges) {
+    if (e.from !== node.id) continue;
+    const to = g.nodes.find((n) => n.id === e.to);
+    if (to?.config?.kind === 'cache') best = Math.max(best, Math.min(1, Math.max(0, to.config.hitRate / 100)));
+  }
+  return best;
+}
+
 const MANAGED_OR_EDGE = new Set(['dns', 'cdn', 'object_storage', 'load_balancer', 'api_gateway', 'pub_sub', 'serverless', 'monitoring', 'logging', 'notification', 'nosql_db', 'waf', 'client_web', 'client_mobile']);
 
 /** Capacity, service, error and traffic effects of a curse, reusing the failure catalogue where it exists. */
@@ -255,7 +269,10 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
     case 'flaky_link':
       if (target) {
         fx = effects(def);
-        fx.errorRateByNode[target.id] = 0.2 * k * (relics.has('circuit_breaker') ? 0.5 : 1);
+        const e = Math.min(1, 0.2 * k);
+        const fallback = relics.has('circuit_breaker') ? fallbackHitRate(g, target) : 0;
+        fx.errorRateByNode[target.id] = e * (1 - fallback);
+        if (fallback > 0) fx.writeErrorRateByNode[target.id] = 1 - (1 - e) / (1 - e * (1 - fallback));
       }
       break;
     case 'az_outage': {

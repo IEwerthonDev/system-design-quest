@@ -112,7 +112,7 @@ describe('generateBoonOffer (RG-14)', () => {
   it('a boon already active is not offered; with two timed boons active only instant and vision boons come', () => {
     const s = boonState({ curses: EXAMPLE_CURSES, lastOutcome: 'wounded', integrity: { value: 55, max: 100 }, boons: [
       { boonId: 'feature_flag', from: 4, until: 6, charges: null, intensity: 100, target: null },
-      { boonId: 'dark_mode', from: 4, until: null, charges: null, intensity: 100, target: null },
+      { boonId: 'spot_instances', from: 4, until: null, charges: null, intensity: 100, target: null },
     ] });
     const ids = usefulBoons(EXAMPLE, s, R).map((u) => u.def);
     expect(ids.map((d) => d.id)).not.toContain('feature_flag');

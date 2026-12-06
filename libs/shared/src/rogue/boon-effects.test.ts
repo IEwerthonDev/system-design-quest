@@ -48,17 +48,42 @@ describe('boon effects on the wave', () => {
     expect(after.sql).toBe(cost.sql);
   });
 
-  it('Autoscaling: +20 % only on compute nodes at 70 % or more, and they cost 20 % more', () => {
-    const cold = stretchOf([boon('autoscaling')], 1);
+  it('Autoscaling arrives late: nothing on the wave it was taken for, then +20 % on compute nodes at 70 % or more, which cost 20 % more', () => {
     const g0 = waveGraph(G, 6400, R.slo, R);
-    const hot = boonWaveHooks([boon('autoscaling')], 6, R).stretch!(g0, evaluateSimulation(g0));
-    expect(Math.round(evaluateSimulation(g0).runtime.app!.utilization * 100)).toBeGreaterThanOrEqual(70);
-    expect(hot.extraChaos![0]!.capacityMultiplierByNode).toEqual({ app: 1.2 });
+    const base = evaluateSimulation(g0);
+    expect(Math.round(base.runtime.app!.utilization * 100)).toBeGreaterThanOrEqual(70);
+    const taken = boonWaveHooks([boon('autoscaling', { from: 6, until: 8 })], 6, R);
+    expect(taken.stretch!(g0, base).extraChaos![0]!.capacityMultiplierByNode).toEqual({});
+    expect(taken.costByNode).toBeUndefined();
+    const next = boonWaveHooks([boon('autoscaling', { from: 6, until: 8 })], 7, R);
+    expect(next.stretch!(g0, base).extraChaos![0]!.capacityMultiplierByNode).toEqual({ app: 1.2 });
+    expect(next.costByNode!(g0, base.costByNode!, base).app).toBeCloseTo(base.costByNode!.app! * 1.2, 6);
+    const cold = stretchOf([boon('autoscaling', { from: 0 })], 1);
     expect(cold.out.extraChaos![0]!.capacityMultiplierByNode).toEqual({});
   });
 
-  it('Contrapressão: workers ×1.20', () => {
-    expect(stretchOf([boon('backpressure')]).out.extraChaos![0]!.capacityMultiplierByNode).toEqual({ w: 1.2 });
+  it('Autoscaling never saves a 20 s strike on the wave it was taken for', () => {
+    const surge: ActiveCurse[] = [{ curseId: 'traffic_surge', tier: 3, targetNodeId: null, since: 2 }];
+    expect(wave([boon('autoscaling', { from: 4, until: 6 })], surge)).toEqual(wave([], surge));
+  });
+
+  it('Contrapressão: the queue gets a depth limit and hands the excess back as 429; nobody consumes faster', () => {
+    const { out, g0 } = stretchOf([boon('backpressure')], 8);
+    const fx = out.extraChaos![0]!;
+    expect(fx.capacityMultiplierByNode).toEqual({});
+    expect(fx.boundedQueues).toBe(true);
+    const flood = waveGraph(G, 30_000, R.slo, R);
+    const open = evaluateSimulation(flood);
+    const bounded = evaluateSimulation(flood, fx);
+    expect(open.runtime.mq!.queueLagSeconds).toBeGreaterThan(0);
+    expect(open.backpressureRejectedRps).toBe(0);
+    expect(bounded.runtime.mq!.queueLagSeconds).toBe(0);
+    expect(bounded.backpressureRejectedRps).toBeGreaterThan(0);
+    expect(bounded.runtime.w!.capacityRps).toBe(open.runtime.w!.capacityRps);
+    expect(bounded.runtime.w!.servedRps).toBe(open.runtime.w!.servedRps);
+    expect(bounded.runtime.w!.utilization).toBeLessThanOrEqual(1);
+    expect(bounded.availability).toBe(open.availability);
+    expect(g0).toBeDefined();
   });
 
   it('Índice certeiro: SQL service ×0.75 and multiplies over Índice esquecido (×3 → ×2.25)', () => {
@@ -139,16 +164,27 @@ describe('boon effects on the wave', () => {
     expect(evaluateSimulation(g0, fx).runtime.app!.capacityRps).toBeCloseTo(evaluateSimulation(g0).runtime.app!.capacityRps * 1.4, -1);
   });
 
-  it('Dark mode costs 4 % less and Créditos de nuvem raise the ceiling 12 %', () => {
+  it('Instâncias spot: sized compute with a spare replica costs 60 % less and always runs one instance short', () => {
+    const { hooks, g0, out } = stretchOf([boon('spot_instances', { until: null })]);
+    expect(out.extraChaos![0]!.capacityMultiplierByNode).toEqual({ app: 2 / 3 });
+    const base = evaluateSimulation(g0);
+    const after = hooks.costByNode!(g0, base.costByNode!, base);
+    expect(after.app).toBeCloseTo(base.costByNode!.app! * 0.4, 6);
+    expect(after.sql).toBe(base.costByNode!.sql);
+    expect(after.w).toBe(base.costByNode!.w);
     const p = wave([]);
-    const dark = wave([boon('dark_mode', { until: null })]);
-    expect(dark.costUsd).toBe(Math.round(p.costUsd * 0.96));
-    expect(wave([boon('cloud_credits')]).capUsd).toBe(Math.round(p.capUsd * 1.12));
+    const spot = wave([boon('spot_instances', { until: null })]);
+    expect(spot.costUsd).toBeLessThan(p.costUsd);
+    expect(spot.peakPct).toBeGreaterThanOrEqual(p.peakPct);
+  });
+
+  it('Créditos de nuvem raise the ceiling 12 %', () => {
+    expect(wave([boon('cloud_credits')]).capUsd).toBe(Math.round(wave([]).capUsd * 1.12));
   });
 
   it('acts only on its waves', () => {
     const p = wave([]);
-    expect(wave([boon('dark_mode', { from: 5, until: null })]).costUsd).toBe(p.costUsd);
+    expect(wave([boon('spot_instances', { from: 5, until: null })]).costUsd).toBe(p.costUsd);
     expect(wave([boon('coffee', { from: 2, until: 3 })])).toEqual(p);
   });
 
@@ -162,7 +198,7 @@ describe('boon effects on the wave', () => {
 
   it('never changes the drawing it receives', () => {
     const before = JSON.stringify(G);
-    const all: ActiveBoon[] = (['coffee', 'pre_scale', 'autoscaling', 'backpressure', 'right_index', 'warm_cache', 'feature_flag', 'canary', 'circuit_breaker_boon', 'runbook', 'pair_programming', 'dark_mode', 'cloud_credits'] as BoonId[]).map((id) => boon(id));
+    const all: ActiveBoon[] = (['coffee', 'pre_scale', 'autoscaling', 'backpressure', 'right_index', 'warm_cache', 'feature_flag', 'canary', 'circuit_breaker_boon', 'runbook', 'pair_programming', 'spot_instances', 'cloud_credits'] as BoonId[]).map((id) => boon(id));
     wave([...all, boon('staff_oncall', { target: 'sql' }), boon('postmortem', { target: 'retry_storm' })], [{ curseId: 'retry_storm', tier: 2, targetNodeId: null, since: 2 }, { curseId: 'cache_stampede', tier: 1, targetNodeId: 'cache', since: 2 }]);
     expect(JSON.stringify(G)).toBe(before);
   });

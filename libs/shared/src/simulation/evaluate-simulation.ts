@@ -60,6 +60,8 @@ export interface SimulationEvaluation {
   excessRejectedRps: number;
   /** Monthly cost of each node in USD (cents precision); sums to `monthlyCostUsd` up to rounding. */
   costByNode?: Record<string, number>;
+  /** Messages per second bounded queues handed back to their producers as 429 (backpressure); outside the availability SLI. */
+  backpressureRejectedRps: number;
   /** Percent of the reads answered with data older than the last write. Consistency: never part of availability. */
   staleReadPct: number;
 }
@@ -313,6 +315,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     })),
     connections: sim.concurrentUsers ?? 0,
     edgeExtra: effects?.fanOutBurstMessages ? celebrityBurst(normalized, edgeFactor, effects.fanOutBurstMessages) : {},
+    boundedQueues: effects?.boundedQueues ?? false,
   };
   const failoverEnabled = !normalized.nodes.some((n) => n.config?.kind === 'lb' && !n.config.healthCheck);
   const inputsFor = (flow: FlowResult, attempts: Record<string, number>) => ({
@@ -428,6 +431,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
       normalized.nodes.reduce((sum, n) => sum + (shedsExcessPerKey(n) ? flows[n.id]!.excessOffered - flows[n.id]!.excessServed : 0), 0),
     ),
     costByNode: cost.byNode,
+    backpressureRejectedRps: Math.round(normalized.nodes.reduce((sum, n) => sum + (flows[n.id]!.rejectedRps ?? 0), 0)),
     staleReadPct: staleReadPct(normalized, flows, effects?.staleReadRateByNode ?? {}, offered.r),
   };
 }

@@ -23,6 +23,8 @@ export interface NodeFlow {
   excessServed: number;
   /** Messages per second the consumers take off the queue (queues only, in queue messages). */
   drainRps?: number;
+  /** Messages per second a bounded queue hands back to the producer as 429 (backpressure). */
+  rejectedRps?: number;
 }
 
 /** Share of the legitimate traffic a node served (excess shed with 429 does not count). */
@@ -348,6 +350,8 @@ export interface PropagateOptions {
   sourceFlows?: readonly SourceFlow[];
   /** Open connections held by the WebSocket Gateways (concurrent users). */
   connections?: number;
+  /** Queues with a depth limit: the excess over what consumers drain is rejected, never queued (backpressure). */
+  boundedQueues?: boolean;
 }
 
 export function propagate(
@@ -460,10 +464,17 @@ export function propagate(
       node.type === 'message_queue'
         ? consumerEdges.reduce((s, e) => s + drainOf(e), 0)
         : Math.min(...consumerEdges.map(drainOf));
-    flows[id]!.backlogGrowthRps = Math.max(0, accepted - drained);
+    const growth = Math.max(0, accepted - drained);
     flows[id]!.drainRps = Math.min(accepted, drained);
     for (const e of consumerEdges) {
       flows[e.to]!.droppedRps = 0;
+    }
+    if (options.boundedQueues && growth > 0) {
+      flows[id]!.rejectedRps = growth;
+      flows[id]!.backlogGrowthRps = 0;
+      for (const e of consumerEdges) flows[e.to]!.utilization = Math.min(1, flows[e.to]!.utilization);
+    } else {
+      flows[id]!.backlogGrowthRps = growth;
     }
   }
 

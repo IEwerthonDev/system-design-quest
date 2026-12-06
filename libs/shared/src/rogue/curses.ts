@@ -214,7 +214,7 @@ export const CURSES: readonly CurseDef[] = [
     prereq: { anchor: { incoming: { role: 'compute' } }, targetSel: { role: 'compute' } },
     namePt: 'Conexão instável', nameEn: 'Flaky link',
     effectPt: 'A conexão do alvo oscila: 10 % / 20 % / 30 % de erro por 20 s.', effectEn: 'The target link flaps: 10% / 20% / 30% errors for 20 s.',
-    counterPt: 'Retries no gateway; relíquia Disjuntor.', counterEn: 'Gateway retries; Circuit breaker relic.',
+    counterPt: 'Retries no gateway, dentro do orçamento; relíquia Disjuntor com cache de fallback no alvo.', counterEn: 'Gateway retries, within the budget; Circuit breaker relic with a fallback cache at the target.',
   },
   {
     id: 'healthcheck_off', family: 'network', rarity: 'common', danger: 1, timing: 'persistent', maxTier: 1, minRound: 2,

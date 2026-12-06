@@ -88,19 +88,14 @@ exports[`boon catalogue > describes every boon prerequisite in Portuguese and En
     "pt": "sempre",
   },
   {
-    "en": "always",
-    "id": "load_test",
-    "pt": "sempre",
-  },
-  {
     "en": "a locked type that solves a current finding and without the Vendor lock-in curse active",
     "id": "accepted_answer",
     "pt": "tipo bloqueado que resolve um achado atual e sem a maldição Fornecedor exclusivo ativa",
   },
   {
-    "en": "cost ≥ 60% of the ceiling",
-    "id": "dark_mode",
-    "pt": "custo ≥ 60 % do teto",
+    "en": "cost ≥ 60% of the ceiling and App Server or Microservice with ≥ 2 replicas in the design",
+    "id": "spot_instances",
+    "pt": "custo ≥ 60 % do teto e App Server ou Microservice com ≥ 2 réplicas no desenho",
   },
   {
     "en": "cost ≥ 80% of the ceiling",
