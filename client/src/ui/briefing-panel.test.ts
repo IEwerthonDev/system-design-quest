@@ -26,7 +26,7 @@ describe('briefing panel', () => {
   it('shows the cost cap and its rule only on budget quests', () => {
     const panel = mountBriefingPanel(container, { onStart: () => undefined });
     panel.render(localizeProblem(getProblem('ticketmaster')!, 'pt-BR'));
-    expect(container.querySelector('[data-testid="briefing-budget"]')?.textContent).toContain('$2.750/mês');
+    expect(container.querySelector('[data-testid="briefing-budget"]')?.textContent).toContain('$1.700/mês');
     expect(container.querySelector('[data-testid="briefing-budget-rule"]')?.textContent).toContain('2.200 RPS');
     expect(container.querySelector('[data-testid="briefing-budget-rule"]')?.textContent).toContain('reprovado');
     panel.render(localizeProblem(URL_SHORTENER, 'pt-BR'));

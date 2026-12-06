@@ -6,7 +6,7 @@ import { cache, design, e, hints, n, sql, t } from './kit';
 const CLIENT = ['client_web', 'client_mobile'] as const;
 const STORE = ['sql_db', 'nosql_db'] as const;
 
-export const F1_TARGETS = { p99: 80, availability: 99.9, cheapStarUsd: 8_800 } as const;
+export const F1_TARGETS = { p99: 80, availability: 99.9, cheapStarUsd: 3_800 } as const;
 
 const hold: Predicate = {
   kind: 'all',
