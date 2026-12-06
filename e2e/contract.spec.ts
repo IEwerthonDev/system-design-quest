@@ -85,6 +85,7 @@ test.describe('contrato de requisitos (F1·F2·F3·C4) no desktop', () => {
     await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), GREAT);
     await page.evaluate(() => (document.querySelector('[data-testid=submit-button]') as HTMLButtonElement).click());
     await expect(page.getByTestId('result-contract-summary')).toContainText('Contrato 0/100');
-    await expect(page.getByTestId('result-seal')).not.toHaveAttribute('data-verdict', 'PASS');
+    await expect(page.getByTestId('result-seal')).toHaveAttribute('data-sealed', 'false');
+    await expect(page.getByTestId('result-seal')).toContainText('o contrato custou');
   });
 });

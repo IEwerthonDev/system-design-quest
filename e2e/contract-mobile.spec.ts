@@ -30,6 +30,13 @@ test('passo único, carga da missão e prometido × entregue no toque', async ({
   const load = (await page.getByTestId('dock-load').boundingBox())!;
   expect(load.height).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: `${PRINTS}/${info.project.name}-02-canvas-carga-da-missao.png` });
+  const portrait = page.viewportSize()!.height > page.viewportSize()!.width;
+  await page.getByTestId(portrait ? 'tabbar-mission' : 'canvas-land-mission').tap();
+  if (!(await page.getByTestId('contract-goals').isVisible())) await page.getByTestId('mission-tab-goals').tap();
+  await expect(page.getByTestId('contract-goals')).toBeVisible();
+  await expect(page.getByTestId('contract-count')).toHaveText(/\d+ de \d+ cumpridos/);
+  await page.screenshot({ path: `${PRINTS}/${info.project.name}-02b-metas-do-contrato-no-canvas.png` });
+  await page.keyboard.press('Escape');
   await page.evaluate(() => (document.querySelector('[data-testid=submit-button]') as HTMLButtonElement).click());
   await page.getByTestId('result-tab-requirements').click();
   await expect(page.getByTestId('result-contract')).toBeVisible();
