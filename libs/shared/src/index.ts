@@ -237,6 +237,8 @@ export {
   levelThreshold,
   questXp,
   questXpPreview,
+  rogueXp,
+  ROGUE_XP_CAP,
   titleOf,
 } from './progress/xp';
 export type { IncidentGrade, QuestXpInput, TitleKey, XpLine, XpLineKey } from './progress/xp';
@@ -244,7 +246,11 @@ export {
   ACHIEVEMENT_IDS,
   ACHIEVEMENT_XP,
   PROGRESS_LIMITS,
+  ROGUE_ACHIEVEMENT_IDS,
+  ROGUE_FLAWLESS_ROUNDS,
+  ROGUE_STACK_CURSES,
   applyProgressEvent,
+  isRogueRunKey,
   emptyProgress,
   mergeProgress,
   migrateMissionsV2,
@@ -263,6 +269,7 @@ export type {
   ProgressOutcome,
   ProgressState,
   QuestRecord,
+  RogueRecord,
   V1Completion,
 } from './progress/progress';
 export {

@@ -38,7 +38,8 @@ export type XpLineKey =
   | 'achievement'
   | 'star'
   | 'followUp'
-  | 'estimate';
+  | 'estimate'
+  | 'rogue';
 
 export interface XpLine {
   key: XpLineKey;
@@ -76,6 +77,15 @@ export function questXp(input: QuestXpInput): { xp: number; lines: XpLine[] } {
 /** "+N XP" on a quest card: a perfect first PASS, without speed or budget bonuses. */
 export function questXpPreview(problem: Pick<Problem, 'difficulty'>): number {
   return BASE_XP[problem.difficulty];
+}
+
+export const ROGUE_XP_CAP = 300;
+
+/** Ultimato run (RG-10.2): min(300, 20 × clean + 10 × wounded + 100 on victory). */
+export function rogueXp(cleanRounds: number, woundedRounds: number, victory: boolean): number {
+  const clean = Math.max(0, Math.floor(cleanRounds));
+  const wounded = Math.max(0, Math.floor(woundedRounds));
+  return Math.min(ROGUE_XP_CAP, 20 * clean + 10 * wounded + (victory ? 100 : 0));
 }
 
 export function incidentXp(grade: IncidentGrade, postmortemGrade?: IncidentGrade | null): number {

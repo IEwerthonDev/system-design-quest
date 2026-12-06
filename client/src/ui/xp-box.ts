@@ -48,8 +48,21 @@ export function levelLabel(xp: number, short = false): string {
   return t(short ? 'xp.levelShort' : 'xp.level').replace('{n}', String(l.level)).replace('{title}', t(`level.title.${l.title}`));
 }
 
-export function xpLineLabel(line: XpLine, ctx: { problem?: Problem; score?: number }): string {
+export interface XpBoxContext {
+  problem?: Problem;
+  score?: number;
+  /** Ultimato run whose rounds the `rogue` line describes. */
+  rogue?: { cleanRounds: number; woundedRounds: number };
+}
+
+export function xpLineLabel(line: XpLine, ctx: XpBoxContext): string {
   switch (line.key) {
+    case 'rogue':
+      return t(line.detail === 'victory' ? 'xp.line.rogueVictory' : 'xp.line.rogue')
+        .replace('{clean}', String(ctx.rogue?.cleanRounds ?? 0))
+        .replace('{wounded}', String(ctx.rogue?.woundedRounds ?? 0));
+    case 'alreadyEarned':
+      return t(ctx.rogue ? 'xp.line.rogueAlready' : 'xp.line.alreadyEarned');
     case 'quest': {
       const base = ctx.problem ? BASE_XP[ctx.problem.difficulty] : 0;
       return t('xp.line.quest').replace('{score}', `${ctx.score ?? 0}%`).replace('{base}', String(base));
@@ -73,7 +86,7 @@ export function renderXpBox(
   host: HTMLElement,
   outcome: Pick<ProgressOutcome, 'xpGained' | 'breakdown' | 'unlocked'>,
   totalXp: number,
-  ctx: { problem?: Problem; score?: number } = {},
+  ctx: XpBoxContext = {},
 ): HTMLElement {
   injectStyles();
   const box = document.createElement('div');

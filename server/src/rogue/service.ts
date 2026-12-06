@@ -11,7 +11,6 @@ import {
   type RogueStore,
 } from './store';
 
-export const ROGUE_SUBMITS_PER_HOUR = 10;
 const STATS_TTL_SECONDS = 40 * 24 * 3600;
 const DAILY_GRACE_MS = 60 * 60 * 1000;
 
@@ -19,8 +18,7 @@ export type RogueSubmitCode = ReplayCode | 'DAILY_EXPIRED';
 
 export type RogueSubmitOutcome =
   | { ok: true; score: number; result: RunResult; official: boolean; rank: number | null; summary: RunSummary }
-  | { ok: false; status: 422; code: RogueSubmitCode; index?: number }
-  | { ok: false; status: 429; code: 'RATE_LIMITED' };
+  | { ok: false; status: 422; code: RogueSubmitCode; index?: number };
 
 export interface RogueService {
   submit(input: { userId: string; nickname: string; log: unknown }): Promise<RogueSubmitOutcome>;
@@ -46,9 +44,6 @@ export function createRogueService(store: RogueStore, now: () => number = Date.n
     async submit({ userId, nickname, log }) {
       const nowMs = now();
       const today = utcDay(new Date(nowMs));
-      const hour = Math.floor(nowMs / 3_600_000);
-      if ((await store.incr(`rogue:rate:${userId}:${hour}`, 3600)) > ROGUE_SUBMITS_PER_HOUR) return { ok: false, status: 429, code: 'RATE_LIMITED' };
-
       const replay = replayRun(log);
       if (!replay.ok) {
         await stat(today, `reject:${replay.code}`);

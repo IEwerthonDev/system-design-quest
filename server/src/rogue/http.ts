@@ -90,7 +90,6 @@ export async function handleRogueRequest(options: HandleRogueRequestOptions): Pr
     }
     try {
       const out = await service.submit({ userId: user!.userId, nickname: user!.publicNickname ?? '', log });
-      if (!out.ok && out.status === 429) return { status: 429, headers: { 'Retry-After': '3600' }, body: { error: 'Rate limit exceeded', code: out.code } };
       if (!out.ok) return { status: 422, body: { error: 'Run rejected', code: out.code, ...(out.index != null ? { index: out.index } : {}) } };
       return { status: 200, body: { ok: true, score: out.score, result: out.result, official: out.official, rank: out.rank } };
     } catch (err) {
