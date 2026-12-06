@@ -4,12 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
  * Quadro de missões nos seis tamanhos de MOBILE.md §6 (projetos mobile do playwright.config.ts): com uma missão
  * bloqueada à vista e o Arquivo aberto, nada rola na horizontal, nenhum alvo tem menos de 44px e girar não recarrega.
  */
-const PROGRESS = JSON.stringify({
-  completions: {
-    'url-shortener': { problemId: 'url-shortener', verdict: 'PASS', score: 88, completedAt: '2026-12-01T00:00:00.000Z' },
-    youtube: { problemId: 'youtube', verdict: 'PASS', score: 90, completedAt: '2026-11-01T00:00:00.000Z' },
-  },
-});
+const PROGRESS = JSON.stringify({ v: 2, quests: { 'url-shortener': { problemId: 'url-shortener', bestScore: 88, bestVerdict: 'PASS', bestXp: 88, updatedAt: '2026-12-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], firstPassAt: '2026-12-01T00:00:00.000Z', sealed: true }, youtube: { problemId: 'youtube', bestScore: 90, bestVerdict: 'PASS', bestXp: 180, updatedAt: '2026-11-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], firstPassAt: '2026-11-01T00:00:00.000Z', sealed: true } }, incidents: {}, achievements: {}, counters: { comparisons: 0, survivedEvents: [] } });
 
 async function openBoard(page: Page) {
   await page.addInitScript((progress) => {
