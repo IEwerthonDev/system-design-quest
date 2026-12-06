@@ -80,11 +80,11 @@ function injectStyles(): void {
     .sdq-rogue-strip[hidden] { display: none; }
     .sdq-rogue-strip[data-rows="2"] { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; }
     .sdq-rogue-strip__row { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    html.sdq-rogue-on.sdq-rogue-boons { --cv-incident: 84px; }
+    html.sdq-rogue-on.sdq-rogue-boons { --cv-incident: 96px; }
     .sdq-rogue-strip::-webkit-scrollbar { display: none; }
     .sdq-rogue-strip__k { flex: none; color: var(--g-dust); }
     .sdq-rogue-chip {
-      flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 10px 2px 8px;
+      flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 8px; box-sizing: border-box;
       border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); background: var(--g-stone); color: var(--g-bone);
       font: 500 14px var(--g-font-body); cursor: pointer;
     }
@@ -95,7 +95,7 @@ function injectStyles(): void {
     .sdq-rogue-chip__tier { font: 600 12px var(--g-font-mono); color: var(--g-ash); }
     .sdq-rogue-chip__when { color: var(--g-dust); }
     .sdq-rogue-strip__relics { margin-left: auto; flex: none; color: var(--g-dust); }
-    html.sdq-rogue-on { --cv-incident: 44px; }
+    html.sdq-rogue-on { --cv-incident: 46px; }
     html.sdq-rogue-on #blueprint-root { top: calc(var(--cv-top) + var(--cv-hud, 0px) + var(--cv-incident, 44px)) !important; }
     html.sdq-rogue-on .sdq-sim-controls__rps,
     html.sdq-rogue-on .sdq-sim-controls__field--traffic,

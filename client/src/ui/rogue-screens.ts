@@ -4,6 +4,7 @@ import { loadNickname } from '../storage/nickname';
 import { rogueBlessingScreen } from './rogue-boon';
 import { rogueCrossroadsScreen } from './rogue-crossroads';
 import { renderRogueEnd, type RogueEndDeps } from './rogue-end';
+import { isolateModal } from './rogue-interlude';
 
 /**
  * Plug points for the screens between waves (T19 Encruzilhada, T29 Bênção, T21 fim). The session mounts the
@@ -36,6 +37,7 @@ export function rogueEndScreen(deps: RogueEndDeps = {}, nickname: () => string |
     layer.setAttribute('data-testid', 'rogue-end-layer');
     layer.style.cssText = 'position:fixed;inset:0;z-index:60;overflow:auto;overscroll-behavior:contain;background:var(--g-abyss)';
     host.append(layer);
+    const release = isolateModal(layer);
     const handle = renderRogueEnd(
       layer,
       { state, log: ctx.controller.log(), nickname: nickname() },
@@ -46,6 +48,7 @@ export function rogueEndScreen(deps: RogueEndDeps = {}, nickname: () => string |
     layer.querySelector<HTMLElement>('#sdq-rend-title')?.focus();
     return {
       destroy() {
+        release();
         handle.destroy();
         layer.remove();
       },

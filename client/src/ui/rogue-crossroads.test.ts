@@ -95,6 +95,22 @@ describe('Encruzilhada (T19, RG-12)', () => {
     expect(c.state()).toMatchObject({ status: 'ended', result: 'cashout' });
   });
 
+  it('is modal: what is behind is inert and hidden while it is open, and comes back after', () => {
+    const behind = document.createElement('button');
+    host.append(behind);
+    const c = atCrossroads(24);
+    const screen = mount(c);
+    const late = document.createElement('div');
+    host.append(late);
+    return Promise.resolve().then(() => {
+      expect(behind.getAttribute('aria-hidden')).toBe('true');
+      expect(late.getAttribute('aria-hidden')).toBe('true');
+      screen.destroy();
+      expect(behind.hasAttribute('aria-hidden')).toBe(false);
+      expect(late.hasAttribute('aria-hidden')).toBe(false);
+    });
+  });
+
   it('rarity and danger come as word + icon, never colour alone', () => {
     const c = atCrossroads(24);
     mount(c);

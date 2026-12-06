@@ -65,9 +65,8 @@ function injectStyles(): void {
     .sdq-codex__facts dd { color: var(--g-ash); }
     .sdq-codex__empty { font-size: 14px; color: var(--g-ash); }
     @media ${MQ.desktop} {
-      html.sdq-rogue-on .sdq-cv-panel__tabrow { gap: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-      html.sdq-rogue-on .sdq-cv-panel__tabrow::-webkit-scrollbar { display: none; }
-      html.sdq-rogue-on .sdq-cv-panel__tabrow .sdq-cv-tab { padding: 0 6px; }
+      html.sdq-rogue-on .sdq-cv-panel__tabrow { gap: 0; }
+      html.sdq-rogue-on .sdq-cv-panel__tabrow .sdq-cv-tab { padding: 0 5px; min-width: 44px; justify-content: center; }
     }
   `;
   document.head.append(style);

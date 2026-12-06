@@ -75,7 +75,7 @@ function injectStyles(): void {
     .sdq-ri__main { width: min(1320px, 100% - 48px); margin: 0 auto; padding: 24px 0 20px; display: grid; gap: 16px; align-content: start; }
     .sdq-ri__intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 32px; align-items: end; }
     .sdq-ri__intro h1 { font: 700 44px/1.05 var(--g-font-display); }
-    .sdq-ri__intro h1:focus { outline: none; }
+    .sdq-ri__intro h1:focus, .sdq-ri__intro h1:focus-visible { outline: none; box-shadow: none; }
     .sdq-ri__lead { font-size: 17px; color: var(--g-ash); max-width: 66ch; }
     .sdq-ri__sublead { font-size: 15px; color: var(--g-dust); max-width: 66ch; margin-top: 4px !important; }
     .sdq-ri__active { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; font-size: 14px; color: var(--g-dust); }
@@ -354,6 +354,42 @@ export function runTrack(state: RunState, rules: Ruleset, kind: 'crossroads' | '
   return sec;
 }
 
+/**
+ * Modal isolation: everything outside `root` becomes `inert` and hidden from assistive tech while the
+ * screen is open (the canvas behind cannot be reached by Tab, touch or a screen reader). Returns the undo.
+ */
+export function isolateModal(root: HTMLElement): () => void {
+  const touched = new Map<HTMLElement, { inert: boolean; hidden: string | null }>();
+  const hide = (el: Element): void => {
+    if (!(el instanceof HTMLElement) || touched.has(el) || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+    touched.set(el, { inert: el.inert === true, hidden: el.getAttribute('aria-hidden') });
+    el.inert = true;
+    el.setAttribute('aria-hidden', 'true');
+  };
+  const observers: MutationObserver[] = [];
+  for (let node: HTMLElement | null = root; node && node !== document.body; node = node.parentElement) {
+    const keep = node;
+    const parent = node.parentElement;
+    if (!parent) break;
+    for (const sib of [...parent.children]) if (sib !== keep) hide(sib);
+    if (typeof MutationObserver === 'function') {
+      const mo = new MutationObserver((records) => {
+        for (const r of records) for (const added of r.addedNodes) if (added !== keep && added instanceof Element) hide(added);
+      });
+      mo.observe(parent, { childList: true });
+      observers.push(mo);
+    }
+  }
+  return () => {
+    for (const mo of observers) mo.disconnect();
+    for (const [el, prev] of touched) {
+      el.inert = prev.inert;
+      if (prev.hidden == null) el.removeAttribute('aria-hidden');
+      else el.setAttribute('aria-hidden', prev.hidden);
+    }
+  };
+}
+
 export function button(label: string, testId: string, primary = false): HTMLButtonElement {
   const b = el('button', `sdq-ri__btn${primary ? ' sdq-ri__btn--primary' : ''}`, label);
   b.type = 'button';
@@ -404,8 +440,20 @@ export function mountInterlude(host: HTMLElement, options: InterludeOptions): In
     }
   });
   host.append(root);
+  const release = isolateModal(root);
   h1.focus({ preventScroll: true });
-  return { root, group, note, exit, risk, primary, destroy: () => root.remove() };
+  return {
+    root,
+    group,
+    note,
+    exit,
+    risk,
+    primary,
+    destroy: () => {
+      release();
+      root.remove();
+    },
+  };
 }
 
 /**
