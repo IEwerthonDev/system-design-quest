@@ -352,8 +352,9 @@ out();
   const capStops = g.reduce((a, r) => a + r.capBound, 0) / Math.max(1, g.reduce((a, r) => a + r.waves, 0));
   out('## Leitura');
   out();
-  out(`- O teto do \`${rules.id}\` quase não segura o \`greedy\`: o Tesouro o para em ${fmt(capStops * 100, 0)} % das ondas e ele vence ${pct(greedyWins, SEEDS)} das corridas só somando réplicas onde a previsão da aba Ultimato aponta. A corrida não é impossível nem trivial (o \`idle\` sempre quebra), mas fica fácil para quem itera na previsão. Os bots têm previsão perfeita e tentam até 14 vezes por rodada, então a taxa de vitória de quem joga de verdade deve ser menor.`);
-  out('- Mudar o teto muda custo/teto, dano de custo e o bônus de eficiência de cada onda: corridas já gravadas no ruleset publicado dariam outra pontuação no replay. Por isso nenhum número foi trocado aqui; um teto novo exige um ruleset novo (`v3`) ao lado do atual, com o replay de cada corrida usando o ruleset com que foi jogada. A tabela de teto alternativo abaixo (quando o script roda com `--proposal-cap`) mostra o candidato que deixa o `greedy` passar da R6 na maioria sem vencer quase sempre.');
+  out(`- Com o Tesouro do \`${rules.id}\` o teto para o \`greedy\` em ${fmt(capStops * 100, 0)} % das ondas e ele vence ${pct(greedyWins, SEEDS)} das corridas só somando réplicas onde a previsão da aba Ultimato aponta. O \`idle\` sempre quebra, então a corrida não é trivial; os bots têm previsão perfeita e tentam até 14 vezes por rodada, então a taxa de vitória de quem joga de verdade deve ser menor.`);
+  out('- O teto era `400 + 0,5 × rps` (o `greedy` vencia 65 %, o `textbook` 56 %). Como o Ultimato nunca foi jogado no ar (UI atrás de `VITE_ULTIMATUM_ENABLED`), não há corrida gravada para preservar e o `v2` foi alterado no lugar, sem `v3`. Rode com `--proposal-cap 400,0.5` para comparar com o teto antigo.');
+  out('- Os bônus de Tesouro ficaram como estavam: a recompensa "Tesouro: +$X" é fixa por perigo e rodada e os Créditos de nuvem multiplicam o teto (×1,12), e nenhuma linha deste relatório aponta excesso (dano de custo 0, `greedy` perto do alvo). Se o Tesouro ganho começar a anular o teto, o ajuste previsto é ×0,7 na recompensa.');
   out('- Bênçãos sem efeito na previsão da onda (as de Integridade, runa, Encruzilhada e carga de Rollback) aparecem com 0 % porque o bot só escolhe pelo dano evitado previsto; isso é limite do bot, não prova de Bênção fraca.');
   out('- O `cache-first` quase não difere do `greedy` porque a runa de Cache depende da recompensa da carta, e os bots escolhem pelo mal menor, não pela recompensa.');
   out();
@@ -377,5 +378,6 @@ if (PROPOSALS.length > 0) {
   Object.assign(rules.cap, published);
   out();
 }
+out('Decisão do usuário (sessão 11): teto 300 + 0,35×rps.');
 writeFileSync(OUT, `${lines.join('\n')}\n`);
 console.log(lines.join('\n'));

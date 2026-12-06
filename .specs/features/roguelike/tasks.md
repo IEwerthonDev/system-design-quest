@@ -148,7 +148,7 @@ A Fase 7 depende de T7–T10 (efeitos, onda, gerador, reducer) e de T18–T19 (H
 **Aceite:**
 - [x] Bots `idle`, `greedy`, `cache-first`, `textbook` rodam 200 sementes cada em < 60 s localmente.
 - [x] Relatório com rodada da quebra, rodada do saque, pick rate e dano médio por maldição.
-- [ ] Metas do design §7.2 verificadas; o que falhar vira ajuste no ruleset (`v1` ainda não publicado) com o número antigo e o novo no relatório. *Verificadas: as 4 metas falham (o `idle` chega à R6 em 65 de 200 sementes, o `greedy` vence 65 %, o `textbook` 56 %, e um caso isolado de 48 de dano no grau I); o `v2` já está publicado, então nada mudou: o relatório traz o teto atual e dois candidatos para um `v3`.*
+- [ ] Metas do design §7.2 verificadas; o que falhar vira ajuste no ruleset (`v1` ainda não publicado) com o número antigo e o novo no relatório. *Verificadas: as 4 metas falham (o `idle` chega à R6 em 65 de 200 sementes, o `greedy` vence 65 %, o `textbook` 56 %, e um caso isolado de 48 de dano no grau I); o relatório trouxe o teto atual e dois candidatos. Sessão 11: o usuário escolheu `300 + 0,35 × rps` e o `v2` mudou no lugar (o modo nunca foi jogado no ar); agora o `greedy` vence 29 %, o `textbook` 24 % (cumpre), o `idle` ainda chega à R6 em 65 sementes e o pior caso de grau I subiu para 60.*
 
 ## Fase 4 · Servidor
 

@@ -37,6 +37,11 @@ describe('rogue controller (T15, RG-01)', () => {
     expect(window.__GAME_STATE__.rogue).toMatchObject({ round: 1, status: 'building', integrity: 100, spoils: 0, curses: [], offer: null, result: null });
   });
 
+  it('the next wave shows the Tesouro of the ruleset: round 1 at 1,000 RPS has a $650 ceiling', () => {
+    const c = createRogueController({ start: { kind: 'free', seed: 123 }, mode: 'rogue', storage, trackFn });
+    expect(c.nextWave()).toEqual({ round: 1, rps: 1000, capUsd: 650 });
+  });
+
   it('the daily run uses the same seed for everyone on the same UTC day and another one the next day', () => {
     const a = createRogueController({ start: { kind: 'daily', date: '2026-12-06' }, mode: 'rogue', storage: memoryStorage(), trackFn });
     const b = createRogueController({ start: { kind: 'daily', date: '2026-12-06' }, mode: 'rogue', storage: memoryStorage(), trackFn });
