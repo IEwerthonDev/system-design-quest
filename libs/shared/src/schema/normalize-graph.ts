@@ -194,7 +194,6 @@ export function withHitRate<T extends CacheConfig | CdnConfig>(config: T, target
 export const DEFAULT_RETRY_BUDGET_PCT = 20;
 export const MAX_RETRY_BUDGET_PCT = 1000;
 export const DEFAULT_KAFKA_RETENTION_HOURS = 168;
-export const DETAIL_BONUS_CAP = 15;
 
 const LB_ALGORITHMS: readonly LbAlgorithm[] = ['round_robin', 'least_conn', 'ip_hash'];
 const MQ_DURABILITIES: readonly MqDurability[] = ['memory', 'disk'];

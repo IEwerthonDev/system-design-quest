@@ -13,6 +13,7 @@ import {
   type JudgePartialResult,
   type JudgeResult,
   type Locale,
+  type MissionWorkload,
   type ReqCoverageItem,
   type StructuralReport,
   type Verdict,
@@ -166,6 +167,12 @@ function defaultCoverageExplanation(
   return 'Não há componente ou caminho de dados claro cobrindo este requisito declarado.';
 }
 
+/** The mission load (AD-069) the measured clauses use; the free lab keeps the player's own load. */
+function missionLoad(input: JudgeInput): { workload?: MissionWorkload } {
+  const mission = input.mode === 'sandbox' ? undefined : getMission(input.problemId);
+  return mission ? { workload: mission.workload } : {};
+}
+
 /**
  * Coverage for every declared requirement: graph analysis is the base (AD-036), and LLM items
  * matched by normalized text may only downgrade the status — never invent "covered" (JR-02).
@@ -184,6 +191,7 @@ export function buildRequirementCoverage(
     requirements: input.requirements,
     graph: input.graph,
     locale,
+    ...missionLoad(input),
   });
 
   return base.map((item) => {
@@ -315,6 +323,7 @@ function structuralCoverage(input: JudgeInput, locale: Locale): ReqCoverageItem[
     requirements: input.requirements,
     graph: input.graph,
     locale,
+    ...missionLoad(input),
   });
 }
 

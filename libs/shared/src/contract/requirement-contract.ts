@@ -137,6 +137,7 @@ export function evaluateRequirementContract(input: RequirementContractInput): Co
       },
       graph,
       locale,
+      ...(mission ? { workload: mission.workload } : {}),
     });
     for (const c of custom) {
       const hit = coverage.find((item) => item.requirement === c.text && item.type === c.type);

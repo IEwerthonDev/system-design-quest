@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateMission, getMission, getProblem, isSealed, localizeProblem, MISSION_FIXTURES, MISSIONS, type JudgeInput, type JudgePartialResult, type JudgeResult } from '@sdq/shared';
+import { evaluateMission, getMission, getProblem, isSealed, localizeProblem, MISSION_FIXTURES, MISSIONS, type ArchitectureGraph, type ComponentNode, type JudgeInput, type JudgePartialResult, type JudgeResult } from '@sdq/shared';
 import { judgeStructuralOnly, judgeSubmission } from './dual-judge';
 import type { LlmClient } from './mock-llm-client';
 
@@ -10,10 +10,32 @@ const stub = (score: number): LlmClient => ({
   },
 });
 
-const input = (id: string, level: 'bad' | 'ok' | 'great', locale: 'pt-BR' | 'en', signed = true): JudgeInput => ({
+const NOTE = 'Quorum everywhere, exactly-once delivery and extra shards so it survives anything we can imagine at any scale.';
+
+/** Same reference, plus pricey knobs that move no goal: quorum/strong reads, exactly-once, extra shards and replicas, long notes. */
+function overengineer(graph: ArchitectureGraph): ArchitectureGraph {
+  const tune = (node: ComponentNode): ComponentNode => {
+    const c = node.config;
+    const config =
+      c?.kind === 'nosql_db'
+        ? { ...c, consistency: 'quorum' as const, shardCount: c.shardCount * 2 }
+        : c?.kind === 'sql_db'
+          ? { ...c, shardCount: c.shardCount * 2, replicationFactor: Math.max(3, c.replicationFactor) }
+          : c?.kind === 'mq'
+            ? { ...c, delivery: 'exactly_once' as const, durability: 'disk' as const }
+            : c?.kind === 'kafka'
+              ? { ...c, replicationFactor: Math.max(3, c.replicationFactor), retentionHours: Math.max(24 * 30, c.retentionHours) }
+              : c;
+    const client = node.type === 'client_web' || node.type === 'client_mobile';
+    return { ...node, ...(config ? { config } : {}), ...(client ? {} : { replicas: (node.replicas ?? 1) * 2, implementationNotes: NOTE }) };
+  };
+  return { ...graph, nodes: graph.nodes.map(tune) };
+}
+
+const input = (id: string, level: 'bad' | 'ok' | 'great' | 'over', locale: 'pt-BR' | 'en', signed = true): JudgeInput => ({
   problemId: id,
   requirements: signed ? localizeProblem(getProblem(id)!, locale).suggestedRequirements : { functional: [], nonFunctional: [] },
-  graph: MISSION_FIXTURES[`${id}/${level}`]!,
+  graph: level === 'over' ? overengineer(MISSION_FIXTURES[`${id}/great`]!) : MISSION_FIXTURES[`${id}/${level}`]!,
   mode: 'study',
   locale,
 });
@@ -48,5 +70,14 @@ describe.each(MISSIONS.map((m) => m.id))('score regression (C5): %s', (id) => {
     const result = judgeStructuralOnly(input(id, 'great', 'pt-BR', false));
     expect(result.verdict).not.toBe('PASS');
     expect(result.contract?.skipped.length).toBeGreaterThan(0);
+  });
+
+  it('overengineering the great reference never scores higher than the reference', async () => {
+    const great = judgeStructuralOnly(input(id, 'great', 'pt-BR'));
+    const over = judgeStructuralOnly(input(id, 'over', 'pt-BR'));
+    expect(over.score).toBeLessThanOrEqual(great.score);
+    const greatAi = await judgeSubmission(input(id, 'great', 'pt-BR'), stub(70));
+    const overAi = await judgeSubmission(input(id, 'over', 'pt-BR'), stub(70));
+    expect(overAi.score).toBeLessThanOrEqual(greatAi.score);
   });
 });

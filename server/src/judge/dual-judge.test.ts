@@ -133,7 +133,9 @@ describe('buildRequirementCoverage', () => {
       'Redirect HTTP 302',
       '100k read RPS',
     ]);
-    expect(coverage.every((item) => item.status !== 'missing')).toBe(true);
+    expect(coverage.slice(0, 2).every((item) => item.status !== 'missing')).toBe(true);
+    expect(coverage[2]!.explanation).toMatch(/simulad|simulated/i);
+    expect(coverage[2]!.explanation).toMatch(/100[.,]000 RPS/);
     expect(coverage.every((item) => item.explanation.length > 0)).toBe(true);
   });
 
@@ -445,7 +447,6 @@ describe('judgeStructuralOnly', () => {
         problemId: URL_SHORTENER_ID,
         depth: 'baseline',
         scoreHint: 40,
-        detailBonus: 0,
         blockers: [{ title: 'No cache', explanation: 'x', howToImprove: '', whyItMatters: 'y', severity: 'blocker' }],
         majors: [],
         strengths: [],

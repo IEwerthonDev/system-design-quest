@@ -47,7 +47,6 @@ export type {
 export {
   BASE_RPS,
   DEFAULT_SIMULATION,
-  DETAIL_BONUS_CAP,
   SANDBOX_PROBLEM_ID,
   defaultConfigForType,
   hasAbsoluteWorkload,
@@ -182,7 +181,7 @@ export {
   verdictToSessionStatus,
 } from './schema/design-session';
 export { applyVerdictRules, isBlocker } from './judge/apply-verdict';
-export { evaluateStructuralRubric, computeDetailBonus } from './judge/evaluate-structural-rubric';
+export { evaluateStructuralRubric } from './judge/evaluate-structural-rubric';
 export {
   BUDGET_MAX_PENALTY,
   BUDGET_NEAR_RATIO,
