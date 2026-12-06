@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getProblem, normalizeGraph, type ArchitectureGraph } from '@sdq/shared';
 import { evaluateStructuralRubric } from './evaluate-structural-rubric';
+import { cacheFor } from '../simulation/cache-fixture';
 
 function emptyGraph(): ArchitectureGraph {
   return normalizeGraph({ nodes: [], edges: [] });
@@ -138,7 +139,7 @@ describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
     expect(report.codes).not.toContain('store-without-cache');
   });
 
-  it('hitRate-too-low on url-shortener changes structural outcome vs adequate hitRate', () => {
+  it('hitRate-too-low on url-shortener: a cache too small for the working set scores lower than one sized for 95% (AD-080)', () => {
     const problem = getProblem('url-shortener');
     expect(problem).toBeDefined();
     if (!problem) return;
@@ -150,7 +151,7 @@ describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
         type: type as ArchitectureGraph['nodes'][number]['type'],
         label: type,
         position: { x: i * 2, y: 0, z: 0 },
-        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 10 } } : {}),
+        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 99, ...cacheFor(10) } } : {}),
       })),
       edges: [],
     });
@@ -160,7 +161,7 @@ describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
         type: type as ArchitectureGraph['nodes'][number]['type'],
         label: type,
         position: { x: i * 2, y: 0, z: 0 },
-        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 95 } } : {}),
+        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 0, ...cacheFor(95) } } : {}),
       })),
       edges: [],
     });
@@ -176,54 +177,28 @@ describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
     expect(lowReport.scoreHint).toBeLessThan(highReport.scoreHint);
   });
 
-  it('awards capped detailBonus for deliberate configs and notes when no blockers', () => {
-    const problem = getProblem('url-shortener');
-    expect(problem).toBeDefined();
-    if (!problem) return;
-
-    const sparse = evaluateStructuralRubric({
-      problem,
-      locale: 'en',
-      graph: {
-        nodes: problem.rubric.expectedComponents.map((c) => c.split('|')[0]!).map((type, i) => ({
-          id: `n${i}`,
-          type: type as ArchitectureGraph['nodes'][number]['type'],
-          label: type,
-          position: { x: i * 40, y: 0 },
-        })),
-        edges: [],
-      },
+  it('gives no points for configs or notes that move no metric (no overengineering bonus)', () => {
+    const problem = getProblem('url-shortener')!;
+    const types = problem.rubric.expectedComponents.map((c) => c.split('|')[0]!);
+    const build = (fancy: boolean): ArchitectureGraph => ({
+      nodes: types.map((type, i) => ({
+        id: `n${i}`,
+        type: type as ArchitectureGraph['nodes'][number]['type'],
+        label: type,
+        position: { x: i * 40, y: 0 },
+        ...(fancy ? { implementationNotes: 'Quorum everywhere, exactly-once delivery and many shards for future scale, just in case.' } : {}),
+        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 0, ...cacheFor(10) } } : {}),
+        ...(fancy && type === 'sql_db'
+          ? { config: { kind: 'sql_db' as const, shardCount: 8, partitioningStrategy: 'hash' as const, keySkew: 0, accessPattern: 'read_write' as const, topologyRole: 'primary' as const, replicationFactor: 3, consistency: 'strong' as const } }
+          : {}),
+      })),
+      edges: [],
     });
-    const detailed = evaluateStructuralRubric({
-      problem,
-      locale: 'en',
-      graph: {
-        nodes: problem.rubric.expectedComponents.map((c) => c.split('|')[0]!).map((type, i) => ({
-          id: `n${i}`,
-          type: type as ArchitectureGraph['nodes'][number]['type'],
-          label: type,
-          position: { x: i * 40, y: 0 },
-          implementationNotes:
-            type === 'cache_redis'
-              ? 'Cache-aside with LRU; target 95% hit rate on redirect path at peak RPS.'
-              : undefined,
-          ...(type === 'cache_redis'
-            ? {
-                config: {
-                  kind: 'cache' as const,
-                  hitRate: 95,
-                  eviction: 'lru' as const,
-                  maxMemoryGb: 16,
-                },
-              }
-            : {}),
-        })),
-        edges: [],
-      },
-    });
-    expect(detailed.detailBonus).toBeGreaterThan(sparse.detailBonus);
-    expect(detailed.detailBonus).toBeLessThanOrEqual(15);
-    expect(detailed.scoreHint).toBeGreaterThanOrEqual(sparse.scoreHint);
+    const plain = evaluateStructuralRubric({ problem, locale: 'en', graph: build(false) });
+    const fancy = evaluateStructuralRubric({ problem, locale: 'en', graph: build(true) });
+    expect(plain.majors.length).toBeGreaterThan(0);
+    expect(fancy.scoreBeforeBudget).toBeLessThanOrEqual(plain.scoreBeforeBudget);
+    expect(fancy).not.toHaveProperty('detailBonus');
   });
 
   it('fires auto-increment-db-ids major when unique-id-gen graph includes sql_db', () => {

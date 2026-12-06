@@ -36,7 +36,7 @@ Scale-critical configs (AD-028) cover only cache/CDN/SQL/MQ/WS/LB. Learners cann
 
 ### P1: Detail bonus ⭐
 
-**AC:** WHEN graph has no structural blockers AND deliberate configs/notes THEN `scoreHint` MAY increase by ≤15 (`detailBonus`). WHEN blockers exist THEN detailBonus is 0.
+**AC (superseded by AD-070 emenda):** configs and notes add no structural points by themselves; they count only through measured goals, the contract and the cost cap.
 
 ### P1: Judge specialist prompts ⭐
 

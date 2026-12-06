@@ -447,7 +447,6 @@ describe('judgeStructuralOnly', () => {
         problemId: URL_SHORTENER_ID,
         depth: 'baseline',
         scoreHint: 40,
-        detailBonus: 0,
         blockers: [{ title: 'No cache', explanation: 'x', howToImprove: '', whyItMatters: 'y', severity: 'blocker' }],
         majors: [],
         strengths: [],
