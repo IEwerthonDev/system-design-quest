@@ -30,6 +30,20 @@ export interface MentorInput {
   /** action 'postmortem': the player's postmortem and the drill it describes (AD-054). */
   postmortem?: PostmortemDraft;
   incident?: IncidentSummary;
+  /** The player's requirements contract as the canvas measures it (F1, C6). */
+  requirements?: MentorRequirement[];
+  /** The mission goals as the engine measures them (C6). */
+  goals?: MentorGoal[];
+}
+
+export interface MentorRequirement {
+  text: string;
+  status: 'covered' | 'partial' | 'missing' | 'out_of_scope';
+}
+
+export interface MentorGoal {
+  title: string;
+  done: boolean;
 }
 
 export interface MentorBudget {

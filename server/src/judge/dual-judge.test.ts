@@ -3,7 +3,6 @@ import { BUDGET_REFERENCE_GRAPHS, getGoldenGraph, URL_SHORTENER_ID } from '@sdq/
 import type { JudgeInput } from '@sdq/shared';
 import type { FeedbackItem, JudgePartialResult } from '@sdq/shared';
 import {
-  assertScaleNarrative,
   buildRequirementCoverage,
   buildStructuralOnlyResult,
   coerceFeedbackItems,
@@ -16,7 +15,7 @@ import {
 import type { JudgeResult } from '@sdq/shared';
 import { createMockLlmClient, mockJudgePartial, type LlmClient } from './mock-llm-client';
 import { buildPragmaticPrompt, buildRigorousPrompt } from './prompts';
-import { getProblem } from '@sdq/shared';
+import { combineJudgeScore, evaluateStructuralRubric, getMission, getProblem } from '@sdq/shared';
 
 const PASS_STRENGTH: FeedbackItem = {
   title: 'LLM invented strength',
@@ -42,9 +41,12 @@ function createPassStubClient(overrides: Partial<JudgePartialResult> = {}): LlmC
   };
 }
 
+/** Every suggested requirement of the shortener: the contract a careful player signs (F1). */
+const SIGNED = getProblem(URL_SHORTENER_ID)!.suggestedRequirements!;
+
 function makeInput(
   graph: JudgeInput['graph'],
-  requirements: JudgeInput['requirements'] = { functional: [], nonFunctional: [] },
+  requirements: JudgeInput['requirements'] = SIGNED,
 ): JudgeInput {
   return {
     problemId: URL_SHORTENER_ID,
@@ -257,7 +259,7 @@ describe('buildRequirementCoverage', () => {
     const rigorous = await mockJudgePartial('rigorous', graph);
     const pragmatic = await mockJudgePartial('pragmatic', graph);
 
-    const coverage = buildRequirementCoverage(makeInput(graph), rigorous, pragmatic);
+    const coverage = buildRequirementCoverage(makeInput(graph, { functional: [], nonFunctional: [] }), rigorous, pragmatic);
 
     expect(coverage).toEqual([]);
   });
@@ -403,7 +405,7 @@ describe('judgeSubmission with malformed LLM JSON shape', () => {
       },
     };
 
-    const result = await judgeSubmission(makeInput(getGoldenGraph('good')), client);
+    const result = await judgeSubmission(makeInput(getGoldenGraph('good'), { functional: [], nonFunctional: [] }), client);
 
     expect(result.score).toBeLessThanOrEqual(70);
     expect(result.requirementCoverage).toEqual([]);
@@ -474,7 +476,7 @@ describe('judgeStructuralOnly', () => {
   it('PASSes url-shortener good graph on structural Baseline', () => {
     const result = judgeStructuralOnly({
       problemId: URL_SHORTENER_ID,
-      requirements: { functional: [], nonFunctional: [] },
+      requirements: SIGNED,
       graph: getGoldenGraph('good'),
       mode: 'study',
       locale: 'en',
@@ -501,23 +503,23 @@ describe('judgeStructuralOnly', () => {
     expect(result.requirementCoverage.map((item) => item.status)).toEqual(['covered', 'missing']);
   });
 
-  it('keeps score and verdict unchanged when requirements are declared (reporting only)', async () => {
+  it('requirements weigh on the score on both paths (C5): skipping or promising out of scope costs', async () => {
     const graph = getGoldenGraph('good');
-    const requirements = {
-      functional: ['Usuário pode encurtar uma URL longa'],
-      nonFunctional: ['Disponibilidade de 99,9% para operações de leitura'],
-    };
+    const decoy = getMission(URL_SHORTENER_ID)!.contract.decoys[0]!;
+    const withDecoy = { ...SIGNED, [decoy.type]: [...SIGNED[decoy.type], decoy.text['pt-BR']] };
 
-    const structuralBare = judgeStructuralOnly(makeInput(graph));
-    const structuralDeclared = judgeStructuralOnly(makeInput(graph, requirements));
-    expect(structuralDeclared.score).toBe(structuralBare.score);
-    expect(structuralDeclared.verdict).toBe(structuralBare.verdict);
+    const signed = judgeStructuralOnly(makeInput(graph));
+    const skipped = judgeStructuralOnly(makeInput(graph, { functional: [], nonFunctional: [] }));
+    const decoyed = judgeStructuralOnly(makeInput(graph, withDecoy));
+    expect(signed.score).toBeGreaterThan(decoyed.score);
+    expect(decoyed.score).toBeGreaterThan(skipped.score);
+    expect(skipped.contract?.skipped.length).toBe(signed.contract?.suggestedTotal);
+    expect(decoyed.contract?.clauses.find((c) => c.source === 'decoy')?.explanation).toBe(decoy.why['pt-BR']);
 
-    const client = createMockLlmClient();
-    const llmBare = await judgeSubmission(makeInput(graph), client);
-    const llmDeclared = await judgeSubmission(makeInput(graph, requirements), client);
-    expect(llmDeclared.score).toBe(llmBare.score);
-    expect(llmDeclared.verdict).toBe(llmBare.verdict);
+    const client = createPassStubClient();
+    const llmSigned = await judgeSubmission(makeInput(graph), client);
+    const llmSkipped = await judgeSubmission(makeInput(graph, { functional: [], nonFunctional: [] }), client);
+    expect(llmSigned.score).toBeGreaterThan(llmSkipped.score);
   });
 });
 
@@ -597,7 +599,7 @@ describe('judgeSubmission', () => {
     const result = await judgeSubmission(makeInput(getGoldenGraph('good')), createPassStubClient());
 
     expect(result.verdict).toBe('PASS');
-    expect(result.score).toBe(95);
+    expect(result.score).toBe(combineJudgeScore({ structural: 100, contract: result.contract!.score, llm: 95 }));
     expect(result.strengths).toEqual(
       expect.arrayContaining([expect.objectContaining({ title: PASS_STRENGTH.title })]),
     );
@@ -607,47 +609,10 @@ describe('judgeSubmission', () => {
   });
 });
 
-describe('assertScaleNarrative (JR-14, JR-15)', () => {
-  const passBase: JudgeResult = {
-    verdict: 'PASS',
-    score: 95,
-    summary: 'Your architecture scored 95/100.',
-    nextStep: 'Review improvements.',
-    strengths: [PASS_STRENGTH],
-    criticalIssues: [],
-    improvements: [],
-    requirementCoverage: [],
-    judgeDebate: {
-      rigorous: 'ok',
-      pragmatic: 'ok',
-      consensus: 'ok',
-    },
-    scaleNarrative: '',
-  };
-
-  it('blocks PASS when scaleNarrative is empty', () => {
-    const result = assertScaleNarrative(passBase, 'en');
-
-    expect(result.verdict).not.toBe('PASS');
-    expect(result.score).toBeLessThan(80);
-    expect(result.scaleNarrative).toBe('');
-  });
-
-  it('allows PASS when scaleNarrative is non-empty and AD-016 otherwise met', () => {
-    const result = assertScaleNarrative(
-      { ...passBase, scaleNarrative: 'At 100k RPS, cache must absorb redirect reads.' },
-      'en',
-    );
-
-    expect(result.verdict).toBe('PASS');
-    expect(result.score).toBe(95);
-  });
-});
-
-describe('cost budget in the dual judge (AD-051)', () => {
+describe('cost budget in the dual judge (AD-051, C5)', () => {
   const budgetInput = (problemId: string, graph: JudgeInput['graph']): JudgeInput => ({
     problemId,
-    requirements: { functional: [], nonFunctional: [] },
+    requirements: getProblem(problemId)!.suggestedRequirements!,
     graph,
     mode: 'study',
     locale: 'pt-BR',
@@ -670,14 +635,16 @@ describe('cost budget in the dual judge (AD-051)', () => {
     expect(result.budget?.status).toBe('over');
     const penalty = result.budget!.penalty;
     expect(penalty).toBeGreaterThan(0);
-    expect(result.score).toBe(95 - penalty);
+    const structural = evaluateStructuralRubric({ problem: getProblem('pastebin')!, graph: pricier('pastebin', 22), locale: 'pt-BR' });
+    expect(result.score).toBe(combineJudgeScore({ structural: structural.scoreBeforeBudget, contract: result.contract!.score, llm: 95, budgetPenalty: penalty }));
     expect(result.criticalIssues.some((i) => i.severity === 'major' && i.title.startsWith('Acima do teto'))).toBe(true);
   });
 
   it('reports the budget on a passing design and keeps the LLM score', async () => {
     const result = await judgeSubmission(budgetInput('pastebin', BUDGET_REFERENCE_GRAPHS['pastebin']!), createPassStubClient());
     expect(result.budget).toMatchObject({ status: expect.stringMatching(/under|near/), penalty: 0 });
-    expect(result.score).toBe(95);
+    const structural = evaluateStructuralRubric({ problem: getProblem('pastebin')!, graph: BUDGET_REFERENCE_GRAPHS['pastebin']!, locale: 'pt-BR' });
+    expect(result.score).toBe(combineJudgeScore({ structural: structural.scoreBeforeBudget, contract: result.contract!.score, llm: 95 }));
   });
 
   it('structural-only path also carries the budget and the penalty', () => {

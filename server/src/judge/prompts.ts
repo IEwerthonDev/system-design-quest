@@ -1,8 +1,13 @@
 import type { JudgeInput, Problem, StructuralReport } from '@sdq/shared';
 import {
+  analyzeTopology,
+  evaluateMission,
+  evaluateRequirementContract,
   evaluateStructuralRubric,
+  getMission,
   isCoreRealismProblem,
   normalizeGraph,
+  withMissionWorkload,
 } from '@sdq/shared';
 import { localeInstruction, resolveJudgeLocale } from './locale';
 
@@ -44,6 +49,40 @@ function formatGraph(input: JudgeInput): string {
     ? `Simulation: running=${sim.running}, speed=${sim.speed}, traffic=${sim.traffic}, readRatio=${sim.readRatio}`
     : 'Simulation: (defaults)';
   return `Components:\n${nodes || '  (none)'}\n\nConnections:\n${edges || '  (none)'}\n\n${simLine}`;
+}
+
+/**
+ * Deterministic context the judges must not contradict (C5): topology findings at the mission load, the
+ * mission goals as the engine measured them and the player's requirements contract.
+ */
+export function formatEngineContext(problem: Problem, input: JudgeInput): string {
+  const locale = resolveJudgeLocale(input);
+  const mission = getMission(problem.id);
+  const graph = mission ? withMissionWorkload(input.graph, mission.workload) : normalizeGraph(input.graph);
+  const findings = graph.nodes.length > 0 ? analyzeTopology(graph) : [];
+  const findingLines = findings.length
+    ? findings.slice(0, 20).map((f) => `- ${f.severity.toUpperCase()} ${f.code}: ${locale === 'en' ? f.reasonEn : f.reasonPt}`)
+    : ['- (no findings)'];
+  const lines = ['Topology findings (deterministic engine, at the mission load):', ...findingLines];
+  if (mission) {
+    const evaluation = evaluateMission(mission, input.graph, locale);
+    lines.push('', 'Mission goals (deterministic engine):');
+    for (const step of mission.steps) {
+      const st = evaluation.steps.find((x) => x.id === step.id);
+      lines.push(`- [${st?.done ? 'x' : ' '}] ${step.title[locale]}: ${step.howToKnow[locale]}`);
+    }
+    lines.push(`- Objective ${evaluation.objectiveDone ? 'met' : 'not met'}: ${mission.objective.text[locale]}`);
+  }
+  if (input.mode !== 'sandbox') {
+    const contract = evaluateRequirementContract({ problem, mission: mission ?? null, requirements: input.requirements, graph: input.graph, locale });
+    if (contract.applicable) {
+      lines.push('', `Requirements contract (what the player promised × what the drawing proves), score ${contract.score}/100:`);
+      for (const c of contract.clauses) lines.push(`- ${c.status.toUpperCase()} [${c.type}] ${c.text}`);
+      for (const k of contract.skipped) lines.push(`- NOT PROMISED [${k.type}] ${k.text}`);
+      lines.push('OUT_OF_SCOPE items were never asked for: say so instead of rewarding them.');
+    }
+  }
+  return lines.join('\n');
 }
 
 function formatStructuralContext(report: StructuralReport): string {
@@ -134,6 +173,8 @@ function buildJudgePrompt(
     ...coreHardTradeOffCue(problem),
     '',
     formatStructuralContext(structural),
+    '',
+    formatEngineContext(problem, input),
     '',
     formatRequirements(input),
     '',

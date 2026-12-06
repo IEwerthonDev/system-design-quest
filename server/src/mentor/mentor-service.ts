@@ -3,6 +3,7 @@ import type {
   Locale,
   MentorAction,
   MentorInput,
+  MentorRequirement,
   MentorResult,
 } from '@sdq/shared';
 import {
@@ -73,6 +74,17 @@ function parseIncident(value: unknown): IncidentSummary | null {
   return out as unknown as IncidentSummary;
 }
 
+function parseList<T>(value: unknown, max: number, item: (r: Record<string, unknown>) => T | null): T[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const out: T[] = [];
+  for (const raw of value.slice(0, max)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const parsed = item(raw as Record<string, unknown>);
+    if (parsed) out.push(parsed);
+  }
+  return out.length ? out : undefined;
+}
+
 function parseBudget(value: unknown): MentorInput['budget'] | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const b = value as Record<string, unknown>;
@@ -119,6 +131,13 @@ export function parseMentorRequestBody(
     return { ok: false, message: 'locale must be "en" or "pt-BR" when provided' };
   }
   const budget = parseBudget(record.budget);
+  const requirements = parseList(record.requirements, 20, (r) =>
+    typeof r.text === 'string' && ['covered', 'partial', 'missing', 'out_of_scope'].includes(String(r.status))
+      ? { text: r.text.slice(0, 300), status: r.status as MentorRequirement['status'] }
+      : null,
+  );
+  const goals = parseList(record.goals, 12, (r) => (typeof r.title === 'string' && typeof r.done === 'boolean' ? { title: r.title.slice(0, 200), done: r.done } : null));
+  const problemBrief = typeof record.problemBrief === 'string' && record.problemBrief.trim() ? record.problemBrief.slice(0, 2_000) : undefined;
   let postmortem: PostmortemDraft | undefined;
   let incident: IncidentSummary | undefined;
   if (record.action === 'postmortem') {
@@ -133,6 +152,9 @@ export function parseMentorRequestBody(
     ok: true,
     input: {
       ...(budget ? { budget } : {}),
+      ...(requirements ? { requirements } : {}),
+      ...(goals ? { goals } : {}),
+      ...(problemBrief ? { problemBrief } : {}),
       ...(postmortem ? { postmortem } : {}),
       ...(incident ? { incident } : {}),
       action: record.action,

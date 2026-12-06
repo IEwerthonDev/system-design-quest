@@ -140,7 +140,7 @@ export type {
   JudgeBudget,
 } from './schema/judge';
 export { INTERVIEW_TIME_LIMIT_MS, parseGameMode } from './schema/judge';
-export type { MentorAction, MentorBudget, MentorInput, MentorResult } from './schema/mentor';
+export type { MentorAction, MentorBudget, MentorGoal, MentorInput, MentorRequirement, MentorResult } from './schema/mentor';
 export { MENTOR_ACTIONS, MENTOR_REQUEST_ACTIONS } from './schema/mentor';
 export { buildMentorPrompt } from './mentor/mentor-prompt';
 export { SANDBOX_PROBLEM } from './problems/index';
