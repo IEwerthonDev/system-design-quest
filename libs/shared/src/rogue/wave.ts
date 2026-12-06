@@ -17,7 +17,7 @@ import {
 } from './effects';
 import { buildPrereqContext, matches, nodesMatching, type PrereqContext } from './prereq';
 import type { RelicId } from './relics';
-import { roundCapUsd, roundRps, type Ruleset } from './rules';
+import { loadAt, roundCapUsd, roundRps, type Ruleset } from './rules';
 import { stream } from './rng';
 import { waveDamage, isEfficient, type DamageBreakdown } from './score';
 
@@ -39,6 +39,12 @@ export interface WaveSegment {
   hottestPct: number;
   /** Percent of the reads answered with old data in this stretch; absent when none. */
   staleReadPct?: number;
+  /** Load multiplier of the wave profile in this stretch (1 = the round's RPS). */
+  load?: number;
+  /** Which drawing of the live wave was in effect (0 = the one sealed at the start). */
+  rev?: number;
+  /** Monthly cost of that drawing. */
+  costUsd?: number;
 }
 
 export interface WaveResult {
@@ -163,55 +169,136 @@ interface Timed {
   scale: number;
 }
 
-/** 60 simulated seconds at the round's load with every active curse, relic and hook (design §4). */
-export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Ruleset, opts: WaveOptions = {}): WaveResult {
-  const hooks = opts.hooks ?? {};
+/** One drawing of a live wave: in effect from game second `at` until the next entry (or the end). */
+export interface TimelineEntry {
+  at: number;
+  graph: ArchitectureGraph;
+}
+
+interface Prepared {
+  at: number;
+  until: number;
+  graph: ArchitectureGraph;
+  g0: ArchitectureGraph;
+  base: SimulationEvaluation;
+  steady: CurseInstance[];
+  timed: Timed[];
+  extra: ReturnType<NonNullable<WaveHooks['stretch']>> | Record<string, never>;
+  costUsd: number;
+  loaded: Map<number, ArchitectureGraph>;
+}
+
+interface WaveContext {
+  rps: number;
+  slo: SloSpec;
+  curses: CurseInstance[];
+  relics: Set<RelicId>;
+  seconds: number;
+  entries: Prepared[];
+  rules: Ruleset;
+}
+
+function prepareWave(timeline: readonly TimelineEntry[], state: WaveState, rules: Ruleset, hooks: WaveHooks): WaveContext {
+  if (timeline.length === 0) throw new Error('A wave needs a drawing');
   const rps = roundRps(state.round, rules);
   const bound = state.curses.map((c) => curseInstance(c));
   const curses = hooks.curses ? hooks.curses(bound) : bound;
   const slo = effectiveSlo(rules.slo, curses);
-  const g0 = waveGraph(graph, rps, slo, rules);
-  const base = evaluateSimulation(g0, null);
-  const ctx = buildPrereqContext(g0, { round: state.round });
   const relics = new Set(state.relics.map((r) => r.relicId));
-  const placed = curses
-    .filter((c) => matches(c.def.prereq.anchor, ctx))
-    .map((c) => ({ ...c, targetId: c.def.prereq.targetSel ? resolveTarget(c, ctx, base) : null }))
-    .filter((c) => !c.def.prereq.targetSel || c.targetId != null);
-
   const seconds = rules.wave.seconds;
-  const strikes = placed
-    .filter((c) => c.def.timing === 'strike')
-    .map((c) => ({ curse: c, start: strikeStart(state.seed, state.round, c.def.id, rules) }))
-    .sort((a, b) => a.start - b.start);
-  const timed: Timed[] = strikes.map(({ curse, start }) => {
-    const len = hooks.strikeSeconds ? hooks.strikeSeconds(curse, strikeLength(curse, rules)) : strikeLength(curse, rules);
-    const scale = hooks.strikeScale ? hooks.strikeScale(curse, start, strikes) : 1;
-    return { curse, start, end: Math.min(seconds, start + len), scale };
+  const entries = timeline.map((entry, k): Prepared => {
+    const g0 = waveGraph(entry.graph, rps, slo, rules);
+    const base = evaluateSimulation(g0, null);
+    const ctx = buildPrereqContext(g0, { round: state.round });
+    const placed = curses
+      .filter((c) => matches(c.def.prereq.anchor, ctx))
+      .map((c) => ({ ...c, targetId: c.def.prereq.targetSel ? resolveTarget(c, ctx, base) : null }))
+      .filter((c) => !c.def.prereq.targetSel || c.targetId != null);
+    const strikes = placed
+      .filter((c) => c.def.timing === 'strike')
+      .map((c) => ({ curse: c, start: strikeStart(state.seed, state.round, c.def.id, rules) }))
+      .sort((a, b) => a.start - b.start);
+    const timed: Timed[] = strikes.map(({ curse, start }) => {
+      const len = hooks.strikeSeconds ? hooks.strikeSeconds(curse, strikeLength(curse, rules)) : strikeLength(curse, rules);
+      const scale = hooks.strikeScale ? hooks.strikeScale(curse, start, strikes) : 1;
+      return { curse, start, end: Math.min(seconds, start + len), scale };
+    });
+    let costMap = relicCostByNode(g0, base.costByNode ?? {}, relics);
+    if (hooks.costByNode) costMap = hooks.costByNode(g0, costMap, base);
+    return {
+      at: k === 0 ? 0 : entry.at,
+      until: timeline[k + 1]?.at ?? seconds,
+      graph: entry.graph,
+      g0,
+      base,
+      steady: placed.filter((c) => c.def.timing !== 'strike'),
+      timed,
+      extra: hooks.stretch ? hooks.stretch(g0, base) : {},
+      costUsd: Object.values(costMap).reduce((sum, v) => sum + v, 0),
+      loaded: new Map([[1, g0]]),
+    };
   });
-  const steady = placed.filter((c) => c.def.timing !== 'strike');
-  const points = new Set<number>([0, seconds, ...timed.flatMap((t) => [t.start, t.end])]);
-  if (steady.some((c) => c.def.timing === 'progressive')) {
-    points.add(seconds / 3);
-    points.add((2 * seconds) / 3);
+  return { rps, slo, curses, relics, seconds, entries, rules };
+}
+
+function entryAt(ctx: WaveContext, t: number): number {
+  let k = 0;
+  for (let i = 1; i < ctx.entries.length; i++) if (ctx.entries[i]!.at <= t) k = i;
+  return k;
+}
+
+/** The drawing in effect at game second t, with the curses that act then and the load of the profile. */
+function stretchAt(ctx: WaveContext, k: number, t: number) {
+  const e = ctx.entries[k]!;
+  const third = (t < ctx.seconds / 3 ? 0 : t < (2 * ctx.seconds) / 3 ? 1 : 2) as 0 | 1 | 2;
+  const active: CurseInstance[] = [
+    ...e.steady.map((c) => ({ ...c, third })),
+    ...e.timed.filter((x) => x.start <= t && t < x.end).map((x) => ({ ...x.curse, scale: x.curse.scale * x.scale })),
+  ];
+  const mul = loadAt(t, ctx.rules);
+  let g = e.loaded.get(mul);
+  if (!g) {
+    g = waveGraph(e.graph, Math.round(ctx.rps * mul), ctx.slo, ctx.rules);
+    e.loaded.set(mul, g);
+  }
+  const stretch = resolveStretch(g, { curses: active, relics: ctx.relics, ...e.extra });
+  return { active, mul, stretch, evaluation: evaluateSimulation(stretch.graph, stretch.chaos) };
+}
+
+/** 60 simulated seconds at the round's load with every active curse, relic and hook (design §4). */
+export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Ruleset, opts: WaveOptions = {}): WaveResult {
+  return runWaveTimeline([{ at: 0, graph }], state, rules, opts);
+}
+
+/**
+ * Live wave (onda ao vivo): each stretch is simulated with the drawing in effect at its start, so a fix made at
+ * second t changes every stretch after t. Cost is the time-weighted average of the drawings (each one billed for
+ * the seconds it stood). One entry = the sealed drawing for the whole wave.
+ */
+export function runWaveTimeline(timeline: readonly TimelineEntry[], state: WaveState, rules: Ruleset, opts: WaveOptions = {}): WaveResult {
+  const hooks = opts.hooks ?? {};
+  const ctx = prepareWave(timeline, state, rules, hooks);
+  const { seconds, slo, entries, relics } = ctx;
+  const points = new Set<number>([0, seconds]);
+  for (const step of rules.wave.profile) points.add(step.from).add(step.to);
+  for (const e of entries) {
+    points.add(e.at);
+    for (const t of e.timed) for (const x of [t.start, t.end]) if (x > e.at && x < e.until) points.add(x);
+    if (e.steady.some((c) => c.def.timing === 'progressive')) for (const x of [seconds / 3, (2 * seconds) / 3]) if (x > e.at && x < e.until) points.add(x);
   }
   const cuts = [...points].filter((t) => t >= 0 && t <= seconds).sort((a, b) => a - b);
-  const extra = hooks.stretch ? hooks.stretch(g0, base) : {};
 
   const segments: WaveSegment[] = [];
   const segmentCurses: CurseInstance[][] = [];
+  const segmentEntry: number[] = [];
   for (let i = 0; i + 1 < cuts.length; i++) {
     const t0 = cuts[i]!;
     const t1 = cuts[i + 1]!;
-    const third = (t0 < seconds / 3 ? 0 : t0 < (2 * seconds) / 3 ? 1 : 2) as 0 | 1 | 2;
-    const active: CurseInstance[] = [
-      ...steady.map((c) => ({ ...c, third })),
-      ...timed.filter((t) => t.start <= t0 && t0 < t.end).map((t) => ({ ...t.curse, scale: t.curse.scale * t.scale })),
-    ];
-    const stretch = resolveStretch(g0, { curses: active, relics, ...extra });
-    const ev = evaluateSimulation(stretch.graph, stretch.chaos);
+    const k = entryAt(ctx, t0);
+    const { active, mul, stretch, evaluation: ev } = stretchAt(ctx, k, t0);
     const hot = hottestNode(stretch.graph, ev);
     segmentCurses.push(active);
+    segmentEntry.push(k);
     segments.push({
       t0,
       t1,
@@ -221,38 +308,30 @@ export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Rules
       ingressRps: ev.ingressRps,
       hottestId: hot.id,
       hottestPct: hot.pct,
+      load: mul,
+      rev: k,
+      costUsd: Math.round(entries[k]!.costUsd),
       ...(ev.staleReadPct > 0 ? { staleReadPct: ev.staleReadPct } : {}),
     });
   }
 
-  let served = 0;
-  let failed = 0;
-  let breach = 0;
-  let stale = 0;
-  for (const s of segments) {
-    const dt = s.t1 - s.t0;
-    stale += (s.staleReadPct ?? 0) * s.ingressRps * dt;
-    served += s.ingressRps * dt;
-    failed += (1 - s.availability / 100) * s.ingressRps * dt;
-    if (s.p99 > slo.p99Ms) breach += dt;
-  }
+  const totals = accumulate(segments, seconds, slo);
   const flask = relics.has('budget_flask') ? 1.5 : 1;
-  const budget = (1 - slo.availability / 100) * served * flask;
-  const budgetUsedPct = budget > 0 ? Math.round((failed / budget) * 1000) / 10 : 0;
-
-  let costMap = relicCostByNode(g0, base.costByNode ?? {}, relics);
-  if (hooks.costByNode) costMap = hooks.costByNode(g0, costMap, base);
-  const costUsd = Math.round(Object.values(costMap).reduce((s, v) => s + v, 0));
-  const capUsd = Math.round(roundCapUsd(state.round, state.bonusCapUsd, rules) * curseCapMultiplier(curses) * (hooks.capMultiplier ?? 1));
-  const staleReadPct = served > 0 ? Math.round((stale / served) * 100) / 100 : 0;
+  const budget = (1 - slo.availability / 100) * totals.served * flask;
+  const budgetUsedPct = budget > 0 ? Math.round((totals.failed / budget) * 1000) / 10 : 0;
+  const costUsd = Math.round(entries.reduce((sum, e) => sum + e.costUsd * (e.until - e.at), 0) / seconds);
+  const capUsd = Math.round(roundCapUsd(state.round, state.bonusCapUsd, rules) * curseCapMultiplier(ctx.curses) * (hooks.capMultiplier ?? 1));
+  const staleReadPct = totals.served > 0 ? Math.round((totals.stale / totals.served) * 100) / 100 : 0;
+  const breach = totals.breach;
   const damage = waveDamage(budgetUsedPct, breach, costUsd, capUsd, rules, staleReadPct);
   const clean = budgetUsedPct <= 100 && breach <= rules.wave.p99GraceS && costUsd <= capUsd && staleReadPct <= rules.consistency.staleReadSloPct;
   const peak = segments.reduce<WaveSegment | null>((best, s) => (best == null || s.hottestPct > best.hottestPct ? s : best), null);
-  const neck = opts.withBottleneck ? bottleneckExplain(g0, peak, peak ? segmentCurses[segments.indexOf(peak)]! : []) : null;
+  const peakIndex = peak ? segments.indexOf(peak) : -1;
+  const neck = opts.withBottleneck ? bottleneckExplain(entries[entries.length - 1]!.g0, peak ? entries[segmentEntry[peakIndex]!]!.g0 : null, peak, peak ? segmentCurses[peakIndex]! : []) : null;
 
   return {
     round: state.round,
-    rps,
+    rps: ctx.rps,
     segments,
     availabilityMin: Math.min(...segments.map((s) => s.availability)),
     p99Max: Math.max(...segments.map((s) => s.p99)),
@@ -265,7 +344,7 @@ export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Rules
     outcome: clean ? 'clean' : 'wounded',
     damage,
     efficient: isEfficient(costUsd, capUsd, rules),
-    dangerSum: curses.reduce((s, c) => s + c.def.danger * c.tier, 0),
+    dangerSum: ctx.curses.reduce((s, c) => s + c.def.danger * c.tier, 0),
     peakPct: peak?.hottestPct ?? 0,
     peakNodeId: peak?.hottestId ?? null,
     bottleneckLabel: neck?.bottleneckLabel ?? null,
@@ -273,10 +352,57 @@ export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Rules
   };
 }
 
-function bottleneckExplain(g0: ArchitectureGraph, peak: WaveSegment | null, active: readonly CurseInstance[]) {
+function accumulate(segments: readonly WaveSegment[], until: number, slo: SloSpec) {
+  let served = 0;
+  let failed = 0;
+  let breach = 0;
+  let stale = 0;
+  let cost = 0;
+  for (const s of segments) {
+    const dt = Math.max(0, Math.min(s.t1, until) - s.t0);
+    if (dt <= 0) continue;
+    stale += (s.staleReadPct ?? 0) * s.ingressRps * dt;
+    served += s.ingressRps * dt;
+    failed += (1 - s.availability / 100) * s.ingressRps * dt;
+    cost += (s.costUsd ?? 0) * dt;
+    if (s.p99 > slo.p99Ms) breach += dt;
+  }
+  return { served, failed, breach, stale, cost };
+}
+
+/** What a live wave has done up to game second t: the part of the whole wave's error budget burned, seconds over the p99, damage so far (cost is settled at the end). */
+export interface WaveSoFar {
+  t: number;
+  budgetUsedPct: number;
+  p99BreachS: number;
+  /** Time-weighted cost of the drawings so far, per month. */
+  costUsd: number;
+  damage: number;
+}
+
+export function waveSoFar(wave: WaveResult, t: number, rules: Ruleset, budgetFlask = false): WaveSoFar {
+  const all = accumulate(wave.segments, rules.wave.seconds, wave.slo);
+  const now = accumulate(wave.segments, t, wave.slo);
+  const budget = (1 - wave.slo.availability / 100) * all.served * (budgetFlask ? 1.5 : 1);
+  const budgetUsedPct = budget > 0 ? Math.round((now.failed / budget) * 1000) / 10 : 0;
+  const staleReadPct = all.served > 0 ? now.stale / all.served : 0;
+  const damage = waveDamage(budgetUsedPct, now.breach, 0, wave.capUsd, rules, staleReadPct);
+  return { t, budgetUsedPct, p99BreachS: now.breach, costUsd: t > 0 ? Math.round(now.cost / Math.min(t, rules.wave.seconds)) : 0, damage: damage.total };
+}
+
+/** The live board at game second t: the drawing in effect with the curses acting then, as the canvas should paint it. */
+export function waveMomentAt(timeline: readonly TimelineEntry[], state: WaveState, rules: Ruleset, t: number, opts: Pick<WaveOptions, 'hooks'> = {}): { graph: ArchitectureGraph; evaluation: SimulationEvaluation; active: CurseId[]; load: number; hottestId: string | null; hottestPct: number } {
+  const ctx = prepareWave(timeline, state, rules, opts.hooks ?? {});
+  const k = entryAt(ctx, t);
+  const { active, mul, stretch, evaluation } = stretchAt(ctx, k, t);
+  const hot = hottestNode(stretch.graph, evaluation);
+  return { graph: stretch.graph, evaluation, active: active.map((c) => c.def.id), load: mul, hottestId: hot.id, hottestPct: hot.pct };
+}
+
+function bottleneckExplain(g0: ArchitectureGraph, peakGraph: ArchitectureGraph | null, peak: WaveSegment | null, active: readonly CurseInstance[]) {
   const head = findHeadroom(g0);
   const peakId = peak?.hottestId ?? null;
-  const node = peakId ? g0.nodes.find((n) => n.id === peakId) : undefined;
+  const node = peakId ? (peakGraph ?? g0).nodes.find((n) => n.id === peakId) : undefined;
   const aimed = active.filter((c) => c.targetId === peakId);
   const pushing = aimed.length > 0 ? aimed : active;
   return {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dailySeed, isUtcDate, parseSeed, utcDay } from './daily';
 import { hash32, stream, weightedSampleWithoutReplacement } from './rng';
-import { getRuleset, isCrossroadsRound, roundCapUsd, roundRps, ROGUE_RULES_V2 } from './rules';
+import { getRuleset, isCrossroadsRound, roundCapUsd, roundRps, ROGUE_RULES_V3 } from './rules';
 
 function take(rng: () => number, n: number): number[] {
   return Array.from({ length: n }, () => rng());
@@ -23,8 +23,8 @@ describe('ruleset', () => {
   });
 
   it('starts with six unlocked types and finds rulesets by id', () => {
-    expect(ROGUE_RULES_V2.startUnlocked).toHaveLength(6);
-    expect(getRuleset('v2')).toBe(ROGUE_RULES_V2);
+    expect(ROGUE_RULES_V3.startUnlocked).toHaveLength(6);
+    expect(getRuleset('v3')).toBe(ROGUE_RULES_V3);
     expect(getRuleset('v9')).toBeNull();
     expect(getRuleset('__proto__')).toBeNull();
   });

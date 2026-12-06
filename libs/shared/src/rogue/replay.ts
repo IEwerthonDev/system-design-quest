@@ -45,7 +45,7 @@ export interface RunSummary {
 
 export type ReplayOutcome = { ok: true; state: RunState; summary: RunSummary } | { ok: false; code: ReplayCode; index?: number };
 
-const COMMAND_KINDS = new Set(['seal', 'choose', 'reroll', 'cashout', 'useRelic', 'bless']);
+const COMMAND_KINDS = new Set(['seal', 'edit', 'finish', 'choose', 'reroll', 'cashout', 'useRelic', 'bless']);
 
 /** Shape and limits of a submitted log, before any simulation runs. */
 export function parseRunLog(input: unknown): { ok: true; log: RunLog } | { ok: false; code: ReplayCode } {
