@@ -86,8 +86,39 @@ describe('Cache indisponível vira miss (BALANCEAMENTO §10 item 9)', () => {
 
   it('cache que é o único caminho até o banco e cai não some com as leituras', () => {
     const down = evaluateSimulation(onlyThroughCache(), { eventId: 'instance_crash', targetNodeId: 'cache' });
-    expect(down.edgeRps['cache-db']).toBe(900);
+    expect(down.edgeRps['cache-db']).toBe(1000);
     expect(down.readLatency.p50).toBeGreaterThan(evaluateSimulation(onlyThroughCache()).readLatency.p50);
+  });
+});
+
+describe('Escrita atravessa o cache em série até o banco', () => {
+  it('cache como único caminho: o banco recebe as escritas (write-through) e só os misses de leitura', () => {
+    const ev = evaluateSimulation(onlyThroughCache());
+    expect(ev.edgeRps['cache-db']).toBe(90 + 100);
+    expect(ev.runtime.db!.servedRps).toBe(190);
+  });
+
+  it('app que também escreve no banco: o cache não repassa a escrita (write-around, sem contar duas vezes)', () => {
+    const ev = evaluateSimulation(seriesCache());
+    expect(ev.edgeRps['cache-db']).toBe(90);
+    expect(ev.edgeRps['app-db']).toBe(100);
+    expect(ev.runtime.db!.servedRps).toBe(190);
+  });
+
+  it('a escrita em série custa a ida ao banco e cai no banco se o cache cair', () => {
+    const up = evaluateSimulation(onlyThroughCache());
+    const aside = evaluateSimulation(asideCache());
+    expect(up.writeLatency.p50).toBeGreaterThanOrEqual(aside.writeLatency.p50);
+    const down = evaluateSimulation(onlyThroughCache(), { eventId: 'instance_crash', targetNodeId: 'cache' });
+    expect(down.runtime.db!.servedRps).toBe(1000);
+    expect(down.availability).toBeCloseTo(evaluateSimulation(noCache()).availability, 2);
+  });
+
+  it('réplica só de leitura atrás do cache não recebe escrita', () => {
+    const g = onlyThroughCache();
+    const replica: ComponentConfig = { ...sql, topologyRole: 'replica' } as ComponentConfig;
+    const ev = evaluateSimulation({ ...g, nodes: g.nodes.map((n) => (n.id === 'db' ? { ...n, config: replica } : n)) });
+    expect(ev.edgeRps['cache-db']).toBe(90);
   });
 });
 
