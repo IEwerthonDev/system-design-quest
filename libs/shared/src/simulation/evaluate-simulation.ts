@@ -55,6 +55,8 @@ export interface SimulationEvaluation {
   edgeRps: Record<string, number>;
   /** Excess traffic answered 429 by per-key rate limiters; outside the availability SLI. */
   excessRejectedRps: number;
+  /** Monthly cost of each node in USD (cents precision); sums to `monthlyCostUsd` up to rounding. */
+  costByNode?: Record<string, number>;
 }
 
 const BACKLOG_WINDOW_SECONDS = 60;
@@ -218,8 +220,9 @@ export function celebrityBurst(graph: ArchitectureGraph, edgeFactor: Record<stri
   return Object.fromEntries(targets.map((id) => [id, perEdge]));
 }
 
-function monthlyCost(graph: ArchitectureGraph, flows: Record<string, NodeFlow>): number {
+function monthlyCost(graph: ArchitectureGraph, flows: Record<string, NodeFlow>): { total: number; byNode: Record<string, number> } {
   let total = 0;
+  const byNode: Record<string, number> = {};
   for (const node of graph.nodes) {
     const p = profileOf(node.type);
     const c = node.config;
@@ -229,9 +232,11 @@ function monthlyCost(graph: ArchitectureGraph, flows: Record<string, NodeFlow>):
     if (c?.kind === 'kafka') units *= Math.max(1, Math.ceil(c.replicationFactor));
     const f = flows[node.id]!;
     const requests = (f.served.r + f.served.w) * SECONDS_PER_MONTH;
-    total += p.monthlyCostUsd * units + (requests / 1_000_000) * p.costPerMillionRequestsUsd;
+    const cost = p.monthlyCostUsd * units + (requests / 1_000_000) * p.costPerMillionRequestsUsd;
+    byNode[node.id] = Math.round(cost * 100) / 100;
+    total += cost;
   }
-  return Math.round(total);
+  return { total: Math.round(total), byNode };
 }
 
 function isResolvedEffects(chaos: ChaosContext | ChaosEffects): chaos is ChaosEffects {
@@ -347,6 +352,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
   const errorRate = 1 - success;
   const availability = success * 100;
 
+  const cost = monthlyCost(normalized, flows);
   const servedAtSources = sources.reduce((s, id) => s + flows[id]!.served.r + flows[id]!.served.w, 0);
 
   return {
@@ -364,11 +370,12 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     readLatency: latencyOf(readDist),
     writeLatency: latencyOf(writeDist),
     servedRps: Math.round(servedAtSources * Math.max(0, success)),
-    monthlyCostUsd: monthlyCost(normalized, flows),
+    monthlyCostUsd: cost.total,
     edgeRps: Object.fromEntries(Object.entries(edgeRps).map(([id, rps]) => [id, Math.round(rps)])),
     excessRejectedRps: Math.round(
       normalized.nodes.reduce((sum, n) => sum + (shedsExcessPerKey(n) ? flows[n.id]!.excessOffered - flows[n.id]!.excessServed : 0), 0),
     ),
+    costByNode: cost.byNode,
   };
 }
 

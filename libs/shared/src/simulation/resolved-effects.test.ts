@@ -22,3 +22,13 @@ describe('evaluateSimulation with resolved effects', () => {
   });
 });
 
+describe('costByNode', () => {
+  it('sums to the monthly cost within one dollar in five fixtures', () => {
+    for (const key of ['url-shortener/great', 'rate-limiter/great', 'chat-system/ok', 'news-feed/great', 'delivery-app/great']) {
+      const ev = evaluateSimulation(MISSION_FIXTURES[key]!, null);
+      const sum = Object.values(ev.costByNode ?? {}).reduce((s, v) => s + v, 0);
+      expect(Math.abs(Math.round(sum) - ev.monthlyCostUsd)).toBeLessThanOrEqual(1);
+      expect(Object.keys(ev.costByNode ?? {}).sort()).toEqual(normalizeGraph(MISSION_FIXTURES[key]!).nodes.map((n) => n.id).sort());
+    }
+  });
+});
