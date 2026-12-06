@@ -177,7 +177,19 @@ function ingressSplit(sim: SimulationSettings): { r: number; w: number } {
   return { r: total * frac, w: total * (1 - frac) };
 }
 
-const RETRY_FIXED_POINT_MAX_ITERATIONS = 24;
+/** Plain iteration settles most drawings in one or two steps; past this the curve is too flat and a bracketed secant (Illinois) takes over. */
+const RETRY_PLAIN_ITERATIONS = 3;
+const RETRY_SECANT_ITERATIONS = 24;
+
+/** Most attempts per request each retrying gateway may send: 1 + its retry budget. */
+function retryCeilings(graph: ArchitectureGraph): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const node of graph.nodes) {
+    const c = node.config;
+    if (c?.kind === 'api_gateway' && c.retryMax > 0) out[node.id] = 1 + (c.retryBudgetPct ?? DEFAULT_RETRY_BUDGET_PCT) / 100;
+  }
+  return out;
+}
 
 /** Attempts per request each gateway would send given how often one attempt succeeds, held to its retry budget. */
 function retryAttempts(ctx: FlowContext, flows: Record<string, NodeFlow>, paths: ReturnType<typeof createPathEvaluator>): Record<string, number> {
@@ -344,12 +356,60 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
   let flow = propagate(normalized, offered, capMult, {}, flowOptions);
   let paths = evaluatePaths(flow, attempts);
   const retrying = normalized.nodes.some((n) => n.config?.kind === 'api_gateway' && n.config.retryMax > 0);
-  for (let i = 0; retrying && i < RETRY_FIXED_POINT_MAX_ITERATIONS; i++) {
-    const next = retryAttempts(flow.ctx, flow.flows, paths);
-    if (settled(attempts, next)) break;
+  const runWith = (next: Record<string, number>) => {
     attempts = next;
     flow = propagate(normalized, offered, capMult, amplificationOf(flow.ctx, attempts), flowOptions);
     paths = evaluatePaths(flow, attempts);
+  };
+  let converged = !retrying;
+  for (let i = 0; retrying && i < RETRY_PLAIN_ITERATIONS; i++) {
+    const next = retryAttempts(flow.ctx, flow.flows, paths);
+    if (settled(attempts, next)) {
+      converged = true;
+      break;
+    }
+    runWith(next);
+  }
+  if (!converged) {
+    const ceiling = retryCeilings(normalized);
+    const ids = Object.keys(ceiling);
+    const gap = (x: Record<string, number>, fx: Record<string, number>) => Object.fromEntries(ids.map((id) => [id, (fx[id] ?? 1) - (x[id] ?? 1)]));
+    let lo = { ...attempts };
+    let gLo = gap(lo, retryAttempts(flow.ctx, flow.flows, paths));
+    const hi: Record<string, number> = { ...ceiling };
+    runWith(hi);
+    let gHi = gap(hi, retryAttempts(flow.ctx, flow.flows, paths));
+    let side: Record<string, number> = {};
+    for (let i = 0; i < RETRY_SECANT_ITERATIONS; i++) {
+      const guess: Record<string, number> = {};
+      for (const id of ids) {
+        const l = lo[id] ?? 1;
+        const h = hi[id]!;
+        const gl = gLo[id]!;
+        const gh = gHi[id]!;
+        guess[id] = gl <= 0 ? l : gh >= 0 ? h : l + (gl * (h - l)) / (gl - gh);
+      }
+      runWith(guess);
+      const g = gap(guess, retryAttempts(flow.ctx, flow.flows, paths));
+      let done = true;
+      const nextSide: Record<string, number> = {};
+      for (const id of ids) {
+        if (Math.abs(g[id]!) > RETRY_ATTEMPTS_TOLERANCE * guess[id]!) done = false;
+        if (g[id]! > 0) {
+          lo = { ...lo, [id]: guess[id]! };
+          gLo = { ...gLo, [id]: g[id]! };
+          nextSide[id] = 1;
+          if (side[id] === 1) gHi = { ...gHi, [id]: gHi[id]! / 2 };
+        } else {
+          hi[id] = guess[id]!;
+          gHi = { ...gHi, [id]: g[id]! };
+          nextSide[id] = -1;
+          if (side[id] === -1) gLo = { ...gLo, [id]: gLo[id]! / 2 };
+        }
+      }
+      side = nextSide;
+      if (done) break;
+    }
   }
   const { ctx, flows, edgeRps } = flow;
   const inputs = inputsFor(flow, attempts);
