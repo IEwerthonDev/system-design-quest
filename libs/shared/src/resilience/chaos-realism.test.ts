@@ -62,11 +62,12 @@ describe('chaos behaves like production', () => {
     expect(sturdy.availability).toBeGreaterThan(99);
   });
 
-  it('gateway retries absorb a flapping connection', () => {
+  it('gateway retries absorb a flapping connection, up to the retry budget', () => {
     const noRetry = evaluateSimulation(web({ appReplicas: 3, dbRf: 2, gatewayRetries: 0 }), { eventId: 'connection_flap', targetNodeId: 'app' });
     const retry = evaluateSimulation(web({ appReplicas: 3, dbRf: 2, gatewayRetries: 2 }), { eventId: 'connection_flap', targetNodeId: 'app' });
     expect(noRetry.availability).toBeLessThan(85);
-    expect(retry.availability).toBeGreaterThan(98);
+    expect(retry.availability).toBeGreaterThan(noRetry.availability + 10);
+    expect(retry.availability).toBeLessThanOrEqual(noRetry.availability * 1.2 * 1.001);
     expect(retry.p99LatencyMs).toBeGreaterThan(noRetry.p99LatencyMs);
   });
 

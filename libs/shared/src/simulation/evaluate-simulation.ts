@@ -6,6 +6,7 @@ import type {
   SimulationSettings,
 } from '../schema/architecture-graph';
 import {
+  DEFAULT_RETRY_BUDGET_PCT,
   hasAbsoluteWorkload,
   normalizeGraph,
   resolveIngressRps,
@@ -15,8 +16,8 @@ import { resolveChaosEffects } from '../resilience/chaos-modifiers';
 import { CELEBRITY_WINDOW_SECONDS } from '../resilience/mission-events';
 import { profileOf, SECONDS_PER_MONTH } from './component-profiles';
 import { massOf, meanOf, mixture, percentileOf, type LatencyDistribution } from './latency-distribution';
-import { createPathEvaluator, nodeOwnMeanMs } from './request-paths';
-import { forwardEdges, hitRateOf, legitServedFraction, propagate, roleOf, shedsExcessPerKey, type FlowContext, type NodeFlow } from './traffic-flow';
+import { attemptsPerRequest, createPathEvaluator, nodeOwnMeanMs } from './request-paths';
+import { forwardEdges, hitRateOf, propagate, roleOf, shedsExcessPerKey, type FlowContext, type FlowResult, type NodeFlow } from './traffic-flow';
 
 export type { PressureLevel };
 export type { ChaosContext };
@@ -170,26 +171,45 @@ function ingressSplit(sim: SimulationSettings): { r: number; w: number } {
   return { r: total * frac, w: total * (1 - frac) };
 }
 
-function retryAmplification(ctx: FlowContext, flows: Record<string, NodeFlow>): Record<string, number> {
-  const amp: Record<string, number> = {};
+const RETRY_FIXED_POINT_MAX_ITERATIONS = 24;
+const RETRY_FIXED_POINT_TOLERANCE = 1e-3;
+
+/** Attempts per request each gateway would send given how often one attempt succeeds, held to its retry budget. */
+function retryAttempts(ctx: FlowContext, flows: Record<string, NodeFlow>, paths: ReturnType<typeof createPathEvaluator>): Record<string, number> {
+  const attempts: Record<string, number> = {};
   for (const node of ctx.nodes.values()) {
-    if (node.config?.kind !== 'api_gateway' || node.config.retryMax <= 0) continue;
-    const seen = new Set<string>();
-    const stack = forwardEdges(ctx, node.id).map((e) => e.to);
-    let worst = 0;
-    while (stack.length > 0) {
-      const id = stack.pop()!;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      worst = Math.max(worst, 1 - legitServedFraction(flows[id]!));
-      if (roleOf(ctx.nodes.get(id)!) !== 'queue') stack.push(...forwardEdges(ctx, id).map((e) => e.to));
-    }
-    if (worst <= 0) continue;
-    for (const e of forwardEdges(ctx, node.id)) {
-      amp[e.to] = Math.max(amp[e.to] ?? 1, 1 + node.config.retryMax * worst);
-    }
+    const c = node.config;
+    if (c?.kind !== 'api_gateway' || c.retryMax <= 0) continue;
+    const flow = flows[node.id]!;
+    const total = flow.served.r + flow.served.w;
+    if (total <= 0) continue;
+    const wanted =
+      (flow.served.r * attemptsPerRequest(paths.attemptSuccess(node.id, 'read'), c.retryMax) +
+        flow.served.w * attemptsPerRequest(paths.attemptSuccess(node.id, 'write'), c.retryMax)) /
+      total;
+    const budget = 1 + (c.retryBudgetPct ?? DEFAULT_RETRY_BUDGET_PCT) / 100;
+    const value = Math.min(wanted, budget);
+    if (value > 1 + 1e-9) attempts[node.id] = value;
+  }
+  return attempts;
+}
+
+function amplificationOf(ctx: FlowContext, attempts: Record<string, number>): Record<string, number> {
+  const amp: Record<string, number> = {};
+  for (const [id, value] of Object.entries(attempts)) {
+    for (const e of forwardEdges(ctx, id)) amp[e.to] = Math.max(amp[e.to] ?? 1, value);
   }
   return amp;
+}
+
+function settled(a: Record<string, number>, b: Record<string, number>): boolean {
+  const ids = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const id of ids) {
+    const x = a[id] ?? 1;
+    const y = b[id] ?? 1;
+    if (Math.abs(x - y) > RETRY_FIXED_POINT_TOLERANCE * Math.max(x, y)) return false;
+  }
+  return true;
 }
 
 /** Edge multipliers from the workload's fan-out rules (BALANCEAMENTO §10 item 12). */
@@ -278,16 +298,10 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     connections: sim.concurrentUsers ?? 0,
     edgeExtra: effects?.fanOutBurstMessages ? celebrityBurst(normalized, edgeFactor, effects.fanOutBurstMessages) : {},
   };
-  const firstPass = propagate(normalized, offered, capMult, {}, flowOptions);
-  const amplification = retryAmplification(firstPass.ctx, firstPass.flows);
-  const { ctx, flows, edgeRps, edgeLoad } = Object.keys(amplification).length > 0
-    ? propagate(normalized, offered, capMult, amplification, flowOptions)
-    : firstPass;
-
   const failoverEnabled = !normalized.nodes.some((n) => n.config?.kind === 'lb' && !n.config.healthCheck);
-  const inputs = {
-    ctx,
-    flows,
+  const inputsFor = (flow: FlowResult, attempts: Record<string, number>) => ({
+    ctx: flow.ctx,
+    flows: flow.flows,
     sim,
     failoverEnabled,
     serviceMultiplier: effects?.serviceMultiplierByNode ?? {},
@@ -295,9 +309,31 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     writeErrorRate: effects?.writeErrorRateByNode ?? {},
     extraRttMs: effects?.extraRttMs ?? 0,
     hopLossRate: effects?.hopLossRate ?? 0,
-    edgeLoad,
+    edgeLoad: flow.edgeLoad,
+    attempts,
+  });
+  const evaluatePaths = (flow: FlowResult, attempts: Record<string, number>) => {
+    const evaluator = createPathEvaluator(inputsFor(flow, attempts));
+    for (const id of flow.ctx.sources) {
+      evaluator.path(id, 'read');
+      evaluator.path(id, 'write');
+    }
+    return evaluator;
   };
-  const paths = createPathEvaluator(inputs);
+
+  let attempts: Record<string, number> = {};
+  let flow = propagate(normalized, offered, capMult, {}, flowOptions);
+  let paths = evaluatePaths(flow, attempts);
+  const retrying = normalized.nodes.some((n) => n.config?.kind === 'api_gateway' && n.config.retryMax > 0);
+  for (let i = 0; retrying && i < RETRY_FIXED_POINT_MAX_ITERATIONS; i++) {
+    const next = retryAttempts(flow.ctx, flow.flows, paths);
+    if (settled(attempts, next)) break;
+    attempts = next;
+    flow = propagate(normalized, offered, capMult, amplificationOf(flow.ctx, attempts), flowOptions);
+    paths = evaluatePaths(flow, attempts);
+  }
+  const { ctx, flows, edgeRps } = flow;
+  const inputs = inputsFor(flow, attempts);
 
   const cacheHit = avgCacheHit(normalized);
   const readFrac = (offered.r) / Math.max(offered.r + offered.w, 1e-9);

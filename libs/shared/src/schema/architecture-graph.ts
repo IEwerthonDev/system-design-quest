@@ -115,6 +115,8 @@ export interface ApiGatewayConfig {
   authRequired: boolean;
   timeoutMs: number;
   retryMax: number;
+  /** Retry budget: extra attempts allowed, in percent of the original traffic. Default 20 via normalize. */
+  retryBudgetPct?: number;
 }
 
 export type StorageClass = 'hot' | 'cold';

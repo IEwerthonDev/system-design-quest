@@ -222,8 +222,8 @@ export const CURSES: readonly CurseDef[] = [
     id: 'retry_storm', family: 'network', rarity: 'magic', danger: 2, timing: 'persistent', maxTier: 3, minRound: 2,
     prereq: { anchor: { has: { type: 'api_gateway' } } },
     namePt: 'Tempestade de retries', nameEn: 'Retry storm',
-    effectPt: 'O gateway passa a repetir até 2 / 3 / 5 vezes o que falha abaixo dele.', effectEn: 'The gateway retries up to 2 / 3 / 5 times whatever fails below it.',
-    counterPt: 'Folga abaixo do gateway; relíquia Disjuntor.', counterEn: 'Headroom below the gateway; Circuit breaker relic.',
+    effectPt: 'O gateway repete até 2 / 3 / 5 vezes o que falha abaixo dele, sem orçamento de retry: a carga multiplica e nenhuma requisição a mais é servida.', effectEn: 'The gateway retries up to 2 / 3 / 5 times whatever fails below it, with no retry budget: load multiplies and not one more request gets served.',
+    counterPt: 'Folga abaixo do gateway; relíquia Disjuntor (devolve o orçamento de retry).', counterEn: 'Headroom below the gateway; Circuit breaker relic (brings the retry budget back).',
   },
   {
     id: 'az_outage', family: 'network', rarity: 'rare', danger: 4, timing: 'strike', maxTier: 3, minRound: 5,

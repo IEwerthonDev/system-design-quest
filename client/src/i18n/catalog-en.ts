@@ -485,6 +485,8 @@ export type UiStringKey =
   | 'config.authRequired'
   | 'config.timeoutMs'
   | 'config.retryMax'
+  | 'config.retryBudget'
+  | 'config.retryBudget.hint'
   | 'config.storageClass'
   | 'config.storageClass.hot'
   | 'config.storageClass.cold'
@@ -1056,6 +1058,8 @@ export const CATALOG_EN: UiCatalog = {
   'config.authRequired': 'Auth required',
   'config.timeoutMs': 'Timeout (ms)',
   'config.retryMax': 'Max retries',
+  'config.retryBudget': 'Retry budget',
+  'config.retryBudget.hint': 'Extra attempts allowed, as a share of traffic. Retrying into a saturated service only adds load.',
   'config.storageClass': 'Storage class',
   'config.storageClass.hot': 'Hot',
   'config.storageClass.cold': 'Cold',

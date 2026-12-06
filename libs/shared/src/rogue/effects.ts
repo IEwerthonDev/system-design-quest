@@ -29,6 +29,7 @@ export interface SloSpec {
   p99Ms: number;
 }
 
+const BREAKER_RETRY_BUDGET_PCT = 10;
 const TIER_K: Record<Tier, number> = { 1: 0.5, 2: 1, 3: 1.5 };
 
 export function tierK(tier: Tier): number {
@@ -98,7 +99,9 @@ export function applyCurseTransform(g: ArchitectureGraph, inst: CurseInstance, r
       return g;
     case 'retry_storm':
       for (const n of g.nodes) {
-        if (n.config?.kind === 'api_gateway') n.config = { ...n.config, retryMax: Math.max(n.config.retryMax, Math.round(lerp(n.config.retryMax, byTier(tier, [2, 3, 5]), s))) };
+        if (n.config?.kind !== 'api_gateway') continue;
+        const retryMax = Math.max(n.config.retryMax, Math.round(lerp(n.config.retryMax, byTier(tier, [2, 3, 5]), s)));
+        n.config = { ...n.config, retryMax, retryBudgetPct: Math.max(n.config.retryBudgetPct ?? 0, retryMax * 100) };
       }
       return g;
     case 'write_burst': {
@@ -272,7 +275,9 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
 /** Relic changes on the copy of the drawing, applied after the curses (they clamp what curses raised). */
 export function applyRelicTransform(g: ArchitectureGraph, relics: ReadonlySet<RelicId>): ArchitectureGraph {
   for (const n of g.nodes) {
-    if (relics.has('circuit_breaker') && n.config?.kind === 'api_gateway') n.config = { ...n.config, retryMax: Math.min(1, n.config.retryMax) };
+    if (relics.has('circuit_breaker') && n.config?.kind === 'api_gateway') {
+      n.config = { ...n.config, retryMax: Math.min(1, n.config.retryMax), retryBudgetPct: Math.min(BREAKER_RETRY_BUDGET_PCT, n.config.retryBudgetPct ?? BREAKER_RETRY_BUDGET_PCT) };
+    }
     if (relics.has('dlq_talisman') && n.config?.kind === 'worker') n.config = { ...n.config, dlq: true };
   }
   return g;

@@ -114,6 +114,9 @@ function injectStyles(): void {
       display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; letter-spacing: 0.04em;
     }
     .sdq-config-popover input[type="range"] { width: 100%; }
+    .sdq-config-popover__hint { margin: -4px 0 10px; color: var(--sdq-text-muted); font-size: 11px; line-height: 1.4; }
+    .sdq-config-popover__readout { display: flex; justify-content: space-between; font-size: 13px; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .sdq-config-popover__readout strong { font-weight: 700; }
     .sdq-config-popover select, .sdq-config-popover input[type="text"], .sdq-config-popover textarea {
       width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(164, 156, 178,0.3);
       color: var(--sdq-text); border-radius: var(--sdq-radius-sm); padding: 6px 8px; font: inherit;
@@ -194,6 +197,14 @@ function appendRangeField(
   });
   field.append(label, slider);
   root.append(field);
+}
+
+function appendHint(root: HTMLElement, text: string, testId: string): void {
+  const hint = document.createElement('p');
+  hint.className = 'sdq-config-popover__hint';
+  hint.setAttribute('data-testid', testId);
+  hint.textContent = text;
+  root.append(hint);
 }
 
 function appendSelectField<T extends string>(
@@ -707,6 +718,16 @@ function renderConfigFields(
           value: cfg.retryMax,
           onChange: (retryMax) => patch({ retryMax }),
         });
+        appendRangeField(section, {
+          label: t('config.retryBudget'),
+          testId: 'config-api-retry-budget',
+          min: 0,
+          max: 100,
+          value: Math.min(100, cfg.retryBudgetPct ?? 20),
+          format: (v) => `${v}%`,
+          onChange: (retryBudgetPct) => patch({ retryBudgetPct }),
+        });
+        appendHint(section, t('config.retryBudget.hint'), 'config-api-retry-budget-hint');
       });
       break;
     }

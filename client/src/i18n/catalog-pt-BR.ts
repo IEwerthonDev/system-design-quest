@@ -216,6 +216,8 @@ export const CATALOG_PT_BR: UiCatalog = {
   'config.authRequired': 'Auth obrigatória',
   'config.timeoutMs': 'Timeout (ms)',
   'config.retryMax': 'Máx. tentativas',
+  'config.retryBudget': 'Orçamento de retry',
+  'config.retryBudget.hint': 'Tentativas extras permitidas, em % do tráfego. Repetir contra um serviço saturado só soma carga.',
   'config.storageClass': 'Classe de storage',
   'config.storageClass.hot': 'Hot',
   'config.storageClass.cold': 'Cold',

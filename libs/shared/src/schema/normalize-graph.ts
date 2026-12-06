@@ -162,6 +162,8 @@ export const DEFAULT_WS_FAN_OUT = 10_000;
 export const DEFAULT_WS_CONNECTIONS_PER_REPLICA = 100_000;
 export const MAX_WS_CONNECTIONS_PER_REPLICA = 1_000_000;
 export const DEFAULT_CACHE_MEMORY_GB = 4;
+export const DEFAULT_RETRY_BUDGET_PCT = 20;
+export const MAX_RETRY_BUDGET_PCT = 1000;
 export const DEFAULT_KAFKA_RETENTION_HOURS = 168;
 export const DETAIL_BONUS_CAP = 15;
 
@@ -298,6 +300,7 @@ export function defaultConfigForType(type: ComponentType): ComponentConfig | und
       authRequired: true,
       timeoutMs: 3000,
       retryMax: 1,
+      retryBudgetPct: DEFAULT_RETRY_BUDGET_PCT,
     };
   }
   if (type === 'object_storage') {
@@ -480,6 +483,7 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
       authRequired: Boolean(raw.authRequired),
       timeoutMs: clamp(Math.round(raw.timeoutMs), 50, 120_000),
       retryMax: clamp(Math.round(raw.retryMax), 0, 10),
+      retryBudgetPct: clamp(Math.round(typeof raw.retryBudgetPct === 'number' && Number.isFinite(raw.retryBudgetPct) ? raw.retryBudgetPct : DEFAULT_RETRY_BUDGET_PCT), 0, MAX_RETRY_BUDGET_PCT),
     };
   }
 
