@@ -1,14 +1,11 @@
 import {
   applyProgressEvent,
   emptyProgress,
-  mergeProgress,
   migrateMissionsV2,
-  migrateV1,
   sanitizeProgress,
   type ProgressEvent,
   type ProgressOutcome,
   type ProgressState,
-  type V1Completion,
 } from '@sdq/shared';
 
 import { PROGRESS_STORAGE_KEY } from './keys';
@@ -33,20 +30,10 @@ function readRaw(target: Storage): Record<string, unknown> {
   }
 }
 
-/**
- * Progression state v2 from `sdq-progress`. The old v1 `completions` map is merged in once and
- * dropped from storage on that same load (AD-067); nothing earned is lost.
- */
+/** Progression state v2 from `sdq-progress`; anything else (missing, corrupt) is a fresh start. */
 export function loadProgressState(storage?: Storage, now: () => string = () => new Date().toISOString()): ProgressState {
-  const target = resolveStorage(storage);
-  const raw = readRaw(target);
-  const v2 = raw.v === 2 ? sanitizeProgress(raw) : null;
-  if (!('completions' in raw)) return migrateMissionsV2(v2 ?? emptyProgress(), now()).state;
-  const completions = (raw.completions && typeof raw.completions === 'object' ? raw.completions : {}) as Record<string, V1Completion>;
-  const fromV1 = migrateV1({ completions });
-  const state = migrateMissionsV2(v2 ? mergeProgress(v2, fromV1) : fromV1, now()).state;
-  saveProgressState(state, target);
-  return state;
+  const raw = readRaw(resolveStorage(storage));
+  return migrateMissionsV2(sanitizeProgress(raw) ?? emptyProgress(), now()).state;
 }
 
 export function saveProgressState(state: ProgressState, storage?: Storage): ProgressState {

@@ -7,7 +7,6 @@ import {
   applyProgressEvent,
   emptyProgress,
   mergeProgress,
-  migrateV1,
   sanitizeProgress,
   SWIFT_INTERVIEW_MS,
   totalXp,
@@ -202,13 +201,7 @@ describe('mergeProgress (AC5)', () => {
   });
 });
 
-describe('migrateV1 (AC6) and sanitizeProgress', () => {
-  it('turns completions into quest records with XP from score and verdict', () => {
-    const s = migrateV1({ completions: { 'url-shortener': { verdict: 'PASS', score: 88 } } });
-    expect(s.quests['url-shortener']!.bestXp).toBe(88);
-    expect(s.quests['url-shortener']!.bestVerdict).toBe('PASS');
-  });
-
+describe('sanitizeProgress', () => {
   it('drops a bogus xp field, rejects bad shapes and oversized states', () => {
     const s = applyProgressEvent(emptyProgress(), judged(shortener, 'PASS', 85)).state;
     const clean = sanitizeProgress({ ...s, xp: 999_999 });

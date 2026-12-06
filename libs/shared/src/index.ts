@@ -245,7 +245,6 @@ export {
   emptyProgress,
   mergeProgress,
   migrateMissionsV2,
-  migrateV1,
   missionTrack,
   nextMission,
   nextMissionAfter,
@@ -262,7 +261,6 @@ export type {
   ProgressState,
   QuestRecord,
   RogueRecord,
-  V1Completion,
 } from './progress/progress';
 export {
   ARCHIVED_PROBLEM_DIFFICULTY,

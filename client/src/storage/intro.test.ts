@@ -20,7 +20,7 @@ describe('hasPriorVisit (the landing CTA turns into "Continuar jogando")', () =>
     ['first visit', memory(), false],
     ['played before', memory({ [INTRO_SEEN_KEY]: '1' }), true],
     ['has a local session', memory({ 'sdq-sessions': '[{"id":"s1"}]' }), true],
-    ['has progress', memory({ 'sdq-progress': '{"completions":{"url-shortener":{}}}' }), true],
+    ['has progress', memory({ 'sdq-progress': '{"v":2,"quests":{"url-shortener":{}}}' }), true],
     ['has a draft', memory({ 'sdq-draft': '{}' }), true],
     ['old player who finished onboarding', memory({ 'sdq-user-preferences': '{"onboardingCompleted":true}' }), true],
     ['signed in before (merge prompt answered)', memory({ 'sdq-auth-merge-answered:u1': '1' }), true],

@@ -486,38 +486,6 @@ export function mergeProgress(a: ProgressState, b: ProgressState): ProgressState
   };
 }
 
-export interface V1Completion {
-  problemId?: string;
-  verdict: Verdict;
-  score: number;
-  completedAt?: string;
-}
-
-/** The old `{ completions }` store becomes quest records with XP from the stored score/verdict. */
-export function migrateV1(v1: { completions: Record<string, V1Completion> }): ProgressState {
-  const state = emptyProgress();
-  for (const [id, c] of Object.entries(v1.completions ?? {})) {
-    const difficulty = getProblem(id)?.difficulty ?? legacyDifficulty(id);
-    if (!difficulty || typeof c?.score !== 'number') continue;
-    const problem = { difficulty, estimatedMinutes: { study: 0 } };
-    const at = c.completedAt ?? '1970-01-01T00:00:00.000Z';
-    const { xp } = questXp({ problem, verdict: c.verdict, score: c.score });
-    state.quests[id] = {
-      problemId: id,
-      bestScore: c.score,
-      bestVerdict: c.verdict,
-      bestXp: xp,
-      updatedAt: at,
-      modes: [],
-      locales: [],
-      ...(c.verdict === 'PASS' ? { firstPassAt: at } : {}),
-    };
-  }
-  const earliest = Object.values(state.quests).reduce<string | undefined>((m, q) => minIso(m, q.updatedAt), undefined);
-  if (earliest) for (const id of earnedAchievements(state, [])) state.achievements[id] = earliest;
-  return state;
-}
-
 /**
  * Missions v2 migration (MISSOES-V2 §6.2), run on every load: idempotent and lossless. Records of
  * archived missions stay as they are (so total XP never drops) and get `legacy: true`; achievements

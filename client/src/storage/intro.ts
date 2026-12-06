@@ -30,8 +30,8 @@ export function hasPriorVisit(storage: VisitStorage): boolean {
   if (Array.isArray(sessions) ? sessions.length > 0 : sessions && typeof sessions === 'object' && Object.keys(sessions).length > 0) {
     return true;
   }
-  const progress = readJson(storage, PROGRESS_STORAGE_KEY) as { quests?: Record<string, unknown>; completions?: Record<string, unknown> } | null;
-  if ([progress?.quests, progress?.completions].some((m) => m && typeof m === 'object' && Object.keys(m).length > 0)) return true;
+  const quests = (readJson(storage, PROGRESS_STORAGE_KEY) as { quests?: unknown } | null)?.quests;
+  if (quests && typeof quests === 'object' && Object.keys(quests).length > 0) return true;
   if (storage.getItem(DRAFT_STORAGE_KEY)) return true;
   if (storage.getItem(NICKNAME_STORAGE_KEY)) return true;
   for (let i = 0; i < storage.length; i += 1) {
