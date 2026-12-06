@@ -4,10 +4,7 @@ import { normalizeGraph } from '../schema/normalize-graph';
 import { COMPONENT_PROFILES } from '../simulation/component-profiles';
 import { ARCHIVED_PROBLEM_IDS, V2_MISSION_IDS, isArchivedProblemId } from './archive';
 import {
-  countByDifficulty,
-  filterProblems,
   getProblem,
-  getRecommendedProblems,
   listArchivedProblems,
   listProblems,
   listProblemsByDifficulty,
@@ -39,7 +36,6 @@ describe('catálogo v2: cinco missões (M-07)', () => {
   });
 
   it('2 fáceis, 2 médias, 1 difícil', () => {
-    expect(countByDifficulty()).toEqual({ easy: 2, medium: 2, hard: 1 });
     expect(listProblemsByDifficulty('easy').map((p) => p.id)).toEqual(['url-shortener', 'rate-limiter']);
     expect(listProblemsByDifficulty('medium').map((p) => p.id)).toEqual(['chat-system', 'news-feed']);
     expect(listProblemsByDifficulty('hard').map((p) => p.id)).toEqual(['delivery-app']);
@@ -70,12 +66,6 @@ describe('catálogo v2: cinco missões (M-07)', () => {
         expect(visible, problem.id).not.toMatch(REAL_BRANDS);
       }
     }
-  });
-
-  it('filtros e recomendados olham só o catálogo', () => {
-    expect(filterProblems({ difficulty: 'easy' }).every((p) => p.difficulty === 'easy')).toBe(true);
-    expect(filterProblems({ tag: 'cache' }).map((p) => p.id)).toContain('url-shortener');
-    expect(getRecommendedProblems().map((p) => p.id)).toEqual([...V2_MISSION_IDS]);
   });
 
   it('getProblem devolve undefined para id desconhecido', () => {

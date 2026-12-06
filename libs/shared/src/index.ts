@@ -99,7 +99,6 @@ export {
   CELEBRITY_WINDOW_SECONDS,
   getMissionEvent,
   isMissionEvent,
-  listMissionEvents,
   PRIMARY_FAILOVER_SECONDS,
   type MissionEventDef,
 } from './resilience/mission-events';
@@ -193,22 +192,17 @@ export type {
 export { getGoldenGraph } from './judge/golden-graphs';
 export type { GoldenGraphTier } from './judge/golden-graphs';
 export {
-  countByDifficulty,
-  filterProblems,
   getProblem,
-  getRecommendedProblems,
   listProblems,
   listArchivedProblems,
   listProblemsByDifficulty,
   URL_SHORTENER,
   URL_SHORTENER_ID,
 } from './problems/index';
-export type { ProblemFilter } from './problems/index';
 export {
   CATEGORY_RARITY,
   componentDisplayName,
   getComponentMeta,
-  rarityOfCategory,
   getComponentsByCategory,
   getComponentsForTier,
   TIER_1_TYPES,
