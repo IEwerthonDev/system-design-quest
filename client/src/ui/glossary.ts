@@ -1,4 +1,7 @@
-import { getComponentMeta, getProblem, type ComponentType } from '@sdq/shared';
+import { getComponentMeta, getProblem, localizeProblem, type ComponentType } from '@sdq/shared';
+import { missionGlossary } from '../glossary/glossary-terms';
+import { getLocale, type Locale } from '../i18n/locale';
+import { t } from '../i18n/t';
 
 export interface TooltipContent {
   name: string;
@@ -10,58 +13,6 @@ export interface GlossaryTerm {
   term: string;
   explanation: string;
 }
-
-const PROBLEM_GLOSSARY: Record<string, readonly GlossaryTerm[]> = {
-  'url-shortener': [
-    {
-      term: 'Read-heavy',
-      explanation:
-        'Sistema com muito mais leituras que escritas. Cada link criado gera muitos redirects — otimize o caminho de leitura.',
-    },
-    {
-      term: 'Hashing / Base62',
-      explanation:
-        'Técnica para gerar códigos curtos únicos a partir de URLs longas. Base62 usa letras e números para URLs compactas.',
-    },
-    {
-      term: 'Cache',
-      explanation:
-        'Armazenamento temporário em memória que acelera redirects frequentes sem consultar o banco a cada clique.',
-    },
-    {
-      term: 'Key-Value (KV)',
-      explanation:
-        'Banco simples que mapeia uma chave (código curto) para um valor (URL longa). Ideal para lookups rápidos.',
-    },
-    {
-      term: 'HTTP 302 Redirect',
-      explanation:
-        'Resposta temporária que envia o navegador para a URL original. É o coração do fluxo de leitura do encurtador.',
-    },
-  ],
-};
-
-const TAG_GLOSSARY: Record<string, GlossaryTerm> = {
-  hashing: {
-    term: 'Hashing',
-    explanation:
-      'Transforma dados em um identificador fixo. No encurtador, gera códigos curtos únicos para cada URL.',
-  },
-  cache: {
-    term: 'Cache',
-    explanation:
-      'Camada rápida que guarda resultados recentes para evitar consultas repetidas ao banco de dados.',
-  },
-  kv: {
-    term: 'Key-Value Store',
-    explanation: 'Banco que busca por chave — perfeito para mapear código curto → URL longa.',
-  },
-  'read-heavy': {
-    term: 'Read-heavy',
-    explanation:
-      'Proporção de leituras muito maior que escritas. Exige otimizar redirects e cache.',
-  },
-};
 
 const METRIC_EXPLANATIONS: Record<string, string> = {
   DAU: 'DAU (Daily Active Users) — quantos usuários únicos usam o sistema por dia.',
@@ -96,29 +47,9 @@ export function getMetricExplanation(metric: string): string | null {
   return METRIC_EXPLANATIONS[metric] ?? null;
 }
 
-export function getProblemGlossaryTerms(problemId: string): GlossaryTerm[] {
-  const explicit = PROBLEM_GLOSSARY[problemId];
-  if (explicit) {
-    return [...explicit];
-  }
-
-  const problem = getProblem(problemId);
-  if (!problem) {
-    return [];
-  }
-
-  const seen = new Set<string>();
-  const terms: GlossaryTerm[] = [];
-
-  for (const tag of problem.tags) {
-    const entry = TAG_GLOSSARY[tag];
-    if (entry && !seen.has(entry.term)) {
-      seen.add(entry.term);
-      terms.push(entry);
-    }
-  }
-
-  return terms;
+/** The mission's glossary in one language (the free lab borrows the F1 terms). */
+export function getProblemGlossaryTerms(problemId: string, locale: Locale = getLocale()): GlossaryTerm[] {
+  return missionGlossary(problemId).map((entry) => ({ term: entry.term[locale], explanation: entry.explanation[locale] }));
 }
 
 export interface GlossaryPanel {
@@ -235,14 +166,12 @@ export function openGlossaryPanel(problemId: string, container: HTMLElement = do
   injectGlossaryPanelStyles(document.head);
   injectGlossaryStyles(document.head);
 
-  const terms = getProblemGlossaryTerms(problemId);
   const problem = getProblem(problemId);
 
   const panel = document.createElement('aside');
   panel.className = 'sdq-glossary-panel';
   panel.setAttribute('data-testid', 'glossary-panel');
   panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', 'Glossário');
   panel.hidden = true;
 
   const header = document.createElement('header');
@@ -251,17 +180,14 @@ export function openGlossaryPanel(problemId: string, container: HTMLElement = do
   const titleWrap = document.createElement('div');
   const title = document.createElement('h2');
   title.className = 'sdq-glossary-panel__title';
-  title.textContent = 'Glossário';
   const shortcut = document.createElement('p');
   shortcut.className = 'sdq-glossary-panel__shortcut';
-  shortcut.textContent = problem ? `${problem.title} · atalho G` : 'Atalho G';
   titleWrap.append(title, shortcut);
 
   const closeButton = document.createElement('button');
   closeButton.type = 'button';
   closeButton.className = 'sdq-glossary-panel__close';
   closeButton.setAttribute('data-testid', 'glossary-panel-close');
-  closeButton.setAttribute('aria-label', 'Fechar glossário');
   closeButton.textContent = '×';
 
   header.append(titleWrap, closeButton);
@@ -269,34 +195,43 @@ export function openGlossaryPanel(problemId: string, container: HTMLElement = do
   const body = document.createElement('div');
   body.className = 'sdq-glossary-panel__body';
 
-  if (terms.length === 0) {
-    const empty = document.createElement('p');
-    empty.className = 'sdq-glossary-panel__empty';
-    empty.textContent = 'Nenhum termo disponível para este problema.';
-    body.append(empty);
-  } else {
-    for (const entry of terms) {
-      const termBlock = document.createElement('article');
-      termBlock.className = 'sdq-glossary-panel__term';
-      termBlock.setAttribute('data-testid', `glossary-term-${entry.term.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`);
-
-      const termName = document.createElement('h3');
-      termName.className = 'sdq-glossary-panel__term-name';
-      termName.textContent = entry.term;
-
-      const termText = document.createElement('p');
-      termText.className = 'sdq-glossary-panel__term-text';
-      termText.textContent = entry.explanation;
-
-      termBlock.append(termName, termText);
-      body.append(termBlock);
+  const render = (): void => {
+    const locale = getLocale();
+    panel.setAttribute('aria-label', t('glossary.title', locale));
+    title.textContent = t('glossary.title', locale);
+    shortcut.textContent = problem ? `${localizeProblem(problem, locale).title} · ${t('glossary.shortcut', locale)}` : t('glossary.shortcut', locale);
+    closeButton.setAttribute('aria-label', t('glossary.close', locale));
+    const terms = getProblemGlossaryTerms(problemId, locale);
+    if (terms.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'sdq-glossary-panel__empty';
+      empty.textContent = t('glossary.empty', locale);
+      body.replaceChildren(empty);
+      return;
     }
-  }
+    body.replaceChildren(
+      ...missionGlossary(problemId).map((entry) => {
+        const termBlock = document.createElement('article');
+        termBlock.className = 'sdq-glossary-panel__term';
+        termBlock.setAttribute('data-testid', `glossary-term-${entry.id}`);
+        const termName = document.createElement('h3');
+        termName.className = 'sdq-glossary-panel__term-name';
+        termName.textContent = entry.term[locale];
+        const termText = document.createElement('p');
+        termText.className = 'sdq-glossary-panel__term-text';
+        termText.textContent = entry.explanation[locale];
+        termBlock.append(termName, termText);
+        return termBlock;
+      }),
+    );
+  };
+  render();
 
   panel.append(header, body);
   container.append(panel);
 
   const open = (): void => {
+    render();
     panel.hidden = false;
   };
 
@@ -305,6 +240,7 @@ export function openGlossaryPanel(problemId: string, container: HTMLElement = do
   };
 
   const toggle = (): void => {
+    if (panel.hidden) render();
     panel.hidden = !panel.hidden;
   };
 

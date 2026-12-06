@@ -24,6 +24,10 @@ export const LEARNING_UI_PT_BR: Record<string, string> = {
   'xp.line.diagnosis': 'Diagnóstico do dia',
   'pitfalls.title': 'Armadilhas clássicas desta missão',
   'pitfalls.intro': 'Seu desenho caiu nestas. São erros comuns em entrevista:',
+  'glossary.title': 'Glossário',
+  'glossary.shortcut': 'atalho G',
+  'glossary.close': 'Fechar glossário',
+  'glossary.empty': 'Sem termos para esta missão.',
 };
 
 export const LEARNING_UI_EN: Record<string, string> = {
@@ -51,4 +55,8 @@ export const LEARNING_UI_EN: Record<string, string> = {
   'xp.line.diagnosis': 'Daily diagnosis',
   'pitfalls.title': 'Classic pitfalls of this quest',
   'pitfalls.intro': 'Your design fell into these. They are common interview mistakes:',
+  'glossary.title': 'Glossary',
+  'glossary.shortcut': 'shortcut G',
+  'glossary.close': 'Close glossary',
+  'glossary.empty': 'No terms for this quest.',
 };
