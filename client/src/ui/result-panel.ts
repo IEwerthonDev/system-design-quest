@@ -721,7 +721,7 @@ export function mountResultPanel(
     }
     panels.get('summary')!.replaceChildren(
       nextStep,
-      ...(currentResult.contract ? [contractScoreLine(currentResult.contract)] : []),
+      ...(currentResult.contract ? [contractScoreLine(currentResult.contract, 'result-contract-summary')] : []),
       scaleBlock,
       titled(createFeedbackItems(currentResult.strengths, 'result-strengths'), 'result.strengths'),
     );

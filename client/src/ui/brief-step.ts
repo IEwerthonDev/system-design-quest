@@ -1,6 +1,7 @@
 import type { GamePhase } from '../test-hook';
 import { t, tReplace } from '../i18n/t';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
+import { uiIcon } from '../theme/runes';
 
 export type BriefPhase = Extract<GamePhase, 'briefing' | 'estimate' | 'requirements'>;
 
@@ -52,7 +53,8 @@ function injectStyles(): void {
     .sdq-brief-step__pill[data-state="current"] { color: var(--g-bone); border-color: var(--g-arcane); background: var(--g-stone); }
     .sdq-brief-step__pill[data-state="done"] { color: var(--g-ok); cursor: pointer; }
     .sdq-brief-step__pill[data-state="done"]:hover { border-color: var(--g-ash); }
-    .sdq-brief-step__pill b { font: 700 13px var(--g-font-mono); }
+    .sdq-brief-step__pill b { font: 700 13px var(--g-font-mono); display: inline-flex; }
+    .sdq-brief-step__pill b svg { width: 14px; height: 14px; }
     .sdq-brief-step__skip {
       min-height: var(--g-touch, 44px); background: none; border: 0; padding: 0 4px; cursor: pointer;
       color: var(--g-ash); font: 500 14px var(--g-font-body); text-decoration: underline; text-underline-offset: 3px;
@@ -73,8 +75,11 @@ function injectStyles(): void {
       position: static; inset: auto; z-index: auto; background: none; padding: 0; overflow: visible; min-height: 0;
     }
     .sdq-brief-step__body > [hidden] { display: none !important; }
+    @media (max-width: 900px) {
+      .sdq-brief-step { padding-top: calc(68px + env(safe-area-inset-top, 0px)); }
+    }
     @media (orientation: landscape) and (max-height: 500px) {
-      .sdq-brief-step { padding-left: calc(104px + env(safe-area-inset-left, 0px)); }
+      .sdq-brief-step { padding-top: max(12px, env(safe-area-inset-top)); padding-left: calc(104px + env(safe-area-inset-left, 0px)); }
     }
   `;
   document.head.append(style);
@@ -155,7 +160,8 @@ export function mountBriefStep(container: HTMLElement, options: BriefStepOptions
         pill.dataset.state = state;
         pill.setAttribute('data-testid', `brief-step-${part.phase}`);
         const n = document.createElement('b');
-        n.textContent = state === 'done' ? '✓' : String(i + 1);
+        if (state === 'done') n.append(uiIcon('check'));
+        else n.textContent = String(i + 1);
         n.setAttribute('aria-hidden', 'true');
         const name = t(`brief.step.${part.phase}`);
         pill.append(n, document.createTextNode(name));

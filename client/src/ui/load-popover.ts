@@ -28,7 +28,8 @@ function injectStyles(): void {
     .sdq-load__btn { min-height: var(--g-touch); padding: 0 12px; display: inline-flex; align-items: baseline; gap: 8px; background: none; border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); color: var(--g-bone); font: 700 15px var(--g-font-body); cursor: pointer; white-space: nowrap; }
     .sdq-load__btn:hover { border-color: var(--g-arcane-hi); background: var(--g-stone); }
     .sdq-load__btn b { font: 600 14px var(--g-font-mono); color: var(--g-ash); }
-    .sdq-load[data-mission="true"] .sdq-load__btn { border-color: var(--g-line-gold, var(--g-line-rune)); }
+    .sdq-load[data-mission="true"] { max-width: 100%; }
+    .sdq-load[data-mission="true"] .sdq-load__btn { max-width: 100%; box-sizing: border-box; align-items: center; flex-wrap: wrap; column-gap: 8px; row-gap: 0; white-space: normal; text-align: left; border-color: var(--g-line-gold, var(--g-line-rune)); }
     @media ${MQ.touch} { .sdq-load:not([data-mission="true"]) { display: none; } }
     @container cvdock (max-width: 760px) { .sdq-load:not([data-mission="true"]) { display: none; } }
   `;

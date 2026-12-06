@@ -52,10 +52,11 @@ function list(testId: string, title: string, items: HTMLLIElement[]): HTMLElemen
   return [h, ul];
 }
 
-export function contractScoreLine(report: ContractReport): HTMLElement {
+export function contractScoreLine(report: ContractReport, testId = 'result-contract-score'): HTMLElement {
+  injectStyles();
   const p = document.createElement('p');
   p.className = 'sdq-rcontract__score';
-  p.setAttribute('data-testid', 'result-contract-score');
+  p.setAttribute('data-testid', testId);
   p.textContent = tReplace('contract.result.score', { score: report.score });
   return p;
 }

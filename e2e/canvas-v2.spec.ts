@@ -120,7 +120,7 @@ test.describe('canvas v2: mundo em cima, mão embaixo', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('canvas-shortcuts')).toBeHidden();
 
-    await page.getByTestId('sim-rps').click();
+    await page.getByTestId('palette-search').click();
     await page.keyboard.type('m2l');
     await expect(page.getByTestId('canvas-minimap')).toBeHidden();
     expect((await view(page)).locked).toBe(false);
@@ -221,8 +221,8 @@ test.describe('canvas v2: cartão do nó e painel direito', () => {
     await page.keyboard.press('1');
     expect(await visibleTabs(page)).toEqual(['inspector', 'findings', 'metrics', 'mentor']);
     await page.getByTestId('dock-load').click();
-    await page.getByTestId('dock-load-more').click();
     await expect(page.getByTestId('canvas-tab-workload')).toBeVisible();
+    await expect(page.getByTestId('mission-load-rps')).toContainText('5.000 RPS');
     await expect(page.getByTestId('canvas-tab-workload')).toHaveAttribute('aria-selected', 'true');
     await page.getByTestId('canvas-tab-findings').click();
     await expect(page.getByTestId('canvas-tab-workload')).toBeHidden();
