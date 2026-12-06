@@ -56,5 +56,9 @@ export function lockSimulationToMission(current: SimulationSettings | undefined,
 export function isLockedToMission(current: SimulationSettings | undefined, workload: MissionWorkload): boolean {
   if (!current) return false;
   const mission = lockSimulationToMission(current, workload);
-  return LOCKED_FIELDS.every((key) => JSON.stringify(current[key] ?? null) === JSON.stringify(mission[key] ?? null));
+  return LOCKED_FIELDS.every((key) =>
+    key === 'readRatio'
+      ? Math.abs((current.readRatio ?? 0) - mission.readRatio) < 0.5
+      : JSON.stringify(current[key] ?? null) === JSON.stringify(mission[key] ?? null),
+  );
 }

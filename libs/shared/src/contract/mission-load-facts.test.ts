@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getMission, isLockedToMission, lockSimulationToMission, MISSION_FIXTURES } from '../index';
+import { applySimulationChange, getMission, isLockedToMission, lockSimulationToMission, MISSION_FIXTURES, MISSIONS } from '../index';
 import { missionLoadFacts } from './mission-load-facts';
 
 describe('mission load (C4/F2)', () => {
@@ -14,6 +14,13 @@ describe('mission load (C4/F2)', () => {
     expect(sim.speed).toBe(5);
     expect(isLockedToMission(sim, f2.workload)).toBe(true);
     expect(isLockedToMission({ ...sim, rps: 7_000 }, f2.workload)).toBe(false);
+  });
+
+  it('the lock survives the normal simulation updates (running, speed) for every mission', () => {
+    for (const m of MISSIONS) {
+      const locked = lockSimulationToMission(undefined, m.workload);
+      expect(isLockedToMission(applySimulationChange(locked, { running: true, speed: 2 }), m.workload)).toBe(true);
+    }
   });
 
   it('puts the estimate next to the mission number and the drawing', () => {

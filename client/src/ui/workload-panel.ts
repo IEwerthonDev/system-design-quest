@@ -1,6 +1,7 @@
-import type { SimulationSettings } from '@sdq/shared';
+import type { Mission, MissionLoadFacts, SimulationSettings } from '@sdq/shared';
 import { MAX_INGRESS_RPS, resolveEffectiveWorkload } from '@sdq/shared';
-import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
+import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
+import { renderMissionLoadCard } from './mission-load-card';
 import { t } from '../i18n/t';
 
 export interface WorkloadPanel {
@@ -19,6 +20,8 @@ export interface MountWorkloadPanelOptions {
   getSettings(): SimulationSettings;
   onChange(partial: Partial<SimulationSettings>): void;
   onOpen?: () => void;
+  /** In a mission the load is fixed (C4): the panel shows the mission load card instead of the form. */
+  getMissionLoad?: () => { mission: Mission; facts: MissionLoadFacts } | null;
 }
 
 type FieldKey =
@@ -200,6 +203,11 @@ export function mountWorkloadPanel(
   header.append(title, collapseBtn);
   root.append(header);
 
+  const missionHost = document.createElement('div');
+  missionHost.className = 'sdq-workload__mission';
+  missionHost.hidden = true;
+  root.append(missionHost);
+  const rows: HTMLElement[] = [];
   const inputs = new Map<FieldKey, HTMLInputElement>();
   const labels = new Map<FieldKey, HTMLLabelElement>();
 
@@ -223,6 +231,7 @@ export function mountWorkloadPanel(
     inputs.set(field.key, input);
     labels.set(field.key, label);
     row.append(label, input);
+    rows.push(row);
     root.append(row);
   }
 
@@ -262,7 +271,15 @@ export function mountWorkloadPanel(
   refreshChrome();
 
   const onLocaleChange = (): void => {
-    refreshChrome();
+    if (!root.isConnected || !options.getMissionLoad) {
+      refreshChrome();
+      return;
+    }
+    try {
+      sync(options.getSettings());
+    } catch {
+      refreshChrome();
+    }
   };
   if (typeof window !== 'undefined') {
     window.addEventListener(LOCALE_CHANGE_EVENT, onLocaleChange);
@@ -272,6 +289,14 @@ export function mountWorkloadPanel(
 
   const sync = (settings: SimulationSettings): void => {
     refreshChrome();
+    const missionLoad = options.getMissionLoad?.() ?? null;
+    missionHost.hidden = !missionLoad;
+    for (const row of rows) row.hidden = Boolean(missionLoad);
+    if (missionLoad) {
+      title.textContent = t('load.title');
+      renderMissionLoadCard(missionHost, missionLoad.mission, missionLoad.facts, getLocale());
+      return;
+    }
     const resolved: Partial<Record<FieldKey, number>> = {
       ...settings,
       ...resolveEffectiveWorkload(settings),
