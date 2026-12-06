@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROGUE_START_GRAPH } from '@sdq/shared';
 import { setLocale } from '../i18n/locale';
 import { PALETTE_DROP_EVENT } from '../ui/palette';
+import { mountBlueprintCanvas } from '../blueprint/blueprint-canvas';
 import { mountPhaseNavigation, type PhaseNavigation } from '../session/phase-navigation';
 import { getGraph, getSession, resetSessionStore, setGraph } from '../session/session-store';
 import { initGameState } from '../test-hook';
@@ -263,5 +264,48 @@ describe('Ultimato HUD, tab and waves (T18)', () => {
     q<HTMLButtonElement>('[data-testid="rogue-start-wave"]')!.click();
     expect(q('[data-testid="rogue-wave-rejected"]')!.textContent).toContain('componente bloqueado (cache_redis)');
     expect(window.__GAME_STATE__.rogue!.round).toBe(1);
+  });
+});
+
+describe('Ultimato session: right panel fits one row on desktop', () => {
+  let container: HTMLDivElement;
+  let nav: PhaseNavigation | null = null;
+  beforeEach(() => {
+    setLocale('pt-BR');
+    resetSessionStore();
+    initGameState();
+    container = document.createElement('div');
+    document.body.append(container);
+  });
+  afterEach(() => {
+    nav?.destroy();
+    nav = null;
+    (window as { __BLUEPRINT__?: { destroy(): void } }).__BLUEPRINT__?.destroy();
+    delete (window as { __BLUEPRINT__?: unknown }).__BLUEPRINT__;
+    container.remove();
+  });
+
+  it('Inspetor only joins Ultimato · Códex · Achados · Métricas while a node is selected, then the row tightens', () => {
+    const host = document.createElement('div');
+    container.append(host);
+    const blueprint = mountBlueprintCanvas(host);
+    (window as { __BLUEPRINT__?: unknown }).__BLUEPRINT__ = blueprint;
+    const select = (id: string | null): void => blueprint.selectNode!(id);
+    const storage = memoryStorage();
+    nav = mountPhaseNavigation(container, { mode: 'rogue', problemId: '__sandbox__', storage, rogue: createRogueController({ start: { kind: 'free', seed: 5 }, mode: 'rogue', storage }) });
+    const row = container.querySelector<HTMLElement>('[data-testid="canvas-tabs-main"]')!;
+    const visible = (): string[] => [...row.querySelectorAll<HTMLElement>('[role="tab"]')].filter((b) => !b.hidden).map((b) => b.dataset.tab!);
+    const current = (): string | undefined => row.querySelector<HTMLElement>('[aria-selected="true"]')?.dataset.tab;
+    expect(visible()).not.toContain('inspector');
+    expect(visible()).toEqual(expect.arrayContaining(['rogue', 'codex', 'findings', 'metrics']));
+    expect(row.dataset.dense).toBe('false');
+    select('app');
+    expect(visible()).toContain('inspector');
+    expect(current()).toBe('inspector');
+    expect(row.dataset.dense).toBe('true');
+    select(null);
+    expect(visible()).not.toContain('inspector');
+    expect(current()).toBe('rogue');
+    expect(row.dataset.dense).toBe('false');
   });
 });

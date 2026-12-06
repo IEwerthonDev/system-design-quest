@@ -69,7 +69,10 @@ describe('canvas layout v2 (DESIGN §B.4)', () => {
     const css = document.getElementById('sdq-canvas-layout-styles')?.textContent ?? '';
     expect(css).toMatch(/\.sdq-cv-tab\[data-tab="chaos"\] \{ order: -1; \}/);
     expect(css).toMatch(/\.sdq-cv-tab\[data-tab="incident"\] \{ order: -2; \}/);
-    expect(css).toMatch(/\.sdq-cv-panel__tabrow\[data-incident="true"\] \.sdq-cv-tab \{[^}]*padding: 0 4px/);
+    expect(css).toMatch(/\.sdq-cv-panel__tabrow\[data-incident="true"\] \.sdq-cv-tab, \.sdq-cv-panel__tabrow\[data-dense="true"\] \.sdq-cv-tab \{[^}]*padding: 0 4px/);
+    expect(main.dataset.dense).toBe('true');
+    layout.setTabHidden('incident', true);
+    expect(main.dataset.dense).toBe('false');
     const tabsRule = css.match(/\.sdq-cv-panel__tabs \{[^}]*\}/)?.[0] ?? '';
     expect(tabsRule).not.toMatch(/overflow-x/);
   });
