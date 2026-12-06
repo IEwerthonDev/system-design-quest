@@ -1,7 +1,6 @@
 import {
   DRAFT_STORAGE_KEY,
   NICKNAME_STORAGE_KEY,
-  PREFERENCES_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,
   SESSIONS_STORAGE_KEY,
 } from './keys';
@@ -24,12 +23,8 @@ function readJson(storage: VisitStorage, key: string): unknown {
 export function hasPriorVisit(storage: VisitStorage): boolean {
   if (!storage) return false;
   if (storage.getItem(INTRO_SEEN_KEY)) return true;
-  const prefs = readJson(storage, PREFERENCES_STORAGE_KEY) as { onboardingCompleted?: boolean } | null;
-  if (prefs?.onboardingCompleted === true) return true;
-  const sessions = readJson(storage, SESSIONS_STORAGE_KEY);
-  if (Array.isArray(sessions) ? sessions.length > 0 : sessions && typeof sessions === 'object' && Object.keys(sessions).length > 0) {
-    return true;
-  }
+  const sessions = (readJson(storage, SESSIONS_STORAGE_KEY) as { sessions?: unknown } | null)?.sessions;
+  if (Array.isArray(sessions) && sessions.length > 0) return true;
   const quests = (readJson(storage, PROGRESS_STORAGE_KEY) as { quests?: unknown } | null)?.quests;
   if (quests && typeof quests === 'object' && Object.keys(quests).length > 0) return true;
   if (storage.getItem(DRAFT_STORAGE_KEY)) return true;

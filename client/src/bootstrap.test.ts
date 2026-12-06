@@ -87,7 +87,7 @@ describe('bootstrapApp', () => {
   });
 
   it('opens problem library for returning users', () => {
-    storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ onboardingCompleted: true, soundEnabled: true }));
+    storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ soundEnabled: true }));
     bootstrapApp(container, null, { storage });
 
     expect(mountProblemLibrary).toHaveBeenCalled();
