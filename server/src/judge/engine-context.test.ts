@@ -19,7 +19,8 @@ describe('judge prompt carries the engine context (C5)', () => {
     expect(prompt).toContain('Mission goals');
     expect(prompt).toContain('[ ] Count before spending');
     expect(prompt).toContain('Requirements contract');
-    expect(prompt).toContain(`OUT_OF_SCOPE [functional] ${decoy.text.en}`);
+    expect(prompt).toContain(`OUT_OF_SCOPE [functional] FR${reqs.functional.length + 1}`);
+    expect(prompt).toContain(`FR${reqs.functional.length + 1}. ${JSON.stringify(decoy.text.en)}`);
   });
 });
 
