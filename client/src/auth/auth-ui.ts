@@ -1,6 +1,7 @@
 import type { AuthMeResponse, DesignSessionRecord } from '@sdq/shared';
 import { t } from '../i18n/t';
-import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
+import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
+import { PAGE_PATHS } from '../pages/copy';
 import { loadLocalSessions } from '../sessions/local-sessions';
 import { saveNickname } from '../storage/nickname';
 import {
@@ -52,6 +53,30 @@ function resolveStorage(storage?: Storage): Storage | undefined {
 
 function mergeAnsweredKey(userId: string): string {
   return `${MERGE_PROMPT_STORAGE_PREFIX}${userId}`;
+}
+
+/** Linha de consentimento do cadastro: Termos e Privacidade no idioma atual, em nova aba (o modal não se perde). */
+export function legalNote(storage?: Storage): HTMLElement {
+  const locale = getLocale(storage) === 'en' ? 'en' : 'pt-BR';
+  const p = document.createElement('p');
+  p.className = 'sdq-auth-modal__legal';
+  p.setAttribute('data-testid', 'auth-legal');
+  const link = (id: 'terms' | 'privacy'): HTMLAnchorElement => {
+    const a = document.createElement('a');
+    a.href = PAGE_PATHS[id][locale];
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = t(`auth.legal.${id}`, undefined, storage);
+    return a;
+  };
+  p.append(
+    t('auth.legal.before', undefined, storage),
+    link('terms'),
+    t('auth.legal.and', undefined, storage),
+    link('privacy'),
+    t('auth.legal.after', undefined, storage),
+  );
+  return p;
 }
 
 export function hasAnsweredMergePrompt(userId: string, storage?: Storage): boolean {
@@ -210,6 +235,16 @@ function injectAuthStyles(): void {
       font: 500 14px var(--sdq-font);
       margin-bottom: 8px;
     }
+    .sdq-auth-modal__legal {
+      margin: 0 0 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--sdq-text-subtle);
+    }
+    .sdq-auth-modal__legal a {
+      color: var(--g-arcane);
+      text-underline-offset: 3px;
+    }
     .sdq-auth-modal__error {
       margin: 0 0 8px;
       color: var(--sdq-danger);
@@ -331,7 +366,7 @@ export function mountAuthUi(
     error.className = 'sdq-auth-modal__error';
     error.setAttribute('data-testid', 'auth-nick-error');
 
-    body.append(title, text, input, error);
+    body.append(title, text, input, error, legalNote(storage));
 
     const actions = document.createElement('div');
     actions.className = 'sdq-auth-modal__actions';

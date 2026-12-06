@@ -1,6 +1,7 @@
 import { glyphMarkup } from '../theme/runes';
 import { copy, copyHtml, escapeHtml, type CopyKey, type LandingLocale } from './copy';
 import { LANDING_FACTS } from './facts';
+import { PAGE_PATHS } from '../pages/copy';
 
 export const SITE_URL = 'https://systems-grimoire.vercel.app';
 export const REPO_URL = 'https://github.com/IEwerthonDev/system-design-quest';
@@ -30,6 +31,8 @@ export function renderLandingMarkup({ locale, ultimatumEnabled }: LandingMarkupO
   const aria = (key: CopyKey): string => `aria-label="${escapeHtml(copy(locale, key))}" data-k-aria="${key}"`;
   const icon = (id: string, cls = ''): string => glyphMarkup(id, cls);
   const f = LANDING_FACTS;
+  const legal = (id: 'terms' | 'privacy'): string =>
+    `<a class="lp-link" href="${PAGE_PATHS[id][locale]}" data-href-pt="${PAGE_PATHS[id]['pt-BR']}" data-href-en="${PAGE_PATHS[id].en}">${k(`foot.${id}`)}</a>`;
 
   const node = (n: (typeof LANDING_STAGE_NODES)[number]): string => {
     const reps = 'replicas' in n ? ` <span class="lp-node__reps">×${n.replicas}</span>` : '';
@@ -172,5 +175,5 @@ ${k('xp.lede', 'p', 'class="lp-lede"')}
 ${play('landing-play-guest-bottom')}
 </section>
 </main>
-<footer class="lp-foot"><a class="lp-link" href="${REPO_URL}" rel="noopener" target="_blank">${k('foot.repo')}</a>${k('foot.made', 'span')}</footer>`;
+<footer class="lp-foot"><a class="lp-link" href="${REPO_URL}" rel="noopener" target="_blank">${k('foot.repo')}</a>${legal('terms')}${legal('privacy')}${k('foot.made', 'span')}</footer>`;
 }

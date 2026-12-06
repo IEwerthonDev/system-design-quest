@@ -2,7 +2,8 @@
 // Mede rolagem horizontal, alvos < 44px, texto < 12px, controles cortados ou cobertos,
 // quanto do canvas sobra e o campo com teclado virtual (altura reduzida). Salva print de cada tela.
 // Uso: node docs/design/tools/mobile/audit.cjs <pasta-de-saida> [filtro] [caminho-do-playwright-core]
-// App rodando (vite preview/dev): AUDIT_APP_URL=http://127.0.0.1:4300 audita a landing (/) e o Quadro (/play) no lugar dos mockups;
+// App rodando (vite preview/dev): AUDIT_APP_URL=http://127.0.0.1:4300 audita a landing (/) e o Quadro (/play) no lugar dos mockups
+// (mais as páginas de AUDIT_APP_PAGES);
 // na landing confere também o CTA na primeira dobra e a rotação sem recarregar (posição do slider mantida).
 const path = require('path');
 const fs = require('fs');
@@ -22,6 +23,10 @@ const SIZES = [
 
 const APP = process.env.AUDIT_APP_URL ? process.env.AUDIT_APP_URL.replace(/\/$/, '') : null;
 const APP_PAGES = { 'app/landing.html': '/', 'app/play.html': '/play' };
+// AUDIT_APP_PAGES=/termos.html,/404.html acrescenta páginas estáticas do app (Termos, Privacidade, Status, 404).
+for (const extra of (process.env.AUDIT_APP_PAGES || '').split(',').map((s) => s.trim()).filter(Boolean)) {
+  APP_PAGES[`app/${extra.replace(/^\/+/, '').replace(/[^a-z0-9]+/gi, '-').replace(/-html$/, '') || 'raiz'}.html`] = extra;
+}
 
 const PAGES = APP ? Object.keys(APP_PAGES) : [
   ...fs.readdirSync(path.join(M, 'canvas-v2')).filter((f) => f.endsWith('.html')).map((f) => `canvas-v2/${f}`),

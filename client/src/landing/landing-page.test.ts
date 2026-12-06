@@ -132,6 +132,15 @@ describe('landing v2 (LANDING-V2 §3–§10)', () => {
     expect(host.querySelector('[data-testid="landing-readout"]')!.textContent).toMatch(/bottleneck/);
   });
 
+  it('footer links to Terms and Privacy in the shown language', async () => {
+    await mount();
+    const hrefs = () => [...host.querySelectorAll<HTMLAnchorElement>('.lp-foot a')].map((a) => a.getAttribute('href'));
+    expect(hrefs()).toEqual(expect.arrayContaining(['/termos', '/privacidade']));
+    host.querySelector<HTMLButtonElement>('[data-testid="landing-locale-en"]')!.click();
+    expect(hrefs()).toEqual(expect.arrayContaining(['/en/terms', '/en/privacy']));
+    expect(host.querySelector('.lp-foot')!.textContent).toMatch(/Terms of use.*Privacy/);
+  });
+
   it('switching language moves canonical and og:url between / and /en', async () => {
     const link = document.createElement('link');
     link.rel = 'canonical';

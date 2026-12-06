@@ -50,7 +50,35 @@
       "destination": "/en/index.html"
     },
     {
-      "source": "/((?!assets/|api/).*)",
+      "source": "/termos",
+      "destination": "/termos.html"
+    },
+    {
+      "source": "/privacidade",
+      "destination": "/privacidade.html"
+    },
+    {
+      "source": "/status",
+      "destination": "/status.html"
+    },
+    {
+      "source": "/en/terms",
+      "destination": "/en/terms.html"
+    },
+    {
+      "source": "/en/privacy",
+      "destination": "/en/privacy.html"
+    },
+    {
+      "source": "/en/status",
+      "destination": "/en/status.html"
+    },
+    {
+      "source": "/play",
+      "destination": "/index.pt.html"
+    },
+    {
+      "source": "/play/:path*",
       "destination": "/index.pt.html"
     }
   ],

@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 import { extractCriticalCss, inlineCriticalCss } from './src/landing/critical-css';
 import { LANDING_FILES, prerenderIndexHtml } from './src/landing/prerender';
+import { PAGE_FILES } from './src/pages/copy';
+import { applyPageTemplate, pageIdOfHtml } from './src/pages/render';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -36,6 +38,34 @@ function prerenderLanding(ultimatumEnabled: boolean): Plugin {
       const en = path.join(outDir, LANDING_FILES.en);
       await mkdir(path.dirname(en), { recursive: true });
       await writeFile(en, prerenderIndexHtml(pt, { locale: 'en', ultimatumEnabled }));
+    },
+  };
+}
+
+/** Termos, Privacidade, Status e 404 saem prontos no HTML (sem JS para ler); o build grava também a versão EN. */
+function prerenderPages(): Plugin {
+  let outDir = '';
+  return {
+    name: 'prerender-pages',
+    configResolved(config) {
+      if (config.command === 'build') outDir = path.resolve(config.root, config.build.outDir);
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        const id = pageIdOfHtml(html);
+        return id ? applyPageTemplate(html, id, 'pt-BR') : html;
+      },
+    },
+    async closeBundle() {
+      if (!outDir) return;
+      for (const [id, files] of Object.entries(PAGE_FILES) as Array<[keyof typeof PAGE_FILES, (typeof PAGE_FILES)[keyof typeof PAGE_FILES]]>) {
+        const pt = await readFile(path.join(outDir, files['pt-BR']), 'utf8').catch(() => '');
+        if (!pt) continue;
+        const en = path.join(outDir, files.en);
+        await mkdir(path.dirname(en), { recursive: true });
+        await writeFile(en, applyPageTemplate(pt, id, 'en'));
+      }
     },
   };
 }
@@ -102,7 +132,7 @@ export default defineConfig(({ mode }) => ({
       allow: ['..'],
     },
   },
-  plugins: [nxViteTsPaths(), prerenderLanding(loadEnv(mode, root, 'VITE_').VITE_ULTIMATUM_ENABLED === 'true'), gamePreload(), criticalCss()],
+  plugins: [nxViteTsPaths(), prerenderPages(), prerenderLanding(loadEnv(mode, root, 'VITE_').VITE_ULTIMATUM_ENABLED === 'true'), gamePreload(), criticalCss()],
   build: {
     outDir: '../dist/client',
     emptyOutDir: true,
@@ -111,6 +141,10 @@ export default defineConfig(({ mode }) => ({
         main: path.join(root, 'index.html'),
         componentLab: path.join(root, 'component-lab.html'),
         vault: path.join(root, 'vault.html'),
+        terms: path.join(root, 'termos.html'),
+        privacy: path.join(root, 'privacidade.html'),
+        status: path.join(root, 'status.html'),
+        notFound: path.join(root, '404.html'),
       },
     },
   },
