@@ -155,6 +155,9 @@ export interface AuthConfig {
 export interface ComputeConfig {
   kind: 'compute';
   stateless: boolean;
+  /** Instance size in vCPU (1–64, powers of two); it sets the RPS per replica and the bill. Default 4 via normalize. */
+  vcpu?: number;
+  /** Derived by normalizeGraph: vCPU × 1000 ÷ CPU ms per request. Never an input. */
   maxRpsPerReplica: number;
 }
 

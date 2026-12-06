@@ -507,6 +507,10 @@ export type UiStringKey =
   | 'config.mfa'
   | 'config.stateless'
   | 'config.maxRpsPerReplica'
+  | 'config.vcpu'
+  | 'config.vcpu.option'
+  | 'config.rpsPerReplica.result'
+  | 'config.rpsPerReplica.hint'
   | 'config.concurrency'
   | 'config.concurrency.hint'
   | 'config.dlq'
@@ -1085,6 +1089,10 @@ export const CATALOG_EN: UiCatalog = {
   'config.mfa': 'Multi-factor auth',
   'config.stateless': 'Stateless',
   'config.maxRpsPerReplica': 'Max RPS per replica',
+  'config.vcpu': 'Instance size',
+  'config.vcpu.option': '{n} vCPU',
+  'config.rpsPerReplica.result': 'RPS per replica',
+  'config.rpsPerReplica.hint': 'vCPU × 1000 ÷ {ms} ms of CPU per request. A bigger instance costs in proportion: ${usd}/month each.',
   'config.concurrency': 'Concurrency',
   'config.concurrency.hint': 'Throughput per replica = concurrency ÷ job time (40 ms). 4 at a time is 100 jobs/s.',
   'config.dlq': 'Dead-letter queue',

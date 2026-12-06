@@ -118,7 +118,8 @@ export function configRows(node: ComponentNode): ConfigRow[] {
       ];
     case 'compute':
       return [
-        row('config.maxRpsPerReplica', formatCount(c.maxRpsPerReplica), tReplace('node.summary.rpsPerReplica', { n: formatCount(c.maxRpsPerReplica) })),
+        row('config.vcpu', `${c.vcpu ?? 4} vCPU`),
+        row('config.rpsPerReplica.result', formatCount(c.maxRpsPerReplica), tReplace('node.summary.rpsPerReplica', { n: formatCount(c.maxRpsPerReplica) })),
         row('config.stateless', yesNo(c.stateless), SWITCH),
       ];
     case 'worker':

@@ -1,10 +1,10 @@
 import {
-  COMPONENT_PROFILES,
   defaultConfigForType,
   MAX_REPLICAS,
   evaluateSimulation,
   formatUsd,
   getComponentMeta,
+  unitMonthlyCostUsd,
   type ArchitectureGraph,
   type ComponentConfig,
   type ComponentNode,
@@ -354,7 +354,7 @@ export function mountComponentPanel(cb: ComponentPanelCallbacks): ComponentPanel
     stepper.append(minus, out, plus);
     const evaluation = graph.nodes.length > 0 ? evaluateSimulation(graph, null) : null;
     const cap = evaluation?.runtime[node.id]?.capacityRps ?? -1;
-    const cost = COMPONENT_PROFILES[node.type]?.monthlyCostUsd ?? 0;
+    const cost = unitMonthlyCostUsd(node);
     const repNote =
       cap > 0
         ? tReplace('inspector.perReplica', { rps: formatCount(cap / replicas), cost: money(cost) })

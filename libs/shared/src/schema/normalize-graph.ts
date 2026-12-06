@@ -1,4 +1,4 @@
-import { DEFAULT_CLIENT_RTT_MS, profileOf, TRAFFIC_TIER_RPS } from '../simulation/component-profiles';
+import { computeRpsPerReplica, DEFAULT_CLIENT_RTT_MS, DEFAULT_VCPU, profileOf, TRAFFIC_TIER_RPS, vcpuForRps, VCPU_SIZES } from '../simulation/component-profiles';
 import { MAX_CONFIG_RATE, MAX_INGRESS_RPS, MAX_REPLICAS } from '../simulation/traffic-scale';
 import { MAX_WORKER_CONCURRENCY } from '../simulation/node-capacity';
 import {
@@ -360,7 +360,8 @@ export function defaultConfigForType(type: ComponentType, workload: CacheWorkloa
     return {
       kind: 'compute',
       stateless: true,
-      maxRpsPerReplica: profileOf(type).readCapacityRps,
+      vcpu: DEFAULT_VCPU,
+      maxRpsPerReplica: Math.round(computeRpsPerReplica(type, DEFAULT_VCPU) ?? profileOf(type).readCapacityRps),
     };
   }
   if (type === 'worker') {
@@ -555,10 +556,18 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
   }
 
   if (raw.kind === 'compute') {
+    const typedVcpu = Number(raw.vcpu);
+    const wanted = Number.isFinite(typedVcpu) && typedVcpu > 0
+      ? typedVcpu
+      : Number.isFinite(raw.maxRpsPerReplica) && raw.maxRpsPerReplica > 0
+        ? vcpuForRps(node.type, raw.maxRpsPerReplica)
+        : DEFAULT_VCPU;
+    const vcpu = VCPU_SIZES.find((size) => size >= wanted) ?? VCPU_SIZES[VCPU_SIZES.length - 1]!;
     return {
       kind: 'compute',
       stateless: Boolean(raw.stateless),
-      maxRpsPerReplica: clamp(Math.round(raw.maxRpsPerReplica), 1, 100_000),
+      vcpu,
+      maxRpsPerReplica: Math.round(computeRpsPerReplica(node.type, vcpu) ?? profileOf(node.type).readCapacityRps),
     };
   }
 

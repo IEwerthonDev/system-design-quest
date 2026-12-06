@@ -37,7 +37,12 @@ import {
   TRAFFIC_MAX_RPS,
   cacheHitRate,
   cdnHitRate,
+  COMPONENT_PROFILES,
+  computeMonthlyCostUsd,
+  computeRpsPerReplica,
+  DEFAULT_VCPU,
   percent1,
+  VCPU_SIZES,
   type CacheWorkload,
 } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
@@ -881,15 +886,26 @@ function renderConfigFields(
         checked: cfg.stateless,
         onChange: (stateless) => patch({ stateless }),
       });
-      appendRangeField(root, {
-        label: t('config.maxRpsPerReplica'),
-        testId: 'config-compute-max-rps',
-        min: 1,
-        max: 100000,
-        value: cfg.maxRpsPerReplica,
-        format: (v) => `${v} RPS`,
-        onChange: (maxRpsPerReplica) => patch({ maxRpsPerReplica }),
+      const cpuMs = COMPONENT_PROFILES[node.type].cpuMsPerRequest ?? 1;
+      const rpsText = () => `${Math.round(computeRpsPerReplica(node.type, cfg.vcpu ?? DEFAULT_VCPU) ?? cfg.maxRpsPerReplica).toLocaleString('pt-BR')} RPS`;
+      const rpsHint = () =>
+        t('config.rpsPerReplica.hint')
+          .replace('{ms}', String(cpuMs))
+          .replace('{usd}', String(computeMonthlyCostUsd(cfg.vcpu ?? DEFAULT_VCPU)));
+      let rpsReadout: { set(value: string, hint: string): void } | null = null;
+      appendSelectField(root, {
+        label: t('config.vcpu'),
+        testId: 'config-compute-vcpu',
+        value: String(cfg.vcpu ?? DEFAULT_VCPU),
+        options: VCPU_SIZES.map(String),
+        labelKey: (v) => t('config.vcpu.option').replace('{n}', v),
+        onChange: (v) => {
+          const vcpu = Number(v);
+          patch({ vcpu, maxRpsPerReplica: Math.round(computeRpsPerReplica(node.type, vcpu) ?? cfg.maxRpsPerReplica) });
+          rpsReadout?.set(rpsText(), rpsHint());
+        },
       });
+      rpsReadout = appendReadout(root, { label: t('config.rpsPerReplica.result'), testId: 'config-compute-max-rps', value: rpsText(), hint: rpsHint() });
       break;
     }
     case 'worker': {

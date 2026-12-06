@@ -15,8 +15,8 @@ import {
 import type { ChaosContext, ChaosEffects } from '../resilience/chaos-modifiers';
 import { resolveChaosEffects } from '../resilience/chaos-modifiers';
 import { CELEBRITY_WINDOW_SECONDS } from '../resilience/mission-events';
-import { cacheMonthlyCostUsd } from './cache-hit-rate';
 import { profileOf, SECONDS_PER_MONTH } from './component-profiles';
+import { unitMonthlyCostUsd } from './node-cost';
 import { massOf, meanOf, mixture, percentileOf, type LatencyDistribution } from './latency-distribution';
 import { attemptsPerRequest, createPathEvaluator, nodeOwnMeanMs, RETRY_ATTEMPTS_TOLERANCE } from './request-paths';
 import { forwardEdges, hitRateOf, propagate, roleOf, shedsExcessPerKey, type FlowContext, type FlowResult, type NodeFlow } from './traffic-flow';
@@ -253,7 +253,7 @@ function monthlyCost(graph: ArchitectureGraph, flows: Record<string, NodeFlow>):
     if (c?.kind === 'kafka') units *= Math.max(1, Math.ceil(c.replicationFactor));
     const f = flows[node.id]!;
     const requests = (f.served.r + f.served.w) * SECONDS_PER_MONTH;
-    const unitUsd = c?.kind === 'cache' ? cacheMonthlyCostUsd(c.maxMemoryGb) : p.monthlyCostUsd;
+    const unitUsd = unitMonthlyCostUsd(node);
     const cost = unitUsd * units + (requests / 1_000_000) * p.costPerMillionRequestsUsd;
     byNode[node.id] = Math.round(cost * 100) / 100;
     total += cost;

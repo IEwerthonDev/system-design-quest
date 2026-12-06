@@ -1,5 +1,5 @@
 import type { ComponentNode } from '../schema/architecture-graph';
-import { profileOf } from './component-profiles';
+import { computeRpsPerReplica, DEFAULT_VCPU, profileOf } from './component-profiles';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -65,7 +65,8 @@ export function capacityOf(node: ComponentNode, multiplier = 1): CapacitySplit {
     };
   }
   if (c?.kind === 'compute') {
-    const perReplica = Math.max(1, c.maxRpsPerReplica) * (c.stateless ? 1 : 0.7);
+    const sized = computeRpsPerReplica(node.type, c.vcpu ?? DEFAULT_VCPU) ?? profile.readCapacityRps;
+    const perReplica = Math.max(1, sized) * (c.stateless ? 1 : 0.7);
     const writeShare = profile.writeCapacityRps / profile.readCapacityRps;
     return {
       readRps: perReplica * replicas * multiplier,
