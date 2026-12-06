@@ -172,6 +172,7 @@ export const M1_MISSION: Mission = {
         t('50 milhões × 10 % = 5 milhões de conexões.', '50 million × 10% = 5 million connections.'),
         t('Aqui o gargalo é conexão, não RPS: com 100 a 500 mil conexões por gateway, são de 10 a 50 gateways só para manter as portas abertas.', 'Here the bottleneck is connections, not RPS: at 100 to 500 thousand connections per gateway, you need 10 to 50 gateways just to keep the doors open.'),
       ],
+      measure: { kind: 'connections', type: 'websocket_gateway' },
     },
     {
       id: 'history',
@@ -406,5 +407,27 @@ export const M1_MISSION: Mission = {
     },
   ],
   unlocks: { requires: ['rate-limiter'] },
+  contract: {
+    functional: [{ step: 'route' }, { step: 'offline' }, { step: 'presence' }, { step: 'history' }],
+    nonFunctional: [{ objective: true }, { step: 'hold' }, { step: 'offline' }, { step: 'route' }],
+    decoys: [
+      {
+        type: 'functional',
+        text: t('Chamada de vídeo em grupo', 'Group video calls'),
+        why: t(
+          'O Correio pediu mensagens. Vídeo é mídia ao vivo (servidores de mídia, outra banda de rede), uma missão inteira à parte.',
+          'The Post asked for messages. Video is live media (media servers, a different network budget), a whole separate mission.',
+        ),
+      },
+      {
+        type: 'nonFunctional',
+        text: t('Entrega com p99 ≤ 10 ms no mundo todo', 'Delivery with p99 ≤ 10 ms worldwide'),
+        why: t(
+          '200 ms já parece instantâneo para quem lê. 10 ms entre continentes não existe: a luz na fibra leva uns 55 ms só para cruzar o Atlântico e voltar.',
+          "200 ms already feels instant to a reader. 10 ms across continents doesn't exist: light in fibre takes about 55 ms just to cross the Atlantic and back.",
+        ),
+      },
+    ],
+  },
   problem: M1_PROBLEM,
 };

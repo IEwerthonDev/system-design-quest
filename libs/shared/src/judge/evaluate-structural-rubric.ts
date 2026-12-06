@@ -17,6 +17,8 @@ export interface StructuralReport {
   problemId: string;
   depth: StructuralDepth;
   scoreHint: number;
+  /** scoreHint before the cost-cap penalty, for the combined score (C5). */
+  scoreBeforeBudget: number;
   /** Capped bonus for deliberate configs + implementation notes (AD-030) */
   detailBonus: number;
   blockers: FeedbackItem[];
@@ -504,12 +506,14 @@ export function evaluateStructuralRubric(input: EvaluateStructuralRubricInput): 
     blockers.length,
     majorsBeforeBudget,
   );
-  const scoreHint = Math.max(0, Math.min(100, baseScore + detailBonus) - (budget?.penalty ?? 0));
+  const scoreBeforeBudget = Math.max(0, Math.min(100, baseScore + detailBonus));
+  const scoreHint = Math.max(0, scoreBeforeBudget - (budget?.penalty ?? 0));
 
   return {
     problemId: problem.id,
     depth,
     scoreHint,
+    scoreBeforeBudget,
     detailBonus,
     blockers,
     majors,

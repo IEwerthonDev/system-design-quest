@@ -170,6 +170,7 @@ export const F2_MISSION: Mission = {
         t('Base: 5.000 ÷ 2.000 ≈ 3 réplicas. Pico: 20.000 ÷ 2.000 = 10.', 'Base: 5,000 ÷ 2,000 ≈ 3 replicas. Peak: 20,000 ÷ 2,000 = 10.'),
         t('Ou você paga 10 réplicas o tempo todo para usar 3, ou limita o abuso e põe na fila o que pode esperar.', 'Either you pay for 10 replicas all the time to use 3, or you limit the abuse and queue what can wait.'),
       ],
+      measure: { kind: 'replicas', type: 'app_server' },
     },
     {
       id: 'memory',
@@ -180,6 +181,7 @@ export const F2_MISSION: Mission = {
         t('10.000.000 × 50 B = 500 MB.', '10,000,000 × 50 B = 500 MB.'),
         t('Cabe com folga num Cache só; o difícil não é memória, é todo servidor ver o mesmo número.', 'It fits easily in one Cache; the hard part is not memory, it is every server seeing the same number.'),
       ],
+      measure: { kind: 'memoryMb', type: 'cache_redis' },
     },
   ],
   workload: WORKLOAD,
@@ -378,5 +380,27 @@ export const F2_MISSION: Mission = {
     },
   ],
   unlocks: { requires: ['url-shortener'] },
+  contract: {
+    functional: [{ step: 'counter' }, { step: 'peak' }, { step: 'queue' }, { step: 'count' }],
+    nonFunctional: [{ step: 'peak' }, { step: 'counter' }, { step: 'counter' }, { step: 'peak' }],
+    decoys: [
+      {
+        type: 'functional',
+        text: t('Fatura mensal de cada cliente por plano', 'Monthly invoice for each customer by plan'),
+        why: t(
+          'O pedido é segurar o portão. Faturamento é outro produto, com outra carga e outro banco, e não ajuda nenhum pedido a passar.',
+          'The ask is keeping the gate standing. Billing is another product, with its own load and database, and it helps no request get through.',
+        ),
+      },
+      {
+        type: 'nonFunctional',
+        text: t('Guardar o log de cada requisição por 5 anos', 'Keep a log of every request for 5 years'),
+        why: t(
+          'Ninguém pediu auditoria. 5.000 req/s por 5 anos dá uns 790 bilhões de linhas só para registrar acesso, e a conta passa do teto.',
+          'Nobody asked for an audit trail. 5,000 req/s for 5 years is about 790 billion rows just to log access, and the bill blows past the cap.',
+        ),
+      },
+    ],
+  },
   problem: F2_PROBLEM,
 };

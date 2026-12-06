@@ -97,6 +97,33 @@ export interface EstimateQuestion {
   unit: MissionText;
   steps: MissionText[];
   feedsWorkload?: 'totalRps' | 'peakMultiplier';
+  /** What on the drawing this number sizes, so the canvas can say "you estimated 10 replicas; you have 4". */
+  measure?: EstimateMeasure;
+}
+
+export type EstimateMeasure =
+  | { kind: 'replicas'; type: TypeSet }
+  | { kind: 'connections'; type: TypeSet }
+  | { kind: 'memoryMb'; type: TypeSet };
+
+/** How the drawing proves a suggested requirement: a step, a bonus, the objective or its own predicate. */
+export type ClauseProof = { step: string } | { bonus: string } | { objective: true } | { check: Predicate };
+
+/** A requirement chip that is out of this mission's scope: picking it promises work nobody asked for. */
+export interface DecoyRequirement {
+  type: 'functional' | 'nonFunctional';
+  text: MissionText;
+  why: MissionText;
+}
+
+/**
+ * The requirements contract (F1): one proof per suggested requirement, in the order of
+ * `problem.suggestedRequirements`, plus the out-of-scope chips mixed in with them.
+ */
+export interface MissionContract {
+  functional: ClauseProof[];
+  nonFunctional: ClauseProof[];
+  decoys: DecoyRequirement[];
 }
 
 export interface MissionWorkload {
@@ -163,6 +190,7 @@ export interface Mission {
   disasters: MissionDisaster[];
   followUps: [FollowUp, FollowUp, FollowUp];
   unlocks: { requires: MissionId[]; legacyUnlock?: string[] };
+  contract: MissionContract;
   problem: ProblemDefinition;
 }
 
