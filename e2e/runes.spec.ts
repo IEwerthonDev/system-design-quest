@@ -124,7 +124,10 @@ test.describe('runas', () => {
   test('carta do Ultimato: a runa da contramedida vira link pra ficha', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
+    await page.addInitScript(() => {
+      window.localStorage.setItem('sdq-intro-seen', '1');
+      window.localStorage.setItem('sdq-e2e-wave-ms', '600');
+    });
     await page.goto('/play?ultimato=123');
     test.skip(!(await page.getByTestId('rogue-hud').waitFor({ timeout: 10_000 }).then(() => true, () => false)), 'Ultimato desligado neste build');
     const rogue = () => page.evaluate(() => window.__SDQ_E2E__!.getGameState().rogue ?? null);
