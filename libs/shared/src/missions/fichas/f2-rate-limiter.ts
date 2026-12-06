@@ -12,7 +12,7 @@ const QUEUE = ['message_queue', 'kafka'] as const;
  * and only a per-key limit can do that; a legitimate ×4 surge stays as the "Abertura da feira" disaster.
  */
 export const F2_PEAK = { event: 'bot_swarm', magnitude: 4 } as const;
-export const F2_TARGETS = { p99: 100, capUsd: 18_500, queueLagSec: 30 } as const;
+export const F2_TARGETS = { p99: 100, capUsd: 4_000, queueLagSec: 30 } as const;
 
 const WORKLOAD: MissionWorkload = { totalRps: 5_000, readRatio: 90, excessShare: 0.2 };
 
@@ -317,10 +317,10 @@ export const F2_MISSION: Mission = {
       level: 'bad',
       graphFixture: 'rate-limiter/bad',
       why: t(
-        'Aguenta o pico pagando por ele o dia inteiro: 15 App Servers e 7 partições de banco. Robôs são atendidos como clientes, e nada separa abuso de uso honesto.',
-        'It holds the peak by paying for it all day: 15 App Servers and 7 database partitions. Robots are served like customers, and nothing tells abuse from honest use.',
+        'Aguenta o pico pagando por ele o dia inteiro: 15 App Servers e 7 partições de banco estouram o teto. Robôs são atendidos como clientes, e nada separa abuso de uso honesto.',
+        'It holds the peak by paying for it all day: 15 App Servers and 7 database partitions blow the cap. Robots are served like customers, and nothing tells abuse from honest use.',
       ),
-      expected: { steps: ['budget'], bonuses: [] },
+      expected: { steps: [], bonuses: [] },
     },
     {
       level: 'ok',

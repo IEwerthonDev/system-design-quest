@@ -53,7 +53,7 @@ export const NETFLIX_STREAMING: ProblemDefinition = {
 
 export const TICKETMASTER: ProblemDefinition = {
   id: 'ticketmaster',
-  costBudget: { monthlyUsd: 2750, enforcement: 'hard', workload: { readRps: 2000, writeRps: 200 } },
+  costBudget: { monthlyUsd: 1700, enforcement: 'hard', workload: { readRps: 2000, writeRps: 200 } },
   company: 'Ticketmaster',
   title: 'Venda de Ingressos',
   difficulty: 'hard',

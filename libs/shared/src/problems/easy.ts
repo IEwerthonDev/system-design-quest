@@ -2,7 +2,7 @@ import type { ProblemDefinition } from '../schema/problem';
 
 export const PASTEBIN: ProblemDefinition = {
   id: 'pastebin',
-  costBudget: { monthlyUsd: 3350, enforcement: 'soft', workload: { readRps: 1500, writeRps: 30 } },
+  costBudget: { monthlyUsd: 2600, enforcement: 'soft', workload: { readRps: 1500, writeRps: 30 } },
   company: 'Pastebin',
   title: 'Compartilhar Texto',
   difficulty: 'easy',

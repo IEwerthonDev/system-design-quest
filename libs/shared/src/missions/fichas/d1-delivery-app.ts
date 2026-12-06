@@ -12,7 +12,7 @@ const ORDER_DOORS = ['api_gateway', 'load_balancer', 'app_server'] as const;
  * ×2 is "Friday lunch", the 2–3× peak-over-average of BALANCEAMENTO §8, instead of the ×4 first drafted.
  */
 export const D1_LUNCH = { event: 'traffic_surge', magnitude: 2 } as const;
-export const D1_TARGETS = { p99: 300, capUsd: 29_000, lagSec: 10, availability: 99.9 } as const;
+export const D1_TARGETS = { p99: 300, capUsd: 20_000, lagSec: 10, availability: 99.9 } as const;
 
 const WORKLOAD: MissionWorkload = {
   totalRps: 28_000,
