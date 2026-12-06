@@ -510,6 +510,16 @@ export type UiStringKey =
   | 'config.sessionStore.sticky'
   | 'config.mfa'
   | 'config.stateless'
+  | 'config.memoryLimit'
+  | 'config.memoryLimit.hint'
+  | 'config.livenessProbe'
+  | 'config.livenessProbe.hint'
+  | 'config.backupPitr'
+  | 'config.backupPitr.hint'
+  | 'config.readYourWrites'
+  | 'config.readYourWrites.hint'
+  | 'config.reconnectBackoff'
+  | 'config.reconnectBackoff.hint'
   | 'config.maxRpsPerReplica'
   | 'config.vcpu'
   | 'config.vcpu.option'
@@ -1096,6 +1106,16 @@ export const CATALOG_EN: UiCatalog = {
   'config.sessionStore.sticky': 'Sticky',
   'config.mfa': 'Multi-factor auth',
   'config.stateless': 'Stateless',
+  'config.memoryLimit': 'Memory limit',
+  'config.memoryLimit.hint': 'A leak kills only the instance that hit its limit, not the host.',
+  'config.livenessProbe': 'Liveness probe',
+  'config.livenessProbe.hint': 'A stuck or killed instance restarts on its own. With the limit and replicas, a leak costs 1/n for a few seconds.',
+  'config.backupPitr': 'Checksums + backup/PITR',
+  'config.backupPitr.hint': 'Catches and undoes corruption. Replicas do not: they copy the damaged data. Costs 15% more.',
+  'config.readYourWrites': 'Read-your-writes',
+  'config.readYourWrites.hint': 'Whoever just wrote reads from the primary: no stale read, more load on the primary.',
+  'config.reconnectBackoff': 'Reconnect backoff + handshake limit',
+  'config.reconnectBackoff.hint': 'Clients come back spread out (exponential backoff with jitter) instead of all at once.',
   'config.maxRpsPerReplica': 'Max RPS per replica',
   'config.vcpu': 'Instance size',
   'config.vcpu.option': '{n} vCPU',

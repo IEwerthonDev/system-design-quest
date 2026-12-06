@@ -34,6 +34,8 @@ export interface ChaosEffects {
   fanOutBurstMessages: number;
   /** Fraction of writes failing at the node (primary_failover); reads are untouched. */
   writeErrorRateByNode: Record<string, number>;
+  /** Fraction of the reads served at the node that return data older than the last write (consistency, not availability). */
+  staleReadRateByNode: Record<string, number>;
   /** How long the outage lasts, in simulated seconds (primary_failover). */
   outageSeconds: number;
   targetNodeId: string | null;
@@ -108,6 +110,19 @@ function zoneLoss(node: ComponentNode): number {
   return 1 - Math.ceil(reps / 3) / reps;
 }
 
+export const CORRUPTION_ERROR_UNPROTECTED = 0.08;
+export const CORRUPTION_ERROR_PROTECTED = 0.001;
+
+/**
+ * Corruption is caught by checksums and undone from a backup with point-in-time recovery. Replicas copy the
+ * corrupted data, so replication does not count; managed object storage checks every object on its own.
+ */
+export function corruptionProtected(node: ComponentNode): boolean {
+  const c = node.config;
+  if (c?.kind === 'sql_db' || c?.kind === 'nosql_db') return c.backupPitr === true;
+  return node.type === 'object_storage';
+}
+
 function magnitudeOr(ctx: ChaosContext, fallback: number): number {
   return ctx.magnitude != null && ctx.magnitude > 0 ? ctx.magnitude : fallback;
 }
@@ -125,6 +140,7 @@ function emptyEffects(reasonEn: string, reasonPt: string): ChaosEffects {
     surgeIsExcess: false,
     fanOutBurstMessages: 0,
     writeErrorRateByNode: {},
+    staleReadRateByNode: {},
     outageSeconds: 0,
     targetNodeId: null,
     reasonEn,
@@ -243,7 +259,7 @@ export function resolveChaosEffects(
       }
       break;
     case 'disk_corruption':
-      if (target) err[target.id] = redundantData(target) ? 0.001 : 0.08;
+      if (target) err[target.id] = corruptionProtected(target) ? CORRUPTION_ERROR_PROTECTED : CORRUPTION_ERROR_UNPROTECTED;
       break;
     case 'storage_iops':
       if (target) {
@@ -307,6 +323,7 @@ export function composeChaosEffects(list: readonly ChaosEffects[]): ChaosEffects
     mergeProduct(out.serviceMultiplierByNode, fx.serviceMultiplierByNode);
     mergeFailure(out.errorRateByNode, fx.errorRateByNode);
     mergeFailure(out.writeErrorRateByNode, fx.writeErrorRateByNode);
+    mergeFailure(out.staleReadRateByNode, fx.staleReadRateByNode);
     out.ingressMultiplier *= fx.ingressMultiplier;
     out.extraRttMs += fx.extraRttMs;
     out.hopLossRate = 1 - (1 - out.hopLossRate) * (1 - fx.hopLossRate);
@@ -338,6 +355,7 @@ export function scaleChaosEffects(fx: ChaosEffects, k: number): ChaosEffects {
     serviceMultiplierByNode: scaleEach(fx.serviceMultiplierByNode, (s) => Math.max(0, 1 + (s - 1) * k)),
     errorRateByNode: scaleEach(fx.errorRateByNode, (e) => Math.min(1, e * k)),
     writeErrorRateByNode: scaleEach(fx.writeErrorRateByNode, (e) => Math.min(1, e * k)),
+    staleReadRateByNode: scaleEach(fx.staleReadRateByNode, (e) => Math.min(1, e * k)),
     ingressMultiplier: Math.max(0, 1 + (fx.ingressMultiplier - 1) * k),
     extraRttMs: fx.extraRttMs * k,
     hopLossRate: Math.min(1, fx.hopLossRate * k),

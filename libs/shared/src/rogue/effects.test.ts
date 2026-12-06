@@ -3,11 +3,11 @@ import { normalizeGraph } from '../schema/normalize-graph';
 import { capacityOf } from '../simulation/node-capacity';
 import { evaluateSimulation } from '../simulation/evaluate-simulation';
 import { CURSES, getCurse, type CurseId, type Tier } from './curses';
-import { curseCapMultiplier, effectiveSlo, relicCostByNode, resolveStretch, type CurseInstance } from './effects';
+import { curseCapMultiplier, effectiveSlo, relicCostByNode, resolveStretch, type ActiveCurse, type CurseInstance } from './effects';
 import type { RelicId } from './relics';
 import { ROGUE_RULES_V2 } from './rules';
 import { drawing } from './test-graphs';
-import { strikeLength } from './wave';
+import { runWave, strikeLength } from './wave';
 
 function inst(id: CurseId, targetId: string | null = null, tier: Tier = 2, scale = 1): CurseInstance {
   return { def: getCurse(id)!, tier, targetId, scale, third: 0 };
@@ -58,14 +58,6 @@ describe('curse effects in the engine', () => {
     const closed = resolveStretch(withDlq, { curses: [inst('poison_message', 'w')], relics: relicSet() });
     expect(closed.chaos.errorRateByNode.w).toBeCloseTo(0.005, 10);
     expect(closed.chaos.capacityMultiplierByNode.w).toBeUndefined();
-  });
-
-  it('replica_lag cuts the read capacity of a factor-3 SQL to one third and leaves writes alone', () => {
-    const out = resolveStretch(EDGE, { curses: [inst('replica_lag', 'sql')], relics: relicSet() });
-    const before = capacityOf(EDGE.nodes.find((n) => n.id === 'sql')!);
-    const after = capacityOf(out.graph.nodes.find((n) => n.id === 'sql')!);
-    expect(after.readRps).toBeCloseTo(before.readRps / 3, 6);
-    expect(after.writeRps).toBe(before.writeRps);
   });
 
   it('scales by tier: Viralizou ×1.5 / ×2 / ×3 and the business curses tighten SLO and ceiling', () => {
@@ -179,5 +171,156 @@ describe('zone outage: always a third of a fleet in 3 zones; the tier only chang
     expect(def.strikeSeconds).toEqual([10, 20, 40]);
     const seconds = ([1, 2, 3] as const).map((tier) => strikeLength({ def, tier, targetId: null, scale: 1, third: 0 }, ROGUE_RULES_V2));
     expect(seconds).toEqual([10, 20, 40]);
+  });
+});
+
+describe('replica lag is stale reads (consistency), never an availability error', () => {
+  const withSql = (extra: object) => ({
+    ...EDGE,
+    nodes: EDGE.nodes.map((n) => (n.id === 'sql' ? { ...n, config: { ...n.config, replicationFactor: 3, ...extra } as typeof n.config } : n)),
+  });
+  const LAGGING = normalizeGraph(withSql({}));
+  const RYW = normalizeGraph(withSql({ readYourWrites: true }));
+
+  it('adds no errors: availability with the curse equals availability without it', () => {
+    const out = resolveStretch(LAGGING, { curses: [inst('replica_lag', 'sql', 3)], relics: relicSet() });
+    expect(out.chaos.errorRateByNode.sql).toBeUndefined();
+    expect(evaluateSimulation(out.graph, out.chaos).availability).toBe(evaluateSimulation(LAGGING).availability);
+  });
+
+  it('two of three copies lag: 10 % / 25 % / 50 % of the reads on them come back stale', () => {
+    const rate = (tier: Tier) => resolveStretch(LAGGING, { curses: [inst('replica_lag', 'sql', tier)], relics: relicSet() }).chaos.staleReadRateByNode.sql!;
+    expect(rate(1)).toBeCloseTo((0.1 * 2) / 3, 10);
+    expect(rate(2)).toBeCloseTo((0.25 * 2) / 3, 10);
+    expect(rate(3)).toBeCloseTo((0.5 * 2) / 3, 10);
+    const out = resolveStretch(LAGGING, { curses: [inst('replica_lag', 'sql', 3)], relics: relicSet() });
+    expect(evaluateSimulation(out.graph, out.chaos).staleReadPct).toBeGreaterThan(0);
+    expect(evaluateSimulation(LAGGING).staleReadPct).toBe(0);
+  });
+
+  it('read-your-writes: no stale read at all, paid with read capacity (those reads go to the primary)', () => {
+    const out = resolveStretch(RYW, { curses: [inst('replica_lag', 'sql', 3)], relics: relicSet() });
+    expect(out.chaos.staleReadRateByNode.sql).toBeUndefined();
+    expect(evaluateSimulation(out.graph, out.chaos).staleReadPct).toBe(0);
+    const before = capacityOf(RYW.nodes.find((n) => n.id === 'sql')!);
+    const after = capacityOf(out.graph.nodes.find((n) => n.id === 'sql')!);
+    expect(after.readRps).toBeLessThan(before.readRps);
+    expect(after.writeRps).toBe(before.writeRps);
+  });
+
+  it('a wave with stale reads above 1 % is wounded by consistency, with the error budget untouched by the curse', () => {
+    const state = (curses: ActiveCurse[]) => ({ seed: 5, round: 2, curses, relics: [], bonusCapUsd: 100_000 });
+    const lag: ActiveCurse[] = [{ curseId: 'replica_lag', tier: 3, targetNodeId: 'sql', since: 2 }];
+    const plain = (extra: object) =>
+      normalizeGraph(drawing([['client', 'client_web'], ['lb', 'load_balancer'], ['app', 'app_server', 3], ['sql', 'sql_db', 1, { kind: 'sql_db', replicationFactor: 3, ...extra }]], ['client>lb', 'lb>app', 'app>sql']));
+    const calm = runWave(plain({}), state([]), ROGUE_RULES_V2);
+    const stale = runWave(plain({}), state(lag), ROGUE_RULES_V2);
+    expect(stale.budgetUsedPct).toBe(calm.budgetUsedPct);
+    expect(stale.staleReadPct).toBeGreaterThan(ROGUE_RULES_V2.consistency.staleReadSloPct);
+    expect(stale.damage.stale).toBeGreaterThan(0);
+    expect(stale.outcome).toBe('wounded');
+    expect(stale.staleReadPct).toBeCloseTo((100 * 0.5 * 2) / 3, 0);
+    const safe = runWave(plain({ readYourWrites: true }), state(lag), ROGUE_RULES_V2);
+    expect(safe.staleReadPct).toBe(0);
+    expect(safe.damage.stale).toBeUndefined();
+  });
+
+  it('the counter in the catalogue is read-your-writes, and the curse is not an error curse', () => {
+    const def = getCurse('replica_lag')!;
+    expect(def.errorEffect).toBeUndefined();
+    expect(def.counterEn).toMatch(/read-your-writes/i);
+  });
+});
+
+describe('memory leak: a sawtooth up to the OOM kill; the defence is memory limit + liveness + replicas', () => {
+  const fleet = (replicas: number, guard: boolean) =>
+    normalizeGraph(
+      drawing(
+        [['client', 'client_web'], ['lb', 'load_balancer'], ['app', 'app_server', replicas, { kind: 'compute', stateless: true, vcpu: 4, ...(guard ? { memoryLimit: true, livenessProbe: true } : {}) }], ['sql', 'sql_db']],
+        ['client>lb', 'lb>app', 'app>sql'],
+      ),
+    );
+  const at = (g: ReturnType<typeof fleet>, third: 0 | 1 | 2, tier: Tier = 2) =>
+    resolveStretch(g, { curses: [{ ...inst('memory_leak', 'app', tier), third }], relics: relicSet() }).chaos;
+
+  it('unguarded: healthy, then slow under GC pressure, then instances die and stay dead', () => {
+    const g = fleet(6, false);
+    expect(at(g, 0).capacityMultiplierByNode.app).toBeUndefined();
+    expect(at(g, 1).serviceMultiplierByNode.app).toBe(2);
+    expect(at(g, 1).capacityMultiplierByNode.app).toBe(0.5);
+    expect(at(g, 2).capacityMultiplierByNode.app).toBeCloseTo(3 / 6, 10);
+    expect(at(g, 2, 3).capacityMultiplierByNode.app).toBeCloseTo(2 / 6, 10);
+  });
+
+  it('guarded: one instance restarts at a time, 1/n lost for one third of the wave, and nothing is slow', () => {
+    const g = fleet(6, true);
+    expect(at(g, 0).capacityMultiplierByNode.app).toBeUndefined();
+    expect(at(g, 1).capacityMultiplierByNode.app).toBeCloseTo(5 / 6, 10);
+    expect(at(g, 1).serviceMultiplierByNode.app).toBeUndefined();
+    expect(at(g, 2).capacityMultiplierByNode.app).toBeUndefined();
+    expect(at(g, 1, 3).capacityMultiplierByNode.app).toBeCloseTo(5 / 6, 10);
+  });
+
+  it('the guard without replicas still drops everything while the only instance restarts', () => {
+    expect(at(fleet(1, true), 1).capacityMultiplierByNode.app).toBe(0);
+  });
+
+  it('being stateless changes nothing about a leak', () => {
+    const stateful = normalizeGraph({ ...fleet(6, false), nodes: fleet(6, false).nodes.map((n) => (n.id === 'app' ? { ...n, config: { ...n.config, stateless: false } as typeof n.config } : n)) });
+    expect(at(stateful, 2).capacityMultiplierByNode.app).toBe(at(fleet(6, false), 2).capacityMultiplierByNode.app);
+  });
+});
+
+describe('silent corruption: checksums + backup/PITR stop it; replication does not', () => {
+  const db = (rf: number, backupPitr: boolean) =>
+    normalizeGraph(drawing([['client', 'client_web'], ['app', 'app_server', 3], ['sql', 'sql_db', 1, { kind: 'sql_db', replicationFactor: rf, ...(backupPitr ? { backupPitr: true } : {}) }]], ['client>app', 'app>sql']));
+  const err = (g: ReturnType<typeof db>, tier: Tier = 2) => resolveStretch(g, { curses: [inst('disk_corruption', 'sql', tier)], relics: relicSet() }).chaos.errorRateByNode.sql;
+
+  it('three replicas fail exactly as much as one: the copies carry the corruption', () => {
+    expect(err(db(3, false))).toBe(err(db(1, false)));
+    expect(err(db(1, false))).toBeCloseTo(0.08, 10);
+  });
+
+  it('with checksums and backup/PITR the error drops to 0.1 %, replicated or not', () => {
+    expect(err(db(1, true))).toBe(0.001);
+    expect(err(db(3, true))).toBe(0.001);
+  });
+
+  it('the chaos catalogue event follows the same rule, and the protection is charged', () => {
+    const hit = (g: ReturnType<typeof db>) => evaluateSimulation(g, { eventId: 'disk_corruption', targetNodeId: 'sql' }).availability;
+    expect(hit(db(3, false))).toBeLessThan(93);
+    expect(hit(db(1, true))).toBeGreaterThan(99);
+    expect(evaluateSimulation(db(1, true)).costByNode!.sql).toBeCloseTo(evaluateSimulation(db(1, false)).costByNode!.sql! * 1.15, 6);
+  });
+
+  it('the catalogue names the right counter', () => {
+    const def = getCurse('disk_corruption')!;
+    expect(def.counterPt).toMatch(/checksums/i);
+    expect(def.counterPt).toMatch(/PITR/);
+    expect(def.counterPt).toMatch(/Replicação não ajuda/);
+  });
+});
+
+describe('reconnect storm: backoff with jitter and a handshake limit, never a bigger fan-out', () => {
+  const chat = (backoff: boolean, fanOutLimit = 10_000) =>
+    normalizeGraph(
+      drawing([['client', 'client_web'], ['ws', 'websocket_gateway', 4, { kind: 'ws', fanOutLimit, stickySessions: true, ...(backoff ? { reconnectBackoff: true } : {}) }]], ['client>ws']),
+    );
+  const cap = (g: ReturnType<typeof chat>) => resolveStretch(g, { curses: [inst('reconnect_storm', 'ws')], relics: relicSet() }).chaos.capacityMultiplierByNode.ws!;
+
+  it('without pacing the handshakes take 60 % of the gateway; with backoff and a limit, 10 %', () => {
+    expect(cap(chat(false))).toBeCloseTo(0.4, 10);
+    expect(cap(chat(true))).toBeCloseTo(0.9, 10);
+  });
+
+  it('a higher fan-out limit does not help', () => {
+    expect(cap(chat(false, 1_000_000))).toBe(cap(chat(false, 100)));
+  });
+
+  it('the catalogue names the right counter', () => {
+    const def = getCurse('reconnect_storm')!;
+    expect(def.counterEn).toMatch(/backoff/i);
+    expect(def.counterEn).toMatch(/jitter/i);
+    expect(def.counterEn).not.toMatch(/fan-out/i);
   });
 });

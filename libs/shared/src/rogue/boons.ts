@@ -38,7 +38,7 @@ export interface BoonDef {
 }
 
 const BIG_STRIKES: readonly CurseId[] = ['az_outage', 'region_outage'];
-export const ERROR_CURSES: readonly CurseId[] = ['poison_message', 'flaky_link', 'replica_lag', 'primary_failover', 'disk_corruption'];
+export const ERROR_CURSES: readonly CurseId[] = ['poison_message', 'flaky_link', 'primary_failover', 'disk_corruption'];
 const QUEUES = { type: ['message_queue', 'kafka', 'pub_sub'] } as const;
 
 export const BOONS: readonly BoonDef[] = [

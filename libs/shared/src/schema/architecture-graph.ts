@@ -60,6 +60,10 @@ export interface SqlDbConfig {
   /** Replica count for HA / read scale (1 = no extra replicas) */
   replicationFactor: number;
   consistency: ConsistencyMode;
+  /** Page checksums plus backups with point-in-time recovery: what stops data corruption (replication copies it). */
+  backupPitr?: boolean;
+  /** Reads that follow a write of the same session go to the primary: no stale reads, more load on the primary. */
+  readYourWrites?: boolean;
 }
 
 export type NosqlModel = 'document' | 'kv' | 'wide_column';
@@ -72,6 +76,8 @@ export interface NosqlDbConfig {
   model: NosqlModel;
   shardCount: number;
   consistency: NosqlConsistency;
+  /** Page checksums plus backups with point-in-time recovery: what stops data corruption (replication copies it). */
+  backupPitr?: boolean;
 }
 
 export type MqDurability = 'memory' | 'disk';
@@ -98,6 +104,8 @@ export interface WsConfig {
   stickySessions: boolean;
   /** Open connections one replica holds (BALANCEAMENTO §10 item 13); default 100,000. */
   connectionsPerReplica?: number;
+  /** Clients reconnect with exponential backoff and jitter, and the gateway caps handshakes per second. */
+  reconnectBackoff?: boolean;
 }
 
 export type LbAlgorithm = 'round_robin' | 'least_conn' | 'ip_hash';
@@ -159,6 +167,10 @@ export interface ComputeConfig {
   vcpu?: number;
   /** Derived by normalizeGraph: vCPU × 1000 ÷ CPU ms per request. Never an input. */
   maxRpsPerReplica: number;
+  /** Memory limit per instance: a leak kills one instance at its limit instead of starving the host. */
+  memoryLimit?: boolean;
+  /** Liveness probe: a stuck or killed instance is restarted without anyone noticing. */
+  livenessProbe?: boolean;
 }
 
 export interface WorkerConfig {

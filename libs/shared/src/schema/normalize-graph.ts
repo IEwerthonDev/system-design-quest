@@ -455,6 +455,8 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
         9,
       ),
       consistency: pick(r.consistency, CONSISTENCY_MODES, 'strong'),
+      ...(r.backupPitr === true ? { backupPitr: true } : {}),
+      ...(r.readYourWrites === true ? { readYourWrites: true } : {}),
     };
   }
 
@@ -467,6 +469,7 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
       model: pick(r.model, NOSQL_MODELS, 'document'),
       shardCount: clamp(Math.round(typeof r.shardCount === 'number' ? r.shardCount : 1), 1, 256),
       consistency: pick(r.consistency, NOSQL_CONSISTENCY, 'quorum'),
+      ...(r.backupPitr === true ? { backupPitr: true } : {}),
     };
   }
 
@@ -499,6 +502,7 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
       ...(Number.isFinite(Number(r.connectionsPerReplica)) && Number(r.connectionsPerReplica) > 0
         ? { connectionsPerReplica: clamp(Math.round(Number(r.connectionsPerReplica)), 1_000, MAX_WS_CONNECTIONS_PER_REPLICA) }
         : {}),
+      ...(r.reconnectBackoff === true ? { reconnectBackoff: true } : {}),
     };
   }
 
@@ -569,6 +573,8 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
       stateless: Boolean(raw.stateless),
       vcpu,
       maxRpsPerReplica: Math.round(computeRpsPerReplica(node.type, vcpu) ?? profileOf(node.type).readCapacityRps),
+      ...(raw.memoryLimit === true ? { memoryLimit: true } : {}),
+      ...(raw.livenessProbe === true ? { livenessProbe: true } : {}),
     };
   }
 

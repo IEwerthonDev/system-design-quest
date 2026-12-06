@@ -153,6 +153,9 @@ export function mountRoguePanel(rules: Ruleset): RoguePanel {
       stat(t('rogue.stat.p99'), `${fmtInt(forecast.p99Max)} ms`, tReplace('rogue.stat.slo', { v: `${fmtInt(forecast.slo.p99Ms)} ms` })),
       stat(t('rogue.stat.points'), `+${fmtInt(points)}`, forecast.dangerSum > 0 ? tReplace('rogue.stat.multiplier', { m: fmtDec(mult, 2) }) : ' '),
       stat(t('rogue.stat.cost'), usd(forecast.costUsd), tReplace('rogue.stat.cap', { v: usd(forecast.capUsd) })),
+      ...(forecast.staleReadPct > 0
+        ? [stat(t('rogue.stat.stale'), `${fmtDec(forecast.staleReadPct)}%`, tReplace('rogue.stat.staleSlo', { v: `${fmtDec(rules.consistency.staleReadSloPct)}%` }))]
+        : []),
     );
   };
 

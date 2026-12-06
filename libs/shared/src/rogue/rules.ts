@@ -15,7 +15,9 @@ export interface Ruleset {
   cap: { baseUsd: number; perRpsUsd: number };
   integrity: { max: number; cleanRegen: number };
   wave: { seconds: number; strikeMinStart: number; strikeSpan: number; strikeSeconds: number; p99GraceS: number };
-  damage: { budgetMax: number; p99Step: number; p99WindowS: number; p99Max: number; costStep: number };
+  damage: { budgetMax: number; p99Step: number; p99WindowS: number; p99Max: number; costStep: number; staleMax: number };
+  /** Consistency: stale reads tolerated before the wave is wounded, in percent of the reads. */
+  consistency: { staleReadSloPct: number };
   score: { perRound: number; dangerBonusPct: number; efficientAtPct: number; victoryNum: number; victoryDen: number; brokenNum: number; brokenDen: number };
   startUnlocked: readonly ComponentType[];
   boons: {
@@ -42,7 +44,8 @@ export const ROGUE_RULES_V2: Ruleset = {
   cap: { baseUsd: 300, perRpsUsd: 0.35 },
   integrity: { max: 100, cleanRegen: 5 },
   wave: { seconds: 60, strikeMinStart: 10, strikeSpan: 30, strikeSeconds: 20, p99GraceS: 6 },
-  damage: { budgetMax: 60, p99Step: 5, p99WindowS: 6, p99Max: 30, costStep: 5 },
+  damage: { budgetMax: 60, p99Step: 5, p99WindowS: 6, p99Max: 30, costStep: 5, staleMax: 15 },
+  consistency: { staleReadSloPct: 1 },
   score: { perRound: 100, dangerBonusPct: 15, efficientAtPct: 85, victoryNum: 3, victoryDen: 2, brokenNum: 1, brokenDen: 4 },
   startUnlocked: ['client_web', 'client_mobile', 'dns', 'load_balancer', 'app_server', 'sql_db'],
   boons: {

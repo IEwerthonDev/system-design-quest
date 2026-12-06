@@ -119,7 +119,7 @@ describe('boon effects on the wave', () => {
 
   it('Pair programming: errors from curses ×0.67', () => {
     expect(stretchOf([boon('pair_programming')]).out.curseErrorScale).toBe(0.67);
-    const curses: ActiveCurse[] = [{ curseId: 'replica_lag', tier: 3, targetNodeId: 'sql', since: 2 }];
+    const curses: ActiveCurse[] = [{ curseId: 'disk_corruption', tier: 3, targetNodeId: 'sql', since: 2 }];
     expect(wave([boon('pair_programming')], curses).budgetUsedPct).toBeLessThan(wave([], curses).budgetUsedPct);
   });
 

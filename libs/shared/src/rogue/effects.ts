@@ -1,4 +1,13 @@
-import { composeChaosEffects, neutralChaosEffects, resolveChaosEffects, scaleChaosEffects, type ChaosEffects } from '../resilience/chaos-modifiers';
+import {
+  composeChaosEffects,
+  CORRUPTION_ERROR_PROTECTED,
+  CORRUPTION_ERROR_UNPROTECTED,
+  corruptionProtected,
+  neutralChaosEffects,
+  resolveChaosEffects,
+  scaleChaosEffects,
+  type ChaosEffects,
+} from '../resilience/chaos-modifiers';
 import type { ArchitectureGraph, ComponentConfig, ComponentNode, SimulationSettings } from '../schema/architecture-graph';
 import { resolveIngressRps, withHitRate } from '../schema/normalize-graph';
 import { effectiveShards } from '../simulation/node-capacity';
@@ -31,6 +40,14 @@ export interface SloSpec {
 }
 
 const BREAKER_RETRY_BUDGET_PCT = 10;
+const RECONNECT_LOSS = 0.6;
+const RECONNECT_LOSS_PACED = 0.1;
+const REPLICA_LAG_SHARE: readonly [number, number, number] = [0.1, 0.25, 0.5];
+
+/** Share of the reads on a lagging replica that follow a write the replica has not applied yet. */
+export function replicaLagShare(tier: Tier): number {
+  return REPLICA_LAG_SHARE[tier - 1]!;
+}
 const TIER_K: Record<Tier, number> = { 1: 0.5, 2: 1, 3: 1.5 };
 
 export function tierK(tier: Tier): number {
@@ -92,7 +109,11 @@ export function applyCurseTransform(g: ArchitectureGraph, inst: CurseInstance, r
       if (target?.config?.kind === 'sql_db') target.config = { ...target.config, keySkew: Math.min(100, lerp(target.config.keySkew, target.config.keySkew + 20 * tier, s)) };
       return g;
     case 'replica_lag':
-      if (target?.config?.kind === 'sql_db') target.config = { ...target.config, replicationFactor: Math.max(1, Math.round(lerp(target.config.replicationFactor, 1, s))) };
+      if (target?.config?.kind === 'sql_db' && target.config.readYourWrites) {
+        const rf = target.config.replicationFactor;
+        const pinned = rf / (1 + replicaLagShare(tier) * s * (rf - 1));
+        target.config = { ...target.config, replicationFactor: Math.max(1, Math.round(pinned)) };
+      }
       return g;
     case 'healthcheck_off':
       if (relics.has('health_ward')) return g;
@@ -152,9 +173,16 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
     case 'memory_leak':
       if (target) {
         fx = effects(def);
-        const stateless = target.config?.kind === 'compute' && target.config.stateless;
-        const drop = (1 - [1, 0.8, 0.6][inst.third]!) * (stateless ? 0.5 : 1);
-        fx.capacityMultiplierByNode[target.id] = Math.max(0, 1 - drop * k);
+        const guarded = target.config?.kind === 'compute' && target.config.memoryLimit === true && target.config.livenessProbe === true;
+        if (guarded) {
+          if (inst.third === 1) lostInstances(fx, g, target, 1, relics.has('health_ward'));
+        } else if (inst.third === 1) {
+          const slow = 1 + k;
+          fx.serviceMultiplierByNode[target.id] = slow;
+          fx.capacityMultiplierByNode[target.id] = 1 / slow;
+        } else if (inst.third === 2) {
+          lostInstances(fx, g, target, tier + 1, relics.has('health_ward'));
+        }
       }
       break;
     case 'cold_start':
@@ -166,13 +194,15 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
     case 'reconnect_storm':
       if (target) {
         fx = effects(def);
-        fx.capacityMultiplierByNode[target.id] = Math.max(0, 1 - 0.6 * k);
+        const paced = target.config?.kind === 'ws' && target.config.reconnectBackoff === true;
+        fx.capacityMultiplierByNode[target.id] = Math.max(0, 1 - (paced ? RECONNECT_LOSS_PACED : RECONNECT_LOSS) * k);
       }
       break;
     case 'replica_lag':
-      if (target) {
+      if (target?.config?.kind === 'sql_db') {
         fx = effects(def);
-        fx.errorRateByNode[target.id] = 0.002 * k;
+        const rf = Math.max(1, target.config.replicationFactor);
+        if (!target.config.readYourWrites) fx.staleReadRateByNode[target.id] = (replicaLagShare(tier) * (rf - 1)) / rf;
       }
       break;
     case 'primary_failover':
@@ -200,7 +230,10 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
       }
       break;
     case 'disk_corruption':
-      if (target) fx = scaleChaosEffects(fromCatalogue('disk_corruption'), k);
+      if (target) {
+        fx = effects(def);
+        fx.errorRateByNode[target.id] = corruptionProtected(target) ? CORRUPTION_ERROR_PROTECTED : Math.min(1, CORRUPTION_ERROR_UNPROTECTED * k);
+      }
       break;
     case 'traffic_surge':
       fx = effects(def);

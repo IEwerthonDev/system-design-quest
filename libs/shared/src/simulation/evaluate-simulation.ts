@@ -60,6 +60,8 @@ export interface SimulationEvaluation {
   excessRejectedRps: number;
   /** Monthly cost of each node in USD (cents precision); sums to `monthlyCostUsd` up to rounding. */
   costByNode?: Record<string, number>;
+  /** Percent of the reads answered with data older than the last write. Consistency: never part of availability. */
+  staleReadPct: number;
 }
 
 const BACKLOG_WINDOW_SECONDS = 60;
@@ -263,6 +265,16 @@ function monthlyCost(graph: ArchitectureGraph, flows: Record<string, NodeFlow>):
   return { total: Math.round(total), byNode };
 }
 
+function staleReadPct(graph: ArchitectureGraph, flows: Record<string, NodeFlow>, rates: Record<string, number>, readsOffered: number): number {
+  if (readsOffered <= 0) return 0;
+  let stale = 0;
+  for (const node of graph.nodes) {
+    const rate = rates[node.id] ?? 0;
+    if (rate > 0) stale += flows[node.id]!.served.r * Math.min(1, rate);
+  }
+  return Math.round(Math.min(1, stale / readsOffered) * 10_000) / 100;
+}
+
 function isResolvedEffects(chaos: ChaosContext | ChaosEffects): chaos is ChaosEffects {
   return 'capacityMultiplierByNode' in chaos;
 }
@@ -416,6 +428,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
       normalized.nodes.reduce((sum, n) => sum + (shedsExcessPerKey(n) ? flows[n.id]!.excessOffered - flows[n.id]!.excessServed : 0), 0),
     ),
     costByNode: cost.byNode,
+    staleReadPct: staleReadPct(normalized, flows, effects?.staleReadRateByNode ?? {}, offered.r),
   };
 }
 

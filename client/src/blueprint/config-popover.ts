@@ -543,6 +543,20 @@ function renderConfigFields(
           labelKey: (v) => t(`config.consistency.${v}`),
           onChange: (consistency) => patch({ consistency }),
         });
+        appendCheckboxField(section, {
+          label: t('config.backupPitr'),
+          testId: 'config-sql-backup-pitr',
+          checked: cfg.backupPitr === true,
+          onChange: (backupPitr) => patch({ backupPitr }),
+        });
+        appendHint(section, t('config.backupPitr.hint'), 'config-sql-backup-pitr-hint');
+        appendCheckboxField(section, {
+          label: t('config.readYourWrites'),
+          testId: 'config-sql-read-your-writes',
+          checked: cfg.readYourWrites === true,
+          onChange: (readYourWrites) => patch({ readYourWrites }),
+        });
+        appendHint(section, t('config.readYourWrites.hint'), 'config-sql-read-your-writes-hint');
       });
       break;
     }
@@ -578,6 +592,13 @@ function renderConfigFields(
           labelKey: (v) => t(`config.nosqlConsistency.${v}`),
           onChange: (consistency) => patch({ consistency }),
         });
+        appendCheckboxField(section, {
+          label: t('config.backupPitr'),
+          testId: 'config-nosql-backup-pitr',
+          checked: cfg.backupPitr === true,
+          onChange: (backupPitr) => patch({ backupPitr }),
+        });
+        appendHint(section, t('config.backupPitr.hint'), 'config-nosql-backup-pitr-hint');
       });
       break;
     }
@@ -681,6 +702,13 @@ function renderConfigFields(
           checked: cfg.stickySessions,
           onChange: (stickySessions) => patch({ stickySessions }),
         });
+        appendCheckboxField(section, {
+          label: t('config.reconnectBackoff'),
+          testId: 'config-ws-reconnect-backoff',
+          checked: cfg.reconnectBackoff === true,
+          onChange: (reconnectBackoff) => patch({ reconnectBackoff }),
+        });
+        appendHint(section, t('config.reconnectBackoff.hint'), 'config-ws-reconnect-backoff-hint');
       });
       break;
     }
@@ -890,6 +918,20 @@ function renderConfigFields(
         checked: cfg.stateless,
         onChange: (stateless) => patch({ stateless }),
       });
+      appendCheckboxField(root, {
+        label: t('config.memoryLimit'),
+        testId: 'config-compute-memory-limit',
+        checked: cfg.memoryLimit === true,
+        onChange: (memoryLimit) => patch({ memoryLimit }),
+      });
+      appendHint(root, t('config.memoryLimit.hint'), 'config-compute-memory-limit-hint');
+      appendCheckboxField(root, {
+        label: t('config.livenessProbe'),
+        testId: 'config-compute-liveness',
+        checked: cfg.livenessProbe === true,
+        onChange: (livenessProbe) => patch({ livenessProbe }),
+      });
+      appendHint(root, t('config.livenessProbe.hint'), 'config-compute-liveness-hint');
       const cpuMs = COMPONENT_PROFILES[node.type].cpuMsPerRequest ?? 1;
       const rpsText = () => `${Math.round(computeRpsPerReplica(node.type, cfg.vcpu ?? DEFAULT_VCPU) ?? cfg.maxRpsPerReplica).toLocaleString('pt-BR')} RPS`;
       const rpsHint = () =>
