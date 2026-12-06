@@ -122,6 +122,10 @@ export function mountRogueWave(host: HTMLElement, options: RogueWaveOptions = {}
   action.setAttribute('data-testid', 'rogue-wave-skip');
   root.append(label, track, list, result, action);
   host.append(root);
+  /* notices over the canvas sit below the strip, which grows past the curse strip on touch */
+  const html = document.documentElement;
+  const heightWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => html.style.setProperty('--rogue-wave-h', `${root.offsetHeight}px`)) : null;
+  heightWatch?.observe(root);
 
   let handle: unknown = null;
   let lingerHandle: unknown = null;
@@ -230,6 +234,8 @@ export function mountRogueWave(host: HTMLElement, options: RogueWaveOptions = {}
     destroy() {
       if (handle !== null) timer.clearTimeout(handle);
       if (lingerHandle !== null) timer.clearTimeout(lingerHandle);
+      heightWatch?.disconnect();
+      html.style.removeProperty('--rogue-wave-h');
       root.remove();
     },
   };

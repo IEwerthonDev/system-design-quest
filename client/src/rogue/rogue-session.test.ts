@@ -105,6 +105,9 @@ describe('Ultimato session: restricted Grimório (T17)', () => {
     canvas.dispatchEvent(new CustomEvent(PALETTE_DROP_EVENT, { detail: { type: 'cache_redis', clientX: 10, clientY: 10 }, bubbles: true }));
     expect(reached).not.toHaveBeenCalled();
     expect(container.querySelector('[data-testid="rogue-locked-refused"]')!.textContent).toContain('Cache está bloqueada nesta corrida');
+    expect(container.querySelector('[data-testid="rogue-locked-refused"]')!.classList.contains('sdq-app-notice--canvas')).toBe(true);
+    const css = document.getElementById('sdq-rogue-hud-styles')?.textContent ?? '';
+    expect(css).toMatch(/\.sdq-app-notice--canvas \{\s*top: calc\(var\(--cv-top\) \+ var\(--cv-hud, 0px\) \+ max\(var\(--cv-incident, 44px\), var\(--rogue-wave-h, 0px\)\) \+ 12px\)/);
     canvas.dispatchEvent(new CustomEvent(PALETTE_DROP_EVENT, { detail: { type: 'app_server', clientX: 10, clientY: 10 }, bubbles: true }));
     expect(reached).toHaveBeenCalledTimes(1);
   });

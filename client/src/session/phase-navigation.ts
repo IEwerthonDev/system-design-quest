@@ -573,7 +573,7 @@ export function mountPhaseNavigation(
   /* Ultimato (RG-02, RG-05): no locked type reaches the canvas by any path; the Juramento guards deletes. */
   const showRogueNotice = (message: string, testId: string): void => {
     shell.querySelector(`[data-testid="${testId}"]`)?.remove();
-    showAppNotice(shell, message, { testId, closeLabel: t('notice.close'), timeoutMs: 6000 });
+    showAppNotice(shell, message, { testId, closeLabel: t('notice.close'), timeoutMs: 6000 }).classList.add('sdq-app-notice--canvas');
   };
   const onLockedDrop = (event: Event): void => {
     const type = (event as CustomEvent<{ type?: ComponentType }>).detail?.type;
