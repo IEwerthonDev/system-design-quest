@@ -96,6 +96,12 @@ function injectStyles(): void {
     .sdq-rogue-chip__when { color: var(--g-dust); }
     .sdq-rogue-strip__relics { margin-left: auto; flex: none; color: var(--g-dust); }
     html.sdq-rogue-on { --cv-incident: 46px; }
+    .sdq-app-notice.sdq-app-notice--canvas {
+      top: calc(var(--cv-top) + var(--cv-hud, 0px) + max(var(--cv-incident, 44px), var(--rogue-wave-h, 0px)) + 12px);
+      left: calc(var(--cv-left, 0px) + (100vw - var(--cv-left, 0px) - var(--cv-right, 0px)) / 2);
+      max-width: min(480px, calc(100vw - var(--cv-left, 0px) - var(--cv-right, 0px) - 24px));
+      z-index: 14;
+    }
     html.sdq-rogue-on #blueprint-root { top: calc(var(--cv-top) + var(--cv-hud, 0px) + var(--cv-incident, 44px)) !important; }
     html.sdq-rogue-on .sdq-sim-controls__rps,
     html.sdq-rogue-on .sdq-sim-controls__field--traffic,
@@ -110,6 +116,7 @@ function injectStyles(): void {
     .sdq-rogue-action .sdq-submit-bar__button svg { width: 18px; height: 18px; }
     @media ${MQ.touch} {
       html.sdq-rogue-on { --cv-incident: 52px; }
+      .sdq-app-notice--canvas .sdq-app-notice__close { min-width: 44px; min-height: 44px; }
       .sdq-rogue-chip { min-height: 44px; }
       .sdq-rogue-chip__when, .sdq-rogue-strip__relics { display: none; }
       .sdq-rogue-chip[data-kind="boon"] .sdq-rogue-chip__when { display: inline; }

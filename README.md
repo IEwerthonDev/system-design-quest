@@ -11,9 +11,15 @@ Jogo de system design no navegador. Você lê o pedido de um cliente, liga servi
 3. **Desenhe** no canvas: arraste componentes do Grimório, ligue com setas, ajuste réplicas e configurações (TTL do cache, partições da fila, réplica de leitura do banco...).
 4. **Simule** com a carga da missão e veja onde o desenho quebra. No modo Desastre, derrube um nó, corte a rede ou mande um pico e veja a cascata.
 5. **Submeta.** As metas da missão são checadas pelo motor (nunca por IA); o juiz dá nota, aponta o que falta e explica por quê. Missão cumprida ganha selo, XP e estrelas.
-6. **Ultimato** (chegando): modo de desafio com maldições empilhadas e relíquias, para quem já selou as missões.
+6. **Ultimato**: depois de selar a segunda missão, um modo roguelike de 10 ondas de tráfego crescente. A cada duas ondas você escolhe 1 entre 3 maldições que combinam com o seu desenho (cada uma com recompensa), às vezes uma Bênção de dev, e decide se saca o Espólio ou arrisca mais.
 
 Também há Sandbox (desenho livre), versões do desenho para comparar, simulado de incidente com postmortem, ranking por missão e um mentor de IA opcional. O mentor pode usar a sua própria chave, guardada num cofre isolado no navegador ([como funciona](docs/SECURITY-KEY-VAULT.md)).
+
+## O que diferencia
+
+- **Simulador de verdade:** o tráfego passa pelo desenho e o motor calcula latência, fila, erro, disponibilidade e custo; nada é decorado.
+- **Metas checadas pelo motor:** o que conta como cumprido é medido no desenho, nunca por IA.
+- **Ultimato:** os problemas saem do seu próprio desenho e a pontuação do ranking é recalculada no servidor reexecutando a corrida inteira, então não dá para inventar número.
 
 ## Stack
 

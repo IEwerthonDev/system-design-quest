@@ -573,7 +573,7 @@ export function mountPhaseNavigation(
   /* Ultimato (RG-02, RG-05): no locked type reaches the canvas by any path; the Juramento guards deletes. */
   const showRogueNotice = (message: string, testId: string): void => {
     shell.querySelector(`[data-testid="${testId}"]`)?.remove();
-    showAppNotice(shell, message, { testId, closeLabel: t('notice.close'), timeoutMs: 6000 });
+    showAppNotice(shell, message, { testId, closeLabel: t('notice.close'), timeoutMs: 6000 }).classList.add('sdq-app-notice--canvas');
   };
   const onLockedDrop = (event: Event): void => {
     const type = (event as CustomEvent<{ type?: ComponentType }>).detail?.type;
@@ -1468,7 +1468,9 @@ export function mountPhaseNavigation(
     const disaster = canvasMode === 'disaster';
     if (workloadPanel) layout.setTabHidden('workload', !phone && !workloadRequested);
     if (chaosLabPanel) layout.setTabHidden('chaos', !phone && !disaster);
-    if (componentPanel) layout.setTabHidden('inspector', !phone && disaster);
+    /* Ultimato: the row already carries Ultimato and Códex, so Inspetor only shows while a node is selected. */
+    const idleInRogue = isRogue && (blueprint?.getSelectedNodeId?.() ?? null) === null;
+    if (componentPanel) layout.setTabHidden('inspector', !phone && (disaster || idleInRogue));
   };
   const configInInspector = (id: string): void => {
     const layout = canvasLayoutRef.current;
@@ -1776,7 +1778,11 @@ export function mountPhaseNavigation(
             }
             return;
           }
-          if (!canvasLayout.isPanelOpen() || (incident?.isActive() ?? false)) return;
+          if (nodeId) syncPanelTabs();
+          if (!canvasLayout.isPanelOpen() || (incident?.isActive() ?? false)) {
+            if (!nodeId) syncPanelTabs();
+            return;
+          }
           if (nodeId && wasNone) {
             const current = canvasLayout.getSelectedTab();
             tabBeforeSelection = current !== 'inspector' ? current : null;
@@ -1786,6 +1792,7 @@ export function mountPhaseNavigation(
             tabBeforeSelection = null;
             if (!shell.querySelector<HTMLElement>(`[data-testid="canvas-tab-${back}"]`)?.hidden) canvasLayout.selectTab(back);
           }
+          if (!nodeId) syncPanelTabs();
         })
       : null;
   if (rogueChrome) {

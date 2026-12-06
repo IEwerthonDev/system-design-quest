@@ -66,7 +66,8 @@ function injectStyles(): void {
     .sdq-codex__empty { font-size: 14px; color: var(--g-ash); }
     @media ${MQ.desktop} {
       html.sdq-rogue-on .sdq-cv-panel__tabrow { gap: 0; }
-      html.sdq-rogue-on .sdq-cv-panel__tabrow .sdq-cv-tab { padding: 0 5px; min-width: 44px; justify-content: center; }
+      html.sdq-rogue-on .sdq-cv-panel__tabrow .sdq-cv-tab { min-width: 44px; justify-content: center; }
+      html.sdq-rogue-on .sdq-cv-panel__tabrow:not([data-dense="true"]) .sdq-cv-tab { padding: 0 5px; }
     }
   `;
   document.head.append(style);
