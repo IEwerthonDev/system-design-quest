@@ -1,6 +1,8 @@
 import type { LatencyDistribution } from './latency-distribution';
 
-const SATURATION_FLOOR = 0.02;
+const SATURATION_FLOOR = 0.001;
+/** A saturated node holds a full queue: about this many service times of waiting before a request is picked up. */
+export const FULL_QUEUE_SERVICE_TIMES = 50;
 
 export function utilization(arrivalRps: number, capacityRps: number): number {
   if (!Number.isFinite(capacityRps)) return 0;
@@ -10,10 +12,12 @@ export function utilization(arrivalRps: number, capacityRps: number): number {
 /** Sakasegawa approximation of the M/M/c mean queueing delay. */
 export function meanWaitMs(serviceMs: number, rho: number, servers: number): number {
   if (serviceMs <= 0 || rho <= 0) return 0;
+  const full = serviceMs * FULL_QUEUE_SERVICE_TIMES;
+  if (rho >= 1) return full;
   const c = Math.max(1, servers);
   const busy = Math.min(rho, 1 - SATURATION_FLOOR);
   const exponent = Math.sqrt(2 * (c + 1)) - 1;
-  return (serviceMs * Math.pow(busy, exponent)) / (c * (1 - busy));
+  return Math.min(full, (serviceMs * Math.pow(busy, exponent)) / (c * (1 - busy)));
 }
 
 /** Own time at a node: service plus a queueing tail shaped like an exponential wait. */

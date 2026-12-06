@@ -36,7 +36,7 @@ export const M1_FIXTURES: Record<'bad' | 'ok' | 'great', ArchitectureGraph> = {
       n('app', 'app_server', 17, undefined, 'App Server'),
       n('db', 'nosql_db', 1, nosql(6), 'Histórico'),
       n('queue', 'kafka', 1, kafka(), 'Fila offline'),
-      n('worker', 'worker', 42, worker(4, true), 'Worker'),
+      n('worker', 'worker', 42, worker(16, true), 'Worker'),
       n('push', 'notification', 17, undefined, 'Notificação'),
     ],
     [e('client', 'ws'), e('ws', 'app'), e('app', 'db'), e('app', 'queue'), e('queue', 'worker'), e('worker', 'push')],
@@ -51,7 +51,7 @@ export const M1_FIXTURES: Record<'bad' | 'ok' | 'great', ArchitectureGraph> = {
       n('presence', 'cache_redis', 2, cache(85), 'Presença'),
       n('db', 'nosql_db', 1, nosql(4), 'Histórico'),
       n('queue', 'kafka', 1, kafka(), 'Fila offline'),
-      n('worker', 'worker', 42, worker(4, true), 'Worker'),
+      n('worker', 'worker', 42, worker(16, true), 'Worker'),
       n('push', 'notification', 17, undefined, 'Notificação'),
     ],
     [

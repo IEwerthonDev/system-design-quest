@@ -99,19 +99,22 @@ function effectiveServiceMs(inputs: PathInputs, node: ComponentNode, kind: OpKin
   return nodeServiceMs(node, kind) * (inputs.serviceMultiplier[node.id] ?? 1);
 }
 
+function queueWaitMs(node: ComponentNode, flow: NodeFlow, serviceMs: number): number {
+  if (roleOf(node) === 'queue') return 0;
+  return meanWaitMs(serviceMs, flow.utilization, serversOf(flow.capacityRps, serviceMs));
+}
+
 export function nodeOwnMeanMs(inputs: PathInputs, node: ComponentNode, kind: OpKind): number {
   const flow = inputs.flows[node.id]!;
   const service = effectiveServiceMs(inputs, node, kind);
-  const wait = roleOf(node) === 'queue' ? 0 : meanWaitMs(service, flow.utilization, serversOf(node));
-  return service + wait;
+  return service + queueWaitMs(node, flow, service);
 }
 
 function ownDistribution(inputs: PathInputs, node: ComponentNode, kind: OpKind): LatencyDistribution {
   if (roleOf(node) === 'source') return point(0);
   const flow = inputs.flows[node.id]!;
   const service = effectiveServiceMs(inputs, node, kind);
-  const wait = roleOf(node) === 'queue' ? 0 : meanWaitMs(service, flow.utilization, serversOf(node));
-  const dist = nodeTimeDistribution(service, wait);
+  const dist = nodeTimeDistribution(service, queueWaitMs(node, flow, service));
   const servedFrac = roleOf(node) === 'queue' ? 1 : legitServedFraction(flow);
   const writeFailing = kind === 'write' ? Math.min(1, inputs.writeErrorRate?.[node.id] ?? 0) : 0;
   const failing = (1 - Math.min(1, inputs.errorRate[node.id] ?? 0)) * (1 - writeFailing);

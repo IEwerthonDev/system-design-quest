@@ -58,7 +58,7 @@ const push = (hybrid: boolean): ArchitectureGraph =>
       n('timeline', 'cache_redis', 13, cache(95, { maxMemoryGb: 64 }), 'Timelines'),
       n('posts', 'nosql_db', 1, nosql(4), 'Publicações'),
       n('stream', 'kafka', 1, kafka(12), 'Fan-out'),
-      n('worker', 'worker', 270, worker(32, true), 'Worker'),
+      n('worker', 'worker', 270, worker(128, true), 'Worker'),
       ...(hybrid ? [n('rank', 'microservice', 4, undefined, 'Ranking')] : []),
     ],
     [

@@ -235,6 +235,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'config.stateless': 'Stateless',
   'config.maxRpsPerReplica': 'RPS máx. por réplica',
   'config.concurrency': 'Concorrência',
+  'config.concurrency.hint': 'Vazão por réplica = concorrência ÷ tempo do job (40 ms). 4 por vez dão 100 jobs/s.',
   'config.dlq': 'Dead-letter queue',
   'config.channels': 'Canais',
   'config.channel.push': 'Push',

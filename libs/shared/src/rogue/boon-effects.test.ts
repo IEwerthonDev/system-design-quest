@@ -11,7 +11,7 @@ import { runWave, waveGraph, type WaveState } from './wave';
 
 const G = normalizeGraph(
   drawing(
-    [['client', 'client_web'], ['lb', 'load_balancer'], ['gw', 'api_gateway', 1, { kind: 'api_gateway', retryMax: 0 }], ['app', 'app_server', 3], ['cache', 'cache_redis', 1, { kind: 'cache', hitRate: 90 }], ['sql', 'sql_db', 1, { kind: 'sql_db', replicationFactor: 2 }], ['mq', 'message_queue'], ['w', 'worker', 2]],
+    [['client', 'client_web'], ['lb', 'load_balancer'], ['gw', 'api_gateway', 1, { kind: 'api_gateway', retryMax: 0 }], ['app', 'app_server', 3], ['cache', 'cache_redis', 1, { kind: 'cache', hitRate: 90 }], ['sql', 'sql_db', 1, { kind: 'sql_db', replicationFactor: 2 }], ['mq', 'message_queue'], ['w', 'worker', 2, { kind: 'worker', concurrency: 16, dlq: true }]],
     ['client>lb', 'lb>gw', 'gw>app', 'app>cache', 'app>sql', 'app>mq', 'mq>w', 'w>sql'],
   ),
 );

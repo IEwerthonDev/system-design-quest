@@ -29,8 +29,6 @@ function configModifier(node: ComponentNode): number {
       return Math.max(c.shardCount, 1);
     case 'search':
       return Math.max(c.shardCount, 1);
-    case 'worker':
-      return clamp(c.concurrency / 4, 0.25, 8);
     case 'object_storage':
       return c.storageClass === 'hot' ? 1 : 0.4;
     case 'cache':
@@ -76,6 +74,10 @@ export function capacityOf(node: ComponentNode, multiplier = 1): CapacitySplit {
       writeRps: perReplica * writeShare * replicas * multiplier,
     };
   }
+  if (c?.kind === 'worker') {
+    const perReplica = workerRpsPerReplica(c.concurrency, profile.readServiceMs);
+    return { readRps: perReplica * replicas * multiplier, writeRps: perReplica * replicas * multiplier };
+  }
   const mod = configModifier(node) * replicas * multiplier;
   let read = profile.readCapacityRps * mod;
   let write = profile.writeCapacityRps * mod;
@@ -100,11 +102,15 @@ export function blendedCapacity(cap: CapacitySplit, readRps: number, writeRps: n
   return denom <= 0 ? Number.POSITIVE_INFINITY : 1 / denom;
 }
 
-export function serversOf(node: ComponentNode): number {
-  const replicas = Math.max(1, node.replicas ?? 1);
-  const c = node.config;
-  if (c?.kind === 'sql_db') return replicas * Math.max(1, c.shardCount) * Math.max(1, c.replicationFactor);
-  if (c?.kind === 'nosql_db' || c?.kind === 'search') return replicas * Math.max(1, c.shardCount);
-  if (c?.kind === 'worker') return replicas * Math.max(1, c.concurrency);
-  return replicas;
+/** Little's Law: a node that serves `capacityRps` with a service time of `serviceMs` is running capacity × time requests at once. */
+export function serversOf(capacityRps: number, serviceMs: number): number {
+  if (!Number.isFinite(capacityRps) || capacityRps <= 0 || serviceMs <= 0) return 1;
+  return Math.max(1, Math.ceil((capacityRps * serviceMs) / 1000 - 1e-9));
+}
+
+export const MAX_WORKER_CONCURRENCY = 128;
+
+/** Little's Law the other way round: `concurrency` jobs in flight, each taking `serviceMs`, finish concurrency ÷ time per second. */
+export function workerRpsPerReplica(concurrency: number, serviceMs: number): number {
+  return (clamp(concurrency, 1, MAX_WORKER_CONCURRENCY) * 1000) / Math.max(serviceMs, 1e-9);
 }

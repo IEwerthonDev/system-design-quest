@@ -15,7 +15,7 @@ function fanOutGraph(workers: number, simulation: Partial<SimulationSettings> = 
       node('c', 'client_web'),
       node('app', 'app_server', 4),
       node('q', 'message_queue', 1, { kind: 'mq', durability: 'disk', partitionCount: 300, delivery: 'at_least_once' }),
-      node('w', 'worker', workers),
+      node('w', 'worker', workers, { kind: 'worker', concurrency: 16, dlq: true }),
     ],
     edges: [
       { id: 'c-app', from: 'c', to: 'app', direction: 'forward' },

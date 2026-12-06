@@ -504,6 +504,7 @@ export type UiStringKey =
   | 'config.stateless'
   | 'config.maxRpsPerReplica'
   | 'config.concurrency'
+  | 'config.concurrency.hint'
   | 'config.dlq'
   | 'config.channels'
   | 'config.channel.push'
@@ -1077,6 +1078,7 @@ export const CATALOG_EN: UiCatalog = {
   'config.stateless': 'Stateless',
   'config.maxRpsPerReplica': 'Max RPS per replica',
   'config.concurrency': 'Concurrency',
+  'config.concurrency.hint': 'Throughput per replica = concurrency ÷ job time (40 ms). 4 at a time is 100 jobs/s.',
   'config.dlq': 'Dead-letter queue',
   'config.channels': 'Channels',
   'config.channel.push': 'Push',

@@ -856,10 +856,11 @@ function renderConfigFields(
         label: t('config.concurrency'),
         testId: 'config-worker-concurrency',
         min: 1,
-        max: 256,
+        max: 128,
         value: cfg.concurrency,
         onChange: (concurrency) => patch({ concurrency }),
       });
+      appendHint(root, t('config.concurrency.hint'), 'config-worker-concurrency-hint');
       appendCheckboxField(root, {
         label: t('config.dlq'),
         testId: 'config-worker-dlq',

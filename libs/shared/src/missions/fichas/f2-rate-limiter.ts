@@ -66,7 +66,7 @@ export const F2_FIXTURES: Record<'bad' | 'ok' | 'great', ArchitectureGraph> = {
       n('app', 'app_server', 4, undefined, 'App Server'),
       n('db', 'sql_db', 1, sql(2, 2), 'SQL'),
       n('queue', 'message_queue', 1, mq(), 'Fila de extratos'),
-      n('worker', 'worker', 2, worker(4, true), 'Worker'),
+      n('worker', 'worker', 2, worker(16, true), 'Worker'),
     ],
     [e('client', 'gw'), e('gw', 'rl'), e('rl', 'counter'), e('rl', 'app'), e('app', 'db'), e('app', 'queue'), e('queue', 'worker')],
   ),

@@ -54,7 +54,7 @@ export const BUDGET_REFERENCE_GRAPHS: Record<string, ArchitectureGraph> = {
       node('app', 'app_server', 660, 0, { label: 'App Server', replicas: 2 }),
       node('blob', 'object_storage', 880, -120, { label: 'Object Storage' }),
       node('mq', 'message_queue', 880, 120, { label: 'Fila de transcodificação' }),
-      node('worker', 'worker', 1100, 120, { label: 'Transcoder', replicas: 2 }),
+      node('worker', 'worker', 1100, 120, { label: 'Transcoder', replicas: 2, config: { kind: 'worker', concurrency: 16, dlq: true } }),
     ],
     edges: [
       edge('client', 'cdn'),
@@ -93,7 +93,7 @@ export const BUDGET_REFERENCE_GRAPHS: Record<string, ArchitectureGraph> = {
         label: 'Fila de reservas',
         config: { kind: 'mq', durability: 'disk', partitionCount: 3, delivery: 'at_least_once' },
       }),
-      node('worker', 'worker', 880, 120, { label: 'Worker', replicas: 2 }),
+      node('worker', 'worker', 880, 120, { label: 'Worker', replicas: 2, config: { kind: 'worker', concurrency: 16, dlq: true } }),
     ],
     edges: [
       edge('client', 'lb'),

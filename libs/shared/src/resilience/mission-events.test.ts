@@ -66,7 +66,7 @@ function feed(hybrid: boolean): ArchitectureGraph {
       node('cache', 'cache_redis', 4, { kind: 'cache', hitRate: 95, eviction: 'lru', maxMemoryGb: 64 }),
       node('db', 'nosql_db', 1, { kind: 'nosql_db', accessPattern: 'read_write', topologyRole: 'primary', model: 'wide_column', shardCount: 10, consistency: 'one' }),
       node('k', 'kafka', 1, { kind: 'kafka', durability: 'disk', partitionCount: 300, retentionHours: 24, replicationFactor: 3 }),
-      node('w', 'worker', 50, { kind: 'worker', concurrency: 16, dlq: true }),
+      node('w', 'worker', 50, { kind: 'worker', concurrency: 64, dlq: true }),
     ],
     edges: [
       edge('c', 'app'),

@@ -1,5 +1,6 @@
 import { DEFAULT_CLIENT_RTT_MS, profileOf, TRAFFIC_TIER_RPS } from '../simulation/component-profiles';
 import { MAX_CONFIG_RATE, MAX_INGRESS_RPS, MAX_REPLICAS } from '../simulation/traffic-scale';
+import { MAX_WORKER_CONCURRENCY } from '../simulation/node-capacity';
 import type { ComponentType } from './component-types';
 import type {
   AccessPattern,
@@ -524,7 +525,7 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
   if (raw.kind === 'worker') {
     return {
       kind: 'worker',
-      concurrency: clamp(Math.round(raw.concurrency), 1, 10_000),
+      concurrency: clamp(Math.round(raw.concurrency), 1, MAX_WORKER_CONCURRENCY),
       dlq: Boolean(raw.dlq),
     };
   }
