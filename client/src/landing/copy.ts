@@ -125,6 +125,8 @@ const PT = {
   'foot.repo': 'Código no GitHub',
   'foot.made': 'Feito no Brasil',
   'foot.terms': 'Termos de uso',
+  'foot.runes': 'Runas',
+  'facts.runes': 'O que são as runas?',
   'foot.privacy': 'Privacidade',
 } as const;
 
@@ -254,6 +256,8 @@ const EN: Record<CopyKey, string> = {
   'foot.repo': 'Code on GitHub',
   'foot.made': 'Made in Brazil',
   'foot.terms': 'Terms of use',
+  'foot.runes': 'Runes',
+  'facts.runes': 'What are the runes?',
   'foot.privacy': 'Privacy',
 };
 
