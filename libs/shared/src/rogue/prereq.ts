@@ -4,6 +4,8 @@ import type { ComponentCategory, ComponentType } from '../schema/component-types
 import { normalizeGraph } from '../schema/normalize-graph';
 import { roleOf, propagate } from '../simulation/traffic-flow';
 import type { FlowRole } from '../simulation/component-profiles';
+import { getCurse, type CurseId, type CurseTiming } from './curses';
+import { getRelic, type RelicId } from './relics';
 
 export type Locale = 'pt' | 'en';
 
@@ -32,7 +34,24 @@ export type Pred =
   | { round: { min: number } }
   | { purseUseMin: number }
   | { unlockedMin: number }
-  | { always: true };
+  | { always: true }
+  | { curseActive: { ids?: readonly CurseId[]; notIds?: readonly CurseId[]; timing?: CurseTiming; effect?: 'error' } }
+  | { curseNot: CurseId }
+  | { relicNot: RelicId }
+  | { integrityBelow: number }
+  | { lockedTypeForFinding: true }
+  | { nextOfferHasDangerMin: number };
+
+/** The run as the boon predicates see it (design §13.4). */
+export interface RunPredState {
+  curses: readonly { curseId: CurseId; tier: number }[];
+  relics: readonly RelicId[];
+  integrity: { value: number; max: number };
+  /** Locked types that solve a current finding (Runa table). */
+  lockedForFinding: readonly ComponentType[];
+  /** Highest danger × tier among the curses the next crossroads could offer today. */
+  nextOfferMaxDanger: number;
+}
 
 export interface PrereqContext {
   graph: ArchitectureGraph;
@@ -43,6 +62,7 @@ export interface PrereqContext {
   purseUse: number;
   unlocked: readonly ComponentType[];
   readRatio: number;
+  run?: RunPredState;
 }
 
 export interface PrereqOptions {
@@ -50,6 +70,7 @@ export interface PrereqOptions {
   purseUse?: number;
   unlocked?: readonly ComponentType[];
   readRatio?: number;
+  run?: RunPredState;
 }
 
 function reached(graph: ArchitectureGraph, ingress: { r: number; w: number }, side: 'r' | 'w'): Set<string> {
@@ -69,6 +90,7 @@ export function buildPrereqContext(graph: ArchitectureGraph, opts: PrereqOptions
     purseUse: opts.purseUse ?? 0,
     unlocked: opts.unlocked ?? [],
     readRatio: opts.readRatio ?? 80,
+    ...(opts.run ? { run: opts.run } : {}),
   };
 }
 
@@ -156,7 +178,29 @@ export function matches(pred: Pred, ctx: PrereqContext): boolean {
   if ('round' in pred) return ctx.round >= pred.round.min;
   if ('purseUseMin' in pred) return ctx.purseUse >= pred.purseUseMin;
   if ('unlockedMin' in pred) return ctx.unlocked.length >= pred.unlockedMin;
-  return true;
+  if ('always' in pred) return true;
+  return matchesRun(pred, ctx.run);
+}
+
+function matchesRun(pred: Pred, run: RunPredState | undefined): boolean {
+  if (!run) return false;
+  if ('curseActive' in pred) {
+    const q = pred.curseActive;
+    return run.curses.some((c) => {
+      const def = getCurse(c.curseId);
+      if (!def) return false;
+      if (q.ids && !q.ids.includes(c.curseId)) return false;
+      if (q.notIds?.includes(c.curseId)) return false;
+      if (q.timing && def.timing !== q.timing) return false;
+      return !(q.effect === 'error' && !def.errorEffect);
+    });
+  }
+  if ('curseNot' in pred) return !run.curses.some((c) => c.curseId === pred.curseNot);
+  if ('relicNot' in pred) return !run.relics.includes(pred.relicNot);
+  if ('integrityBelow' in pred) return run.integrity.value <= run.integrity.max - pred.integrityBelow;
+  if ('lockedTypeForFinding' in pred) return run.lockedForFinding.length > 0;
+  if ('nextOfferHasDangerMin' in pred) return run.nextOfferMaxDanger >= pred.nextOfferHasDangerMin;
+  return false;
 }
 
 const ROLE_TEXT: Record<FlowRole, [string, string]> = {
@@ -256,5 +300,37 @@ export function describePrereq(pred: Pred, locale: Locale): string {
     return pick(locale, `custo ≥ ${pct} % do teto`, `cost ≥ ${pct}% of the ceiling`);
   }
   if ('unlockedMin' in pred) return pick(locale, `Grimório com ≥ ${pred.unlockedMin} tipos`, `Grimoire with ≥ ${pred.unlockedMin} types`);
-  return pick(locale, 'sempre', 'always');
+  if ('always' in pred) return pick(locale, 'sempre', 'always');
+  return describeRun(pred, locale);
+}
+
+function curseNames(ids: readonly CurseId[], locale: Locale): string {
+  return ids.map((id) => (locale === 'pt' ? getCurse(id)?.namePt : getCurse(id)?.nameEn) ?? id).join(pick(locale, ' ou ', ' or '));
+}
+
+function describeRun(pred: Pred, locale: Locale): string {
+  if ('curseActive' in pred) {
+    const q = pred.curseActive;
+    let text = q.ids
+      ? pick(locale, `maldição ativa: ${curseNames(q.ids, locale)}`, `active curse: ${curseNames(q.ids, locale)}`)
+      : q.timing === 'strike'
+        ? pick(locale, 'maldição de golpe ativa', 'active strike curse')
+        : q.effect === 'error'
+          ? pick(locale, 'maldição que causa erros ativa', 'active curse that causes errors')
+          : pick(locale, 'maldição ativa', 'active curse');
+    if (q.notIds?.length) text += pick(locale, ` (exceto ${curseNames(q.notIds, 'pt').replace(/ ou /g, ', ')})`, ` (except ${curseNames(q.notIds, 'en').replace(/ or /g, ', ')})`);
+    return text;
+  }
+  if ('curseNot' in pred) {
+    const name = curseNames([pred.curseNot], locale);
+    return pick(locale, `sem a maldição ${name} ativa`, `without the ${name} curse active`);
+  }
+  if ('relicNot' in pred) {
+    const def = getRelic(pred.relicNot);
+    return pick(locale, `sem a relíquia ${def?.namePt ?? pred.relicNot}`, `without the ${def?.nameEn ?? pred.relicNot} relic`);
+  }
+  if ('integrityBelow' in pred) return pick(locale, `Integridade ${pred.integrityBelow} ou mais abaixo do máximo`, `Integrity ${pred.integrityBelow} or more below the maximum`);
+  if ('lockedTypeForFinding' in pred) return pick(locale, 'tipo bloqueado que resolve um achado atual', 'a locked type that solves a current finding');
+  if ('nextOfferHasDangerMin' in pred) return pick(locale, `próxima Encruzilhada com perigo ≥ ${pred.nextOfferHasDangerMin} possível`, `next Crossroads may bring danger ≥ ${pred.nextOfferHasDangerMin}`);
+  return '';
 }

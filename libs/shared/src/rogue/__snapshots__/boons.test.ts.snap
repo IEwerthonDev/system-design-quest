@@ -1,0 +1,111 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`boon catalogue > describes every boon prerequisite in Portuguese and English 1`] = `
+[
+  {
+    "en": "compute node in the design",
+    "id": "coffee",
+    "pt": "nó de computação no desenho",
+  },
+  {
+    "en": "compute node with ≥ 2 replicas in the design and Load Balancer in the design",
+    "id": "pre_scale",
+    "pt": "nó de computação com ≥ 2 réplicas no desenho e Load Balancer no desenho",
+  },
+  {
+    "en": "compute node in the design and Load Balancer in the design",
+    "id": "autoscaling",
+    "pt": "nó de computação no desenho e Load Balancer no desenho",
+  },
+  {
+    "en": "Background Worker after Message Queue or Event Log or Pub/Sub",
+    "id": "backpressure",
+    "pt": "Background Worker depois de Message Queue ou Event Log ou Pub/Sub",
+  },
+  {
+    "en": "SQL Database in the design",
+    "id": "right_index",
+    "pt": "SQL Database no desenho",
+  },
+  {
+    "en": "Cache with hit rate ≤ 95% on the read path",
+    "id": "warm_cache",
+    "pt": "Cache com hit rate ≤ 95 % no caminho de leitura",
+  },
+  {
+    "en": "from round 3",
+    "id": "feature_flag",
+    "pt": "a partir da rodada 3",
+  },
+  {
+    "en": "active strike curse (except Zone outage, Whole region down) and Load Balancer in the design",
+    "id": "canary",
+    "pt": "maldição de golpe ativa (exceto Zona fora do ar, Região inteira caiu) e Load Balancer no desenho",
+  },
+  {
+    "en": "(API Gateway with ≥ 2 retries in the design or active curse: Retry storm or Flaky link) and without the Circuit breaker relic",
+    "id": "circuit_breaker_boon",
+    "pt": "(API Gateway com ≥ 2 retries no desenho ou maldição ativa: Tempestade de retries ou Conexão instável) e sem a relíquia Disjuntor",
+  },
+  {
+    "en": "always",
+    "id": "rollback",
+    "pt": "sempre",
+  },
+  {
+    "en": "active strike curse (except Zone outage, Whole region down)",
+    "id": "runbook",
+    "pt": "maldição de golpe ativa (exceto Zona fora do ar, Região inteira caiu)",
+  },
+  {
+    "en": "active curse (except Zone outage, Whole region down)",
+    "id": "postmortem",
+    "pt": "maldição ativa (exceto Zona fora do ar, Região inteira caiu)",
+  },
+  {
+    "en": "active curse that causes errors",
+    "id": "pair_programming",
+    "pt": "maldição que causa erros ativa",
+  },
+  {
+    "en": "always",
+    "id": "staff_oncall",
+    "pt": "sempre",
+  },
+  {
+    "en": "Integrity 10 or more below the maximum",
+    "id": "calm_oncall",
+    "pt": "Integridade 10 ou mais abaixo do máximo",
+  },
+  {
+    "en": "next Crossroads may bring danger ≥ 4",
+    "id": "friday_freeze",
+    "pt": "próxima Encruzilhada com perigo ≥ 4 possível",
+  },
+  {
+    "en": "always",
+    "id": "rubber_duck",
+    "pt": "sempre",
+  },
+  {
+    "en": "always",
+    "id": "load_test",
+    "pt": "sempre",
+  },
+  {
+    "en": "a locked type that solves a current finding and without the Vendor lock-in curse active",
+    "id": "accepted_answer",
+    "pt": "tipo bloqueado que resolve um achado atual e sem a maldição Fornecedor exclusivo ativa",
+  },
+  {
+    "en": "cost ≥ 60% of the ceiling",
+    "id": "dark_mode",
+    "pt": "custo ≥ 60 % do teto",
+  },
+  {
+    "en": "cost ≥ 80% of the ceiling",
+    "id": "cloud_credits",
+    "pt": "custo ≥ 80 % do teto",
+  },
+]
+`;
