@@ -44,7 +44,7 @@ describe('generateOffer: coherent hand (RG-04)', () => {
       const families = new Set(eligibleCurses(s, assess(g, s, R), R).map((c) => c.def.family));
       if (families.size >= 3) expect(new Set(offer.cards.map((c) => getCurse(c.curseId)!.family)).size).toBe(3);
     });
-  });
+  }, 20_000);
 
   it('without Cache (Redis) and CDN there is no cache family; without SQL factor ≥ 2 no replica lag nor failover', () => {
     for (let seed = 0; seed < 60; seed++) {

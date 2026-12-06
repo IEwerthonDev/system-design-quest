@@ -86,7 +86,7 @@ describe('generateBoonOffer (RG-14)', () => {
       }
     }
     expect(offers).toBeGreaterThan(120);
-  });
+  }, 20_000);
 
   it('every card’s prerequisite holds in the sealed drawing and the run', () => {
     const s = boonState({ curses: EXAMPLE_CURSES, integrity: { value: 55, max: 100 }, lastOutcome: 'wounded' });

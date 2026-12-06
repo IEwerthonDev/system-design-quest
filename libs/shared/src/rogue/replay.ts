@@ -1,3 +1,4 @@
+import type { BoonId } from './boons';
 import type { CurseId } from './curses';
 import { dailySeed, isUtcDate, parseSeed } from './daily';
 import type { RelicId } from './relics';
@@ -35,6 +36,11 @@ export interface RunSummary {
   wounded: number;
   curses: CurseId[];
   relics: RelicId[];
+  /** Every curse chosen at a crossroads, in order (telemetry). */
+  chosenCurses: CurseId[];
+  boonsOffered: BoonId[];
+  boonsPicked: BoonId[];
+  boonSkips: number;
 }
 
 export type ReplayOutcome = { ok: true; state: RunState; summary: RunSummary } | { ok: false; code: ReplayCode; index?: number };
@@ -84,6 +90,10 @@ export function summarize(state: RunState): RunSummary | null {
     wounded: state.rounds.filter((r) => r.wave.outcome === 'wounded').length,
     curses: state.curses.map((c) => c.curseId),
     relics: state.relics.map((r) => r.relicId),
+    chosenCurses: state.offerHistory.map((h) => h.chosen).filter((id): id is CurseId => id != null),
+    boonsOffered: state.boonHistory.flatMap((h) => h.ids),
+    boonsPicked: state.boonHistory.map((h) => h.chosen).filter((id): id is BoonId => id != null),
+    boonSkips: state.boonHistory.filter((h) => h.chosen == null).length,
   };
 }
 

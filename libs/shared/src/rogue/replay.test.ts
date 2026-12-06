@@ -10,7 +10,9 @@ function recordRun(seed: number, cashOutAt: number | null = null): { log: RunLog
   const commands: RunCommand[] = [];
   while (state.status !== 'ended') {
     const cmd: RunCommand =
-      state.status === 'crossroads'
+      state.status === 'blessing'
+        ? { kind: 'bless', index: state.round % 2 ? 0 : null, offered: state.boonOffer!.cards.map((c) => c.boonId) }
+        : state.status === 'crossroads'
         ? state.round === cashOutAt
           ? { kind: 'cashout' }
           : { kind: 'choose', index: 0, offered: state.offer!.cards.map((c) => c.curseId) }

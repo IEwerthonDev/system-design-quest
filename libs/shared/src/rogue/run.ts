@@ -1,6 +1,9 @@
 import type { ArchitectureGraph } from '../schema/architecture-graph';
 import type { ComponentType } from '../schema/component-types';
 import { normalizeGraph } from '../schema/normalize-graph';
+import { activeBoonFor, generateBoonOffer, type BoonOffer, type BoonOfferState } from './boon-offer';
+import { boonActsOn, boonWaveHooks, type ActiveBoon } from './boon-effects';
+import { getBoon, type BoonId } from './boons';
 import { getCurse, type CurseId, type Tier } from './curses';
 import type { ActiveCurse } from './effects';
 import { generateOffer, type HandRecord, type Offer, type OfferState, type Reward } from './offer';
@@ -11,7 +14,7 @@ import { finalScore, roundPoints, type RunResult } from './score';
 import { runWave, type OwnedRelic, type WaveResult } from './wave';
 
 export type RunMode = 'daily' | 'free';
-export type RunStatus = 'building' | 'crossroads' | 'ended';
+export type RunStatus = 'building' | 'crossroads' | 'blessing' | 'ended';
 
 export interface RoundRecord {
   round: number;
@@ -41,6 +44,12 @@ export interface RunState {
   lastGraph: ArchitectureGraph | null;
   result: RunResult | null;
   finalScore: number | null;
+  boonOffer: BoonOffer | null;
+  boons: ActiveBoon[];
+  boonHistory: { ids: BoonId[]; chosen: BoonId | null }[];
+  boonOffersMade: number;
+  /** Sexta sem deploy: the next crossroads leaves danger × tier ≥ 4 out. */
+  frozenNextOffer: boolean;
 }
 
 export type RunCommand =
@@ -48,7 +57,8 @@ export type RunCommand =
   | { kind: 'choose'; index: number; offered: CurseId[] }
   | { kind: 'reroll' }
   | { kind: 'cashout' }
-  | { kind: 'useRelic'; relicId: RelicId; curseId?: CurseId };
+  | { kind: 'useRelic'; relicId: RelicId; curseId?: CurseId }
+  | { kind: 'bless'; index: number | null; offered: BoonId[] };
 
 export type RunEvent =
   | { type: 'RunStarted'; seed: number; mode: RunMode; rules: RulesetId }
@@ -63,11 +73,18 @@ export type RunEvent =
   | { type: 'RelicUsed'; relicId: RelicId; curseId?: CurseId }
   | { type: 'CashedOut'; round: number; score: number }
   | { type: 'RunBroken'; round: number; score: number }
-  | { type: 'RunCompleted'; score: number };
+  | { type: 'RunCompleted'; score: number }
+  | { type: 'BoonOffered'; round: number; ids: BoonId[]; guaranteed: boolean }
+  | { type: 'BoonGranted'; boonId: BoonId; intensity: number; target: string | null }
+  | { type: 'BoonSkipped'; round: number; points: number }
+  | { type: 'BoonConsumed'; boonId: BoonId; round: number }
+  | { type: 'BoonExpired'; boonId: BoonId };
 
 export type RejectionCode =
   | 'RUN_ENDED'
   | 'NOT_AT_CROSSROADS'
+  | 'NOT_AT_BLESSING'
+  | 'BOON_MISMATCH'
   | 'NOT_BUILDING'
   | 'LOCKED_COMPONENT'
   | 'VENDOR_FROZEN'
@@ -126,6 +143,11 @@ export function initialRun(seed: number, rules: Ruleset, mode: RunMode = 'free',
     lastGraph: null,
     result: null,
     finalScore: null,
+    boonOffer: null,
+    boons: [],
+    boonHistory: [],
+    boonOffersMade: 0,
+    frozenNextOffer: false,
   };
 }
 
@@ -171,9 +193,24 @@ export function offerStateOf(state: RunState): OfferState {
     unlocked: state.unlocked,
     offerHistory: state.offerHistory,
     lastPurseUse: last && last.capUsd > 0 ? last.costUsd / last.capUsd : 0,
-    frozen: false,
+    frozen: state.frozenNextOffer,
     rerolls: state.offer?.rerolls ?? 0,
   };
+}
+
+export function boonStateOf(state: RunState): BoonOfferState {
+  const last = state.rounds[state.rounds.length - 1]?.wave;
+  return {
+    ...offerStateOf(state),
+    boons: state.boons,
+    boonOffersMade: state.boonOffersMade,
+    boonHistory: state.boonHistory,
+    lastOutcome: last?.outcome ?? 'clean',
+  };
+}
+
+function crossroadsOffer(graph: ArchitectureGraph, state: RunState, rules: Ruleset, rerolls: number): Offer {
+  return generateOffer(graph, { ...offerStateOf(state), rerolls }, rules, { hooks: boonWaveHooks(state.boons, state.round + 1, rules) });
 }
 
 /** Curses whose anchor the drawing no longer satisfies (Juramento). */
@@ -199,8 +236,12 @@ function seal(state: RunState, graphInput: unknown, rules: Ruleset): RunStep {
   if (broken.length > 0) return reject('BOUND_ANCHOR_BROKEN', broken[0]);
 
   const round = state.round;
-  const wave = runWave(graph, { seed: state.seed, round, curses: state.curses, relics: state.relics, bonusCapUsd: state.bonusCapUsd }, rules, { withBottleneck: true });
-  const damage = wave.damage.total;
+  const wave = runWave(graph, { seed: state.seed, round, curses: state.curses, relics: state.relics, bonusCapUsd: state.bonusCapUsd }, rules, {
+    withBottleneck: true,
+    hooks: boonWaveHooks(state.boons, round, rules),
+  });
+  const rollback = wave.outcome === 'wounded' ? state.boons.find((b) => b.boonId === 'rollback' && boonActsOn(b, round) && (b.charges ?? 0) > 0) : undefined;
+  const damage = Math.max(0, wave.damage.total - (rollback ? 25 : 0));
   const points = roundPoints(round, wave.dangerSum, wave.outcome, wave.efficient, rules);
   const from = state.integrity.value;
   const to = wave.outcome === 'clean' ? Math.min(state.integrity.max, from + rules.integrity.cleanRegen) : Math.max(0, from - damage);
@@ -208,7 +249,10 @@ function seal(state: RunState, graphInput: unknown, rules: Ruleset): RunStep {
     { type: 'RoundSealed', round, nodes: graph.nodes.length, costUsd: wave.costUsd },
     { type: 'WaveResolved', round, outcome: wave.outcome, damage, points, bottleneck: wave.bottleneckLabel },
   ];
+  if (rollback) events.push({ type: 'BoonConsumed', boonId: 'rollback', round });
   if (to !== from) events.push({ type: 'IntegrityChanged', from, to });
+  const boonsLeft = state.boons.filter((b) => b !== rollback && !(b.until != null && b.until <= round));
+  for (const b of state.boons) if (b !== rollback && b.until != null && b.until <= round) events.push({ type: 'BoonExpired', boonId: b.boonId });
   const expired = state.curses.filter((c) => {
     const def = getCurse(c.curseId)!;
     return def.expiresAfterRounds != null && round >= c.since + def.expiresAfterRounds;
@@ -219,6 +263,7 @@ function seal(state: RunState, graphInput: unknown, rules: Ruleset): RunStep {
     ...state,
     integrity: { ...state.integrity, value: to },
     curses: state.curses.filter((c) => !expired.includes(c)),
+    boons: boonsLeft,
     spoils: state.spoils + points,
     rounds: [...state.rounds, { round, wave, points, damage }],
     lastGraph: graph,
@@ -234,12 +279,51 @@ function seal(state: RunState, graphInput: unknown, rules: Ruleset): RunStep {
     return { ok: true, state: { ...next, status: 'ended', result: 'victory', finalScore: score }, events };
   }
   if (isCrossroadsRound(round, rules)) {
-    const offer = generateOffer(graph, offerStateOf({ ...next, offer: null }), rules);
-    next = { ...next, status: 'crossroads', offer, rerollsUsedThisCycle: 0 };
+    const offer = crossroadsOffer(graph, { ...next, offer: null }, rules, 0);
+    const consumed = next.frozenNextOffer ? next.boons.filter((b) => b.boonId === 'friday_freeze') : [];
+    for (const b of consumed) events.push({ type: 'BoonConsumed', boonId: b.boonId, round });
+    next = { ...next, status: 'crossroads', offer, rerollsUsedThisCycle: 0, frozenNextOffer: false, boons: next.boons.filter((b) => !consumed.includes(b)) };
     events.push({ type: 'OfferPresented', round, cards: offer.cards.map((c) => ({ curseId: c.curseId, tier: c.tier, danger: c.danger })) });
     return { ok: true, state: next, events };
   }
+  const boonOffer = generateBoonOffer(graph, boonStateOf(next), rules);
+  if (boonOffer) {
+    events.push({ type: 'BoonOffered', round, ids: boonOffer.cards.map((c) => c.boonId), guaranteed: boonOffer.guaranteed });
+    return { ok: true, state: { ...next, status: 'blessing', boonOffer, boonOffersMade: next.boonOffersMade + 1 }, events };
+  }
   return { ok: true, state: { ...next, round: round + 1 }, events };
+}
+
+function bless(state: RunState, cmd: Extract<RunCommand, { kind: 'bless' }>, rules: Ruleset): RunStep {
+  if (state.status !== 'blessing' || !state.boonOffer) return reject('NOT_AT_BLESSING');
+  const cards = state.boonOffer.cards;
+  const ids = cards.map((c) => c.boonId);
+  if (!sameIds(ids, cmd.offered)) return reject('BOON_MISMATCH');
+  const round = state.round;
+  const done = (next: RunState, chosen: BoonId | null, events: RunEvent[]): RunStep => ({
+    ok: true,
+    state: { ...next, boonHistory: [...state.boonHistory, { ids, chosen }], boonOffer: null, status: 'building', round: round + 1 },
+    events,
+  });
+  if (cmd.index === null) {
+    const points = rules.boons.skipPointsPerRound * round;
+    return done({ ...state, spoils: state.spoils + points }, null, [{ type: 'BoonSkipped', round, points }]);
+  }
+  if (!Number.isInteger(cmd.index) || cmd.index < 0 || cmd.index >= cards.length) return reject('INVALID_INDEX');
+  const card = cards[cmd.index]!;
+  const def = getBoon(card.boonId)!;
+  const events: RunEvent[] = [{ type: 'BoonGranted', boonId: card.boonId, intensity: card.intensity, target: card.target }];
+  if (card.boonId === 'calm_oncall') {
+    const value = Math.min(state.integrity.max, state.integrity.value + 15);
+    if (value !== state.integrity.value) events.push({ type: 'IntegrityChanged', from: state.integrity.value, to: value });
+    return done({ ...state, integrity: { ...state.integrity, value } }, card.boonId, events);
+  }
+  if (card.boonId === 'accepted_answer') {
+    const type = card.target as ComponentType | null;
+    return done(type && !state.unlocked.includes(type) ? { ...state, unlocked: [...state.unlocked, type] } : state, card.boonId, events);
+  }
+  const boon = activeBoonFor(card, def, round);
+  return done({ ...state, boons: [...state.boons, boon], frozenNextOffer: state.frozenNextOffer || card.boonId === 'friday_freeze' }, card.boonId, events);
 }
 
 function grant(state: RunState, reward: Reward, round: number, events: RunEvent[]): RunState {
@@ -291,7 +375,7 @@ function reroll(state: RunState, rules: Ruleset): RunStep {
   if (!state.relics.some((r) => r.relicId === 'fate_die') || state.rerollsUsedThisCycle >= 1) return reject('NO_REROLL');
   const refused: HandRecord = { ids: state.offer.cards.map((c) => c.curseId), chosen: null };
   const base: RunState = { ...state, offerHistory: [...state.offerHistory, refused] };
-  const offer = generateOffer(state.lastGraph, { ...offerStateOf(base), rerolls: state.offer.rerolls + 1 }, rules);
+  const offer = crossroadsOffer(state.lastGraph, base, rules, state.offer.rerolls + 1);
   return {
     ok: true,
     state: { ...base, offer, rerollsUsedThisCycle: state.rerollsUsedThisCycle + 1 },
@@ -336,6 +420,8 @@ export function applyRunCommand(state: RunState, cmd: RunCommand): RunStep {
       return cashout(state, rules);
     case 'useRelic':
       return useRelic(state, cmd);
+    case 'bless':
+      return bless(state, cmd, rules);
     default:
       return reject('UNKNOWN_COMMAND');
   }

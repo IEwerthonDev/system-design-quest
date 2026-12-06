@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ArchitectureGraph } from '../schema/architecture-graph';
+import { countsAsTimed, getBoon } from './boons';
 import { getCurse } from './curses';
 import { buildPrereqContext, matches } from './prereq';
 import { ROGUE_RULES_V2 as R } from './rules';
@@ -20,6 +21,10 @@ function invariants(s: RunState): void {
   expect(s.integrity.value).toBeLessThanOrEqual(s.integrity.max);
   if (s.integrity.value === 0) expect([s.status, s.result]).toEqual(['ended', 'broken']);
   expect(s.status === 'crossroads').toBe(s.offer != null);
+  expect(s.status === 'blessing').toBe(s.boonOffer != null);
+  expect(s.boonOffersMade).toBeLessThanOrEqual(3);
+  expect(new Set(s.boons.map((b) => b.boonId)).size).toBe(s.boons.length);
+  expect(s.boons.filter((b) => countsAsTimed(getBoon(b.boonId)!)).length).toBeLessThanOrEqual(2);
   expect(new Set(s.curses.map((c) => c.curseId)).size).toBe(s.curses.length);
   for (const c of s.curses) expect(c.tier).toBeLessThanOrEqual(getCurse(c.curseId)!.maxTier);
   if (s.lastGraph) {
@@ -39,7 +44,9 @@ function playUntil(seed: number, stop: (s: RunState) => boolean): RunState {
   while (s.status !== 'ended' && !stop(s)) {
     const step = s.status === 'crossroads'
       ? applyRunCommand(s, { kind: 'choose', index: 0, offered: s.offer!.cards.map((c) => c.curseId) })
-      : applyRunCommand(s, seal(CACHED));
+      : s.status === 'blessing'
+        ? applyRunCommand(s, { kind: 'bless', index: 0, offered: s.boonOffer!.cards.map((c) => c.boonId) })
+        : applyRunCommand(s, seal(CACHED));
     s = ok(step).state;
     invariants(s);
   }
