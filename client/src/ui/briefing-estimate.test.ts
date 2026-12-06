@@ -71,14 +71,20 @@ describe('a Estimativa alimenta a carga (MISSOES-V2 §2.1)', () => {
   });
   afterEach(() => document.body.replaceChildren());
 
-  it.each(['estimate-continue', 'estimate-skip'])('depois de %s o slider fica no pico e no mix da missão', (button) => {
+  it('C4: the mission load is on the canvas from the start, whatever the estimate', () => {
     const f1 = getMission('url-shortener')!;
     mountPhaseNavigation(container, { problemId: 'url-shortener', mode: 'study', missionClock: manualClock() });
-    expect(resolveIngressRps(getGraph().simulation ?? DEFAULT_SIMULATION)).not.toBe(f1.workload.totalRps);
-    q(container, 'briefing-start')!.click();
-    q(container, button)!.click();
     const sim = getGraph().simulation!;
     expect(resolveIngressRps(sim)).toBe(f1.workload.totalRps);
     expect(sim.readRatio).toBe(f1.workload.readRatio);
+  });
+
+  it('F2: the typed numbers are kept and shown next to the mission load', () => {
+    mountPhaseNavigation(container, { problemId: 'rate-limiter', mode: 'study', missionClock: manualClock() });
+    q(container, 'briefing-start')!.click();
+    const input = container.querySelector<HTMLInputElement>('[data-testid="estimate-input-replicas"]')!;
+    input.value = '10';
+    q(container, 'estimate-continue')!.click();
+    expect(JSON.parse(localStorage.getItem('sdq-estimates:rate-limiter')!)).toEqual({ replicas: 10 });
   });
 });

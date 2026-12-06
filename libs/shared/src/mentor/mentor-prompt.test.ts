@@ -31,3 +31,20 @@ describe('mentor prompt uses readable component names, never internal ids', () =
     expect(prompt).toContain('App Server (2)');
   });
 });
+
+describe('mentor prompt with the contract (C6)', () => {
+  it('lists the promised requirements and the mission goals', () => {
+    const prompt = buildMentorPrompt(
+      {
+        action: 'hint',
+        graph: { nodes: [], edges: [] },
+        requirements: [{ text: 'Limit per key', status: 'missing' }],
+        goals: [{ title: 'Front door', done: false }],
+      },
+      [],
+    );
+    expect(prompt).toContain('Requirements the student promised');
+    expect(prompt).toContain('Limit per key');
+    expect(prompt).toContain('Mission goals');
+  });
+});

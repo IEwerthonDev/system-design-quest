@@ -12,6 +12,8 @@ export interface RequirementSuggestions {
 
 export interface MountSuggestionCardsOptions {
   problemId: string;
+  /** Chips to offer instead of the problem's suggestions (missions mix in out-of-scope decoys, F1). */
+  suggestions?: RequirementSuggestions;
   onAdd: (text: string, kind: SuggestionKind) => void;
 }
 
@@ -152,7 +154,7 @@ export function mountSuggestionCards(
 ): SuggestionCards {
   injectSuggestionStyles(document.head);
 
-  const suggestions = getSuggestions(options.problemId);
+  const suggestions = options.suggestions ?? getSuggestions(options.problemId);
   const root = document.createElement('section');
   root.className = 'sdq-suggestions';
   root.setAttribute('data-testid', 'requirement-suggestions');

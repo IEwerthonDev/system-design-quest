@@ -1,3 +1,4 @@
+import { contractScoreLine, createResultContract } from './result-contract';
 import { formatUsd, type FeedbackItem, type JudgeResult, type ReqCoverageItem, type Verdict } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
 import { getLocale } from '../i18n/locale';
@@ -696,6 +697,7 @@ export function mountResultPanel(
     }
     panels.get('summary')!.replaceChildren(
       nextStep,
+      ...(currentResult.contract ? [contractScoreLine(currentResult.contract, 'result-contract-summary')] : []),
       scaleBlock,
       titled(createFeedbackItems(currentResult.strengths, 'result-strengths'), 'result.strengths'),
     );
@@ -705,7 +707,7 @@ export function mountResultPanel(
     panels.get('improvements')!.replaceChildren(
       titled(createFeedbackItems(currentResult.improvements, 'result-improvements'), 'result.improvements'),
     );
-    const coverage = createRequirementCoverage(currentResult.requirementCoverage);
+    const coverage = currentResult.contract ? createResultContract(currentResult.contract) : createRequirementCoverage(currentResult.requirementCoverage);
     if (!coverage.firstChild) {
       const empty = document.createElement('p');
       empty.className = 'sdq-result__empty';

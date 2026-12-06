@@ -1,4 +1,4 @@
-import type { Locale, Mission } from '@sdq/shared';
+import { estimateWithinTolerance, type Locale, type Mission } from '@sdq/shared';
 import { getLocale } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
 
@@ -6,12 +6,14 @@ export interface EstimateOutcome {
   skipped: boolean;
   /** Every sum answered inside ⅓×–3× of the expected value. */
   allOk: boolean;
+  /** What the player typed and checked, by question id (F2: shown next to the mission load). */
+  values: Record<string, number>;
 }
 
 export interface EstimatePanelOptions {
   onDone(outcome: EstimateOutcome): void;
-  /** Guided tutorial: the sums come filled in, the player only confirms (MISSOES-V2 F1 · Tutorial). */
-  prefill?: boolean;
+  /** Guided tutorial: each sum shows its first step as a nudge; the player still types the answer. */
+  guided?: boolean;
 }
 
 export interface EstimatePanel {
@@ -21,10 +23,7 @@ export interface EstimatePanel {
 }
 
 /** Half an order of magnitude either way (MISSOES-V2 §2.1). */
-export function withinTolerance(value: number, expected: number): boolean {
-  if (!Number.isFinite(value) || expected <= 0) return false;
-  return value >= expected / 3 && value <= expected * 3;
-}
+export const withinTolerance = estimateWithinTolerance;
 
 const SUFFIXES: Array<[RegExp, number]> = [
   [/(bi|bilh(ões|ão)?|b)$/i, 1e9],
@@ -119,6 +118,8 @@ function injectStyles(): void {
     .sdq-estimate__score { color: var(--g-dust); font-size: 14px; }
     .sdq-estimate__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
     .sdq-estimate__note { margin: -8px 0 16px; color: var(--g-dust); font-size: 14px; }
+    .sdq-estimate__nudge { margin: -4px 0 10px; color: var(--g-ash); font-size: 14px; }
+    .sdq-estimate__nudge[hidden] { display: none; }
     @media (max-width: 900px) {
       .sdq-estimate { padding-top: calc(68px + env(safe-area-inset-top, 0px)); }
     }
@@ -148,10 +149,12 @@ export function mountEstimatePanel(container: HTMLElement, options: EstimatePane
   container.append(root);
 
   let results = new Map<string, boolean>();
+  let values: Record<string, number> = {};
 
   const render = (mission: Mission): void => {
     const locale = getLocale();
     results = new Map();
+    values = {};
     const card = document.createElement('div');
     card.className = 'sdq-estimate__card';
     const kind = document.createElement('p');
@@ -167,10 +170,10 @@ export function mountEstimatePanel(container: HTMLElement, options: EstimatePane
     sub.className = 'sdq-estimate__sub';
     sub.textContent = t('estimate.subtitle');
     card.append(kind, title, sub);
-    if (options.prefill) {
+    if (options.guided) {
       const note = document.createElement('p');
       note.className = 'sdq-estimate__note';
-      note.textContent = t('estimate.prefilled');
+      note.textContent = t('estimate.guided');
       card.append(note);
     }
 
@@ -198,6 +201,11 @@ export function mountEstimatePanel(container: HTMLElement, options: EstimatePane
       prompt.className = 'sdq-estimate__prompt';
       prompt.id = `sdq-estimate-p-${q.id}`;
       prompt.textContent = q.prompt[locale];
+      const nudge = document.createElement('p');
+      nudge.className = 'sdq-estimate__nudge';
+      nudge.setAttribute('data-testid', `estimate-nudge-${q.id}`);
+      nudge.hidden = !(options.guided && q.steps[0]);
+      if (q.steps[0]) nudge.textContent = q.steps[0][locale];
       const row = document.createElement('div');
       row.className = 'sdq-estimate__row';
       const label = document.createElement('label');
@@ -208,7 +216,7 @@ export function mountEstimatePanel(container: HTMLElement, options: EstimatePane
       input.setAttribute('data-testid', `estimate-input-${q.id}`);
       input.setAttribute('aria-describedby', prompt.id);
       input.setAttribute('aria-label', tReplace('estimate.answerLabel', { unit: q.unit[locale] }));
-      if (options.prefill) input.value = fmt(q.answer, locale);
+      if (options.guided && q.steps[0]) input.placeholder = t('estimate.guidedPlaceholder');
       const unit = document.createElement('span');
       unit.className = 'sdq-estimate__unit';
       unit.textContent = q.unit[locale];
@@ -236,6 +244,7 @@ export function mountEstimatePanel(container: HTMLElement, options: EstimatePane
         input.removeAttribute('aria-invalid');
         const ok = withinTolerance(value, q.answer);
         results.set(q.id, ok);
+        values[q.id] = value;
         li.dataset.state = ok ? 'ok' : 'off';
         const head = document.createElement('b');
         head.textContent = ok ? t('estimate.ok') : tReplace('estimate.off', { answer: fmt(q.answer, locale), unit: q.unit[locale] });
@@ -257,7 +266,7 @@ export function mountEstimatePanel(container: HTMLElement, options: EstimatePane
           doCheck();
         }
       });
-      li.append(n, prompt, row, feedback);
+      li.append(n, prompt, nudge, row, feedback);
       list.append(li);
     });
 
@@ -270,18 +279,19 @@ export function mountEstimatePanel(container: HTMLElement, options: EstimatePane
     skip.className = 'sdq-estimate__btn sdq-estimate__btn--ghost';
     skip.setAttribute('data-testid', 'estimate-skip');
     skip.textContent = t('estimate.skip');
-    skip.addEventListener('click', () => options.onDone({ skipped: true, allOk: false }));
+    skip.addEventListener('click', () => options.onDone({ skipped: true, allOk: false, values: { ...values } }));
     const next = document.createElement('button');
     next.type = 'button';
     next.className = 'sdq-estimate__btn sdq-estimate__btn--primary';
     next.setAttribute('data-testid', 'estimate-continue');
     next.textContent = t('estimate.continue');
     next.addEventListener('click', () => {
-      if (options.prefill) {
-        for (const q of mission.estimate) if (!results.has(q.id)) root.querySelector<HTMLButtonElement>(`[data-testid="estimate-check-${q.id}"]`)?.click();
+      for (const q of mission.estimate) {
+        const input = root.querySelector<HTMLInputElement>(`[data-testid="estimate-input-${q.id}"]`);
+        if (!results.has(q.id) && input?.value.trim()) root.querySelector<HTMLButtonElement>(`[data-testid="estimate-check-${q.id}"]`)?.click();
       }
       const allOk = mission.estimate.length > 0 && mission.estimate.every((q) => results.get(q.id) === true);
-      options.onDone({ skipped: false, allOk });
+      options.onDone({ skipped: false, allOk, values: { ...values } });
     });
     actions.append(skip, next);
     foot.append(score, actions);

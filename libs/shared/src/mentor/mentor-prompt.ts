@@ -82,6 +82,10 @@ export function buildMentorPrompt(input: MentorInput, findings: ArchitectureFind
     input.budget
       ? `Cost cap (${input.budget.enforcement}): $${input.budget.capUsd}/month at ${input.budget.workloadRps} RPS; this design costs $${input.budget.costUsd}/month there (${input.budget.status}). When you suggest adding capacity, say what it costs per month and whether it still fits the cap.\n`
       : '',
+    input.requirements?.length
+      ? `Requirements the student promised (status measured on the drawing; out_of_scope = never asked for):\n${JSON.stringify(input.requirements.slice(0, 20))}\n`
+      : '',
+    input.goals?.length ? `Mission goals (deterministic engine):\n${JSON.stringify(input.goals.slice(0, 12))}\n` : '',
     'Deterministic findings:',
     JSON.stringify(
       findings.slice(0, 20).map((f) => ({

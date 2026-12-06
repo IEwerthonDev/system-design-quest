@@ -1,3 +1,4 @@
+import type { ContractReport } from '../contract/requirement-contract';
 import type { ArchitectureGraph } from './architecture-graph';
 import type { Locale } from './problem';
 
@@ -63,6 +64,8 @@ export interface JudgeResult {
   structuralCodes?: string[];
   /** Cost cap at the quest's reference workload (AD-051); absent on quests without a cap */
   budget?: JudgeBudget;
+  /** Requirements contract (F1): what the player promised × what the drawing delivers; absent in the free lab. */
+  contract?: ContractReport;
 }
 
 export interface JudgeBudget {

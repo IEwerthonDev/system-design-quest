@@ -55,7 +55,7 @@ describe('napkin estimate (M-11)', () => {
     expect(steps).toHaveLength(F1.estimate[0]!.steps.length);
     expect(steps[1]!.textContent).toContain('86.400');
     click(container, 'estimate-continue');
-    expect(done).toEqual({ skipped: false, allOk: false });
+    expect(done).toMatchObject({ skipped: false, allOk: false });
   });
 
   it('skipping ("Usar os números prontos") moves on without the estimate XP', () => {
@@ -81,10 +81,21 @@ describe('napkin estimate (M-11)', () => {
     expect(loadProgressState().quests['url-shortener']?.estimateOk).toBe(true);
   });
 
-  it('the guided tutorial fills the sums in; confirming counts', () => {
+  it('the guided tutorial nudges with the first step but gives no free XP', () => {
     mountPhaseNavigation(container, { problemId: 'url-shortener', mode: 'study', guidedMode: true });
     click(container, 'briefing-start');
-    expect(container.querySelector<HTMLInputElement>('[data-testid="estimate-input-writes"]')!.value).toBe('1.160');
+    expect(container.querySelector<HTMLInputElement>('[data-testid="estimate-input-writes"]')!.value).toBe('');
+    expect(container.querySelector<HTMLElement>('[data-testid="estimate-nudge-writes"]')!.hidden).toBe(false);
+    click(container, 'estimate-continue');
+    expect(loadProgressState().quests['url-shortener']?.estimateOk).toBeUndefined();
+  });
+
+  it('the guided tutorial still pays XP when the player types every sum right', () => {
+    mountPhaseNavigation(container, { problemId: 'url-shortener', mode: 'study', guidedMode: true });
+    click(container, 'briefing-start');
+    for (const [id, v] of [['writes', '1.200'], ['reads', '12 mil'], ['storage', '90']]) {
+      container.querySelector<HTMLInputElement>(`[data-testid="estimate-input-${id}"]`)!.value = v!;
+    }
     click(container, 'estimate-continue');
     expect(loadProgressState().quests['url-shortener']?.estimateOk).toBe(true);
   });

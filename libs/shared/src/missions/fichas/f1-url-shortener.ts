@@ -378,5 +378,33 @@ export const F1_MISSION: Mission = {
     },
   ],
   unlocks: { requires: [] },
+  contract: {
+    functional: [{ step: 'store' }, { check: { kind: 'reach', from: CLIENT, to: STORE } }, { step: 'store' }],
+    nonFunctional: [
+      { step: 'store' },
+      { step: 'hold' },
+      { check: { kind: 'metric', metric: 'p99', cmp: 'lte', value: F1_TARGETS.p99 } },
+      { check: { kind: 'metric', metric: 'availability', cmp: 'gte', value: F1_TARGETS.availability } },
+      { step: 'store' },
+    ],
+    decoys: [
+      {
+        type: 'functional',
+        text: t('Painel com cliques por país em tempo real', 'Live dashboard of clicks per country'),
+        why: t(
+          'Ninguém pediu estatística: o Escriba quer encurtar e redirecionar. Contar cliques ao vivo é outro sistema (fluxo de eventos e agregação) e só engorda a conta.',
+          'Nobody asked for stats: the Scribe wants to shorten and redirect. Counting clicks live is another system (an event stream plus aggregation) and only fattens the bill.',
+        ),
+      },
+      {
+        type: 'nonFunctional',
+        text: t('Consistência forte entre regiões em todo redirecionamento', 'Strong consistency across regions on every redirect'),
+        why: t(
+          'Um link novo pode levar uns segundos para chegar às outras regiões e ninguém sofre com isso. Prometer consistência forte global põe uma ida e volta entre continentes em cada clique.',
+          'A new link can take a few seconds to reach other regions and nobody suffers for it. Promising global strong consistency puts a round trip between continents on every click.',
+        ),
+      },
+    ],
+  },
   problem: F1_PROBLEM,
 };

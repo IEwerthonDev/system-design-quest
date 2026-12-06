@@ -129,30 +129,30 @@ describe('Inspetor tab (CANVAS-V2 §1.3)', () => {
   });
 });
 
-describe('Carga popover in the dock', () => {
-  it('reads and writes the read/write split, users and SLO', () => {
+describe('Carga button in the dock (C4)', () => {
+  it('free lab: shows the split and opens the one Carga tab', () => {
     document.body.innerHTML = '';
-    let sim: SimulationSettings = { running: false, speed: 1, traffic: 1, readRatio: 80 };
-    const onChange = vi.fn((p: Partial<SimulationSettings>) => {
-      sim = { ...sim, ...p };
-    });
+    const sim: SimulationSettings = { running: false, speed: 1, traffic: 1, readRatio: 80 };
+    const onMore = vi.fn();
     const host = document.createElement('div');
     document.body.append(host);
-    const pop = mountLoadPopover(host, { getSettings: () => sim, onChange });
+    const pop = mountLoadPopover(host, { getSettings: () => sim, onMore });
     expect(host.querySelector('[data-testid="dock-load"]')!.textContent).toContain('80/20');
     host.querySelector<HTMLButtonElement>('[data-testid="dock-load"]')!.click();
-    expect(pop.isOpen()).toBe(true);
-    const range = host.querySelector<HTMLInputElement>('[data-testid="dock-load-reads"]')!;
-    range.value = '90';
-    range.dispatchEvent(new Event('input'));
-    expect(onChange).toHaveBeenCalledWith({ readRatio: 90 });
-    expect(host.querySelector('[data-testid="dock-load"]')!.textContent).toContain('90/10');
-    const slo = host.querySelector<HTMLInputElement>('[data-testid="dock-load-slo"]')!;
-    slo.value = '99.95';
-    slo.dispatchEvent(new Event('change'));
-    expect(onChange).toHaveBeenCalledWith({ targetAvailability: 99.95 });
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(pop.isOpen()).toBe(false);
+    expect(onMore).toHaveBeenCalledOnce();
+    expect(host.querySelector('[data-testid="dock-load-reads"]')).toBeNull();
+    pop.destroy();
+  });
+
+  it('mission: reads "Carga da missão" with the mission RPS', () => {
+    document.body.innerHTML = '';
+    const host = document.createElement('div');
+    document.body.append(host);
+    const pop = mountLoadPopover(host, { getSettings: () => ({ running: false, speed: 1, traffic: 1, readRatio: 80 }), missionRps: () => 12_800 });
+    const btn = host.querySelector('[data-testid="dock-load"]')!;
+    expect(btn.textContent).toMatch(/Carga da missão|Mission load/);
+    expect(btn.textContent).toMatch(/12[.,]800 RPS/);
     pop.destroy();
   });
 });
+

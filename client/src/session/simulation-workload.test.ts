@@ -68,7 +68,7 @@ describe('simulation workload controls drive the engine', () => {
     delete (window as BlueprintWindow).__BLUEPRINT__;
   });
 
-  for (const mode of ['sandbox', 'study'] as const) {
+  for (const mode of ['sandbox'] as const) {
     it(`header traffic slider changes totalRps and edge traffic (${mode})`, () => {
       mount(mode);
       const slider = container.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!;
@@ -96,12 +96,21 @@ describe('simulation workload controls drive the engine', () => {
       expect(getGameState().liveMetrics?.totalRps).toBe(25_000);
       expect(edgeTraffic()).toBe('25k/s');
       expect(container.querySelector<HTMLInputElement>('[data-testid="sim-traffic"]')!.value).toBe('599');
-      // Study: the Estimativa set the mission mix (F1: 91 % reads); sandbox keeps the default 80 %.
-      expect(container.querySelector<HTMLInputElement>('[data-testid="workload-readRps"]')!.value).toBe(
-        mode === 'study' ? '22750' : '20000',
-      );
+      expect(container.querySelector<HTMLInputElement>('[data-testid="workload-readRps"]')!.value).toBe('20000');
     });
   }
+
+  it('C4: in a mission the load is the mission load; the dock only keeps speed and Simular', () => {
+    mount('study');
+    expect(getGraph().simulation?.rps).toBe(12_800);
+    expect(container.querySelector<HTMLElement>('[data-testid="sim-traffic"]')!.closest<HTMLElement>('.sdq-sim-controls__field')!.hidden).toBe(true);
+    expect(container.querySelector('[data-testid="mission-load-rps"]')?.textContent).toContain('12.800');
+    expect(container.querySelector<HTMLElement>('[data-testid="workload-rps"]')!.closest<HTMLElement>('div')!.hidden).toBe(true);
+    blueprint.updateSimulation({ rps: 99_000 });
+    expect(getGraph().simulation?.rps).toBe(12_800);
+    container.querySelector<HTMLButtonElement>('[data-testid="sim-speed-5"]')!.click();
+    expect(getGraph().simulation?.speed).toBe(5);
+  });
 
   it('Reads vs Writes slider re-splits the total shown in the workload panel', () => {
     mount('sandbox');

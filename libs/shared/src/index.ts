@@ -139,7 +139,7 @@ export type {
   JudgeBudget,
 } from './schema/judge';
 export { INTERVIEW_TIME_LIMIT_MS, parseGameMode } from './schema/judge';
-export type { MentorAction, MentorBudget, MentorInput, MentorResult } from './schema/mentor';
+export type { MentorAction, MentorBudget, MentorGoal, MentorInput, MentorRequirement, MentorResult } from './schema/mentor';
 export { MENTOR_ACTIONS, MENTOR_REQUEST_ACTIONS } from './schema/mentor';
 export { buildMentorPrompt } from './mentor/mentor-prompt';
 export { SANDBOX_PROBLEM } from './problems/index';
@@ -177,6 +177,27 @@ export type {
   StructuralReport,
 } from './judge/evaluate-structural-rubric';
 export { analyzeRequirementCoverage, classifyRequirement } from './judge/requirement-coverage';
+export { combineJudgeScore, CONTRACT_WEIGHT, type CombineScoreInput } from './judge/combine-score';
+export {
+  DECOY_PENALTY,
+  evaluateRequirementContract,
+  requirementChips,
+  requirementKey,
+  type ClauseStatus,
+  type ContractClause,
+  type ContractReport,
+  type RequirementContractInput,
+  type RequirementKind,
+} from './contract/requirement-contract';
+export { sloFromRequirements, type RequirementSlo } from './contract/slo';
+export {
+  DEFAULT_WS_CONNECTIONS_PER_REPLICA,
+  estimateWithinTolerance,
+  measureDrawing,
+  missionLoadFacts,
+  type EstimateFact,
+  type MissionLoadFacts,
+} from './contract/mission-load-facts';
 export type {
   RequirementCapability,
   RequirementCoverageInput,

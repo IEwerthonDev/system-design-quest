@@ -298,7 +298,9 @@ describe('reopen persisted design session (PP-08)', () => {
 
     expect(getSession()?.id).toBe('sess-reopen-1');
     expect(getSession()?.phase).toBe('canvas');
-    expect(window.__GAME_STATE__.graph).toEqual(savedGraph);
+    // C4: the drawing comes back as saved and the mission load is put on it.
+    expect({ ...window.__GAME_STATE__.graph, simulation: undefined }).toEqual({ ...savedGraph, simulation: undefined });
+    expect(window.__GAME_STATE__.graph.simulation?.rps).toBe(12_800);
     expect(container.querySelector('[data-testid="submit-button"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="submit-bar"]')?.hasAttribute('hidden')).toBe(
       false,

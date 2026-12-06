@@ -36,3 +36,29 @@ export function headroomAtMissionLoad(graph: ArchitectureGraph, workload: Missio
 export function statusHeadroom(graph: ArchitectureGraph, mission?: Pick<Mission, 'workload'> | null): Headroom | null {
   return mission ? headroomAtMissionLoad(graph, mission.workload) : findHeadroom(graph);
 }
+
+const LOCKED_FIELDS = ['rps', 'readRatio', 'excessShare', 'concurrentUsers', 'fanOut', 'flows'] as const;
+
+/**
+ * The mission's load on the simulation settings (C4): only running, speed and the availability target stay
+ * the player's, so Métricas, Achados, Mentor and Incidente see the same load as the judge, the cap and the goals.
+ */
+export function lockSimulationToMission(current: SimulationSettings | undefined, workload: MissionWorkload): SimulationSettings {
+  const mission = withMissionWorkload({ nodes: [], edges: [] }, workload).simulation!;
+  return {
+    ...mission,
+    running: current?.running ?? false,
+    speed: current?.speed ?? mission.speed,
+    ...(current?.targetAvailability !== undefined ? { targetAvailability: current.targetAvailability } : {}),
+  };
+}
+
+export function isLockedToMission(current: SimulationSettings | undefined, workload: MissionWorkload): boolean {
+  if (!current) return false;
+  const mission = lockSimulationToMission(current, workload);
+  return LOCKED_FIELDS.every((key) =>
+    key === 'readRatio'
+      ? Math.abs((current.readRatio ?? 0) - mission.readRatio) < 0.5
+      : JSON.stringify(current[key] ?? null) === JSON.stringify(mission[key] ?? null),
+  );
+}

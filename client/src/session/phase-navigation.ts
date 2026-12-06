@@ -19,7 +19,9 @@ import {
   getProblem,
   nextMissionAfter,
   localizeProblem,
+  missionLoadFacts,
   normalizeGraph,
+  requirementChips,
   DEFAULT_TARGET_AVAILABILITY,
   pickChaosTarget,
   runResilienceProbe,
@@ -91,6 +93,18 @@ import { mountIncidentBanner, mountIncidentPanel } from '../ui/incident-panel';
 import { mountPostmortemForm } from '../ui/postmortem-form';
 import { mountComponentPanel } from '../ui/component-panel';
 import { mountLoadPopover } from '../ui/load-popover';
+import { mountBriefStep } from '../ui/brief-step';
+import { mountContractPanel } from '../ui/contract-panel';
+import { loadEstimates, saveEstimates } from '../storage/estimates';
+import {
+  contractCoverage,
+  createMissionContract,
+  filterMissionSimChange,
+  mentorGoals,
+  mentorRequirements,
+  missionSimulationFix,
+  promisedSlo,
+} from './mission-contract';
 import { capacityText, mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasLeftPanel, type CanvasPanelTab, type CanvasTabId } from '../ui/canvas-layout';
 import { bindCanvasShortcuts, mountShortcutsDialog, type CanvasMode } from '../ui/canvas-shortcuts';
 import { mountCommandPalette, type CanvasCommand } from '../ui/command-palette';
@@ -316,6 +330,12 @@ export function mountPhaseNavigation(
     const start = rogue.workingGraph();
     setGraph({ ...start, simulation: applySimulationChange(start.simulation ?? DEFAULT_SIMULATION, { running: false, rps: rogue.nextWave().rps, readRatio: rogue.rules.load.readRatio }) });
   }
+  /** C4: in a mission the load is always the mission's, from the first frame and after any draft, version or session loads. */
+  const lockedMission = !isSandbox && !isRogue ? (getMission(problemId) ?? null) : null;
+  if (lockedMission) {
+    const fix = missionSimulationFix(getGraph(), lockedMission);
+    if (fix) setGraph({ ...getGraph(), simulation: fix });
+  }
   if (bootBlueprint) {
     bootBlueprint.setGraph(getGraph());
     bootBlueprint.resetHistory();
@@ -456,12 +476,12 @@ export function mountPhaseNavigation(
   const estimatePanel =
     mission && hasEstimate
       ? mountEstimatePanel(shell, {
-          prefill: guidedMode,
-          onDone: ({ skipped, allOk }) => {
+          guided: guidedMode,
+          onDone: ({ skipped, allOk, values }) => {
             if (!skipped && allOk) recordProgress({ kind: 'estimate', problemId, at: new Date(now()).toISOString() });
+            saveEstimates(problemId, values, options.storage);
             estimateDone = true;
             renderBriefing();
-            applySimPartial({ rps: mission.workload.totalRps, readRatio: mission.workload.readRatio });
             advancePhase();
             sync();
           },
@@ -483,6 +503,7 @@ export function mountPhaseNavigation(
       },
       onChange: (requirements) => {
         setRequirements(requirements);
+        contract?.schedule();
       },
     },
     getRequirements(),
@@ -492,11 +513,33 @@ export function mountPhaseNavigation(
   if (requirementsCard) {
     mountSuggestionCards(requirementsCard, {
       problemId,
+      ...(mission ? { suggestions: requirementChips(problem, mission, getLocale()) } : {}),
       onAdd: (text, kind) => {
         requirementsPanel.addRequirement(kind, text);
       },
     });
   }
+
+  const briefStep = isSandbox
+    ? null
+    : mountBriefStep(shell, {
+        parts: [
+          { phase: 'briefing', root: briefingPanel.root },
+          ...(estimatePanel ? [{ phase: 'estimate' as const, root: estimatePanel.root }] : []),
+          { phase: 'requirements', root: requirementsPanel.root },
+        ],
+        onGoto: (target) => {
+          while (getSession()?.phase !== target && getSession()?.phase !== 'briefing') goBackPhase();
+          sync();
+        },
+        onSkip: () => {
+          setRequirements(requirementsPanel.getRequirements());
+          estimateDone = true;
+          renderBriefing();
+          while (getSession()?.phase !== 'canvas') advancePhase();
+          sync();
+        },
+      });
 
   const missionSuggestions = (): ComponentType[] => {
     if (isSandbox) return [];
@@ -680,29 +723,10 @@ export function mountPhaseNavigation(
   /** Interview mode (AD-066): no hints and no mentor while the clock runs; the rest of the canvas is the same. */
   const isInterview = mode === 'interview';
 
+  /** F1: incidents and probes hold the player to the NFRs they chose, not to the problem's suggestions. */
   const resolveSloTargets = (): SloTargets => {
-    const sim = getGraph().simulation;
-    const targets: SloTargets = {
-      availabilityTarget: sim?.targetAvailability ?? DEFAULT_TARGET_AVAILABILITY,
-    };
-    if (!isSandbox) {
-      const nf = problem.suggestedRequirements?.nonFunctional ?? [];
-      for (const line of nf) {
-        const m = line.match(/(\d+)\s*ms/i);
-        if (m && /p99|latency|respond/i.test(line)) {
-          targets.latencyP99TargetMs = Number(m[1]);
-          break;
-        }
-      }
-      for (const line of nf) {
-        const m = line.match(/(\d+(?:\.\d+)?)\s*%/);
-        if (m && /avail/i.test(line)) {
-          targets.availabilityTarget = Number(m[1]);
-          break;
-        }
-      }
-    }
-    return targets;
+    const fallback = getGraph().simulation?.targetAvailability ?? DEFAULT_TARGET_AVAILABILITY;
+    return isSandbox ? { availabilityTarget: fallback } : promisedSlo(getRequirements().nonFunctional, fallback);
   };
 
   const refreshChaosChrome = (): void => {
@@ -837,7 +861,8 @@ export function mountPhaseNavigation(
     refreshFindings();
   };
 
-  const applySimPartial = (partial: Partial<import('@sdq/shared').SimulationSettings>): void => {
+  const applySimPartial = (change: Partial<import('@sdq/shared').SimulationSettings>): void => {
+    const partial = lockedMission ? filterMissionSimChange(change) : change;
     const starting = partial.running === true && !(getGraph().simulation?.running ?? false);
     if (blueprint) {
       blueprint.updateSimulation(partial);
@@ -866,6 +891,7 @@ export function mountPhaseNavigation(
   const simControls = mountSimControls(simControlsHost, {
     getSettings: () => getGraph().simulation ?? { ...DEFAULT_SIMULATION },
     onChange: applySimPartial,
+    isLoadLocked: () => lockedMission !== null,
   });
   simControlsRef.current = simControls;
 
@@ -884,6 +910,13 @@ export function mountPhaseNavigation(
         onShowOnCanvas: (focus, snap) => showMissionFocus(focus, snap),
       })
     : null;
+  const contract = !isSandbox && !isRogue
+    ? createMissionContract({ problem, mission: mission ?? null, getGraph, getRequirements, getLocale, clock: options.missionClock, isActive: () => shell.isConnected && getSession() !== null })
+    : null;
+  const contractPanel = contract ? mountContractPanel() : null;
+  const goalsHost = document.createElement('div');
+  if (contractPanel) goalsHost.append(contractPanel.root);
+  if (missionPanel) goalsHost.append(missionPanel.root);
   const flashFocus = (el: Element | null | undefined): void => {
     if (!el) return;
     for (const old of document.querySelectorAll('[data-mission-focus]')) old.removeAttribute('data-mission-focus');
@@ -1012,16 +1045,22 @@ export function mountPhaseNavigation(
   const problemDrawer = isSandbox
     ? null
     : mountProblemDrawer(shell, problem, {
-        ...(missionPanel ? { goals: missionPanel } : {}),
+        ...(missionPanel ? { goals: { root: goalsHost } } : {}),
         getRequirements,
-        getCoverage: () => getJudgeResult()?.requirementCoverage ?? null,
+        getCoverage: () => (contract ? contractCoverage(contract.report()) : (getJudgeResult()?.requirementCoverage ?? null)),
         onClose: () => canvasLayoutRef.current?.syncLeft(),
       });
 
+  contract?.subscribe((report) => {
+    contractPanel?.render(report);
+    if (problemDrawer?.isOpen()) problemDrawer.refresh();
+  });
   workloadPanel = !isRogue
     ? mountWorkloadPanel(shell, {
         getSettings: () => getGraph().simulation ?? { ...DEFAULT_SIMULATION },
         onChange: applySimPartial,
+        getMissionLoad: () =>
+          lockedMission ? { mission: lockedMission, facts: missionLoadFacts(lockedMission, loadEstimates(problemId, options.storage), getGraph()) } : null,
         onOpen: () => closeOverlaysExcept('workload'),
       })
     : null;
@@ -1046,6 +1085,17 @@ export function mountPhaseNavigation(
             enforcement: r.enforcement,
             workloadRps: r.workload.readRps + r.workload.writeRps,
           };
+        },
+        getContext: () => {
+          if (!contract) return {};
+          const snap = missionTracker && mission ? missionTracker.snapshot() : null;
+          return {
+            requirements: mentorRequirements(contract.flush()),
+            ...(snap && mission ? { goals: mentorGoals(mission, snap.evaluation, getLocale()) } : {}),
+          };
+        },
+        onAsk: () => {
+          if (!isSandbox) recordProgress({ kind: 'hint', problemId, level: 3, at: new Date(now()).toISOString() });
         },
       })
     : null;
@@ -1664,7 +1714,7 @@ export function mountPhaseNavigation(
   const loadPopover = !isRogue
     ? mountLoadPopover(document.createElement('div'), {
         getSettings: () => getGraph().simulation ?? { ...DEFAULT_SIMULATION },
-        onChange: applySimPartial,
+        missionRps: () => lockedMission?.workload.totalRps ?? null,
         onMore: workloadPanel
           ? () => {
               canvasLayout.setPanelOpen(true);
@@ -1958,6 +2008,13 @@ export function mountPhaseNavigation(
   let unsubscribeGraphChanges: (() => void) | null = null;
 
   unsubscribeGraphChanges = subscribeGraphChanges((graph) => {
+    const loadFix = lockedMission && shell.isConnected && getSession()?.problemId === lockedMission.id ? missionSimulationFix(graph, lockedMission) : null;
+    if (loadFix) {
+      if (typeof blueprint?.updateSimulation === 'function') blueprint.updateSimulation(loadFix);
+      else setGraph({ ...graph, simulation: loadFix });
+      return;
+    }
+    contract?.schedule();
     rogue?.saveDraft(graph);
     rogueChrome?.graphChanged();
     minimap?.refresh();
@@ -1990,6 +2047,7 @@ export function mountPhaseNavigation(
         emitTrack('phase_requirements', { problemId });
       } else if (phase === 'canvas') {
         emitTrack('phase_canvas', { problemId });
+        contract?.schedule();
       } else if (phase === 'result') {
         reachedResult = true;
         emitTrack('phase_result', { problemId });
@@ -1997,6 +2055,7 @@ export function mountPhaseNavigation(
     }
 
     briefingPanel.root.hidden = !visibility.briefing || isSandbox;
+    briefStep?.sync(phase);
     if (estimatePanel) {
       const showEstimate = phase === 'estimate';
       if (showEstimate && estimatePanel.root.hidden) renderEstimate();
@@ -2231,6 +2290,8 @@ export function mountPhaseNavigation(
       versionsBtn.remove();
       unbindSelection?.();
       loadPopover?.destroy();
+      briefStep?.destroy();
+      contract?.destroy();
       componentPanel?.destroy();
       incident?.dispose();
       incidentBanner?.destroy();

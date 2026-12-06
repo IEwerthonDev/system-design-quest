@@ -50,12 +50,12 @@ describe('judge locale', () => {
 
     const en = await judgeSubmission(baseInput('en'), client);
     expect(en.strengths[0]?.title).toMatch(/Layered architecture/i);
-    expect(en.nextStep).toMatch(/Review improvements|Start with/i);
+    expect(en.nextStep).toMatch(/Review improvements|Start with|Keep your promise|Review your requirements/i);
     expect(en.summary).toMatch(/Your architecture|Your design/);
 
     const pt = await judgeSubmission(baseInput('pt-BR'), client);
     expect(pt.strengths[0]?.title).toMatch(/Arquitetura em camadas/i);
-    expect(pt.nextStep).toMatch(/Revise as melhorias|Comece por/i);
+    expect(pt.nextStep).toMatch(/Revise as melhorias|Comece por|Cumpra o que prometeu|Revise os requisitos/i);
     expect(pt.summary).toMatch(/Sua arquitetura|Seu design/);
 
     const defaulted = await judgeSubmission(baseInput(), client);

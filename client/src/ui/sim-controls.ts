@@ -31,6 +31,8 @@ export interface MountSimControlsOptions {
   onChange(partial: Partial<SimulationSettings>): void;
   getSettings(): SimulationSettings;
   ticker?: SimTicker;
+  /** Mission (C4): the load is the mission's, so traffic and read/write leave the dock; speed and Simular stay. */
+  isLoadLocked?: () => boolean;
 }
 
 export const SPEED_STEPS = [1, 2, 5] as const;
@@ -67,6 +69,7 @@ function injectStyles(): void {
   const style = document.createElement('style');
   style.id = 'sdq-sim-controls-styles';
   style.textContent = `
+    .sdq-sim-controls [hidden] { display: none !important; }
     .sdq-sim-controls {
       display: flex;
       align-items: center;
@@ -404,6 +407,9 @@ export function mountSimControls(
 
   const sync = (settings: SimulationSettings): void => {
     const s = { ...DEFAULT_SIMULATION, ...settings };
+    const locked = options.isLoadLocked?.() ?? false;
+    root.dataset.loadLocked = String(locked);
+    for (const el of [rpsWrap, traffic.field, rw.field, hint]) el.hidden = locked;
     setRunning(s.running);
     renderClock(s.running);
     start.dataset.running = String(s.running);

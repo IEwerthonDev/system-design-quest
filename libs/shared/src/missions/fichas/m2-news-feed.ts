@@ -377,5 +377,32 @@ export const M2_MISSION: Mission = {
     },
   ],
   unlocks: { requires: ['chat-system'] },
+  contract: {
+    functional: [{ step: 'store' }, { step: 'timeline' }, { bonus: 'ranking' }, { step: 'store' }],
+    nonFunctional: [
+      { step: 'village' },
+      { check: { kind: 'metric', metric: 'p99Read', cmp: 'lte', value: M2_TARGETS.p99Read } },
+      { step: 'fan-out' },
+      { step: 'giant' },
+    ],
+    decoys: [
+      {
+        type: 'functional',
+        text: t('Recomendar pessoas para seguir com aprendizado de máquina', 'Recommend people to follow with machine learning'),
+        why: t(
+          'O pedido é a timeline. Recomendação roda à parte, fora do caminho de leitura, e não muda nada nos 300 mil acessos por segundo.',
+          'The ask is the timeline. Recommendations run on the side, off the read path, and change nothing about the 300 thousand reads per second.',
+        ),
+      },
+      {
+        type: 'nonFunctional',
+        text: t('Todos veem a mesma timeline no mesmo instante', 'Everyone sees the same timeline at the same instant'),
+        why: t(
+          'O próprio pedido aceita até 5 s de atraso. Exigir que todo seguidor veja tudo ao mesmo tempo trava quem posta enquanto a cópia vai para 10 milhões de timelines.',
+          'The ask itself accepts up to 5 s of delay. Demanding that every follower sees everything at once blocks the poster while the copy goes out to 10 million timelines.',
+        ),
+      },
+    ],
+  },
   problem: M2_PROBLEM,
 };

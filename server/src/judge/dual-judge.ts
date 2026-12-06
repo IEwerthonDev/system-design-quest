@@ -1,8 +1,13 @@
 import {
   analyzeRequirementCoverage,
   applyVerdictRules,
+  combineJudgeScore,
+  evaluateRequirementContract,
   evaluateStructuralRubric,
+  getMission,
   getProblem,
+  type ContractReport,
+  type Problem,
   type FeedbackItem,
   type JudgeInput,
   type JudgePartialResult,
@@ -220,7 +225,23 @@ function firstIssueStep(issue: FeedbackItem): string {
   return how ? `${title} — ${how}` : title;
 }
 
-function buildNextStep(verdict: Verdict, criticalIssues: FeedbackItem[], locale: Locale): string {
+function contractNextStep(contract: ContractReport | null | undefined, locale: Locale): string | null {
+  if (!contract) return null;
+  const broken = contract.clauses.find((c) => c.status === 'missing' || c.status === 'partial');
+  if (broken) {
+    return locale === 'en' ? `Keep your promise: "${broken.text}" is not on the drawing yet.` : `Cumpra o que prometeu: "${broken.text}" ainda não aparece no desenho.`;
+  }
+  if (contract.skipped.length > 0 || contract.decoysPicked > 0) {
+    return locale === 'en'
+      ? 'Review your requirements: pick what the client asked for and drop what is out of scope.'
+      : 'Revise os requisitos: escolha o que o cliente pediu e tire o que está fora do escopo.';
+  }
+  return null;
+}
+
+function buildNextStep(verdict: Verdict, criticalIssues: FeedbackItem[], locale: Locale, contract?: ContractReport | null): string {
+  const fromContract = verdict !== 'PASS' && criticalIssues.length === 0 ? contractNextStep(contract, locale) : null;
+  if (fromContract) return fromContract;
   if (locale === 'en') {
     if (verdict === 'PASS') {
       return 'Review improvements for polish, then try a harder problem or add redundancy details.';
@@ -269,8 +290,8 @@ export function mergeConsensus(
       pragmatic: right.rationale,
       consensus:
         locale === 'en'
-          ? `Both judges converged on score ${score}/100 after weighing scalability rigor against pragmatic trade-offs.`
-          : `Os dois juízes convergiram na nota ${score}/100 após equilibrar rigor de escalabilidade e trade-offs pragmáticos.`,
+          ? `The stricter of the two judges gave ${score}/100. The final score blends it with the structural floor and your requirements contract.`
+          : `O mais exigente dos dois juízes deu ${score}/100. A nota final junta essa nota ao piso estrutural e ao contrato de requisitos.`,
     },
   };
 }
@@ -304,7 +325,14 @@ export function buildStructuralOnlyResult(
 ): JudgeResult {
   const locale = resolveJudgeLocale(input);
   const criticalIssues = [...report.blockers, ...report.majors];
-  const score = report.scoreHint;
+  const problem = getProblem(input.problemId);
+  const contract = problem ? judgeContract(problem, input, locale) : null;
+  const score = combineJudgeScore({
+    structural: report.scoreBeforeBudget,
+    contract: contract?.score ?? null,
+    llm: null,
+    budgetPenalty: report.budget?.penalty ?? 0,
+  });
   const verdict = applyVerdictRules(score, criticalIssues);
   const note = llmConfigNote(locale);
   const scaleNarrative = report.scaleChecklistLines.join('\n');
@@ -313,7 +341,7 @@ export function buildStructuralOnlyResult(
     verdict,
     score,
     summary: `${buildSummary(verdict, score, locale)} ${note}`,
-    nextStep: buildNextStep(verdict, criticalIssues, locale),
+    nextStep: buildNextStep(verdict, criticalIssues, locale, contract),
     strengths: report.strengths,
     criticalIssues,
     improvements: [],
@@ -326,7 +354,24 @@ export function buildStructuralOnlyResult(
     scaleNarrative,
     structuralCodes: report.codes,
     ...budgetField(report),
+    ...(contract ? { contract } : {}),
   };
+}
+
+/**
+ * The requirements contract the player signed (F1). The free lab has nothing to promise, so it has none;
+ * a quest without suggested requirements has none either.
+ */
+export function judgeContract(problem: Problem, input: JudgeInput, locale: Locale): ContractReport | null {
+  if (input.mode === 'sandbox') return null;
+  const report = evaluateRequirementContract({
+    problem,
+    mission: getMission(problem.id) ?? null,
+    requirements: input.requirements,
+    graph: input.graph,
+    locale,
+  });
+  return report.applicable ? report : null;
 }
 
 /** Deterministic structural-only judgment (mock / no LLM key path). */
@@ -377,45 +422,32 @@ export function mergeWithStructuralHardGate(
     ...report.majors,
     ...llmConsensus.criticalIssues,
   ]);
-  // AD-051: the soft-cap penalty applies after consensus, so the LLM cannot score around it.
-  const score = Math.max(0, llmConsensus.score - (report.budget?.penalty ?? 0));
+  const problem = getProblem(input.problemId);
+  const contract = problem ? judgeContract(problem, input, locale) : null;
+  // C5: one criterion on both paths; AD-051's soft-cap penalty still comes last.
+  const score = combineJudgeScore({
+    structural: report.scoreBeforeBudget,
+    contract: contract?.score ?? null,
+    llm: llmConsensus.score,
+    budgetPenalty: report.budget?.penalty ?? 0,
+  });
   const verdict = applyVerdictRules(score, criticalIssues);
 
   return {
     ...llmConsensus,
+    ...(contract ? { contract } : {}),
     score,
     criticalIssues,
     verdict,
     summary: buildSummary(verdict, score, locale),
-    nextStep: buildNextStep(verdict, criticalIssues, locale),
+    nextStep: buildNextStep(verdict, criticalIssues, locale, contract),
     scaleNarrative,
     structuralCodes: report.codes,
     ...budgetField(report),
   };
 }
 
-/**
- * JR-14/JR-15: on LLM path, empty scaleNarrative cannot PASS (demote to PARTIAL band).
- */
-export function assertScaleNarrative(result: JudgeResult, locale: Locale = 'pt-BR'): JudgeResult {
-  if (result.scaleNarrative.trim().length > 0) {
-    return result;
-  }
-  if (result.verdict !== 'PASS') {
-    return result;
-  }
-  const score = Math.min(result.score, 79);
-  const verdict = applyVerdictRules(score, result.criticalIssues);
-  return {
-    ...result,
-    score,
-    verdict,
-    summary: buildSummary(verdict, score, locale),
-    nextStep: buildNextStep(verdict, result.criticalIssues, locale),
-  };
-}
-
-/** Run dual-judge orchestration: structural → LLM → hard-gate merge → scale gate → AD-016. */
+/** Run dual-judge orchestration: structural → LLM (with findings, goals and contract) → combined score → AD-016. */
 export async function judgeSubmission(input: JudgeInput, client: LlmClient): Promise<JudgeResult> {
   const problem = getProblem(input.problemId);
   if (!problem) {
@@ -452,11 +484,5 @@ export async function judgeSubmission(input: JudgeInput, client: LlmClient): Pro
   const pragmatic = normalizeJudgePartialResult(pragmaticRaw);
 
   const merged = mergeConsensus(rigorous, pragmatic, normalizedInput);
-  const gated = mergeWithStructuralHardGate(
-    merged,
-    report,
-    normalizedInput,
-    report.scaleChecklistLines.join('\n'),
-  );
-  return assertScaleNarrative(gated, locale);
+  return mergeWithStructuralHardGate(merged, report, normalizedInput, report.scaleChecklistLines.join('\n'));
 }

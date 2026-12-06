@@ -1,5 +1,6 @@
 import {
   checkPredicate,
+  CONTRACT_WEIGHT,
   componentDisplayName,
   evaluateMission,
   getChaosEvent,
@@ -8,6 +9,7 @@ import {
   getMissionEvent,
   typesOf,
   type ArchitectureGraph,
+  type ContractReport,
   type FollowUp,
   type GoalTally,
   type JudgeResult,
@@ -24,7 +26,7 @@ import { starIcon } from './mission-panel';
 export interface ResultMissionOptions {
   mission: Mission;
   graph: ArchitectureGraph;
-  result: Pick<JudgeResult, 'verdict' | 'score'>;
+  result: Pick<JudgeResult, 'verdict' | 'score' | 'contract'>;
   /** Stars and questions already in the player's record (shown as earned, no XP again). */
   earned: { stars: readonly string[]; followUps: readonly string[] };
   /** Records a star; returns the XP it gave (0 when it was already earned). */
@@ -63,11 +65,17 @@ export function sealStatus(mission: Mission, graph: ArchitectureGraph, result: P
   };
 }
 
-/** "Falta: ..." in plain words: points to 80, the council's PASS, the objective, the open goals by name. */
-export function sealMissing(mission: Mission, status: SealStatus, locale: Locale): string {
+/**
+ * "Falta: ..." in plain words: points to 80, the council's PASS, the objective, the open goals by name.
+ * The contract (AD-068) is not a seal goal: it reaches the seal through the score, so when points are
+ * missing the line says how many the contract cost.
+ */
+export function sealMissing(mission: Mission, status: SealStatus, locale: Locale, contract?: ContractReport | null): string {
   const parts: string[] = [];
   if (status.gap.needsPass) {
     parts.push(status.gap.scoreShort > 0 ? tReplace('seal.missing.score', { n: status.gap.scoreShort }, locale) : t('seal.missing.pass', locale));
+    const lost = contract?.applicable ? Math.round((100 - contract.score) * CONTRACT_WEIGHT) : 0;
+    if (status.gap.scoreShort > 0 && lost > 0) parts.push(tReplace('seal.missing.contract', { n: lost }, locale));
   }
   if (status.gap.objectiveOpen) parts.push(t('seal.missing.objective', locale));
   if (status.openSteps.length) {
@@ -154,7 +162,7 @@ export function renderResultMission(slot: HTMLElement, options: ResultMissionOpt
   seal.dataset.pending = String(status.almost);
   const sealText = document.createElement('span');
   if (status.sealed) sealText.textContent = t('interviewer.sealed');
-  else sealText.textContent = tReplace(status.almost ? 'seal.almost' : 'seal.none', { missing: sealMissing(mission, status, loc) }, loc);
+  else sealText.textContent = tReplace(status.almost ? 'seal.almost' : 'seal.none', { missing: sealMissing(mission, status, loc, options.result.contract) }, loc);
   seal.append(uiIcon(status.sealed ? 'seal' : 'circle'), sealText);
   root.append(seal);
 

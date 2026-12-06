@@ -30,6 +30,10 @@ export interface MountMentorPanelOptions {
   mountVaultFn?: typeof mountVault;
   getProblemBrief?: () => string | undefined;
   getBudget?: () => MentorInput['budget'] | undefined;
+  /** Requirements contract and mission goals sent with each request (C6). */
+  getContext?: () => Pick<MentorInput, 'requirements' | 'goals'>;
+  /** The player asked the mentor: it counts as a hint (blocks the `unaided` achievement). */
+  onAsk?: () => void;
 }
 
 const ACTION_KEYS: Record<MentorAction, string> = {
@@ -286,6 +290,7 @@ export function mountMentorPanel(
     btn.addEventListener('click', () => {
       if (busy) return;
       setBusy(true);
+      options.onAsk?.();
       void run({
         action,
         graph: getGraph(),
@@ -293,6 +298,7 @@ export function mountMentorPanel(
         locale: getLocale(),
         problemBrief: options.getProblemBrief?.(),
         budget: options.getBudget?.(),
+        ...options.getContext?.(),
       })
         .then(showResult)
         .catch(showError)
@@ -364,6 +370,7 @@ export function mountMentorPanel(
       return;
     }
     setBusy(true);
+    options.onAsk?.();
     void run({
       action: 'evaluate',
       graph: getGraph(),
@@ -372,6 +379,7 @@ export function mountMentorPanel(
       question: question.value,
       problemBrief: options.getProblemBrief?.(),
       budget: options.getBudget?.(),
+      ...options.getContext?.(),
     })
       .then(showResult)
       .catch(showError)

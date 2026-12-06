@@ -463,5 +463,27 @@ export const D1_MISSION: Mission = {
     },
   ],
   unlocks: { requires: ['news-feed'] },
+  contract: {
+    functional: [{ step: 'positions' }, { step: 'nearby' }, { step: 'events' }, { step: 'assign' }, { step: 'pay-once' }],
+    nonFunctional: [{ objective: true }, { step: 'nearby' }, { step: 'assign' }, { step: 'pay-once' }, { step: 'lunch' }],
+    decoys: [
+      {
+        type: 'functional',
+        text: t('Chat de voz entre cliente e caravaneiro', 'Voice chat between customer and caravaneer'),
+        why: t(
+          'Ninguém pediu. Voz é mídia ao vivo e não mexe em pedido, posição nem cobrança.',
+          "Nobody asked for it. Voice is live media and doesn't touch orders, positions or billing.",
+        ),
+      },
+      {
+        type: 'nonFunctional',
+        text: t('Guardar toda posição de toda caravana para sempre', 'Keep every position of every caravan forever'),
+        why: t(
+          'Uma posição vale 4 segundos. 25 mil por segundo para sempre são uns 790 bilhões de linhas por ano, que nenhum pedido usa.',
+          'A position is worth 4 seconds. 25 thousand a second forever is about 790 billion rows a year that no order ever uses.',
+        ),
+      },
+    ],
+  },
   problem: D1_PROBLEM,
 };
