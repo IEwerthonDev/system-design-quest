@@ -255,22 +255,12 @@ function injectPhaseNavigationStyles(): void {
         padding-top: 8px;
       }
     }
-    .sdq-phase-notice {
-      position: fixed;
-      top: calc(64px + env(safe-area-inset-top, 0px));
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 35;
-      width: max-content;
-      max-width: min(420px, calc(100vw - 24px));
-      padding: 10px 14px;
-      border-radius: var(--g-r-panel);
-      background: var(--g-crypt);
-      border: 1px solid var(--g-hot);
-      color: var(--g-bone);
-      font: 500 14px/1.4 var(--g-font-body);
-      pointer-events: none;
+    .sdq-interview-expired__actions { margin-top: 8px; }
+    .sdq-interview-expired__send {
+      min-height: 44px; padding: 0 16px; cursor: pointer; border: 0; border-radius: var(--g-r-ctl);
+      background: var(--g-parchment); color: var(--g-ink); font: 700 14px var(--g-font-body);
     }
+    .sdq-interview-expired__send:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: 2px; }
   `;
   document.head.append(style);
 }
@@ -1951,21 +1941,27 @@ export function mountPhaseNavigation(
   };
   document.addEventListener('keydown', onEscapeKey);
 
-  const showNotice = (testId: string, text: string, ms: number): void => {
-    shell.querySelector(`[data-testid="${testId}"]`)?.remove();
-    const notice = document.createElement('div');
-    notice.className = 'sdq-phase-notice';
-    notice.setAttribute('data-testid', testId);
-    notice.setAttribute('role', 'status');
-    notice.textContent = text;
-    shell.append(notice);
-    window.setTimeout(() => notice.remove(), ms);
-  };
-
   const timerPanel = mountTimerPanel(shell, {
     getMode: () => getSession()?.mode ?? mode,
     now,
-    onExpire: () => showNotice('interview-expired', t('interview.expired'), 9000),
+    onExpire: () => {
+      shell.querySelector('[data-testid="interview-expired"]')?.remove();
+      const actions = document.createElement('div');
+      actions.className = 'sdq-interview-expired__actions';
+      const send = document.createElement('button');
+      send.type = 'button';
+      send.className = 'sdq-interview-expired__send';
+      send.setAttribute('data-testid', 'interview-expired-submit');
+      send.textContent = t('interview.expired.submit');
+      actions.append(send);
+      const notice = showAppNotice(shell, t('interview.expired'), { testId: 'interview-expired', closeLabel: t('notice.close'), body: actions });
+      send.addEventListener('click', () => {
+        notice.remove();
+        for (let guard = 4; guard > 0 && getSession()?.phase !== 'canvas' && getSession()?.phase !== 'result'; guard -= 1) advancePhase();
+        sync();
+        submitPanel?.root.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')?.click();
+      });
+    },
   });
 
   const diagnosisCheck = options.diagnosis && isSandbox && !isRogue

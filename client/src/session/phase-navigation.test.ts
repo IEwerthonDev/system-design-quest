@@ -900,6 +900,31 @@ describe('phase navigation', () => {
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
     });
 
+    it('when the 45 minutes run out the notice offers to submit, without forcing it', async () => {
+      let clock = 1_000_000;
+      const judge = vi.fn().mockResolvedValue(sampleJudgeResult);
+      mountPhaseNavigation(container, {
+        mode: 'interview',
+        submitForJudging: judge,
+        upsertSessionFn: vi.fn().mockResolvedValue({ id: 'x', status: 'partial' }),
+        getNickname: () => 'tester',
+        now: () => clock,
+      });
+      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
+      container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
+      clickAdvanceRequirements(container);
+      clock += 46 * 60_000;
+      setGraph(sampleGraph);
+      await vi.waitFor(() => expect(container.querySelector('[data-testid="interview-expired-submit"]')).not.toBeNull(), { timeout: 3000 });
+      expect(judge).not.toHaveBeenCalled();
+      expect(getSession()?.phase).toBe('canvas');
+      container.querySelector<HTMLButtonElement>('[data-testid="interview-expired-submit"]')!.click();
+      expect(container.querySelector('[data-testid="interview-expired"]')).toBeNull();
+      sendAnywayIfGoalsOpen(container);
+      await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
+      expect(judge).toHaveBeenCalledTimes(1);
+    });
+
     it('shows topology findings on canvas even when simulation is not running', () => {
       mountPhaseNavigation(container, { mode: 'study' });
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
