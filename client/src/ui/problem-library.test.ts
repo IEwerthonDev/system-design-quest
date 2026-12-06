@@ -205,6 +205,16 @@ describe('problem library UI', () => {
     expect(sel).toMatchObject({ problemId: '__sandbox__', mode: 'sandbox' });
     expect(sel.graph.nodes.length).toBeGreaterThan(0);
     expect(sel.notice).toContain('Encurtador de links');
+    expect(sel.diagnosis).toMatchObject({ date: '2026-12-05', missionId: 'url-shortener' });
+    expect(q('[data-testid="library-diagnosis-streak"]')).toBeNull();
+  });
+
+  it('M-18: the board shows the diagnosis streak and whether today is fixed', () => {
+    recordCompletion('url-shortener', 'PASS', 88, storage);
+    const state = loadProgressState(storage);
+    saveProgressState({ ...state, diagnosis: ['2026-12-03', '2026-12-04', '2026-12-05'] }, storage);
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true, now: () => new Date('2026-12-05T12:00:00Z') }, storage);
+    expect(q('[data-testid="library-diagnosis-streak"]')!.textContent).toBe('Consertado hoje. Sequência: 3 dias');
   });
 
   it('AD-067: with the flag off the Ultimato card says "Em breve" and its button is off, same weight as Missões', () => {

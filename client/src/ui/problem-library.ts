@@ -252,7 +252,6 @@ function injectLibraryStyles(root: HTMLElement): void {
     .sdq-library__today small .sdq-library__kind { font: 700 13px var(--g-font-body); }
     .sdq-library__mode .sdq-library__today p { color: var(--g-bone); max-width: none; }
 
-    .sdq-library__record { margin: 0; font: 500 12px var(--g-font-mono); color: var(--g-dust); }
 
     .sdq-library__footer { display: flex; gap: 24px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--g-line-iron); }
     .sdq-library__footer a { color: var(--g-arcane); min-height: var(--g-touch); display: inline-flex; align-items: center; }
@@ -772,11 +771,11 @@ export function mountProblemLibrary(
     box.append(small, p);
     const streak = diagnosisStreak(state, today.date);
     if (streak > 0) {
-      const record = document.createElement('p');
-      record.className = 'sdq-library__record';
+      const record = document.createElement('small');
       record.setAttribute('data-testid', 'library-diagnosis-streak');
       const done = state.diagnosis?.includes(today.date) ? `${tl('board.diagnosis.done')} ` : '';
-      record.textContent = `${done}${tl('board.diagnosis.streak').replace('{n}', String(streak))}`;
+      const count = streak === 1 ? tl('board.diagnosis.streakOne') : tl('board.diagnosis.streak').replace('{n}', String(streak));
+      record.textContent = `${done}${count}`;
       box.append(record);
     }
     const cta = actionButton('library-diagnosis-cta', tl('board.diagnosis.cta'), () =>
