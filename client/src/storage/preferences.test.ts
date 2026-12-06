@@ -48,12 +48,12 @@ describe('preferences soundEnabled', () => {
     expect(loadPreferences(storage).soundEnabled).toBe(true);
   });
 
-  it('reads only soundEnabled: a missing or wrong field falls back to on, and unknown fields are not kept', () => {
-    storage.setItem('sdq-user-preferences', JSON.stringify({ soundEnabled: 'no', extra: 1 }));
-    expect(loadPreferences(storage)).toEqual({ soundEnabled: true });
-    savePreferences({ soundEnabled: false }, storage);
-    expect(JSON.parse(storage.getItem('sdq-user-preferences')!)).toEqual({ soundEnabled: false });
+  it('keeps sound, reduce motion and effects quality; wrong values fall back and unknown fields are dropped', () => {
+    storage.setItem('sdq-user-preferences', JSON.stringify({ soundEnabled: 'no', reduceMotion: 'x', fxQuality: 'ultra', extra: 1 }));
+    expect(loadPreferences(storage)).toEqual(DEFAULT_PREFERENCES);
+    savePreferences({ soundEnabled: false, reduceMotion: true, fxQuality: 'low' }, storage);
+    expect(loadPreferences(storage)).toEqual({ soundEnabled: false, reduceMotion: true, fxQuality: 'low' });
     storage.setItem('sdq-user-preferences', 'null');
-    expect(loadPreferences(storage)).toEqual({ soundEnabled: true });
+    expect(loadPreferences(storage)).toEqual(DEFAULT_PREFERENCES);
   });
 });

@@ -38,7 +38,14 @@ export function loadPreferences(storage?: Storage): UserPreferences {
 
   try {
     const parsed = JSON.parse(raw) as Partial<UserPreferences> | null;
-    return { soundEnabled: typeof parsed?.soundEnabled === 'boolean' ? parsed.soundEnabled : DEFAULT_PREFERENCES.soundEnabled };
+    const fxQualities: UserPreferences['fxQuality'][] = ['auto', 'high', 'medium', 'low', 'off'];
+    return {
+      soundEnabled: typeof parsed?.soundEnabled === 'boolean' ? parsed.soundEnabled : DEFAULT_PREFERENCES.soundEnabled,
+      reduceMotion: typeof parsed?.reduceMotion === 'boolean' ? parsed.reduceMotion : DEFAULT_PREFERENCES.reduceMotion,
+      fxQuality: fxQualities.includes(parsed?.fxQuality as UserPreferences['fxQuality'])
+        ? (parsed?.fxQuality as UserPreferences['fxQuality'])
+        : DEFAULT_PREFERENCES.fxQuality,
+    };
   } catch {
     return clonePreferences(DEFAULT_PREFERENCES);
   }
