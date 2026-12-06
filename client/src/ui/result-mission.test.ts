@@ -90,4 +90,20 @@ describe('interviewer questions and stars after the seal (M-16)', () => {
     expect(q('interviewer-questions')).toBeNull();
     expect(loadProgressState().quests['url-shortener']?.stars ?? []).toEqual([]);
   });
+
+  it('AD-067: a PARTIAL with every goal met is "quase selado", says the points missing and seals nothing', async () => {
+    await submit(GREAT, judged('PARTIAL', 76));
+    expect(q('result-seal')?.dataset.sealed).toBe('false');
+    expect(q('result-seal')?.dataset.pending).toBe('true');
+    expect(q('result-seal')?.textContent).toBe('Quase selado. Ainda falta: 4 pontos pra nota 80.');
+    expect(q('interviewer-locked')).not.toBeNull();
+    const record = loadProgressState().quests['url-shortener']!;
+    expect(record.sealed).toBe(false);
+    expect(loadProgressState().achievements.first_seal).toBeUndefined();
+  });
+
+  it('AD-067: a PASS with goals open names them after "Quase selado"', async () => {
+    await submit(OK, judged('PASS', 85));
+    expect(q('result-seal')?.textContent).toMatch(/^Quase selado\. Ainda falta: a meta .+\.$|^Quase selado\. Ainda falta: as metas .+\.$/);
+  });
 });

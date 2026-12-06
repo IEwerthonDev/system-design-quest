@@ -3,14 +3,18 @@ import {
   componentDisplayName,
   evaluateMission,
   getChaosEvent,
+  isSealed,
+  sealGap,
   getMissionEvent,
   typesOf,
   type ArchitectureGraph,
   type FollowUp,
+  type GoalTally,
   type JudgeResult,
   type Locale,
   type Mission,
   type MissionEvaluation,
+  type SealGap,
 } from '@sdq/shared';
 import { getLocale } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
@@ -20,7 +24,7 @@ import { starIcon } from './mission-panel';
 export interface ResultMissionOptions {
   mission: Mission;
   graph: ArchitectureGraph;
-  result: Pick<JudgeResult, 'verdict'>;
+  result: Pick<JudgeResult, 'verdict' | 'score'>;
   /** Stars and questions already in the player's record (shown as earned, no XP again). */
   earned: { stars: readonly string[]; followUps: readonly string[] };
   /** Records a star; returns the XP it gave (0 when it was already earned). */
@@ -32,23 +36,45 @@ export interface ResultMissionOptions {
 
 export interface SealStatus {
   sealed: boolean;
-  /** Council approved (PASS/PARTIAL) but goals stayed open (MISSOES-V2 §2.5). */
-  approvedPending: boolean;
+  /** One thing short of the seal: PASS with goals open, or every goal with a PARTIAL (AD-067). */
+  almost: boolean;
+  gap: SealGap;
   openSteps: string[];
   evaluation: MissionEvaluation;
 }
 
-/** Selo = PASS or PARTIAL and objective plus every goal met on the submitted drawing (MISSOES-V2 §2.5). */
-export function sealStatus(mission: Mission, graph: ArchitectureGraph, verdict: JudgeResult['verdict'], locale: Locale): SealStatus {
+/** Objective and goals (metas) met on a drawing, at the mission load. */
+export function submissionGoals(mission: Mission, graph: ArchitectureGraph, locale: Locale = 'pt-BR'): GoalTally {
   const evaluation = evaluateMission(mission, graph, locale);
-  const goalsMet = evaluation.objectiveDone && evaluation.currentStepId === null;
-  const approved = verdict === 'PASS' || verdict === 'PARTIAL';
+  return { objective: evaluation.objectiveDone, met: evaluation.steps.filter((s) => s.done).length, total: evaluation.steps.length };
+}
+
+/** The seal of the verdict screen goes through the same `isSealed` as the board, unlocks and achievements (AD-067). */
+export function sealStatus(mission: Mission, graph: ArchitectureGraph, result: Pick<JudgeResult, 'verdict' | 'score'>, locale: Locale): SealStatus {
+  const evaluation = evaluateMission(mission, graph, locale);
+  const check = { verdict: result.verdict, score: result.score, goals: submissionGoals(mission, graph, locale) };
+  const gap = sealGap(check);
   return {
-    sealed: approved && goalsMet,
-    approvedPending: approved && !goalsMet,
+    sealed: isSealed(check),
+    almost: gap.almost,
+    gap,
     openSteps: evaluation.steps.filter((s) => !s.done).map((s) => s.id),
     evaluation,
   };
+}
+
+/** "Falta: ..." in plain words: points to 80, the council's PASS, the objective, the open goals by name. */
+export function sealMissing(mission: Mission, status: SealStatus, locale: Locale): string {
+  const parts: string[] = [];
+  if (status.gap.needsPass) {
+    parts.push(status.gap.scoreShort > 0 ? tReplace('seal.missing.score', { n: status.gap.scoreShort }, locale) : t('seal.missing.pass', locale));
+  }
+  if (status.gap.objectiveOpen) parts.push(t('seal.missing.objective', locale));
+  if (status.openSteps.length) {
+    const names = status.openSteps.map((id) => mission.steps.find((s) => s.id === id)?.title[locale] ?? id);
+    parts.push(tReplace(names.length === 1 ? 'seal.missing.goal' : 'seal.missing.goals', { goals: names.join(', ') }, locale));
+  }
+  return parts.join('; ');
 }
 
 function setupLine(mission: Mission, fu: FollowUp, locale: Locale): string {
@@ -116,7 +142,7 @@ export function renderResultMission(slot: HTMLElement, options: ResultMissionOpt
   injectStyles();
   const loc = options.getLocale?.() ?? getLocale();
   const { mission } = options;
-  const status = sealStatus(mission, options.graph, options.result.verdict, loc);
+  const status = sealStatus(mission, options.graph, options.result, loc);
   const root = document.createElement('section');
   root.className = 'sdq-rmission';
   root.setAttribute('data-testid', 'result-mission-block');
@@ -125,13 +151,10 @@ export function renderResultMission(slot: HTMLElement, options: ResultMissionOpt
   seal.className = 'sdq-rmission__seal';
   seal.setAttribute('data-testid', 'result-seal');
   seal.dataset.sealed = String(status.sealed);
-  seal.dataset.pending = String(status.approvedPending);
+  seal.dataset.pending = String(status.almost);
   const sealText = document.createElement('span');
   if (status.sealed) sealText.textContent = t('interviewer.sealed');
-  else if (status.approvedPending) {
-    const names = status.openSteps.map((id) => mission.steps.find((s) => s.id === id)?.title[loc] ?? id).join(', ');
-    sealText.textContent = tReplace('interviewer.pending', { goals: names });
-  } else sealText.textContent = t('interviewer.noSeal');
+  else sealText.textContent = tReplace(status.almost ? 'seal.almost' : 'seal.none', { missing: sealMissing(mission, status, loc) }, loc);
   seal.append(uiIcon(status.sealed ? 'seal' : 'circle'), sealText);
   root.append(seal);
 

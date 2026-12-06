@@ -258,10 +258,7 @@ export type UiStringKey =
   | 'board.ult.title'
   | 'board.ult.soon'
   | 'board.ult.blurb'
-  | 'board.ult.soonWhy'
-  | 'board.ult.ready'
   | 'board.ult.cta'
-  | 'board.unlocks.ultimatum'
   | 'budget.purse.label'
   | 'budget.purse.aria'
   | 'budget.purse.title'
@@ -1374,10 +1371,7 @@ export const CATALOG_EN: UiCatalog = {
   'board.ult.title': "Ultimatum",
   'board.ult.soon': "Coming soon",
   'board.ult.blurb': "A roguelike run: the system grows every round and failures pile up.",
-  'board.ult.soonWhy': "When it lands, it opens once you seal {kind}.",
-  'board.ult.ready': "You'll need caching, replicas and rate limiting. All of it came up in F1 and F2.",
   'board.ult.cta': "Open the Ultimatum",
-  'board.unlocks.ultimatum': "Sealing this one unlocks {kind} and the Ultimatum.",
   'budget.purse.label': "Cost/month",
   'budget.purse.aria': "Cost per month at the quest load, against the cap",
   'budget.purse.title': "Cost at the quest load ({rps} RPS) against the {cap} cap. The Traffic slider does not change this number; Metrics shows the cost at the current load.",
@@ -1457,21 +1451,21 @@ export const CATALOG_EN: UiCatalog = {
   'level.title.archmage': "Archmage",
   'level.title.legend': "Legend",
   'ach.first_seal.name': "First seal",
-  'ach.first_seal.desc': "Passed a quest for the first time.",
+  'ach.first_seal.desc': "Sealed a mission for the first time.",
   'ach.no_spof.name': "No single point of failure",
-  'ach.no_spof.desc': "Passed with no SPOF in the drawing.",
+  'ach.no_spof.desc': "Sealed a mission with no SPOF in the drawing.",
   'ach.light_purse.name': "Light on the purse",
-  'ach.light_purse.desc': "Passed a quest with a cost cap spending at most 85% of it.",
+  'ach.light_purse.desc': "Sealed a mission with a cost cap spending at most 85% of it.",
   'ach.act_1.name': "Act I complete",
-  'ach.act_1.desc': "Every easy quest passed.",
+  'ach.act_1.desc': "Every easy mission sealed.",
   'ach.act_2.name': "Act II complete",
-  'ach.act_2.desc': "Every medium quest passed.",
+  'ach.act_2.desc': "Every medium mission sealed.",
   'ach.act_3.name': "Act III complete",
-  'ach.act_3.desc': "Every hard quest passed.",
+  'ach.act_3.desc': "Every hard mission sealed.",
   'ach.swift.name': "Swift",
-  'ach.swift.desc': "Passed an interview in half the time (22 min 30 s or less).",
+  'ach.swift.desc': "Sealed a mission in an interview in half the time (22 min 30 s or less).",
   'ach.flawless.name': "Flawless",
-  'ach.flawless.desc': "Passed with a score of 95 or more.",
+  'ach.flawless.desc': "Sealed a mission with a score of 95 or more.",
   'ach.cartographer.name': "Cartographer",
   'ach.cartographer.desc': "Compared two versions of a design.",
   'ach.survivor.name': "Survivor",
@@ -1487,7 +1481,7 @@ export const CATALOG_EN: UiCatalog = {
   'ach.full_sky.name': "Full sky",
   'ach.full_sky.desc': "Earned all 15 stars.",
   'ach.unaided.name': "Unaided",
-  'ach.unaided.desc': "Passed all 5 missions without opening a level-3 hint.",
+  'ach.unaided.desc': "Sealed all 5 missions without opening a level-3 hint.",
   'ach.interviewer.name': "Interviewer",
   'ach.interviewer.desc': "Answered all 15 interviewer questions.",
   'ach.veteran.name': "Veteran",
