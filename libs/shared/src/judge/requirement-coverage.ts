@@ -2,7 +2,11 @@ import type { ArchitectureGraph, ComponentNode } from '../schema/architecture-gr
 import type { ComponentType } from '../schema/component-types';
 import type { ReqCoverageItem } from '../schema/judge';
 import type { Locale } from '../schema/problem';
-import { normalizeGraph } from '../schema/normalize-graph';
+import { normalizeGraph, resolveIngressRps } from '../schema/normalize-graph';
+import type { MissionWorkload } from '../missions/types';
+import { withMissionWorkload } from '../missions/mission-load';
+import { evaluateSimulation, type SimulationEvaluation } from '../simulation/evaluate-simulation';
+import { findHeadroom, type Headroom } from '../simulation/headroom';
 
 /** Capability a declared requirement asks the architecture to provide (AD-036). */
 export type RequirementCapability =
@@ -26,6 +30,8 @@ export interface RequirementCoverageInput {
   requirements: { functional: string[]; nonFunctional: string[] };
   graph: ArchitectureGraph;
   locale: Locale;
+  /** The mission load (AD-069): latency, availability and throughput are measured there. Without it, the graph's own load. */
+  workload?: MissionWorkload;
 }
 
 type Status = ReqCoverageItem['status'];
@@ -193,7 +199,6 @@ const APP_TYPES: ReadonlySet<ComponentType> = new Set([
   'microservice',
 ]);
 const CACHE_TYPES: ReadonlySet<ComponentType> = new Set(['cache_redis', 'cdn']);
-const LB_TYPES: ReadonlySet<ComponentType> = new Set(['load_balancer', 'reverse_proxy']);
 const QUEUE_TYPES: ReadonlySet<ComponentType> = new Set(['message_queue', 'kafka', 'pub_sub']);
 
 const CODE_STRATEGY_PATTERN =
@@ -227,16 +232,10 @@ interface GraphFacts {
   hasApp: boolean;
   hasCache: boolean;
   hasCdn: boolean;
-  hasLb: boolean;
   hasGateway: boolean;
   storeReachable: boolean;
   storeViaApp: boolean;
   storeWithCache: boolean;
-  cacheOnReadPathHitRate: number;
-  bestCacheHitRate: number;
-  lbRedundant: boolean;
-  appRedundant: boolean;
-  storeRedundant: boolean;
   uniquenessSignal: boolean;
   strongConsistency: boolean;
   hasQueue: boolean;
@@ -256,10 +255,6 @@ function nodesOfSet(nodes: ComponentNode[], types: ReadonlySet<ComponentType>): 
   return nodes.filter((node) => types.has(node.type));
 }
 
-function totalReplicas(nodes: ComponentNode[]): number {
-  return nodes.reduce((sum, node) => sum + (node.replicas ?? 1), 0);
-}
-
 function buildAdjacency(graph: ArchitectureGraph): Map<string, string[]> {
   const adjacency = new Map<string, string[]>();
   for (const node of graph.nodes) {
@@ -272,14 +267,6 @@ function buildAdjacency(graph: ArchitectureGraph): Map<string, string[]> {
     }
   }
   return adjacency;
-}
-
-function cacheHitRate(node: ComponentNode): number {
-  const config = node.config;
-  if (config && (config.kind === 'cache' || config.kind === 'cdn')) {
-    return config.hitRate;
-  }
-  return 0;
 }
 
 function hasUniquenessSignal(stores: ComponentNode[]): boolean {
@@ -304,48 +291,27 @@ function hasStrongConsistency(stores: ComponentNode[]): boolean {
   });
 }
 
-function isStoreRedundant(stores: ComponentNode[]): boolean {
-  if (stores.length >= 2) {
-    return true;
-  }
-  return stores.some((store) => {
-    if (store.config?.kind === 'sql_db' && store.config.replicationFactor >= 2) {
-      return true;
-    }
-    if (store.config?.kind === 'sql_db' || store.config?.kind === 'nosql_db') {
-      return store.config.topologyRole === 'replica';
-    }
-    if (store.config?.kind === 'object_storage') {
-      return store.config.replication === 'multi_region';
-    }
-    return (store.replicas ?? 1) >= 2;
-  });
-}
-
 /** Walk client → … → store paths, tracking whether an app tier and a cache were crossed. */
 function collectPathFacts(graph: ArchitectureGraph): {
   storeReachable: boolean;
   storeViaApp: boolean;
   storeWithCache: boolean;
-  cacheOnReadPathHitRate: number;
 } {
   const typeById = new Map(graph.nodes.map((node) => [node.id, node.type]));
-  const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
   const adjacency = buildAdjacency(graph);
   const clients = graph.nodes.filter((node) => CLIENT_TYPES.has(node.type)).map((node) => node.id);
 
   let storeReachable = false;
   let storeViaApp = false;
   let storeWithCache = false;
-  let cacheOnReadPathHitRate = 0;
 
-  type State = { id: string; seenApp: boolean; cacheHitRate: number };
-  const queue: State[] = clients.map((id) => ({ id, seenApp: false, cacheHitRate: 0 }));
+  type State = { id: string; seenApp: boolean; seenCache: boolean };
+  const queue: State[] = clients.map((id) => ({ id, seenApp: false, seenCache: false }));
   const visited = new Set<string>();
 
   while (queue.length > 0) {
     const state = queue.shift()!;
-    const key = `${state.id}:${state.seenApp ? 1 : 0}:${state.cacheHitRate}`;
+    const key = `${state.id}:${state.seenApp ? 1 : 0}:${state.seenCache ? 1 : 0}`;
     if (visited.has(key)) {
       continue;
     }
@@ -356,35 +322,30 @@ function collectPathFacts(graph: ArchitectureGraph): {
       continue;
     }
     const seenApp = state.seenApp || APP_TYPES.has(type);
-    const cacheRate = CACHE_TYPES.has(type)
-      ? Math.max(state.cacheHitRate, cacheHitRate(nodeById.get(state.id)!))
-      : state.cacheHitRate;
+    const seenCache = state.seenCache || CACHE_TYPES.has(type);
 
     if (STORE_TYPES.has(type)) {
       storeReachable = true;
       if (seenApp) {
         storeViaApp = true;
       }
-      if (cacheRate > 0) {
+      if (seenCache) {
         storeWithCache = true;
-        cacheOnReadPathHitRate = Math.max(cacheOnReadPathHitRate, cacheRate);
       }
     }
 
     for (const next of adjacency.get(state.id) ?? []) {
-      queue.push({ id: next, seenApp, cacheHitRate: cacheRate });
+      queue.push({ id: next, seenApp, seenCache });
     }
   }
 
-  return { storeReachable, storeViaApp, storeWithCache, cacheOnReadPathHitRate };
+  return { storeReachable, storeViaApp, storeWithCache };
 }
 
-function collectGraphFacts(graph: ArchitectureGraph): GraphFacts {
-  const normalized = normalizeGraph(graph);
+function collectGraphFacts(normalized: ArchitectureGraph): GraphFacts {
   const nodes = normalized.nodes;
   const stores = nodesOfSet(nodes, STORE_TYPES);
   const apps = nodesOfSet(nodes, APP_TYPES);
-  const lbs = nodesOfSet(nodes, LB_TYPES);
   const caches = nodesOfSet(nodes, CACHE_TYPES);
   const paths = collectPathFacts(normalized);
   const gateways = nodes.filter((node) => node.type === 'api_gateway');
@@ -396,16 +357,10 @@ function collectGraphFacts(graph: ArchitectureGraph): GraphFacts {
     hasApp: apps.length > 0,
     hasCache: caches.length > 0,
     hasCdn: nodes.some((node) => node.type === 'cdn'),
-    hasLb: lbs.length > 0,
     hasGateway: gateways.length > 0,
     storeReachable: paths.storeReachable,
     storeViaApp: paths.storeViaApp,
     storeWithCache: paths.storeWithCache,
-    cacheOnReadPathHitRate: paths.cacheOnReadPathHitRate,
-    bestCacheHitRate: caches.reduce((best, node) => Math.max(best, cacheHitRate(node)), 0),
-    lbRedundant: lbs.length >= 2 || totalReplicas(lbs) >= 2,
-    appRedundant: apps.length >= 2 || totalReplicas(apps) >= 2,
-    storeRedundant: isStoreRedundant(stores),
     uniquenessSignal: hasUniquenessSignal(stores),
     strongConsistency: hasStrongConsistency(stores),
     hasQueue: nodes.some((node) => QUEUE_TYPES.has(node.type)),
@@ -428,13 +383,165 @@ function collectGraphFacts(graph: ArchitectureGraph): GraphFacts {
   };
 }
 
-const MIN_CACHE_HIT_RATE = 80;
-
 function rank(covered: boolean, partial: boolean): Status {
   if (covered) {
     return 'covered';
   }
   return partial ? 'partial' : 'missing';
+}
+
+/**
+ * Capabilities proven by the simulation at the load, never by the drawing's shape (VEREDITO, Juiz). When a
+ * requirement names one, only the measured ones decide: "redirect in 100 ms" is about the p99, not about a cache.
+ */
+const MEASURED: ReadonlySet<RequirementCapability> = new Set(['latency', 'availability', 'throughput']);
+
+export const DEFAULT_LATENCY_TARGET_MS = 200;
+export const DEFAULT_AVAILABILITY_TARGET = 99.9;
+/** Within this factor of the promise the clause is partial: close, not delivered. */
+const LATENCY_PARTIAL_FACTOR = 2;
+const AVAILABILITY_PARTIAL_FACTOR = 10;
+const THROUGHPUT_PARTIAL_SHARE = 0.5;
+
+/** Lazily runs the engine once per graph, and the capacity search only when a throughput clause asks. */
+class MeasuredLoad {
+  private evaluation?: SimulationEvaluation;
+  private headroom?: Headroom | null;
+
+  constructor(
+    readonly graph: ArchitectureGraph,
+    readonly atMissionLoad: boolean,
+    readonly runnable: boolean,
+  ) {}
+
+  sim(): SimulationEvaluation {
+    return (this.evaluation ??= evaluateSimulation(this.graph));
+  }
+
+  capacity(): Headroom | null {
+    if (this.headroom === undefined) this.headroom = findHeadroom(this.graph);
+    return this.headroom;
+  }
+
+  loadRps(): number {
+    return this.graph.simulation ? resolveIngressRps(this.graph.simulation) : 0;
+  }
+}
+
+function parseNumber(raw: string): number {
+  const thousands = /^\d{1,3}([.,\s]\d{3})+$/.test(raw);
+  return Number(thousands ? raw.replace(/[.,\s]/g, '') : raw.replace(',', '.'));
+}
+
+/** The p99 target in ms a requirement states ("100 ms", "1 s"), if any. */
+export function latencyTargetMs(text: string): number | null {
+  const ms = text.match(/(\d+(?:[.,]\d+)?)\s*ms\b/i);
+  if (ms) return parseNumber(ms[1]!);
+  const sec = text.match(/(\d+(?:[.,]\d+)?)\s*(?:s|seg|segundos?|seconds?)\b(?!\s*\/)/i);
+  return sec ? parseNumber(sec[1]!) * 1000 : null;
+}
+
+/** The availability percentage a requirement states ("99,9%"), if any. */
+export function availabilityTarget(text: string): number | null {
+  const m = text.match(/(\d{2}(?:[.,]\d+)?)\s*%/);
+  return m ? parseNumber(m[1]!) : null;
+}
+
+const SCALE: Record<string, number> = { k: 1e3, mil: 1e3, m: 1e6, mi: 1e6, milhao: 1e6, milhoes: 1e6, million: 1e6, millions: 1e6 };
+
+/** Sum of the rates a requirement states ("1.000 escritas/s e 100.000 leituras/s" = 101.000), if any. */
+export function throughputTarget(text: string): number | null {
+  const plain = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const re = /(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(k|mil|milhoes|milhao|millions?|mi|m)?\b\s*(?:de\s+)?(?:[a-z]+\s*)?(?:rps|qps|req\/s|\/s\b|por segundo|per second)/g;
+  let total = 0;
+  for (const m of plain.matchAll(re)) total += parseNumber(m[1]!) * (m[2] ? SCALE[m[2]] ?? 1 : 1);
+  return total > 0 ? total : null;
+}
+
+interface Verdict {
+  status: Status;
+  /** The measured number behind the verdict, shown to the player (AD-068). */
+  explanation?: string;
+}
+
+function fmt(value: number, locale: Locale, digits = 0): string {
+  return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: digits }).format(value);
+}
+
+function where(load: MeasuredLoad, locale: Locale): string {
+  if (locale === 'en') return load.atMissionLoad ? 'at the mission load' : 'at the simulated load';
+  return load.atMissionLoad ? 'na carga da missão' : 'na carga simulada';
+}
+
+function notRunnable(locale: Locale): Verdict {
+  return {
+    status: 'missing',
+    explanation:
+      locale === 'en'
+        ? 'Nothing to measure: no client sends traffic into the drawing, so the engine has no p99, availability or capacity.'
+        : 'Nada pra medir: nenhum cliente manda tráfego pro desenho, então o motor não tem p99, disponibilidade nem capacidade.',
+  };
+}
+
+function pickP99(text: string, sim: SimulationEvaluation): number {
+  const caps = classifyRequirement(text);
+  const read = caps.includes('read_path');
+  const write = caps.includes('write_path');
+  if (read && !write && sim.readLatency.p99 > 0) return sim.readLatency.p99;
+  if (write && !read && sim.writeLatency.p99 > 0) return sim.writeLatency.p99;
+  return sim.p99LatencyMs;
+}
+
+function measure(capability: RequirementCapability, text: string, load: MeasuredLoad, locale: Locale): Verdict {
+  if (!load.runnable) return notRunnable(locale);
+  const at = where(load, locale);
+  const en = locale === 'en';
+  switch (capability) {
+    case 'latency': {
+      const stated = latencyTargetMs(text);
+      const target = stated ?? DEFAULT_LATENCY_TARGET_MS;
+      const p99 = pickP99(text, load.sim());
+      const ok = p99 <= target;
+      const status = rank(ok, p99 <= target * LATENCY_PARTIAL_FACTOR);
+      const fallback = stated == null ? (en ? ` (no number in the requirement: target ${fmt(target, locale)} ms)` : ` (sem número no requisito: meta de ${fmt(target, locale)} ms)`) : '';
+      return {
+        status,
+        explanation: en
+          ? `Simulated p99 ${fmt(p99, locale)} ms ${ok ? '≤' : '>'} ${fmt(target, locale)} ms ${at}${fallback}.`
+          : `p99 simulado ${fmt(p99, locale)} ms ${ok ? '≤' : '>'} ${fmt(target, locale)} ms ${at}${fallback}.`,
+      };
+    }
+    case 'availability': {
+      const stated = availabilityTarget(text);
+      const target = stated ?? load.graph.simulation?.targetAvailability ?? DEFAULT_AVAILABILITY_TARGET;
+      const availability = load.sim().availability;
+      const ok = availability >= target;
+      const budget = Math.max(1e-6, 100 - target);
+      const status = rank(ok, 100 - availability <= budget * AVAILABILITY_PARTIAL_FACTOR);
+      return {
+        status,
+        explanation: en
+          ? `Simulated availability ${fmt(availability, locale, 3)}% ${ok ? '≥' : '<'} ${fmt(target, locale, 3)}% ${at}.`
+          : `Disponibilidade simulada ${fmt(availability, locale, 3)} % ${ok ? '≥' : '<'} ${fmt(target, locale, 3)} % ${at}.`,
+      };
+    }
+    case 'throughput': {
+      const target = throughputTarget(text) ?? load.loadRps();
+      const headroom = load.capacity();
+      if (!headroom || target <= 0) return notRunnable(locale);
+      const ok = headroom.maxRps >= target;
+      const status = rank(ok, headroom.maxRps >= target * THROUGHPUT_PARTIAL_SHARE);
+      const neck = headroom.bottleneckLabel ? (en ? `, bottleneck: ${headroom.bottleneckLabel}` : `, gargalo: ${headroom.bottleneckLabel}`) : '';
+      return {
+        status,
+        explanation: en
+          ? `Simulated capacity ${fmt(headroom.maxRps, locale)} RPS${neck} ${ok ? '≥' : '<'} ${fmt(target, locale)} RPS.`
+          : `Capacidade simulada ${fmt(headroom.maxRps, locale)} RPS${neck} ${ok ? '≥' : '<'} ${fmt(target, locale)} RPS.`,
+      };
+    }
+    default:
+      return { status: 'missing' };
+  }
 }
 
 function evaluateCapability(capability: RequirementCapability, facts: GraphFacts): Status {
@@ -453,24 +560,6 @@ function evaluateCapability(capability: RequirementCapability, facts: GraphFacts
       return rank(facts.hasStore && facts.uniquenessSignal, facts.hasStore);
     case 'consistency':
       return rank(facts.hasStore && facts.strongConsistency, facts.hasStore);
-    case 'latency':
-      return rank(
-        facts.cacheOnReadPathHitRate >= MIN_CACHE_HIT_RATE ||
-          (!facts.hasClient && facts.bestCacheHitRate >= MIN_CACHE_HIT_RATE),
-        facts.hasCache,
-      );
-    case 'throughput': {
-      const balanced = facts.hasLb || facts.hasGateway;
-      const signals = [balanced, facts.appRedundant, facts.hasCache];
-      return rank(
-        signals.every(Boolean),
-        signals.some(Boolean),
-      );
-    }
-    case 'availability': {
-      const signals = [facts.lbRedundant, facts.appRedundant, facts.storeRedundant];
-      return rank(signals.every(Boolean), signals.some(Boolean));
-    }
     case 'async_processing':
       return rank(facts.hasQueue && facts.hasWorker, facts.hasQueue || facts.hasWorker);
     case 'realtime':
@@ -513,16 +602,16 @@ const CAPABILITY_DETAIL: Record<RequirementCapability, Record<Locale, string>> =
     en: 'Strong / quorum consistency in the store',
   },
   latency: {
-    'pt-BR': `Cache ou CDN no caminho de leitura com hit rate ≥ ${MIN_CACHE_HIT_RATE}%`,
-    en: `Cache or CDN on the read path with hit rate ≥ ${MIN_CACHE_HIT_RATE}%`,
+    'pt-BR': 'p99 simulado dentro da meta',
+    en: 'Simulated p99 within the target',
   },
   throughput: {
-    'pt-BR': 'Balanceamento, réplicas de app e cache para absorver pico',
-    en: 'Load balancing, app replicas and cache to absorb peak load',
+    'pt-BR': 'Capacidade simulada acima da vazão pedida',
+    en: 'Simulated capacity above the requested throughput',
   },
   availability: {
-    'pt-BR': 'Redundância em balanceador, app e armazenamento',
-    en: 'Redundancy across load balancer, app tier and store',
+    'pt-BR': 'Disponibilidade simulada dentro da meta',
+    en: 'Simulated availability within the target',
   },
   async_processing: {
     'pt-BR': 'Fila/stream com worker consumindo',
@@ -587,6 +676,7 @@ function coverRequirement(
   requirement: string,
   type: ReqCoverageItem['type'],
   facts: GraphFacts,
+  load: MeasuredLoad,
   locale: Locale,
 ): ReqCoverageItem {
   const capabilities = classifyRequirement(requirement);
@@ -599,35 +689,42 @@ function coverRequirement(
     };
   }
 
-  let worst: { capability: RequirementCapability; status: Status } | null = null;
-  for (const capability of capabilities) {
-    const status = evaluateCapability(capability, facts);
-    if (!worst || STATUS_RANK[status] < STATUS_RANK[worst.status]) {
-      worst = { capability, status };
+  const measured = capabilities.filter((capability) => MEASURED.has(capability));
+  let worst: { capability: RequirementCapability; verdict: Verdict } | null = null;
+  for (const capability of measured.length > 0 ? measured : capabilities) {
+    const verdict = MEASURED.has(capability)
+      ? measure(capability, requirement, load, locale)
+      : { status: evaluateCapability(capability, facts) };
+    if (!worst || STATUS_RANK[verdict.status] < STATUS_RANK[worst.verdict.status]) {
+      worst = { capability, verdict };
     }
   }
 
   return {
     requirement,
     type,
-    status: worst!.status,
-    explanation: explain(worst!.capability, worst!.status, locale),
+    status: worst!.verdict.status,
+    explanation: worst!.verdict.explanation ?? explain(worst!.capability, worst!.verdict.status, locale),
   };
 }
 
 /**
- * Deterministic requirement coverage derived from the architecture graph (AD-036).
+ * Requirement coverage (AD-036, AD-070 emenda): shape capabilities (paths, queue, search…) from the drawing;
+ * latency, availability and throughput from the engine at the mission load against the requirement's number.
  * One entry per declared requirement, in declaration order (functional first).
  */
 export function analyzeRequirementCoverage(input: RequirementCoverageInput): ReqCoverageItem[] {
-  const facts = collectGraphFacts(input.graph);
+  const graph = input.workload ? withMissionWorkload(input.graph, input.workload) : normalizeGraph(input.graph);
+  const facts = collectGraphFacts(graph);
+  const runnable = facts.hasClient && graph.edges.length > 0;
+  const load = new MeasuredLoad(graph, input.workload != null, runnable);
   const items: ReqCoverageItem[] = [];
 
   for (const requirement of input.requirements.functional) {
-    items.push(coverRequirement(requirement, 'functional', facts, input.locale));
+    items.push(coverRequirement(requirement, 'functional', facts, load, input.locale));
   }
   for (const requirement of input.requirements.nonFunctional) {
-    items.push(coverRequirement(requirement, 'nonFunctional', facts, input.locale));
+    items.push(coverRequirement(requirement, 'nonFunctional', facts, load, input.locale));
   }
 
   return items;
