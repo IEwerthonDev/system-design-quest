@@ -182,6 +182,7 @@ function miniMission(): Mission {
     disasters: [],
     followUps: [] as unknown as Mission['followUps'],
     unlocks: { requires: [] },
+    contract: { functional: [], nonFunctional: [], decoys: [] },
     problem: {} as Mission['problem'],
   };
 }

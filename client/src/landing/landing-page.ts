@@ -8,6 +8,8 @@ export interface LandingOptions {
   locale: LandingLocale;
   /** "Jogar agora" / "Continuar jogando": vai pra /play. */
   onPlay(): void;
+  /** "Ultimato": vai pra /play com o Ultimato do dia. */
+  onPlayUltimato?(href: string): void;
   /** Hover ou foco no CTA: baixa o jogo antes do clique. */
   onPrefetch?(): void;
   onLocaleChange?(locale: LandingLocale): void;
@@ -141,8 +143,15 @@ export async function mountLanding(root: HTMLElement, options: LandingOptions): 
 
   const onClick = (ev: MouseEvent): void => {
     const target = ev.target as Element;
+    const plain = ev.button === 0 && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && !ev.altKey;
+    const ultimato = target.closest<HTMLAnchorElement>('[data-play-ultimato]');
+    if (ultimato && plain && options.onPlayUltimato) {
+      ev.preventDefault();
+      options.onPlayUltimato(ultimato.getAttribute('href') ?? '/play');
+      return;
+    }
     const play = target.closest<HTMLAnchorElement>('[data-play]');
-    if (play && ev.button === 0 && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && !ev.altKey) {
+    if (play && plain) {
       ev.preventDefault();
       options.onPlay();
       return;
@@ -155,7 +164,7 @@ export async function mountLanding(root: HTMLElement, options: LandingOptions): 
   };
   let prefetched = false;
   const onIntent = (ev: Event): void => {
-    if (prefetched || !(ev.target as Element).closest?.('[data-play]')) return;
+    if (prefetched || !(ev.target as Element).closest?.('[data-play], [data-play-ultimato]')) return;
     prefetched = true;
     options.onPrefetch?.();
   };

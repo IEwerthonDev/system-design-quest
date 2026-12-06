@@ -5,6 +5,7 @@ import { createKvUserStoreFromEnv } from '../auth/kv-user-store';
 import { createKvSessionStore } from '../sessions/kv-store';
 import { logRouteError } from '../observability/route-error-log';
 import { checkHealth } from '../platform/health';
+import { LEADERBOARD_GONE_ACTION, LEADERBOARD_GONE_BODY } from '../platform/retired';
 import { sharedKv } from '../platform/kv';
 import { API_POLICIES } from '../platform/policies';
 import { withApiGuard } from '../platform/request-guard';
@@ -291,6 +292,15 @@ async function healthHandler(_req: VercelRequest, res: VercelResponse): Promise<
 const guardedAuth = withApiGuard(API_POLICIES.auth, authHandler);
 const guardedHealth = withApiGuard(API_POLICIES.health, healthHandler);
 
+/** `/api/leaderboard` e `/api/leaderboard/*` reescrevem para cá: o 410 não gasta função do Hobby. */
+function leaderboardGone(_req: VercelRequest, res: VercelResponse): Promise<void> {
+  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+  res.status(410).json(LEADERBOARD_GONE_BODY);
+  return Promise.resolve();
+}
+
 export default function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  return req.query?.action === 'health' ? guardedHealth(req, res) : guardedAuth(req, res);
+  const action = req.query?.action;
+  if (action === LEADERBOARD_GONE_ACTION) return leaderboardGone(req, res);
+  return action === 'health' ? guardedHealth(req, res) : guardedAuth(req, res);
 }

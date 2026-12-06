@@ -55,7 +55,7 @@ describe('English UI has no Portuguese leftovers', () => {
         judgeDebate: { rigorous: 'a', pragmatic: 'b', consensus: 'c' },
         scaleNarrative: '',
       },
-      { beginnerMode: false, onToggleBeginner: () => undefined },
+      {},
     );
     mountSessionConfirmModal(container, { status: 'partial', onConfirm: () => undefined, onBack: () => undefined });
 

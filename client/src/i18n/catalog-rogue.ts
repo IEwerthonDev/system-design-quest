@@ -8,8 +8,6 @@ export const ROGUE_UI_PT_BR: Record<string, string> = {
   'rogue.board.seedInvalid': 'Semente inválida. Use um número inteiro de 0 a 4294967295.',
   'rogue.board.resume': 'Continuar corrida · rodada {n}',
   'rogue.link.invalid': 'Esse link do Ultimato tem uma semente inválida ({seed}). Use um número inteiro de 0 a 4294967295.',
-  'rogue.link.locked': 'O Ultimato abre depois que você sela {kind}.',
-  'rogue.link.soon': 'O Ultimato ainda não está aberto.',
 
   'rogue.title.daily': 'Ultimato do dia',
   'rogue.title.free': 'Ultimato · semente {seed}',
@@ -102,8 +100,6 @@ export const ROGUE_UI_EN: Record<string, string> = {
   'rogue.board.seedInvalid': 'Invalid seed. Use a whole number from 0 to 4294967295.',
   'rogue.board.resume': 'Resume run · round {n}',
   'rogue.link.invalid': 'That Ultimatum link has an invalid seed ({seed}). Use a whole number from 0 to 4294967295.',
-  'rogue.link.locked': 'The Ultimatum opens once you seal {kind}.',
-  'rogue.link.soon': 'The Ultimatum is not open yet.',
 
   'rogue.title.daily': "Today's Ultimatum",
   'rogue.title.free': 'Ultimatum · seed {seed}',

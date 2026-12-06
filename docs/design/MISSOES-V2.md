@@ -155,7 +155,7 @@ A Estimativa pode ser pulada ("Usar os números prontos"); pular só tira a estr
 
 - O **objetivo** é a frase de topo do painel, com três medidores: capacidade (fator do `findHeadroom` na carga da missão), p99 e custo (contra o teto, quando houver). Mesmo caminho do AD-051 (`evaluateCostBudget` + `findHeadroom`), generalizado para missão sem teto.
 - **Submeter sempre liberado.** Com metas abertas: "Faltam 2 metas: Contador compartilhado, Segure o pico. Enviar mesmo assim?".
-- **Selo** = veredito PASS ou PARTIAL **e** objetivo + todas as metas cumpridas no grafo enviado. PASS com meta aberta vira "aprovado pelo conselho, metas pendentes" e não sela; cada caso desses é sinal de rubrica frouxa e vira ajuste.
+- **Selo** (AD-067, regra única em resultado, Quadro, desbloqueio e conquistas: `isSealed` em `libs/shared/src/progress/seal.ts`) = veredito **PASS** (nota ≥ 80) **e** objetivo + todas as metas cumpridas no mesmo envio. PARTIAL nunca sela. Faltando só as metas (com PASS) ou só o PASS (com todas as metas), o resultado diz "Quase selado" e lista o que falta: pontos até 80, o PASS, o objetivo, as metas pelo nome. PASS com meta aberta é sinal de rubrica frouxa e vira ajuste.
 - As metas **não substituem** a rubrica: a rubrica pune, as metas guiam. Um teste por missão garante que o desenho "ótimo" passa em todas as metas, estrelas e rubrica, que o "ok" passa nas metas e não em todas as estrelas, e que o "ruim" falha no que a ficha diz.
 
 ---
@@ -164,7 +164,7 @@ A Estimativa pode ser pulada ("Usar os números prontos"); pular só tira a estr
 
 ### 3.1 XP
 
-- **Selo**: XP do AD-053 sem mudança (100 fácil · 200 médio · 350 difícil × nota).
+- **Missão** (AD-067): metade do XP do AD-053 (100 fácil · 200 médio · 350 difícil × nota, PARTIAL × 0,6) é fixa e a outra metade é proporcional ao objetivo + metas cumpridos no envio (linha `goals`). Sem nenhuma meta, metade do XP; com todas, o XP cheio. Quest sem metas (Arquivo) segue a conta antiga.
 - **Estrela**: +15 % do XP base, uma vez por estrela (15 · 30 · 52), decidido; implementação na M-09. Linha `star` no `XpLine`; respeita "só a melhora conta".
 - **Pergunta do entrevistador**: +10 % do XP base por pergunta, uma vez (10 · 20 · 35), decidido; implementação na M-09. Linha `followUp`.
 - **Estimativa certa** sem pular: +5 XP fixos uma vez por missão, decidido; implementação na M-09. Linha `estimate`.
@@ -181,7 +181,7 @@ A Estimativa pode ser pulada ("Usar os números prontos"); pular só tira a estr
 | Missão | Abre quando | Libera ao selar |
 |---|---|---|
 | F1 | sempre | F2 · **Diagnóstico do dia** · Desastre fora das missões (no laboratório) |
-| F2 | F1 selada | M1 · **Ultimato** |
+| F2 | F1 selada | M1 |
 | M1 | F2 selada | M2 |
 | M2 | M1 selada | D1 |
 | D1 | M2 selada | conquista `act_3`; Perguntas do entrevistador "modo maratona" (as 15 em sequência) |
@@ -193,7 +193,7 @@ A Estimativa pode ser pulada ("Usar os números prontos"); pular só tira a estr
 
 ### 3.3 Ultimato e Diagnóstico do dia
 
-- **Ultimato** abre com F2 selada: nesse ponto o jogador já usou balanceador, cache, banco, gateway e limitador, que são as peças que as maldições miram (a regra do Ultimato é "maldição só mira peça que existe no canvas do jogador"). A tela de abertura do Ultimato mostra "Você vai precisar de: cache, réplicas, limite de taxa. Tudo isso apareceu nas missões F1 e F2." Os capítulos do Ultimato não dependem das missões; ele continua sem escolher missão (seed `?ultimato=`).
+- **Ultimato** é um modo de jogo aberto desde o início (AD-067, decisão do autor; antes abria com F2 selada). Landing e Quadro mostram "Missões" e "Ultimato" lado a lado, com o mesmo peso. Ao entrar numa corrida nova aparece por ~5 s um aviso que não bloqueia: é o modo mais divertido e o preferido do autor, mas quem está começando pode empacar nas primeiras rodadas, e as Missões são um bom treino (botão "Treinar nas Missões"). A maldição continua mirando só peça que existe no canvas do jogador. Os capítulos do Ultimato não dependem das missões; ele continua sem escolher missão (seed `?ultimato=`).
 - **Diagnóstico do dia** abre com F1 selada e sorteia o desenho quebrado **só entre as missões que o jogador já selou**, partindo do desenho "ok" ou "ótimo" da ficha com uma falha plantada (réplica a menos, cache fora do caminho, fila sem consumidor, limite alto demais). Assim o sintoma é sempre de algo que ele já viu. Com F1 só, o diagnóstico é sempre do encurtador; quem selou as 5 pega qualquer uma. A semente diária continua a do Ultimato do dia.
 - Cada ficha (§4) lista, em **Desastres**, os eventos que o Diagnóstico pode plantar naquela missão.
 
@@ -916,7 +916,7 @@ Cada task é um commit atômico com teste (AGENTS.md). Ordem sugerida. **Pré-re
 | M-16 | Perguntas do entrevistador depois do selo | `client/src/ui/result-*` | cada pergunta dá XP uma vez |
 | M-17 | Quadro de missões: trilha das 5, bloqueios com motivo, Arquivo | `client/src/ui/problem-library.ts` | missão bloqueada diz o que falta |
 | M-18 | Diagnóstico do dia sorteando entre as missões seladas | feature do Diagnóstico | sem selo, só F1 |
-| M-19 | Ultimato liberado com F2 selada (flag `ULTIMATUM_ENABLED` continua) | Quadro | — |
+| M-19 | Ultimato aberto desde o início, lado a lado com as Missões (AD-067; flag `ULTIMATUM_ENABLED` continua) | Quadro, landing | — |
 | M-20 | Landing e docs: "27 missões" → "5 missões, muito bem feitas"; conquistas 13 → 18 | `LANDING-V2.md`, `mockups/landing-v2`, i18n | — |
 | M-21 | Specs: atualizar AD-014, AD-015 e `problem-library/spec.md`; registrar a decisão como AD nova (catálogo de 5 com metas checadas) | `.specs/` | — |
 | M-22 | Ranking v2 e entradas congeladas do Arquivo | `server/` | — |

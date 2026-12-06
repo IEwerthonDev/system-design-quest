@@ -5,6 +5,8 @@ import { PAGE_PATHS } from '../pages/copy';
 
 export const SITE_URL = 'https://systems-grimoire.vercel.app';
 export const REPO_URL = 'https://github.com/IEwerthonDev/system-design-quest';
+/** "Ultimato" na landing: abre o Ultimato do dia direto no jogo. */
+export const ULTIMATO_ENTRY = '/play?ultimato=daily';
 
 /** Nós do palco: o grafo do tutorial (o mesmo de `stage-graph.ts`). */
 export const LANDING_STAGE_NODES = [
@@ -86,7 +88,13 @@ ${picked ? `<span class="lp-curse__picked">${k('ult.picked')}</span>` : ''}
 <div class="lp-hero__text">
 <h1 id="lp-h1">${k('h1.a', 'span', 'class="lp-h1-line"')} ${k('h1.b', 'span', 'class="lp-h1-line"')}</h1>
 ${k('lede', 'p', 'class="lp-hero__lede"')}
-<div class="lp-ctas">${play('landing-play-guest')}<a class="lp-btn lp-btn--hero lp-btn--google" href="/api/auth/google" data-signin data-testid="landing-signin">${k('cta.signIn')}</a></div>
+<div class="lp-modes" role="group" ${aria('mode.aria')}>
+<a class="lp-mode" href="/play" data-play data-testid="landing-mode-missions">${icon('ui-seal', 'lp-mode__icon')}<span class="lp-mode__text">${k('mode.missions', 'b')}${k('cta.play', 'span', 'class="lp-mode__sub" data-cta data-testid="landing-play-guest"')}</span></a>
+${ultimatumEnabled
+    ? `<a class="lp-mode" href="${ULTIMATO_ENTRY}" data-play-ultimato data-testid="landing-mode-ultimatum">${icon('ui-flame', 'lp-mode__icon')}<span class="lp-mode__text">${k('mode.ult', 'b')}${k('mode.ultSub', 'span', 'class="lp-mode__sub"')}</span></a>`
+    : `<span class="lp-mode" aria-disabled="true" data-testid="landing-mode-ultimatum">${icon('ui-flame', 'lp-mode__icon')}<span class="lp-mode__text">${k('mode.ult', 'b')}${k('ult.tagSoon', 'span', 'class="lp-mode__sub"')}</span></span>`}
+</div>
+<div class="lp-ctas"><a class="lp-btn lp-btn--google" href="/api/auth/google" data-signin data-testid="landing-signin">${k('cta.signIn')}</a></div>
 ${k('fine', 'p', 'class="lp-fine"')}
 </div>
 <div class="lp-ctl">

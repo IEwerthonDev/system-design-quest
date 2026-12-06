@@ -10,11 +10,6 @@ import { SANDBOX_PROBLEM } from './sandbox';
 import { URL_SHORTENER_ID } from './url-shortener';
 import { SANDBOX_PROBLEM_ID } from '../schema/normalize-graph';
 
-export type ProblemFilter = {
-  difficulty?: Difficulty | 'all';
-  tag?: string;
-};
-
 function withArchivedCopy(definition: ProblemDefinition): Problem {
   const en = PROBLEM_COPY_EN[definition.id];
   if (!en) {
@@ -59,35 +54,6 @@ export function listArchivedProblems(): Problem[] {
 
 export function listProblemsByDifficulty(difficulty: Difficulty): Problem[] {
   return listProblems().filter((problem) => problem.difficulty === difficulty);
-}
-
-export function filterProblems(filter: ProblemFilter = {}): Problem[] {
-  let results = listProblems();
-
-  if (filter.difficulty && filter.difficulty !== 'all') {
-    results = results.filter((problem) => problem.difficulty === filter.difficulty);
-  }
-
-  if (filter.tag) {
-    const tag = filter.tag.toLowerCase();
-    results = results.filter((problem) =>
-      problem.tags.some((entry) => entry.toLowerCase() === tag),
-    );
-  }
-
-  return results;
-}
-
-export function getRecommendedProblems(): Problem[] {
-  return listProblems().filter((problem) => problem.isRecommended);
-}
-
-export function countByDifficulty(): Record<Difficulty, number> {
-  const counts: Record<Difficulty, number> = { easy: 0, medium: 0, hard: 0 };
-  for (const problem of CATALOG) {
-    counts[problem.difficulty] += 1;
-  }
-  return counts;
 }
 
 export { URL_SHORTENER_ID } from './url-shortener';

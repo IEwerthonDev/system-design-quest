@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BOONS } from './boons';
 import { CURSES, UNIVERSAL_CURSES } from './curses';
 import { buildPrereqContext, describePrereq, filterMatches, matches, nodesMatching } from './prereq';
 import { RELICS } from './relics';
@@ -27,6 +28,17 @@ describe('curse catalogue', () => {
       for (const t of [c.namePt, c.nameEn, c.effectPt, c.effectEn, c.counterPt, c.counterEn]) expect(t.trim().length).toBeGreaterThan(0);
     }
     expect(Object.fromEntries(families)).toEqual({ compute: 6, data: 7, cache_edge: 4, network: 8, messaging: 3, business: 4 });
+  });
+
+  it('every curse says what it moves in the system and why it happens in real life, in both languages', () => {
+    const axes = ['load', 'failure', 'capacity', 'latency', 'limit', 'cost', 'integrity', 'forecast', 'offer', 'grimoire'];
+    for (const c of CURSES) {
+      expect(axes, c.id).toContain(c.hits);
+      expect(c.realPt.trim().length, c.id).toBeGreaterThan(20);
+      expect(c.realEn.trim().length, c.id).toBeGreaterThan(20);
+      expect(c.realPt, c.id).not.toBe(c.realEn);
+    }
+    for (const b of BOONS) expect(axes, b.id).toContain(b.hits);
   });
 
   it('keeps every target inside the anchor: in a drawing with every anchor, targets exist and each target alone satisfies the anchor', () => {

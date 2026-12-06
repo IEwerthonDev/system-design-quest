@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEALTH_URL, runStatusChecks } from './status-checks';
+import { HEALTH_URL, rankingProbeUrl, runStatusChecks } from './status-checks';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -12,6 +12,20 @@ function fakeFetch(routes: Record<string, () => Response | Promise<Response>>): 
 }
 
 describe('checagens da página /status', () => {
+  it('o ranking é checado no Ultimato do dia (UTC), não na rota aposentada do ranking por tempo', async () => {
+    const urls: string[] = [];
+    await runStatusChecks(
+      (async (input: RequestInfo | URL) => {
+        urls.push(String(input));
+        return json({ entries: [] });
+      }) as typeof fetch,
+      new Date('2026-12-06T23:30:00-03:00'),
+    );
+    expect(rankingProbeUrl(new Date('2026-12-06T23:30:00-03:00'))).toBe('/api/rogue?board=daily&date=2026-12-07');
+    expect(urls).toContain('/api/rogue?board=daily&date=2026-12-07');
+    expect(urls.some((u) => u.includes('/api/leaderboard'))).toBe(false);
+  });
+
   it('tudo de pé', async () => {
     const result = await runStatusChecks(
       fakeFetch({

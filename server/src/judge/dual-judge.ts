@@ -328,7 +328,7 @@ export function buildStructuralOnlyResult(
   const problem = getProblem(input.problemId);
   const contract = problem ? judgeContract(problem, input, locale) : null;
   const score = combineJudgeScore({
-    structural: report.scoreBeforeBudget ?? report.scoreHint,
+    structural: report.scoreBeforeBudget,
     contract: contract?.score ?? null,
     llm: null,
     budgetPenalty: report.budget?.penalty ?? 0,
@@ -426,7 +426,7 @@ export function mergeWithStructuralHardGate(
   const contract = problem ? judgeContract(problem, input, locale) : null;
   // C5: one criterion on both paths; AD-051's soft-cap penalty still comes last.
   const score = combineJudgeScore({
-    structural: report.scoreBeforeBudget ?? report.scoreHint,
+    structural: report.scoreBeforeBudget,
     contract: contract?.score ?? null,
     llm: llmConsensus.score,
     budgetPenalty: report.budget?.penalty ?? 0,

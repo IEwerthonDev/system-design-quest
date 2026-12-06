@@ -462,7 +462,7 @@ export const D1_MISSION: Mission = {
       teaches: t('Fila + retentativa + idempotência: nenhum pedido se perde.', 'Queue + retry + idempotency: no order is lost.'),
     },
   ],
-  unlocks: { requires: ['news-feed'], legacyUnlock: ['uber-ride', 'doordash-delivery'] },
+  unlocks: { requires: ['news-feed'] },
   contract: {
     functional: [{ step: 'positions' }, { step: 'nearby' }, { step: 'events' }, { step: 'assign' }, { step: 'pay-once' }],
     nonFunctional: [{ objective: true }, { step: 'nearby' }, { step: 'assign' }, { step: 'pay-once' }, { step: 'lunch' }],

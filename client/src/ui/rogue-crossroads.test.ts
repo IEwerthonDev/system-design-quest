@@ -3,6 +3,7 @@ import { getCurse, ROGUE_START_GRAPH, type RunState } from '@sdq/shared';
 import { setLocale } from '../i18n/locale';
 import { createRogueController, type RogueController } from '../rogue/rogue-controller';
 import { rogueCrossroadsScreen } from './rogue-crossroads';
+import { ROGUE_CARD_EVENT, type RogueCardEventDetail } from './rogue-offer';
 import { mountRogueWave, segmentState } from './rogue-wave';
 
 function memoryStorage(): Storage {
@@ -77,6 +78,88 @@ describe('Encruzilhada (T19, RG-12)', () => {
     const picked = c.state().offer!.cards[2]!.curseId;
     key(cards[2]!, 'Enter');
     expect(c.state().curses.map((x) => x.curseId)).toContain(picked);
+  });
+
+  it('each card teaches: what it moves, the concrete effect and why it happens in real life', () => {
+    const c = atCrossroads(24);
+    mount(c);
+    radios().forEach((card, i) => {
+      const def = getCurse(c.state().offer!.cards[i]!.curseId)!;
+      expect(card.querySelector(`[data-testid="rogue-card-${i}-hits"]`)!.textContent).toMatch(/^Mexe em(carga|falhas|capacidade|latência|limite do SLO|custo|Grimório)$/);
+      expect(card.querySelector('.sdq-rc__effect')!.textContent).toBe(def.effectPt);
+      expect(card.querySelector(`[data-testid="rogue-card-${i}-real"]`)!.textContent).toBe(`No mundo real${def.realPt}`);
+      expect(card.querySelector('.sdq-rc__facts')!.textContent).toContain(def.counterPt);
+    });
+  });
+
+  it('Enter on the card already picked (by click) confirms; a second Enter on another card only moves the pick', () => {
+    const c = atCrossroads(24);
+    mount(c);
+    const cards = radios();
+    cards[1]!.click();
+    key(cards[2]!, 'Enter');
+    expect(cards[2]!.getAttribute('aria-checked')).toBe('true');
+    expect(c.status()).toBe('crossroads');
+    cards[1]!.click();
+    const picked = c.state().offer!.cards[1]!.curseId;
+    key(cards[1]!, 'Enter');
+    expect(c.state().curses.map((x) => x.curseId)).toContain(picked);
+  });
+
+  it('arrow keys from outside the cards bring focus to the pick (first card when none)', () => {
+    const c = atCrossroads(24);
+    mount(c);
+    const root = host.querySelector<HTMLElement>('[data-testid="rogue-crossroads"]')!;
+    root.querySelector('h1')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(radios()[0]);
+    expect(radios()[0]!.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('fires rogue:card-shown, -selected and -confirmed with kind and id for the effects layer', () => {
+    const c = atCrossroads(24);
+    const seen: [string, RogueCardEventDetail][] = [];
+    const names = [ROGUE_CARD_EVENT.shown, ROGUE_CARD_EVENT.selected, ROGUE_CARD_EVENT.confirmed];
+    const listen = (ev: Event): void => void seen.push([ev.type, (ev as CustomEvent<RogueCardEventDetail>).detail]);
+    for (const n of names) document.addEventListener(n, listen);
+    rogueCrossroadsScreen(host, { controller: c, restart: vi.fn(), exit: vi.fn(), reducedMotion: () => true });
+    const ids = c.state().offer!.cards.map((x) => x.curseId);
+    expect(seen.filter(([n]) => n === 'rogue:card-shown').map(([, d]) => d.id)).toEqual(ids);
+    key(radios()[0]!, 'ArrowRight');
+    host.querySelector<HTMLButtonElement>('[data-testid="rogue-crossroads-choose"]')!.click();
+    for (const n of names) document.removeEventListener(n, listen);
+    const tail = seen.slice(ids.length).map(([n, d]) => [n, d.kind, d.id, d.index]);
+    expect(tail).toEqual([
+      ['rogue:card-selected', 'curse', ids[1], 1],
+      ['rogue:card-confirmed', 'curse', ids[1], 1],
+    ]);
+    expect(c.state().curses.map((x) => x.curseId)).toContain(ids[1]);
+  });
+
+  it('"Ver o desenho" hides the cards and gives the board back; Esc or a second press brings them back', () => {
+    const c = atCrossroads(24);
+    mount(c);
+    const root = host.querySelector<HTMLElement>('[data-testid="rogue-crossroads"]')!;
+    const peek = host.querySelector<HTMLButtonElement>('[data-testid="rogue-crossroads-peek"]')!;
+    expect(peek.closest('footer')).not.toBeNull();
+    peek.click();
+    expect(root.hasAttribute('data-peek')).toBe(true);
+    expect(peek.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector<HTMLElement>('.sdq-ri__scroll')!.inert).toBe(true);
+    expect(peek.textContent).toBe('Voltar às cartas');
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    peek.dispatchEvent(esc);
+    expect(root.hasAttribute('data-peek')).toBe(false);
+    expect(host.querySelector<HTMLElement>('.sdq-ri__scroll')!.inert).toBe(false);
+    peek.click();
+    peek.click();
+    expect(root.hasAttribute('data-peek')).toBe(false);
+  });
+
+  it('cash-out and the choice stay outside the cards', () => {
+    const c = atCrossroads(24);
+    mount(c);
+    const group = host.querySelector('[role="radiogroup"]')!;
+    for (const id of ['rogue-crossroads-cashout', 'rogue-crossroads-choose']) expect(group.contains(host.querySelector(`[data-testid="${id}"]`))).toBe(false);
   });
 
   it('Esc does not close; "Sacar e encerrar" is always in reach and ends the run', () => {

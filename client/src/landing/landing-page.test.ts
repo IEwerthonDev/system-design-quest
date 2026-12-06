@@ -30,9 +30,36 @@ describe('landing v2 (LANDING-V2 §3–§10)', () => {
     expect(host.querySelector('.lp-brand source')?.getAttribute('srcset')).toBe('/brand/selo.svg');
     const play = host.querySelector<HTMLAnchorElement>('[data-testid="landing-play-guest"]')!;
     expect(play.textContent).toBe('Jogar agora, sem login');
-    expect(play.getAttribute('href')).toBe('/play');
+    expect(play.closest('a')!.getAttribute('href')).toBe('/play');
     expect(host.querySelector('[data-testid="landing-signin"]')?.getAttribute('href')).toBe('/api/auth/google');
     expect(host.textContent).not.toContain('System Design Quest');
+  });
+
+  it('AD-067: Missões and Ultimato sit side by side with the same weight; Ultimato opens the daily run', async () => {
+    const onPlay = vi.fn();
+    const onPlayUltimato = vi.fn();
+    host.innerHTML = (await import('./markup')).renderLandingMarkup({ locale: 'pt-BR', ultimatumEnabled: true });
+    host.dataset.locale = 'pt-BR';
+    await mount({ onPlay, onPlayUltimato });
+    const missions = host.querySelector<HTMLAnchorElement>('[data-testid="landing-mode-missions"]')!;
+    const ult = host.querySelector<HTMLAnchorElement>('[data-testid="landing-mode-ultimatum"]')!;
+    expect(missions.parentElement).toBe(ult.parentElement);
+    expect(missions.className).toBe(ult.className);
+    expect(missions.querySelector('b')!.textContent).toBe('Missões');
+    expect(ult.querySelector('b')!.textContent).toBe('Ultimato');
+    ult.click();
+    expect(onPlayUltimato).toHaveBeenCalledWith('/play?ultimato=daily');
+    expect(onPlay).not.toHaveBeenCalled();
+    missions.click();
+    expect(onPlay).toHaveBeenCalledTimes(1);
+  });
+
+  it('AD-067: with the flag off the Ultimato slot stays, says "Em breve" and is not a link', async () => {
+    await mount();
+    const ult = host.querySelector<HTMLElement>('[data-testid="landing-mode-ultimatum"]')!;
+    expect(ult.tagName).toBe('SPAN');
+    expect(ult.getAttribute('aria-disabled')).toBe('true');
+    expect(ult.textContent).toContain('Em breve');
   });
 
   it('"Jogar agora" goes to /play through the app router', async () => {
@@ -204,7 +231,7 @@ describe('landing v2 (LANDING-V2 §3–§10)', () => {
   it('facts show counted numbers', async () => {
     await mount();
     const nums = [...host.querySelectorAll('[data-testid="landing-facts"] dt')].map((d) => d.textContent);
-    expect(nums).toEqual(['5', '26', '18', '18', 'PT/EN', 'MIT']);
+    expect(nums).toEqual(['5', '26', '18', '24', 'PT/EN', 'MIT']);
   });
 
   it('hydrates prerendered HTML instead of rendering it again', async () => {

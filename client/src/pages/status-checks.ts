@@ -22,7 +22,10 @@ interface HealthBody {
 }
 
 export const HEALTH_URL = '/api/health';
-export const LEADERBOARD_PROBE_URL = '/api/leaderboard/url-shortener?limit=1';
+/** Ranking do Ultimato do dia (AD-058); a rota antiga do ranking por tempo só devolve 410. */
+export function rankingProbeUrl(now: Date): string {
+  return `/api/rogue?board=daily&date=${now.toISOString().slice(0, 10)}`;
+}
 
 function fromCheck(id: RowId, raw: string | undefined): StatusRow {
   if (raw === 'ok') return { id, state: 'ok', value: 'ok' };
@@ -39,8 +42,8 @@ async function probe(fetchFn: typeof fetch, url: string): Promise<Response | nul
 }
 
 /** Uma checagem de saúde + uma leitura do ranking; 429 conta como "instável", não como fora do ar. */
-export async function runStatusChecks(fetchFn: typeof fetch = fetch): Promise<StatusResult> {
-  const [health, board] = await Promise.all([probe(fetchFn, HEALTH_URL), probe(fetchFn, LEADERBOARD_PROBE_URL)]);
+export async function runStatusChecks(fetchFn: typeof fetch = fetch, now: Date = new Date()): Promise<StatusResult> {
+  const [health, board] = await Promise.all([probe(fetchFn, HEALTH_URL), probe(fetchFn, rankingProbeUrl(now))]);
   const rows: StatusRow[] = [];
 
   let body: HealthBody | null = null;
