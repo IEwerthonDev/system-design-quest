@@ -1,8 +1,19 @@
 export type AnalyticsProps = Record<string, string | number | boolean | null | undefined>;
 
 export type TrackFn = (name: string, props?: AnalyticsProps) => void;
+type VaQueue = (kind: 'event', payload: { name: string; data?: AnalyticsProps }) => void;
 
 let overrideTrack: TrackFn | null = null;
+
+/**
+ * Evento customizado só existe no plano Pro da Vercel; no Hobby fica desligado para não gastar a cota
+ * de 50 mil eventos (só pageview conta). Ligue com VITE_ANALYTICS_CUSTOM_EVENTS=true depois do upgrade.
+ */
+let customEvents = import.meta.env?.VITE_ANALYTICS_CUSTOM_EVENTS === 'true';
+
+export function setCustomEventsEnabled(enabled: boolean): void {
+  customEvents = enabled;
+}
 
 /** Test/bootstrap hook to replace the underlying analytics emitter. */
 export function setTrackImplementation(fn: TrackFn | null): void {
@@ -20,10 +31,12 @@ export function track(name: string, props?: AnalyticsProps): void {
       return;
     }
 
-    const win = typeof window !== 'undefined' ? (window as Window & { va?: TrackFn }) : undefined;
+    if (!customEvents) {
+      return;
+    }
+    const win = typeof window !== 'undefined' ? (window as Window & { va?: VaQueue }) : undefined;
     if (typeof win?.va === 'function') {
-      // Vercel Web Analytics injects window.va
-      win.va(name, props);
+      win.va('event', { name, data: props });
     }
   } catch {
     // never break UX

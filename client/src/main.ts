@@ -8,6 +8,7 @@ import { fetchLandingUser, type LandingUser } from './landing/session';
 import { landingLocaleOf, landingPath, PLAY_PATH } from './routing/routes';
 import { startRouter, type Router } from './routing/router';
 import { hasPriorVisit, markIntroSeen } from './storage/intro';
+import { injectWebMetrics } from './analytics/web-metrics';
 
 type GameModule = typeof import('./game/start-game');
 
@@ -113,3 +114,5 @@ function showGame(): void {
 router = startRouter({
   onRoute: (route) => (route === 'landing' ? showLanding() : showGame()),
 });
+
+injectWebMetrics();

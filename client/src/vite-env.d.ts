@@ -6,6 +6,7 @@ interface ImportMetaEnv {
   readonly VITE_EDGE_CONFIG?: string;
   readonly VITE_BLOB_READ_WRITE_TOKEN?: string;
   readonly VITE_ULTIMATUM_ENABLED?: string;
+  readonly VITE_ANALYTICS_CUSTOM_EVENTS?: string;
 }
 
 interface ImportMeta {

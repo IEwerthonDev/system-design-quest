@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bindAbandonTracking, setTrackImplementation, track } from './track';
+import { bindAbandonTracking, setCustomEventsEnabled, setTrackImplementation, track } from './track';
 
 describe('analytics track (ANALYTICS-01)', () => {
   afterEach(() => {
     setTrackImplementation(null);
+    setCustomEventsEnabled(false);
     delete (window as Window & { va?: unknown }).va;
   });
 
@@ -18,11 +19,19 @@ describe('analytics track (ANALYTICS-01)', () => {
     expect(spy).toHaveBeenCalledWith('phase_requirements', { problemId: 'youtube' });
   });
 
-  it('uses window.va when present', () => {
+  it('no Hobby (eventos customizados desligados) não manda nada para window.va', () => {
     const va = vi.fn();
     (window as Window & { va?: typeof va }).va = va;
     track('phase_result', { problemId: 'url-shortener' });
-    expect(va).toHaveBeenCalledWith('phase_result', { problemId: 'url-shortener' });
+    expect(va).not.toHaveBeenCalled();
+  });
+
+  it('com eventos customizados ligados, usa a fila da Vercel (va("event", { name, data }))', () => {
+    const va = vi.fn();
+    (window as Window & { va?: typeof va }).va = va;
+    setCustomEventsEnabled(true);
+    track('phase_result', { problemId: 'url-shortener' });
+    expect(va).toHaveBeenCalledWith('event', { name: 'phase_result', data: { problemId: 'url-shortener' } });
   });
 
   it('emits abandon once on pagehide before result', () => {
