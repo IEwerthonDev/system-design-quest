@@ -191,15 +191,15 @@ Nas duas: o rótulo "warn" a partir de 70 % continua correto para c pequeno (joe
 
 `sim-missoes.mjs teto --proposta` (custos propostos do §3.1):
 
-| r | RPS | ρ ≤ 0,7 com cache | ρ ≤ 0,5 com cache | ρ ≤ 0,7 sem cache | teto atual | teto proposto `400 + 0,5 × rps` |
-|---|---|---|---|---|---|---|
-| 1 | 1.000 | $574 (0,64) | $574 | $464 | $1.500 | $900 |
-| 4 | 3.050 | $901 (0,47) | $1.153 (0,60) | $1.171 (0,61) | $3.345 | $1.925 |
-| 6 | 6.400 | $1.649 (0,46) | $1.963 (0,55) | $2.869 (0,80) | $6.360 | $3.600 |
-| 8 | 13.500 | $3.260 (0,46) | $3.698 (0,52) | $5.240 (0,73) | $12.750 | $7.150 |
-| 10 | 28.350 | $9.096 (0,62) | $7.254 | $10.126 (0,69) | $26.115 | $14.575 |
+| r | RPS | ρ ≤ 0,7 com cache | ρ ≤ 0,5 com cache | ρ ≤ 0,7 sem cache | teto antigo | teto proposto `400 + 0,5 × rps` | teto decidido `300 + 0,35 × rps` |
+|---|---|---|---|---|---|---|---|
+| 1 | 1.000 | $574 (0,64) | $574 | $464 | $1.500 | $900 | $650 |
+| 4 | 3.050 | $901 (0,47) | $1.153 (0,60) | $1.171 (0,61) | $3.345 | $1.925 | $1.368 |
+| 6 | 6.400 | $1.649 (0,46) | $1.963 (0,55) | $2.869 (0,80) | $6.360 | $3.600 | $2.540 |
+| 8 | 13.500 | $3.260 (0,46) | $3.698 (0,52) | $5.240 (0,73) | $12.750 | $7.150 | $5.025 |
+| 10 | 28.350 | $9.096 (0,62) | $7.254 | $10.126 (0,69) | $26.115 | $14.575 | $10.223 |
 
-Com os custos novos, o teto atual sobra demais (o desenho bom usa ~25–35 %). Com `400 + 0,5 × rps`, o desenho bom fica em 46–64 % (ganha o bônus E ≤ 85 %), o desenho sem cache em 52–80 %, e há espaço para relíquias e maldições de Negócio (Auditoria × 0,85).
+Com os custos novos, o teto antigo sobra demais (o desenho bom usa ~25–35 %). Com `400 + 0,5 × rps`, o desenho bom fica em 46–64 % (ganha o bônus E ≤ 85 %), o desenho sem cache em 52–80 %, e há espaço para relíquias e maldições de Negócio (Auditoria × 0,85). Mas os bots (`ROGUE-BALANCE.md`) mostraram que esse teto quase não segura quem itera na previsão (`greedy` vencia 65 %), e o usuário decidiu **`300 + 0,35 × rps`** (sessão 11): o desenho bom com cache fica em 65–89 % do teto e o sem cache estoura a partir da rodada 6, então o Tesouro volta a pesar na escolha (`greedy` vence 29 %).
 
 ### 5.3 Viralizou e dano (bots)
 
@@ -356,7 +356,7 @@ Em ordem de impacto. Números do Ultimato entram como **ruleset v2** (nunca muda
 | 3 | Custo do CDN | idem | $0,75/M → **$0,10/M** | parâmetro de jogo entre a lista do CloudFront e planos fixos [7][8][9] |
 | 4 | Custo do serverless | idem | $3,50/M → **$0,40/M** | Lambda [11]; $3,50 é o preço do API Gateway REST [10] |
 | 4b | Custo do API Gateway | idem | $1/M + $10 → **$0,10/M + $30/réplica** | capacidade por réplica = autogerenciado; a $1/M dominava a F2 (§3.1) |
-| 5 | Teto do Ultimato | `rogue/rules.ts` (v2) | `600 + 0,9 × rps` → **`400 + 0,5 × rps`** | com os custos novos, desenho bom em 46–64 % do teto (§5.2) |
+| 5 | Teto do Ultimato | `rogue/rules.ts` (v2) | `600 + 0,9 × rps` → `400 + 0,5 × rps` → **`300 + 0,35 × rps`** | `400 + 0,5` deixava o desenho bom em 46–64 % do teto (§5.2) e o `greedy` vencia 65 %; decisão do usuário (sessão 11): `300 + 0,35`, `greedy` em 29 % (`ROGUE-BALANCE.md`). O v2 mudou no lugar porque o Ultimato nunca foi jogado no ar |
 | 6 | Viralizou por grau | catálogo de maldições (v2) | ×2 / ×3 / ×5 → **×1,5 / ×2 / ×3** | ×2 no grau I mata o greedy de 55 % (§5.3) |
 | 7 | Dano de budget | `rogue/score.ts` (v2) | linear, satura em queima 4× → **`min(60, round(15 × log2(queima)))`** | alinha com 14,4× do SRE [23] |
 | 8 | Dano de p99 | idem | `5⌈s/6⌉` → **`5⌈(s − 6)/6⌉` para s > 6** | coerente com a tolerância de 6 s da onda limpa |

@@ -5,7 +5,7 @@ exports[`runWave > returns the same result for the same input 1`] = `
   "availabilityMin": 77.012,
   "bottleneckLabel": null,
   "budgetUsedPct": 3185.8,
-  "capUsd": 2600,
+  "capUsd": 1840,
   "costUsd": 1076,
   "damage": {
     "budget": 60,

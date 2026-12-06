@@ -2,8 +2,8 @@
 
 > Gerado por `npx tsx scripts/rogue-sim.ts --seeds 200` (ruleset `v2`). Não edite à mão: rode o script de novo.
 
-Ruleset `v2`: carga `1000 × 1,45^(r−1)`, Tesouro (teto) `400 + 0,5 × rps` + bônus, SLO 99,5 % / p99 300 ms, Integridade 100.
-200 sementes por bot (sementes `7919 × i`), 4 bots, mais a mesma rodada sem Bênçãos: 43,5 s no total (idle 2,7 s, greedy 6,2 s, cache-first 6,5 s, textbook 7,3 s).
+Ruleset `v2`: carga `1000 × 1,45^(r−1)`, Tesouro (teto) `300 + 0,35 × rps` + bônus, SLO 99,5 % / p99 300 ms, Integridade 100.
+200 sementes por bot (sementes `7919 × i`), 4 bots, mais a mesma rodada sem Bênçãos: 52,4 s no total (idle 4,8 s, greedy 8,9 s, cache-first 8,4 s, textbook 7,6 s).
 
 ## Bots
 
@@ -18,40 +18,40 @@ Ruleset `v2`: carga `1000 × 1,45^(r−1)`, Tesouro (teto) `400 + 0,5 × rps` + 
 | Bot | Vitória | Saque | Quebra | Rodada da quebra (mediana) | Rodada do saque (mediana) | Ondas Limpas | Pontuação média |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 0% | 0% | 100% | 5 | — | 59% | 421 |
-| `greedy` | 65% | 18% | 17% | 10 | 6 | 90% | 11556 |
-| `cache-first` | 68% | 17% | 15% | 10 | 6 | 91% | 12038 |
-| `textbook` | 56% | 24% | 21% | 10 | 6 | 88% | 9917 |
+| `greedy` | 29% | 31% | 40% | 6 | 6 | 82% | 5985 |
+| `cache-first` | 34% | 31% | 36% | 6 | 6 | 83% | 6694 |
+| `textbook` | 24% | 52% | 24% | 6 | 6 | 82% | 5272 |
 
 ### Rodada em que a corrida termina (todas as causas)
 
 | Bot | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | 0 | 0 | 0 | 11 | 124 | 65 | 0 | 0 | 0 | 0 |
-| `greedy` | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 31 | 0 | 149 |
-| `cache-first` | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 28 | 0 | 152 |
-| `textbook` | 0 | 0 | 0 | 4 | 0 | 31 | 0 | 33 | 0 | 132 |
+| `greedy` | 0 | 0 | 0 | 1 | 0 | 87 | 0 | 27 | 0 | 85 |
+| `cache-first` | 0 | 0 | 0 | 1 | 0 | 83 | 0 | 25 | 0 | 91 |
+| `textbook` | 0 | 0 | 0 | 30 | 0 | 83 | 0 | 34 | 0 | 53 |
 
 ## Tesouro (teto de custo)
 
 | Rodada | RPS | Teto sem bônus |
 | --- | --- | --- |
-| 1 | 1000 | $900 |
-| 2 | 1450 | $1125 |
-| 3 | 2100 | $1450 |
-| 4 | 3050 | $1925 |
-| 5 | 4400 | $2600 |
-| 6 | 6400 | $3600 |
-| 7 | 9300 | $5050 |
-| 8 | 13500 | $7150 |
-| 9 | 19550 | $10175 |
-| 10 | 28350 | $14575 |
+| 1 | 1000 | $650 |
+| 2 | 1450 | $808 |
+| 3 | 2100 | $1035 |
+| 4 | 3050 | $1368 |
+| 5 | 4400 | $1840 |
+| 6 | 6400 | $2540 |
+| 7 | 9300 | $3555 |
+| 8 | 13500 | $5025 |
+| 9 | 19550 | $7143 |
+| 10 | 28350 | $10223 |
 
 | Bot | Custo/teto médio | Ondas em que o teto parou o bot | Dano de custo (total) |
 | --- | --- | --- | --- |
-| `idle` | 40 % | 0% | 0 |
-| `greedy` | 59 % | 7% | 0 |
-| `cache-first` | 58 % | 6% | 0 |
-| `textbook` | 83 % | 11% | 0 |
+| `idle` | 55 % | 0% | 0 |
+| `greedy` | 72 % | 17% | 0 |
+| `cache-first` | 72 % | 16% | 0 |
+| `textbook` | 86 % | 18% | 0 |
 
 ## Maldições: pick rate e dano previsto ao escolher
 
@@ -59,92 +59,78 @@ Pick rate = escolhida ÷ oferecida (todas as mãos de todos os bots). Dano = dan
 
 | Maldição | Oferecida | Escolhida | Pick rate | Dano médio | Dano máx. no grau I (`textbook`) |
 | --- | --- | --- | --- | --- | --- |
-| `az_outage` | 72 | 57 | 79% | 2,1 | 6 |
-| `bad_peering` | 427 | 41 | 10% | 0,0 | 0 |
-| `bot_swarm` | 339 | 47 | 14% | 0,0 | 0 |
-| `cache_node_loss` | 6 | 3 | 50% | 0,0 | 0 |
-| `cache_stampede` | 16 | 14 | 88% | 1,4 | 0 |
-| `cdn_purge` | 8 | 2 | 25% | 5,0 | 10 |
-| `cfo_audit` | 204 | 90 | 44% | 0,0 | 0 |
-| `crash_compute` | 558 | 33 | 6% | 33,1 | 0 |
+| `az_outage` | 43 | 23 | 53% | 0,3 | 6 |
+| `bad_peering` | 395 | 30 | 8% | 0,0 | 0 |
+| `bot_swarm` | 304 | 45 | 15% | 0,3 | 15 |
+| `cache_node_loss` | 9 | 7 | 78% | 0,0 | 0 |
+| `cache_stampede` | 13 | 10 | 77% | 1,9 | 0 |
+| `cdn_purge` | 5 | 1 | 20% | 35,0 | 35 |
+| `cfo_audit` | 256 | 113 | 44% | 0,0 | 0 |
+| `crash_compute` | 495 | 34 | 7% | 36,9 | 57 |
 | `disk_corruption` | 213 | 18 | 8% | 0,0 | — |
-| `eviction_storm` | 30 | 11 | 37% | 0,0 | 0 |
-| `flaky_link` | 550 | 54 | 10% | 2,9 | 0 |
-| `healthcheck_off` | 397 | 29 | 7% | 0,5 | — |
-| `hot_key` | 245 | 80 | 33% | 0,0 | 0 |
-| `iops_ceiling` | 247 | 160 | 65% | 0,3 | 4 |
-| `latency_slo` | 728 | 475 | 65% | 0,1 | 30 |
-| `memory_leak` | 486 | 206 | 42% | 0,9 | 15 |
-| `missing_index` | 706 | 153 | 22% | 0,0 | 0 |
-| `noisy_neighbor` | 654 | 290 | 44% | 0,0 | 0 |
-| `primary_failover` | 187 | 114 | 61% | 1,3 | 41 |
-| `region_outage` | 1 | 1 | 100% | 0,0 | 0 |
-| `replica_lag` | 341 | 136 | 40% | 0,7 | 3 |
-| `sla_contract` | 187 | 128 | 68% | 0,7 | 1 |
-| `traffic_surge` | 446 | 70 | 16% | 3,5 | 0 |
-| `vendor_freeze` | 71 | 26 | 37% | 0,0 | 0 |
-| `write_burst` | 353 | 125 | 35% | 0,0 | 0 |
-| `zombie_instance` | 508 | 180 | 35% | 0,5 | 48 |
+| `eviction_storm` | 20 | 2 | 10% | 0,0 | 0 |
+| `flaky_link` | 474 | 54 | 11% | 4,1 | 41 |
+| `healthcheck_off` | 377 | 27 | 7% | 0,8 | 9 |
+| `hot_key` | 154 | 38 | 25% | 0,0 | 0 |
+| `iops_ceiling` | 218 | 128 | 59% | 0,5 | 60 |
+| `latency_slo` | 674 | 448 | 66% | 0,0 | 0 |
+| `memory_leak` | 404 | 179 | 44% | 0,5 | 43 |
+| `missing_index` | 648 | 70 | 11% | 0,9 | 60 |
+| `noisy_neighbor` | 578 | 275 | 48% | 0,3 | 60 |
+| `primary_failover` | 145 | 83 | 57% | 1,1 | 41 |
+| `replica_lag` | 304 | 110 | 36% | 0,5 | 43 |
+| `sla_contract` | 133 | 95 | 71% | 0,8 | 0 |
+| `traffic_surge` | 379 | 50 | 13% | 4,6 | 0 |
+| `vendor_freeze` | 19 | 2 | 11% | 0,0 | — |
+| `write_burst` | 301 | 110 | 37% | 0,5 | 60 |
+| `zombie_instance` | 426 | 149 | 35% | 0,6 | 5 |
 
 ## Bênçãos (T27)
 
 | Bênção | Oferecida | Escolhida | Pick rate |
 | --- | --- | --- | --- |
-| `accepted_answer` | 159 | 0 | 0% |
-| `autoscaling` | 136 | 56 | 41% |
-| `calm_oncall` | 60 | 0 | 0% |
-| `canary` | 11 | 5 | 45% |
-| `circuit_breaker_boon` | 15 | 15 | 100% |
-| `coffee` | 287 | 102 | 36% |
-| `dark_mode` | 259 | 0 | 0% |
-| `feature_flag` | 556 | 199 | 36% |
-| `friday_freeze` | 469 | 0 | 0% |
-| `load_test` | 294 | 0 | 0% |
-| `pair_programming` | 103 | 22 | 21% |
-| `postmortem` | 6 | 1 | 17% |
-| `pre_scale` | 251 | 112 | 45% |
-| `right_index` | 215 | 98 | 46% |
-| `rollback` | 287 | 0 | 0% |
-| `rubber_duck` | 290 | 0 | 0% |
-| `runbook` | 45 | 24 | 53% |
-| `staff_oncall` | 62 | 25 | 40% |
-| `warm_cache` | 8 | 2 | 25% |
+| `accepted_answer` | 125 | 0 | 0% |
+| `autoscaling` | 76 | 29 | 38% |
+| `calm_oncall` | 111 | 0 | 0% |
+| `canary` | 10 | 4 | 40% |
+| `circuit_breaker_boon` | 15 | 7 | 47% |
+| `coffee` | 224 | 81 | 36% |
+| `dark_mode` | 253 | 0 | 0% |
+| `feature_flag` | 475 | 132 | 28% |
+| `friday_freeze` | 398 | 0 | 0% |
+| `load_test` | 284 | 0 | 0% |
+| `pair_programming` | 64 | 7 | 11% |
+| `postmortem` | 7 | 5 | 71% |
+| `pre_scale` | 177 | 69 | 39% |
+| `right_index` | 270 | 116 | 43% |
+| `rollback` | 241 | 0 | 0% |
+| `rubber_duck` | 264 | 0 | 0% |
+| `runbook` | 37 | 13 | 35% |
+| `staff_oncall` | 24 | 7 | 29% |
+| `warm_cache` | 8 | 0 | 0% |
 
 | Bot | Rodada final média com Bênçãos | Sem Bênçãos (sempre pula) | Pulos com Bênçãos |
 | --- | --- | --- | --- |
 | `idle` | 5,27 | 5,11 | 62 |
-| `greedy` | 9,29 | 9,19 | 142 |
-| `cache-first` | 9,32 | 9,21 | 142 |
-| `textbook` | 8,93 | 8,94 | 164 |
+| `greedy` | 7,96 | 7,74 | 167 |
+| `cache-first` | 8,06 | 7,80 | 161 |
+| `textbook` | 7,10 | 7,06 | 161 |
 
 ## Metas do design §7.2
 
 | Meta | Medido | Situação |
 | --- | --- | --- |
 | `idle` quebra até a rodada 5 em todas as sementes | 135/200 terminam até a R5 (100% quebradas) | **não cumpre** |
-| `greedy` passa da rodada 6 na maioria, raramente vence | 90% passam da R6; 65% vencem | **não cumpre** |
-| `textbook` vence numa fração pequena, só com males menores | 56% vencem; sempre o mal menor: sim | **não cumpre** |
-| Nenhuma maldição isolada > 40 de dano no `textbook` grau I | máximo 48 | **não cumpre** |
+| `greedy` passa da rodada 6 na maioria, raramente vence | 56% passam da R6; 29% vencem | **não cumpre** |
+| `textbook` vence numa fração pequena, só com males menores | 24% vencem; sempre o mal menor: sim | cumpre |
+| Nenhuma maldição isolada > 40 de dano no `textbook` grau I | máximo 60 | **não cumpre** |
 
 ## Leitura
 
-- O teto do `v2` quase não segura o `greedy`: o Tesouro o para em 7 % das ondas e ele vence 65% das corridas só somando réplicas onde a previsão da aba Ultimato aponta. A corrida não é impossível nem trivial (o `idle` sempre quebra), mas fica fácil para quem itera na previsão. Os bots têm previsão perfeita e tentam até 14 vezes por rodada, então a taxa de vitória de quem joga de verdade deve ser menor.
-- Mudar o teto muda custo/teto, dano de custo e o bônus de eficiência de cada onda: corridas já gravadas no ruleset publicado dariam outra pontuação no replay. Por isso nenhum número foi trocado aqui; um teto novo exige um ruleset novo (`v3`) ao lado do atual, com o replay de cada corrida usando o ruleset com que foi jogada. A tabela de teto alternativo abaixo (quando o script roda com `--proposal-cap`) mostra o candidato que deixa o `greedy` passar da R6 na maioria sem vencer quase sempre.
+- Com o Tesouro do `v2` o teto para o `greedy` em 17 % das ondas e ele vence 29% das corridas só somando réplicas onde a previsão da aba Ultimato aponta. O `idle` sempre quebra, então a corrida não é trivial; os bots têm previsão perfeita e tentam até 14 vezes por rodada, então a taxa de vitória de quem joga de verdade deve ser menor.
+- O teto era `400 + 0,5 × rps` (o `greedy` vencia 65 %, o `textbook` 56 %). Como o Ultimato nunca foi jogado no ar (UI atrás de `VITE_ULTIMATUM_ENABLED`), não há corrida gravada para preservar e o `v2` foi alterado no lugar, sem `v3`. Rode com `--proposal-cap 400,0.5` para comparar com o teto antigo.
+- Os bônus de Tesouro ficaram como estavam: a recompensa "Tesouro: +$X" é fixa por perigo e rodada e os Créditos de nuvem multiplicam o teto (×1,12), e nenhuma linha deste relatório aponta excesso (dano de custo 0, `greedy` perto do alvo). Se o Tesouro ganho começar a anular o teto, o ajuste previsto é ×0,7 na recompensa.
 - Bênçãos sem efeito na previsão da onda (as de Integridade, runa, Encruzilhada e carga de Rollback) aparecem com 0 % porque o bot só escolhe pelo dano evitado previsto; isso é limite do bot, não prova de Bênção fraca.
 - O `cache-first` quase não difere do `greedy` porque a runa de Cache depende da recompensa da carta, e os bots escolhem pelo mal menor, não pela recompensa.
 
-## Tesouro alternativo (só simulação, nada publicado)
-
-Mesmos bots e sementes com outro teto, trocado em memória. Serve para decidir um ruleset novo; o `v2` não muda.
-
-| Teto | Bot | Vitória | Saque | Quebra | Passa da R6 | Custo/teto médio | Teto parou o bot |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 300 + 0,35 × rps | `idle` | 0% | 0% | 100% | 0% | 55 % | 0% |
-| 300 + 0,35 × rps | `greedy` | 29% | 31% | 40% | 56% | 72 % | 17% |
-| 300 + 0,35 × rps | `cache-first` | 34% | 31% | 36% | 58% | 72 % | 16% |
-| 300 + 0,35 × rps | `textbook` | 24% | 52% | 24% | 44% | 86 % | 18% |
-| 250 + 0,30 × rps | `idle` | 0% | 0% | 100% | 0% | 65 % | 0% |
-| 250 + 0,30 × rps | `greedy` | 14% | 33% | 53% | 37% | 79 % | 23% |
-| 250 + 0,30 × rps | `cache-first` | 16% | 34% | 51% | 38% | 79 % | 22% |
-| 250 + 0,30 × rps | `textbook` | 9% | 49% | 43% | 28% | 87 % | 23% |
-
+Decisão do usuário (sessão 11): teto 300 + 0,35×rps.

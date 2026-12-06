@@ -246,7 +246,7 @@ Entrada: desenho selado, `RunState`, ruleset. Saída: `WaveResult`.
    - `budget = (1 − SLO.availability/100) × servedTotal × relicBudgetMultiplier`;
    - `budgetUsedPct = failed / budget × 100` (arredondado a 0,1);
    - `p99BreachS = Σ dt onde p99 > SLO.p99Ms`.
-7. Custo: `evaluateSimulation(g0, null)` sem caos, com descontos de relíquia por `costByNode`; teto = `600 + 0,9 × rps(r) + bonusCapUsd`, multiplicado pelos `capMultiplier` das maldições.
+7. Custo: `evaluateSimulation(g0, null)` sem caos, com descontos de relíquia por `costByNode`; teto = `300 + 0,35 × rps(r) + bonusCapUsd` (ruleset `v2`, sessão 11), multiplicado pelos `capMultiplier` das maldições.
 8. `outcome = budgetUsedPct ≤ 100 ∧ p99BreachS ≤ 6 ∧ custo ≤ teto ? 'clean' : 'wounded'`.
 9. Gargalo: `findHeadroom(g0).bottleneckLabel` (sem caos, como o AD-043).
 
@@ -496,7 +496,7 @@ Rodadas medidas com um script avulso (esbuild do `libs/shared` + `evaluateSimula
 Consequências usadas no ruleset v1:
 - **SLO base 99,5 %**: o desenho inicial fica em 99,89 % (SQL e App com disponibilidade de instância 0,999); com 99,9 % ele já começaria ferido. 99,9 % virou a maldição "Contrato de SLA".
 - **Crescimento ×1,45**: sem mexer, o desenho inicial quebra na rodada 4 (p99) e 5 (disponibilidade); com um cache, aguenta até a 5. O jogador precisa de uma melhoria relevante a cada 1–2 rodadas, o que bate com o ciclo de 2.
-- **Teto `600 + 0,9 × RPS`**: o custo do motor cresce quase linear com o RPS (custo por milhão de requests domina acima de ~2k RPS). Na rodada 1 o teto é $1.500 contra $857 do inicial (sobra para o cache, +$172); na rodada 4, $3.345 contra $1.920.
+- **Teto `600 + 0,9 × RPS`** (rascunho; hoje `300 + 0,35 × rps`, BALANCEAMENTO §10 item 5 e `ROGUE-BALANCE.md`): o custo do motor cresce quase linear com o RPS (custo por milhão de requests domina acima de ~2k RPS). Na rodada 1 o teto era $1.500 contra $857 do inicial (sobra para o cache, +$172); na rodada 4, $3.345 contra $1.920. Com os preços da AD-064 e o teto decidido, rodada 1 = $650 e rodada 4 = $1.368.
 
 ### 7.1b Exemplo trabalhado (os números dos mockups)
 

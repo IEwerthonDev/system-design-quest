@@ -39,7 +39,7 @@ export const ROGUE_RULES_V2: Ruleset = {
   crossroadsEvery: 2,
   load: { baseRps: 1000, growth: 1.45, roundTo: 50, readRatio: 80 },
   slo: { availability: 99.5, p99Ms: 300 },
-  cap: { baseUsd: 400, perRpsUsd: 0.5 },
+  cap: { baseUsd: 300, perRpsUsd: 0.35 },
   integrity: { max: 100, cleanRegen: 5 },
   wave: { seconds: 60, strikeMinStart: 10, strikeSpan: 30, strikeSeconds: 20, p99GraceS: 6 },
   damage: { budgetMax: 60, p99Step: 5, p99WindowS: 6, p99Max: 30, costStep: 5 },

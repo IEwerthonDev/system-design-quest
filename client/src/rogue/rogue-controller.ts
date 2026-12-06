@@ -278,7 +278,7 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
       draft = graph;
       persist();
     },
-    nextWave: () => ({ round: state!.round, rps: roundRps(state!.round, rules), capUsd: roundCapUsd(state!.round, state!.bonusCapUsd, rules) }),
+    nextWave: () => ({ round: state!.round, rps: roundRps(state!.round, rules), capUsd: Math.round(roundCapUsd(state!.round, state!.bonusCapUsd, rules)) }),
     forecast(graph) {
       const s = state!;
       if (s.status === 'ended') return null;
