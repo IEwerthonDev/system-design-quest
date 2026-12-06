@@ -141,6 +141,61 @@ test.describe('mobile canvas (MOBILE.md §6)', () => {
     await expect(page.getByTestId('component-palette')).toHaveClass(/sdq-palette--collapsed/);
   });
 
+  test('a pending connection is cancelled by touch: Cancel button or a tap on empty canvas, no edge created', async ({ page }) => {
+    await openMission(page);
+    await seed(page);
+    const linking = () => page.evaluate(() => window.__GAME_STATE__.canvasInteraction.linkingFromId);
+    const edges = () => page.evaluate(() => window.__GAME_STATE__.graph.edges.length);
+    const before = await edges();
+    const hint = page.getByTestId('blueprint-link-hint');
+    const cancel = page.getByTestId('blueprint-link-cancel');
+
+    await page.locator('[data-node-id="app"] [data-handle="out"]').tap();
+    await expect.poll(linking).toBe('app');
+    await expect(hint).toBeVisible();
+    await expect(hint).toContainText('Toque em outro componente pra conectar');
+    await expect(hint).not.toContainText('Esc');
+    const box = (await cancel.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await cancel.tap();
+    await expect.poll(linking).toBeNull();
+    await expect(hint).toBeHidden();
+    expect(await edges()).toBe(before);
+
+    await page.locator('[data-node-id="app"] [data-handle="out"]').tap();
+    await expect.poll(linking).toBe('app');
+    const empty = await page.evaluate(() => {
+      const host = document.getElementById('blueprint-root')!;
+      const r = host.getBoundingClientRect();
+      for (let y = r.top + 20; y < r.bottom - 20; y += 16) {
+        for (let x = r.left + 20; x < r.right - 20; x += 16) {
+          const el = document.elementFromPoint(x, y) as HTMLElement | null;
+          if (!el || !host.contains(el)) continue;
+          if (el.closest('.sdq-node, [data-edge-id], .sdq-blueprint-zoom, .sdq-blueprint-link-hint, button, a, [role="button"]')) continue;
+          return { x, y };
+        }
+      }
+      return null;
+    });
+    expect(empty).not.toBeNull();
+    await page.touchscreen.tap(empty!.x, empty!.y);
+    await expect.poll(linking).toBeNull();
+    expect(await edges()).toBe(before);
+  });
+
+  test('Back cancels a pending connection on touch and stays in the game', async ({ page }) => {
+    await openMission(page);
+    await seed(page);
+    const url = page.url();
+    await page.locator('[data-node-id="app"] [data-handle="out"]').tap();
+    await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.canvasInteraction.linkingFromId)).toBe('app');
+    await page.goBack();
+    await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.canvasInteraction.linkingFromId)).toBeNull();
+    expect(page.url()).toBe(url);
+    await expect(page.getByTestId('component-palette')).toBeAttached();
+  });
+
   test('rotating keeps selection, open panel, running simulation and camera, without reloading', async ({ page }) => {
     const start = page.viewportSize()!;
     test.skip(band(page) !== 'portrait' || start.width > 600, 'one rotation round trip is enough (phone in portrait)');

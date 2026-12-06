@@ -17,9 +17,10 @@ import { SDQ_COLORS } from '../theme/tokens';
 
 function createPointerEvent(
   type: string,
-  init: { clientX?: number; clientY?: number; pointerId?: number; button?: number } = {},
+  init: { clientX?: number; clientY?: number; pointerId?: number; button?: number; pointerType?: string } = {},
 ): Event {
   const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'pointerType', { value: init.pointerType ?? 'mouse' });
   Object.defineProperty(event, 'clientX', { value: init.clientX ?? 0 });
   Object.defineProperty(event, 'clientY', { value: init.clientY ?? 0 });
   Object.defineProperty(event, 'pointerId', { value: init.pointerId ?? 1 });
@@ -823,6 +824,82 @@ describe('config popover mount', () => {
     expect(canvas.getGraph().edges[0]).toMatchObject({ from: a, to: b });
     expect(window.__GAME_STATE__.canvasInteraction.linkingFromId).toBeNull();
     canvas.destroy();
+  });
+
+  describe('cancelling a pending connection without a keyboard', () => {
+    const armLink = (pointerType = 'touch') => {
+      const host = document.createElement('div');
+      Object.defineProperty(host, 'getBoundingClientRect', {
+        value: () => ({ left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 }),
+      });
+      document.body.append(host);
+      const canvas = mountBlueprintCanvas(host);
+      const a = placeComponentForTest(canvas, 'client_web', { x: 40, y: 40 });
+      placeComponentForTest(canvas, 'cdn', { x: 240, y: 40 });
+      const out = host.querySelector(`[data-testid="blueprint-node-${a}"] [data-handle="out"]`) as HTMLElement;
+      out.dispatchEvent(createPointerEvent('pointerdown', { clientX: 100, clientY: 60, pointerType }));
+      window.dispatchEvent(createPointerEvent('pointerup', { clientX: 100, clientY: 60, pointerType }));
+      const hint = host.querySelector('[data-testid="blueprint-link-hint"]') as HTMLElement;
+      return { host, canvas, a, hint };
+    };
+
+    it('on touch the hint says tap, has no Esc and shows a Cancel button that ends linking with no edge', () => {
+      const { canvas, a, hint } = armLink('touch');
+      expect(window.__GAME_STATE__.canvasInteraction?.linkingFromId).toBe(a);
+      expect(hint.hidden).toBe(false);
+      expect(hint.textContent).toContain('Toque em outro componente pra conectar');
+      expect(hint.textContent).not.toMatch(/Esc/);
+      const cancel = hint.querySelector('[data-testid="blueprint-link-cancel"]') as HTMLButtonElement;
+      expect(cancel.textContent).toBe('Cancelar');
+      cancel.click();
+      expect(window.__GAME_STATE__.canvasInteraction?.linkingFromId).toBeNull();
+      expect(hint.hidden).toBe(true);
+      expect(canvas.getGraph().edges).toHaveLength(0);
+      canvas.destroy();
+    });
+
+    it('with a mouse the hint keeps "Esc cancela" and still shows Cancel', () => {
+      const { canvas, hint } = armLink('mouse');
+      expect(hint.textContent).toContain('Esc cancela');
+      expect(hint.querySelector('[data-testid="blueprint-link-cancel"]')).toBeTruthy();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(window.__GAME_STATE__.canvasInteraction?.linkingFromId).toBeNull();
+      canvas.destroy();
+    });
+
+    it('a tap on empty canvas cancels, a pan keeps the connection armed', () => {
+      const { host, canvas, a } = armLink('touch');
+      host.dispatchEvent(createPointerEvent('pointerdown', { clientX: 500, clientY: 400, pointerId: 2, pointerType: 'touch' }));
+      window.dispatchEvent(createPointerEvent('pointermove', { clientX: 560, clientY: 450, pointerId: 2, pointerType: 'touch' }));
+      window.dispatchEvent(createPointerEvent('pointerup', { clientX: 560, clientY: 450, pointerId: 2, pointerType: 'touch' }));
+      expect(window.__GAME_STATE__.canvasInteraction?.linkingFromId).toBe(a);
+
+      host.dispatchEvent(createPointerEvent('pointerdown', { clientX: 500, clientY: 400, pointerId: 3, pointerType: 'touch' }));
+      window.dispatchEvent(createPointerEvent('pointerup', { clientX: 502, clientY: 401, pointerId: 3, pointerType: 'touch' }));
+      expect(window.__GAME_STATE__.canvasInteraction?.linkingFromId).toBeNull();
+      expect(canvas.getGraph().edges).toHaveLength(0);
+      canvas.destroy();
+    });
+
+    it('Back (popstate) cancels a touch connection instead of leaving', async () => {
+      await new Promise((r) => setTimeout(r, 0));
+      const { canvas } = armLink('touch');
+      expect((history.state as { sdqLinking?: boolean } | null)?.sdqLinking).toBe(true);
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+      expect(window.__GAME_STATE__.canvasInteraction?.linkingFromId).toBeNull();
+      expect(canvas.getGraph().edges).toHaveLength(0);
+      canvas.destroy();
+    });
+
+    it('the hint follows the locale', async () => {
+      const { setLocale } = await import('../i18n/locale');
+      const { canvas, hint } = armLink('touch');
+      setLocale('en');
+      expect(hint.textContent).toContain('Tap another component to connect');
+      expect(hint.querySelector('[data-testid="blueprint-link-cancel"]')?.textContent).toBe('Cancel');
+      setLocale('pt-BR');
+      canvas.destroy();
+    });
   });
 
   it('rejects invalid pair links and keeps linking armed', () => {

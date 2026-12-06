@@ -633,6 +633,9 @@ export type UiStringKey =
   | 'canvas.zoomOut'
   | 'canvas.fit'
   | 'canvas.fitHint'
+  | 'canvas.linkHintTouch'
+  | 'canvas.linkHintDesktop'
+  | 'canvas.linkCancel'
   | 'canvas.brandHome'
   | 'sim.ingress'
   | 'sim.clock'
@@ -1232,6 +1235,9 @@ export const CATALOG_EN: UiCatalog = {
   'canvas.zoomOut': "Zoom out",
   'canvas.fit': "Fit",
   'canvas.fitHint': "Fit the whole drawing on screen (F)",
+  'canvas.linkHintTouch': "Tap another component to connect",
+  'canvas.linkHintDesktop': "Click another component to connect · Esc cancels",
+  'canvas.linkCancel': "Cancel",
   'canvas.brandHome': "Systems Grimoire — back to the missions",
   'sim.ingress': "Incoming traffic",
   'sim.clock': "Simulated time",

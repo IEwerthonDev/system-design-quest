@@ -79,7 +79,7 @@ Players connect components without live visual feedback and without guidance on 
 | Assumption | Rationale |
 | ---------- | --------- |
 | Invalid pairs cannot be created; warn pairs can | Matches “não for possível” vs “não fizer sentido” |
-| Background pan does not cancel linking | Fixes mobile miss-tap cancel |
+| Background pan does not cancel linking; a still tap on empty canvas, the hint's Cancel button, Esc or Android Back do | Phones have no Esc; a pan with the finger still keeps the link armed |
 | Evaluate sim even when not running for findings | Mentor + findings useful in Study Mode |
 | ~50% write relief on async MQ path | Pedagogical, not queue-theory exact |
 | Skip full i18n / session reopen UX beyond judge hydrate | Keep feature shippable |

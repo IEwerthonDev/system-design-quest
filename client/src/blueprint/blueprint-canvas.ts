@@ -182,6 +182,19 @@ function injectBlueprintStyles(): void {
       text-align: center;
       box-shadow: 0 8px 24px rgba(0,0,0,0.35);
       pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .sdq-blueprint-link-hint__cancel {
+      pointer-events: auto;
+      flex: none;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 16px;
+      font-size: 14px;
+      touch-action: manipulation;
     }
     .sdq-blueprint-link-hint[hidden] {
       display: none !important;
@@ -327,6 +340,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   let spaceHeld = false;
   const touches = new Map<number, { x: number; y: number }>();
   let pinch: { dist: number; worldX: number; worldY: number; scale: number } | null = null;
+  let bgTap: { pointerId: number; x: number; y: number } | null = null;
   let linkGesture: {
     pointerId: number;
     x: number;
@@ -442,18 +456,67 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   linkHint.className = 'sdq-blueprint-link-hint';
   linkHint.setAttribute('data-testid', 'blueprint-link-hint');
   linkHint.hidden = true;
-  linkHint.textContent = 'Toque em outro componente para conectar · Esc cancela';
+  linkHint.setAttribute('role', 'status');
+  const linkHintText = document.createElement('span');
+  linkHintText.setAttribute('data-testid', 'blueprint-link-hint-text');
+  const linkCancel = document.createElement('button');
+  linkCancel.type = 'button';
+  linkCancel.className = 'sdq-btn sdq-btn--primary sdq-blueprint-link-hint__cancel';
+  linkCancel.setAttribute('data-testid', 'blueprint-link-cancel');
+  linkHint.append(linkHintText, linkCancel);
   root.append(linkHint);
 
-  const setLinking = (fromId: string | null): void => {
+  const coarsePointer = (): boolean =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  let linkByTouch = false;
+  let linkHistoryEntry = false;
+  let skipLinkPop = false;
+  const labelLinkHint = (): void => {
+    linkHintText.textContent = t(linkByTouch ? 'canvas.linkHintTouch' : 'canvas.linkHintDesktop');
+    linkCancel.textContent = t('canvas.linkCancel');
+  };
+
+  /** On touch, Back (Android) cancels a pending connection: one same-URL history entry while it is armed. */
+  const setLinking = (fromId: string | null, touch = false): void => {
+    const wasLinking = linkingFrom !== null;
     linkingFrom = fromId;
     linkHint.hidden = !fromId;
-    if (!fromId) {
+    if (fromId) {
+      linkByTouch = touch || coarsePointer();
+      labelLinkHint();
+      if (!wasLinking && linkByTouch && !linkHistoryEntry && typeof window.history?.pushState === 'function') {
+        window.history.pushState({ ...(window.history.state as object | null), sdqLinking: true }, '');
+        linkHistoryEntry = true;
+      }
+    } else {
       linkGesture = null;
       edgeLayer.setPreview(null);
+      if (linkHistoryEntry) {
+        linkHistoryEntry = false;
+        if ((window.history.state as { sdqLinking?: boolean } | null)?.sdqLinking) {
+          skipLinkPop = true;
+          window.history.back();
+        }
+      }
     }
     publishInteraction();
   };
+  const onLinkPop = (): void => {
+    if (skipLinkPop) {
+      skipLinkPop = false;
+      return;
+    }
+    if (!linkHistoryEntry) return;
+    linkHistoryEntry = false;
+    if (linkingFrom) setLinking(null);
+  };
+  window.addEventListener('popstate', onLinkPop);
+  linkCancel.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  linkCancel.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    setLinking(null);
+  });
+  window.addEventListener(LOCALE_CHANGE_EVENT, labelLinkHint);
 
   const viewListeners = new Set<(zoom: number) => void>();
   /** Card size changes with semantic zoom, so edge anchors are measured again when it flips. */
@@ -964,7 +1027,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       onOutHandleDown: (id, ev) => {
         ev.stopPropagation();
         if (locked) return;
-        setLinking(id);
+        setLinking(id, ev.pointerType === 'touch' || ev.pointerType === 'pen');
         linkGesture = {
           pointerId: ev.pointerId,
           x: ev.clientX,
@@ -1119,6 +1182,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   };
 
   const onPointerUp = (ev: PointerEvent): void => {
+    const tap = bgTap;
+    bgTap = null;
     if (touches.delete(ev.pointerId) && touches.size < 2 && pinch) {
       pinch = null;
       panning = false;
@@ -1129,7 +1194,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     if (linkingFrom && linkGesture && ev.pointerId === linkGesture.pointerId) {
       if (linkGesture.moved) {
         tryCompleteLink(ev.clientX, ev.clientY);
-        // Keep linking armed on failed drop so the player can retry or Esc.
+        // Keep linking armed on failed drop so the player can retry or cancel.
         linkGesture = null;
         if (linkingFrom) {
           updateLinkPreview(ev.clientX, ev.clientY);
@@ -1151,7 +1216,11 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
 
     if (linkingFrom) {
       // Second-tap completion is handled in onSelect via completeLinkTo.
-      tryCompleteLink(ev.clientX, ev.clientY);
+      const linked = tryCompleteLink(ev.clientX, ev.clientY);
+      // A tap on empty canvas cancels; a pan (finger moved) keeps the connection armed.
+      if (!linked && tap && tap.pointerId === ev.pointerId && Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) < 10) {
+        setLinking(null);
+      }
     }
     if (wasDragging) {
       history.push(graph);
@@ -1202,6 +1271,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
           wasDragging = false;
           panning = false;
           if (linkGesture) setLinking(null);
+          bgTap = null;
           const [a, b] = [...touches.values()];
           const rect = root.getBoundingClientRect();
           const midX = (a!.x + b!.x) / 2 - rect.left;
@@ -1237,7 +1307,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       intentPopover.close();
       selectedNodeId = null;
       selectedEdgeId = null;
-      // Do not clear linking on background pan — Esc cancels (mobile miss-tap safe).
+      bgTap = linkingFrom ? { pointerId: ev.pointerId, x: ev.clientX, y: ev.clientY } : null;
       for (const c of cards.values()) {
         c.setSelected(false);
       }
@@ -1310,7 +1380,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
         ? []
         : [
             { id: 'duplicate', label: t('canvas.ctx.duplicate'), run: () => duplicateNode(id) },
-            { id: 'link', label: t('canvas.ctx.link'), run: () => setLinking(id) },
+            { id: 'link', label: t('canvas.ctx.link'), run: () => setLinking(id, true) },
             { id: 'delete', label: t('canvas.ctx.delete'), danger: true, run: () => deleteNodeById(id) },
           ]),
     ]);
@@ -1673,6 +1743,10 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       viewListeners.clear();
       selectionListeners.clear();
       window.removeEventListener(LOCALE_CHANGE_EVENT, labelZoomBar);
+      window.removeEventListener(LOCALE_CHANGE_EVENT, labelLinkHint);
+      window.removeEventListener('popstate', onLinkPop);
+      if (linkHistoryEntry && (window.history.state as { sdqLinking?: boolean } | null)?.sdqLinking) window.history.back();
+      linkHistoryEntry = false;
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointermove', onPressMove, { capture: true });

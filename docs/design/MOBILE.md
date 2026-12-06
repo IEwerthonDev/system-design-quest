@@ -71,6 +71,7 @@ Cada faixa é exclusiva: os blocos de celular em pé e tablet deitado têm `min-
 | Toque longo no fundo | menu: Colar · Adicionar aqui… · Enquadrar | |
 | Arrastar um nó | move | começa só depois de 8px, pra não brigar com o toque |
 | Arrastar a porta de saída | cria aresta | a porta tem área de toque de 44px, desenhada em 10px |
+| Tocar a porta de saída e depois outro nó | cria aresta | enquanto a ligação está armada, o aviso mostra "Cancelar" (44px); tocar no fundo vazio (sem arrastar) ou no Voltar do Android também cancela; arrastar o fundo só faz pan |
 | **Arrastar runa do Grimório** | coloca no canvas | `m-arrastar`: o fantasma segue o dedo; soltar em cima de um nó liga a runa a ele (contorno tracejado no alvo + texto na linha de status); soltar no vazio só coloca |
 
 Deitado, a gaveta do Grimório **não tem scrim** e o canvas continua visível à direita dela: arrastar a runa da gaveta pro canvas é um gesto só. Em pé, a folha recolhe pra alça quando o dedo sai dela arrastando uma runa, e volta ao soltar. Tocar numa runa (sem arrastar) continua adicionando ao lado do nó selecionado.
