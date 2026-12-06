@@ -7,6 +7,8 @@ import {
   isArchivedProblemId,
   localizeProblem,
   SANDBOX_PROBLEM_ID,
+  parseSeed,
+  utcDay,
   type ArchitectureGraph,
   type ProgressState,
 } from '@sdq/shared';
@@ -28,6 +30,8 @@ import { mountProfilePanel } from './profile-panel';
 import { dailyDiagnosis } from '../diagnosis/daily-diagnosis';
 import { landingPath } from '../routing/routes';
 import { ULTIMATUM_ENABLED } from '../landing/facts';
+import { savedRunSummary, type RogueStart } from '../rogue/rogue-controller';
+import { randomSeed } from '../rogue/rogue-start';
 import {
   archiveRows,
   boardSummary,
@@ -50,6 +54,8 @@ export interface LibrarySelection {
   graph?: ArchitectureGraph;
   /** One-line notice shown over the lab when it opens. */
   notice?: string;
+  /** Ultimato (mode `rogue`): which run to open. */
+  rogue?: RogueStart;
 }
 
 export interface LocalDraftSummary {
@@ -81,8 +87,6 @@ export interface ProblemLibraryCallbacks {
   now?: () => Date;
   /** VITE_ULTIMATUM_ENABLED by default; off shows "Em breve". */
   ultimatumEnabled?: boolean;
-  /** Opens the Ultimato once it is unlocked; without it the board shows no button. */
-  onOpenUltimatum?: () => void;
 }
 
 export interface ProblemLibraryPanel {
@@ -221,6 +225,13 @@ function injectLibraryStyles(root: HTMLElement): void {
     .sdq-library__mode h2 svg { width: 18px; height: 18px; color: var(--g-ash); }
     .sdq-library__mode p { margin: 0; font-size: 15px; color: var(--g-ash); max-width: 46ch; }
     .sdq-library__mode .sdq-btn { justify-self: start; }
+    .sdq-library__seed { display: grid; gap: 4px; }
+    .sdq-library__seed label { font: 500 14px var(--g-font-body); color: var(--g-ash); }
+    .sdq-library__seed-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .sdq-library__seed input { flex: 1 1 140px; min-width: 0; max-width: 220px; min-height: var(--g-touch); padding: 0 10px; background: var(--g-stone); color: var(--g-bone); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); font: 500 15px var(--g-font-mono); }
+    .sdq-library__seed input[aria-invalid="true"] { border-color: var(--g-hot); }
+    .sdq-library__mode .sdq-library__seed-hint { font-size: 13px; color: var(--g-dust); }
+    .sdq-library__mode .sdq-library__seed-error { font-size: 14px; color: var(--g-hot); }
     .sdq-library__today { display: grid; gap: 2px; padding: 10px 12px; background: var(--g-stone); border: 1px solid var(--g-line-iron); border-radius: var(--g-r-panel); }
     .sdq-library__today small { font: 500 12px var(--g-font-mono); color: var(--g-dust); }
     .sdq-library__today small .sdq-library__kind { font: 700 13px var(--g-font-body); }
@@ -936,15 +947,77 @@ export function mountProblemLibrary(
     const parts: HTMLElement[] = [h, blurb];
     if (gate.status === 'soon') parts.push(whyLine('library-ultimatum-why', tl('board.ult.soonWhy'), gate.requires));
     if (gate.status === 'locked') parts.push(whyLine('library-ultimatum-lock', tl('board.lock'), gate.requires));
+    if (gate.status !== 'soon') {
+      const tag = document.createElement('span');
+      tag.className = 'sdq-library__tag';
+      tag.setAttribute('data-testid', 'library-ultimatum-new');
+      tag.textContent = tl('rogue.board.newTag');
+      h.append(tag);
+    }
     if (gate.status === 'open') {
       const ready = document.createElement('p');
       ready.setAttribute('data-testid', 'library-ultimatum-ready');
       ready.textContent = tl('board.ult.ready');
       parts.push(ready);
-      if (callbacks.onOpenUltimatum) {
-        const open = callbacks.onOpenUltimatum;
-        parts.push(actionButton('library-ultimatum-cta', tl('board.ult.cta'), () => (edgeFlags.maintenance ? syncEdgeBanner() : open())));
+      const openRun = (start: RogueStart): void => select({ problemId: SANDBOX_PROBLEM_ID, mode: 'rogue', rogue: start });
+      const saved = savedRunSummary(storage);
+      const acts = document.createElement('div');
+      acts.className = 'sdq-library__acts';
+      if (saved && !saved.ended) {
+        acts.append(
+          actionButton('library-ultimatum-resume', tl('rogue.board.resume').replace('{n}', String(saved.round)), () => openRun({ kind: 'resume' }), { primary: true }),
+        );
       }
+      const today = utcDay((callbacks.now ?? (() => new Date()))());
+      acts.append(actionButton('library-ultimatum-daily', tl('rogue.board.daily'), () => openRun({ kind: 'daily', date: today }), { primary: !saved || saved.ended }));
+      parts.push(acts);
+      const form = document.createElement('form');
+      form.className = 'sdq-library__seed';
+      form.setAttribute('data-testid', 'library-ultimatum-seed-form');
+      form.noValidate = true;
+      const label = document.createElement('label');
+      const fieldId = 'sdq-library-ult-seed';
+      label.htmlFor = fieldId;
+      label.textContent = tl('rogue.board.seedLabel');
+      const row = document.createElement('div');
+      row.className = 'sdq-library__seed-row';
+      const input = document.createElement('input');
+      input.id = fieldId;
+      input.type = 'text';
+      input.inputMode = 'numeric';
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.setAttribute('data-testid', 'library-ultimatum-seed');
+      const hint = document.createElement('p');
+      hint.id = `${fieldId}-hint`;
+      hint.className = 'sdq-library__seed-hint';
+      hint.textContent = tl('rogue.board.seedHint');
+      const error = document.createElement('p');
+      error.id = `${fieldId}-error`;
+      error.className = 'sdq-library__seed-error';
+      error.setAttribute('data-testid', 'library-ultimatum-seed-error');
+      error.setAttribute('role', 'alert');
+      error.hidden = true;
+      input.setAttribute('aria-describedby', hint.id);
+      const free = actionButton('library-ultimatum-free', tl('rogue.board.free'), () => undefined);
+      free.type = 'submit';
+      form.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const raw = input.value.trim();
+        const seed = raw === '' ? randomSeed() : parseSeed(raw);
+        if (seed === null) {
+          error.textContent = tl('rogue.board.seedInvalid');
+          error.hidden = false;
+          input.setAttribute('aria-invalid', 'true');
+          input.setAttribute('aria-describedby', `${hint.id} ${error.id}`);
+          input.focus();
+          return;
+        }
+        openRun({ kind: 'free', seed });
+      });
+      row.append(input, free);
+      form.append(label, row, hint, error);
+      parts.push(form);
     }
     ultimatumBox.replaceChildren(...parts);
   };

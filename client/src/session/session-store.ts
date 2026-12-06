@@ -81,6 +81,7 @@ function syncToGameState(session: Session, now: () => number = Date.now): void {
     canvasInteraction: previous?.canvasInteraction ?? null,
     ...(previous?.canvasView ? { canvasView: previous.canvasView } : {}),
     ...(previous?.mission && previous.problemId === session.problemId ? { mission: previous.mission, guidedStep: previous.guidedStep } : {}),
+    ...(previous?.rogue && session.mode === 'rogue' ? { rogue: previous.rogue } : {}),
   });
   for (const listener of sessionChangeListeners) {
     listener();
@@ -121,11 +122,11 @@ export function createSession(
   options: CreateSessionOptions = {},
   now: () => number = Date.now,
 ): Session {
-  const isSandbox = mode === 'sandbox' || problemId === SANDBOX_PROBLEM_ID;
+  const isSandbox = mode === 'sandbox' || mode === 'rogue' || problemId === SANDBOX_PROBLEM_ID;
   activeSession = {
     id: generateSessionId(),
     problemId: isSandbox ? SANDBOX_PROBLEM_ID : problemId,
-    mode: isSandbox ? 'sandbox' : mode,
+    mode: mode === 'rogue' ? 'rogue' : isSandbox ? 'sandbox' : mode,
     phase: isSandbox ? 'canvas' : 'briefing',
     requirements: { functional: [], nonFunctional: [] },
     graph: isSandbox

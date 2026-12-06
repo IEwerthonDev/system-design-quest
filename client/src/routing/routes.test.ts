@@ -17,6 +17,7 @@ const CASES: Array<[string, UrlParts, string | null]> = [
   ['old share link', { pathname: '/', search: '', hash: '#sdq1.abc' }, '/play#sdq1.abc'],
   ['old OAuth return', { pathname: '/', search: '?auth=ok', hash: '' }, '/play?auth=ok'],
   ['old OAuth error', { pathname: '/', search: '?auth=error', hash: '' }, '/play?auth=error'],
+  ['Ultimato seed link (RG-01.3)', { pathname: '/', search: '?ultimato=123&r=1', hash: '' }, '/play?ultimato=123&r=1'],
   ['index.html', { pathname: '/index.html', search: '', hash: '' }, '/'],
   ['game route untouched', { pathname: '/play', search: '?auth=ok', hash: '#sdq1.x' }, null],
   ['unknown route untouched', { pathname: '/nope', search: '?intro=1', hash: '' }, null],

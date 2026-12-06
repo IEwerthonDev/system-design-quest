@@ -1,0 +1,319 @@
+import { getCurse, type CurseFamily, type CurseId, type RunState } from '@sdq/shared';
+import { t, tReplace } from '../i18n/t';
+import { uiIcon } from '../theme/runes';
+import { MQ } from './breakpoints';
+import { mountBudgetPurse, type BudgetPurse } from './budget-purse';
+import { boonLabel, boonLeft, curseLabel, fmtInt, loc, relicLabel, tierText, usd } from './rogue-format';
+
+/** HUD of a run (roguelike design §11.1, mockup hud.html): bar items, curse strip, wave load and the main action. */
+export interface RogueHud {
+  /** Items for the session bar (round, Integridade, Espólio and wave, cost). */
+  root: HTMLElement;
+  /** Strip under the HUD with the active curses, boons and relics. */
+  strip: HTMLElement;
+  /** "Iniciar onda": goes where Submeter goes (header, phone tab bar, landscape right hand). */
+  action: HTMLElement;
+  actionButton: HTMLButtonElement;
+  /** "Carga da onda N (fixa)": takes the traffic controls' place in the simulation strip. */
+  waveLoad: HTMLElement;
+  render(state: RunState, cost: { costUsd: number; capUsd: number; rps: number } | null): void;
+  destroy(): void;
+}
+
+export interface RogueHudOptions {
+  onStartWave(): void;
+  onCurse(id: CurseId): void;
+  /** Rounds in the run (ruleset). */
+  rounds?: number;
+}
+
+const FAMILY_ICON: Record<CurseFamily, Parameters<typeof uiIcon>[0]> = {
+  compute: 'gear',
+  data: 'coin',
+  cache_edge: 'spiral',
+  network: 'chain-broken',
+  messaging: 'hourglass',
+  business: 'scales',
+};
+
+function injectStyles(): void {
+  if (document.getElementById('sdq-rogue-hud-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'sdq-rogue-hud-styles';
+  style.textContent = `
+    .sdq-rogue-hud { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .sdq-rogue-hud__item { display: grid; gap: 3px; min-width: 0; flex: none; }
+    .sdq-rogue-hud__k { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 500 13px var(--g-font-body); color: var(--g-dust); white-space: nowrap; }
+    .sdq-rogue-hud__k b { font: 600 13px var(--g-font-mono); color: var(--g-bone); font-variant-numeric: tabular-nums; }
+    .sdq-rogue-hud__meter { position: relative; height: 4px; background: var(--g-stone-hi); border-radius: 2px; overflow: hidden; }
+    .sdq-rogue-hud__meter span { position: absolute; inset: 0 auto 0 0; background: var(--g-ok); border-radius: 2px; }
+    .sdq-rogue-hud__item[data-state="warn"] .sdq-rogue-hud__meter span { background: var(--g-warn); }
+    .sdq-rogue-hud__item[data-state="hot"] .sdq-rogue-hud__meter span { background: var(--g-hot); }
+    .sdq-rogue-hud__item[data-state="hot"] .sdq-rogue-hud__k b { color: var(--g-hot); }
+    .sdq-rogue-hud__compact { display: none; align-items: center; gap: 6px; font: 600 13px var(--g-font-mono); color: var(--g-bone); white-space: nowrap; }
+    .sdq-rogue-hud__compact svg { width: 16px; height: 16px; color: var(--g-ok); }
+    .sdq-rogue-hud .sdq-purse { min-width: 150px; }
+    .sdq-rogue-hud__item[role="meter"] { width: 128px; }
+    @media (max-width: 1279px) and ${MQ.desktop} {
+      .sdq-rogue-hud { gap: 10px; }
+      .sdq-rogue-hud__item[role="meter"] { width: 88px; }
+      .sdq-rogue-hud__item[role="meter"] .sdq-rogue-hud__k span { display: none; }
+      .sdq-rogue-hud .sdq-purse { min-width: 0; }
+      .sdq-rogue-hud .sdq-purse__label, .sdq-rogue-hud .sdq-purse__value { display: none; }
+      .sdq-rogue-hud .sdq-purse__short { display: inline; }
+    }
+    @media ${MQ.touch} {
+      .sdq-rogue-hud { gap: 8px; }
+      .sdq-rogue-hud__item { display: none; }
+      .sdq-rogue-hud__compact { display: inline-flex; }
+      .sdq-rogue-hud .sdq-purse { min-width: 0; }
+    }
+    .sdq-rogue-strip {
+      position: fixed; top: calc(var(--cv-top) + var(--cv-hud, 0px)); left: var(--cv-left); right: var(--cv-right);
+      height: var(--cv-incident, 44px); z-index: 13; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+      background: var(--g-crypt); border-bottom: 1px solid var(--g-line-iron); overflow-x: auto; scrollbar-width: none;
+      font: 500 14px var(--g-font-body); color: var(--g-ash); box-sizing: border-box;
+    }
+    .sdq-rogue-strip[hidden] { display: none; }
+    .sdq-rogue-strip::-webkit-scrollbar { display: none; }
+    .sdq-rogue-strip__k { flex: none; color: var(--g-dust); }
+    .sdq-rogue-chip {
+      flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 10px 2px 8px;
+      border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); background: var(--g-stone); color: var(--g-bone);
+      font: 500 14px var(--g-font-body); cursor: pointer;
+    }
+    .sdq-rogue-chip:hover { border-color: var(--g-arcane-hi); }
+    .sdq-rogue-chip:focus-visible { outline: 2px solid transparent; box-shadow: var(--g-focus); }
+    .sdq-rogue-chip svg { width: 18px; height: 18px; color: var(--g-hot); }
+    .sdq-rogue-chip[data-kind="boon"] svg { color: var(--g-ok); }
+    .sdq-rogue-chip__tier { font: 600 12px var(--g-font-mono); color: var(--g-ash); }
+    .sdq-rogue-chip__when { color: var(--g-dust); }
+    .sdq-rogue-strip__relics { margin-left: auto; flex: none; color: var(--g-dust); }
+    html.sdq-rogue-on { --cv-incident: 44px; }
+    html.sdq-rogue-on #blueprint-root { top: calc(var(--cv-top) + var(--cv-hud, 0px) + var(--cv-incident, 44px)) !important; }
+    html.sdq-rogue-on .sdq-sim-controls__rps,
+    html.sdq-rogue-on .sdq-sim-controls__field--traffic,
+    html.sdq-rogue-on .sdq-sim-controls__field--rw { display: none !important; }
+    .sdq-rogue-load { display: grid; gap: 2px; font: 500 12px/1.2 var(--g-font-body); color: var(--g-dust); white-space: nowrap; }
+    .sdq-rogue-load b { font: 600 14px var(--g-font-mono); color: var(--g-bone); }
+    .sdq-cv-hud .sdq-rogue-load { order: 2; }
+    .sdq-cv-rhand .sdq-rogue-load { white-space: normal; text-align: center; justify-items: center; padding: 4px 2px; overflow-wrap: anywhere; }
+    .sdq-cv-rhand .sdq-rogue-load b { font-size: 13px; }
+    .sdq-submit-bar .sdq-submit-bar__button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .sdq-rogue-action .sdq-submit-bar__button { display: inline-flex; align-items: center; gap: 6px; }
+    .sdq-rogue-action .sdq-submit-bar__button svg { width: 18px; height: 18px; }
+    @media ${MQ.touch} {
+      html.sdq-rogue-on { --cv-incident: 52px; }
+      .sdq-rogue-chip { min-height: 44px; }
+      .sdq-rogue-chip__when, .sdq-rogue-strip__relics { display: none; }
+      .sdq-rogue-strip { padding: 0 10px; }
+    }
+  `;
+  document.head.append(style);
+}
+
+function item(className = ''): { el: HTMLElement; key: HTMLElement; value: HTMLElement; meter: HTMLElement | null } {
+  const el = document.createElement('div');
+  el.className = `sdq-rogue-hud__item ${className}`.trim();
+  const row = document.createElement('div');
+  row.className = 'sdq-rogue-hud__k';
+  const key = document.createElement('span');
+  const value = document.createElement('b');
+  row.append(key, value);
+  el.append(row);
+  return { el, key, value, meter: null };
+}
+
+export function mountRogueHud(statusSlot: HTMLElement, host: HTMLElement, options: RogueHudOptions): RogueHud {
+  const roundsTotal = options.rounds ?? 10;
+  injectStyles();
+  document.documentElement.classList.add('sdq-rogue-on');
+  const root = document.createElement('div');
+  root.className = 'sdq-rogue-hud';
+  root.setAttribute('data-testid', 'rogue-hud');
+
+  const compact = document.createElement('span');
+  compact.className = 'sdq-rogue-hud__compact';
+  compact.setAttribute('data-testid', 'rogue-hud-compact');
+  const compactText = document.createElement('span');
+  compact.append(uiIcon('seal'), compactText);
+
+  const round = item();
+  round.el.setAttribute('data-testid', 'rogue-hud-round');
+
+  const integrity = item();
+  integrity.el.setAttribute('role', 'meter');
+  integrity.el.setAttribute('aria-valuemin', '0');
+  integrity.el.setAttribute('data-testid', 'rogue-hud-integrity');
+  const meter = document.createElement('div');
+  meter.className = 'sdq-rogue-hud__meter';
+  meter.setAttribute('aria-hidden', 'true');
+  const fill = document.createElement('span');
+  meter.append(fill);
+  integrity.el.append(meter);
+
+  const spoilsRow = document.createElement('div');
+  spoilsRow.className = 'sdq-rogue-hud__k';
+  spoilsRow.setAttribute('data-testid', 'rogue-hud-spoils');
+  const spoilsKey = document.createElement('span');
+  const spoilsValue = document.createElement('b');
+  spoilsRow.append(spoilsKey, spoilsValue);
+  round.el.append(spoilsRow);
+
+  const purseHost = document.createElement('div');
+  purseHost.setAttribute('data-testid', 'rogue-hud-cost');
+  const purse: BudgetPurse = mountBudgetPurse(purseHost);
+
+  root.append(compact, round.el, integrity.el, purseHost);
+  statusSlot.prepend(root);
+
+  const strip = document.createElement('div');
+  strip.className = 'sdq-rogue-strip';
+  strip.setAttribute('role', 'region');
+  strip.setAttribute('data-testid', 'rogue-strip');
+  host.append(strip);
+
+  const action = document.createElement('div');
+  action.className = 'sdq-submit-bar sdq-rogue-action';
+  const actionButton = document.createElement('button');
+  actionButton.type = 'button';
+  actionButton.className = 'sdq-submit-bar__button';
+  actionButton.setAttribute('data-testid', 'rogue-start-wave');
+  const actionLabel = document.createElement('span');
+  actionButton.append(uiIcon('play'), actionLabel);
+  actionButton.addEventListener('click', () => options.onStartWave());
+  action.append(actionButton);
+
+  const waveLoad = document.createElement('div');
+  waveLoad.className = 'sdq-rogue-load';
+  waveLoad.setAttribute('data-testid', 'rogue-wave-load');
+  const loadKey = document.createElement('span');
+  const loadValue = document.createElement('b');
+  loadValue.setAttribute('data-testid', 'rogue-hud-wave');
+  waveLoad.append(loadKey, loadValue);
+
+  const chip = (label: string, aria: string, kind: 'curse' | 'boon', icon: Parameters<typeof uiIcon>[0], extra: HTMLElement[], onClick?: () => void): HTMLElement => {
+    const b = document.createElement(onClick ? 'button' : 'span');
+    if (b instanceof HTMLButtonElement) b.type = 'button';
+    b.className = 'sdq-rogue-chip';
+    b.dataset.kind = kind;
+    b.setAttribute('aria-label', aria);
+    const name = document.createElement('span');
+    name.textContent = label;
+    b.append(uiIcon(icon), name, ...extra);
+    if (onClick) b.addEventListener('click', onClick);
+    return b;
+  };
+
+  const render: RogueHud['render'] = (state, cost) => {
+    const rules = { rounds: roundsTotal };
+    round.key.textContent = t('rogue.hud.roundKey');
+    round.value.textContent = `${state.round}/${rules.rounds}`;
+    round.el.setAttribute('aria-label', tReplace('rogue.round', { n: state.round, m: rules.rounds }));
+
+    const { value, max } = state.integrity;
+    integrity.key.textContent = t('rogue.hud.integrity');
+    integrity.value.textContent = `${value}/${max}`;
+    integrity.el.setAttribute('aria-label', t('rogue.hud.integrity'));
+    integrity.el.setAttribute('aria-valuenow', String(value));
+    integrity.el.setAttribute('aria-valuemax', String(max));
+    integrity.el.setAttribute('aria-valuetext', tReplace('rogue.hud.integrityAria', { n: value, m: max }));
+    integrity.el.dataset.state = value <= max * 0.3 ? 'hot' : value <= max * 0.6 ? 'warn' : 'ok';
+    fill.style.width = `${Math.round((value / Math.max(1, max)) * 100)}%`;
+    compactText.textContent = `${state.round}/${rules.rounds} · ${value}`;
+    compact.setAttribute('aria-label', `${tReplace('rogue.round', { n: state.round, m: rules.rounds })} · ${tReplace('rogue.hud.integrityAria', { n: value, m: max })}`);
+
+    spoilsKey.textContent = t('rogue.hud.spoils');
+    spoilsValue.textContent = fmtInt(state.spoils);
+    const rps = cost?.rps ?? 0;
+
+    if (cost) {
+      purse.update(
+        {
+          costUsd: cost.costUsd,
+          capUsd: cost.capUsd,
+          ratio: cost.capUsd > 0 ? cost.costUsd / cost.capUsd : 0,
+          workload: { readRps: rps, writeRps: 0 },
+        } as unknown as Parameters<BudgetPurse['update']>[0],
+        loc(),
+      );
+      purse.root.setAttribute('aria-label', tReplace('rogue.hud.costAria', { n: state.round }));
+      purse.root.title = tReplace('rogue.hud.costTitle', { rps: fmtInt(rps), cap: usd(cost.capUsd) });
+      const label = purse.root.querySelector('.sdq-purse__label');
+      if (label) label.textContent = t('rogue.hud.cost');
+    } else {
+      purse.update(null, loc());
+    }
+
+    actionLabel.textContent = t('rogue.startWave');
+    actionButton.disabled = state.status !== 'building';
+    loadKey.textContent = tReplace('rogue.waveLoad', { n: state.round });
+    loadValue.textContent = tReplace('rogue.waveLoadValue', { rps: fmtInt(rps), read: 80 });
+
+    strip.setAttribute('aria-label', t('rogue.curses.region'));
+    const parts: HTMLElement[] = [];
+    const k = document.createElement('span');
+    k.className = 'sdq-rogue-strip__k';
+    k.textContent = t('rogue.curses.label');
+    parts.push(k);
+    if (state.curses.length === 0) {
+      const none = document.createElement('span');
+      none.className = 'sdq-rogue-strip__k';
+      none.textContent = t('rogue.curses.none');
+      parts.push(none);
+    }
+    for (const c of state.curses) {
+      const def = getCurse(c.curseId);
+      const target = c.targetNodeId ? state.lastGraph?.nodes.find((n) => n.id === c.targetNodeId)?.label ?? null : null;
+      const tier = document.createElement('span');
+      tier.className = 'sdq-rogue-chip__tier';
+      tier.textContent = tierText(c.tier);
+      const extra: HTMLElement[] = [tier];
+      if (target) {
+        const when = document.createElement('span');
+        when.className = 'sdq-rogue-chip__when';
+        when.textContent = `· ${tReplace('rogue.chip.target', { label: target })}`;
+        extra.push(when);
+      }
+      const el = chip(curseLabel(c.curseId), tReplace('rogue.chip.aria', { name: curseLabel(c.curseId), tier: tierText(c.tier) }), 'curse', def ? FAMILY_ICON[def.family] : 'skull', extra, () => options.onCurse(c.curseId));
+      el.setAttribute('data-testid', `rogue-chip-${c.curseId}`);
+      parts.push(el);
+    }
+    if (state.boons.length > 0) {
+      const bk = document.createElement('span');
+      bk.className = 'sdq-rogue-strip__k';
+      bk.textContent = t('rogue.boons.label');
+      parts.push(bk);
+      for (const b of state.boons) {
+        const when = document.createElement('span');
+        when.className = 'sdq-rogue-chip__when';
+        when.textContent = `· ${boonLeft(b)}`;
+        const el = chip(boonLabel(b.boonId), `${boonLabel(b.boonId)}, ${boonLeft(b)}`, 'boon', 'sage', [when]);
+        el.setAttribute('data-testid', `rogue-boon-chip-${b.boonId}`);
+        parts.push(el);
+      }
+    }
+    const relics = document.createElement('span');
+    relics.className = 'sdq-rogue-strip__relics';
+    relics.textContent = tReplace('rogue.relics.label', { list: state.relics.length ? state.relics.map((r) => relicLabel(r.relicId)).join(', ') : t('rogue.relics.none') });
+    parts.push(relics);
+    strip.replaceChildren(...parts);
+  };
+
+  return {
+    root,
+    strip,
+    action,
+    actionButton,
+    waveLoad,
+    render,
+    destroy() {
+      document.documentElement.classList.remove('sdq-rogue-on');
+      purse.destroy();
+      root.remove();
+      strip.remove();
+      action.remove();
+      waveLoad.remove();
+    },
+  };
+}

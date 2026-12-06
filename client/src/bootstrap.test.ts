@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bootstrapApp, clearAppUi } from './bootstrap';
 import { completeOnboardingExperienced, resetPreferences } from './storage/preferences';
+import { recordCompletion } from './storage/progress';
+import { dailySeed } from '@sdq/shared';
 
 vi.mock('./session/phase-navigation', () => ({
   mountPhaseNavigation: vi.fn(() => ({
@@ -305,5 +307,52 @@ describe('bootstrapApp', () => {
     bootstrapApp(container, null, { storage, location: { hash: '', pathname: '/play', search: '?auth=ok' } as Location, history: { replaceState } });
     expect(mountProblemLibrary).toHaveBeenCalled();
     expect(replaceState).not.toHaveBeenCalled();
+  });
+
+  describe('Ultimato entry (T16, RG-01)', () => {
+    const sealF2 = (): void => {
+      recordCompletion('rate-limiter', 'PASS', 88, storage);
+    };
+    const at = (search: string, replaceState = vi.fn()) =>
+      bootstrapApp(container, null, { storage, ultimatumEnabled: true, location: { hash: '', pathname: '/play', search } as Location, history: { replaceState } });
+
+    it('RG-01.3: /play?ultimato=123 opens a free run with seed 123', () => {
+      sealF2();
+      at('?ultimato=123');
+      expect(mountProblemLibrary).not.toHaveBeenCalled();
+      const opts = vi.mocked(mountPhaseNavigation).mock.calls[0]![1]!;
+      expect(opts.mode).toBe('rogue');
+      expect(opts.rogue!.state()).toMatchObject({ seed: 123, mode: 'free', round: 1 });
+    });
+
+    it('RG-01.3: an invalid seed shows an error, starts nothing and cleans the URL', () => {
+      sealF2();
+      const replaceState = vi.fn();
+      at('?ultimato=12x', replaceState);
+      expect(mountPhaseNavigation).not.toHaveBeenCalled();
+      expect(mountProblemLibrary).toHaveBeenCalled();
+      expect(container.querySelector('[data-testid="rogue-link-invalid"]')!.textContent).toContain('semente inválida (12x)');
+      expect(replaceState).toHaveBeenCalledWith(null, '', '/play');
+    });
+
+    it('stays closed without F2 sealed or with the flag off, and says why', () => {
+      at('?ultimato=5');
+      expect(mountPhaseNavigation).not.toHaveBeenCalled();
+      expect(container.querySelector('[data-testid="rogue-link-blocked"]')!.textContent).toContain('a API que aguenta picos');
+      container.replaceChildren();
+      sealF2();
+      bootstrapApp(container, null, { storage, ultimatumEnabled: false, location: { hash: '', pathname: '/play', search: '?ultimato=5' } as Location, history: { replaceState: vi.fn() } });
+      expect(mountPhaseNavigation).not.toHaveBeenCalled();
+    });
+
+    it('picking "Jogar o do dia" on the board opens the daily run and puts its seed in the URL', () => {
+      sealF2();
+      const replaceState = vi.fn();
+      at('', replaceState);
+      vi.mocked(mountProblemLibrary).mock.calls[0]![1].onSelect({ problemId: '__sandbox__', mode: 'rogue', rogue: { kind: 'daily', date: '2026-12-06' } });
+      const opts = vi.mocked(mountPhaseNavigation).mock.calls[0]![1]!;
+      expect(opts.rogue!.state()).toMatchObject({ mode: 'daily', dailyDate: '2026-12-06', seed: dailySeed('2026-12-06') });
+      expect(replaceState).toHaveBeenLastCalledWith(null, "", "/play?ultimato=daily&date=2026-12-06");
+    });
   });
 });

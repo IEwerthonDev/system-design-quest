@@ -71,6 +71,11 @@ export interface BlueprintCanvas {
   getSelectedNodeId?(): string | null;
   setNodeReplicas?(id: string, replicas: number): void;
   deleteNode?(id: string): void;
+  /**
+   * Veto on deleting a node (Ultimato's Juramento): return a message to refuse, shown to the player, or
+   * null to allow. Every delete path (keys, card menu, inspector) goes through it.
+   */
+  setDeleteGuard?(guard: ((node: ComponentNode, after: ArchitectureGraph) => string | null) | null): void;
   openNodeConfig?(id: string): void;
   /** Desktop: the gear and Enter open the config in the side Inspector instead of the floating popover. */
   setConfigHandler?(handler: ((id: string) => void) | null): void;
@@ -827,6 +832,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   };
 
   let deleteNotice: HTMLElement | null = null;
+  let deleteGuard: ((node: ComponentNode, after: ArchitectureGraph) => string | null) | null = null;
   const selectNode = (id: string | null): void => {
     selectedNodeId = id && graph.nodes.some((n) => n.id === id) ? id : null;
     selectedEdgeId = null;
@@ -840,11 +846,22 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   const deleteNodeById = (id: string): void => {
     const removed = graph.nodes.find((n) => n.id === id);
     if (!removed) return;
-    graph = {
+    const after: ArchitectureGraph = {
       ...graph,
       nodes: graph.nodes.filter((n) => n.id !== id),
       edges: graph.edges.filter((e) => e.from !== id && e.to !== id),
     };
+    const refusal = deleteGuard?.(removed, after) ?? null;
+    if (refusal) {
+      deleteNotice?.remove();
+      deleteNotice = showAppNotice(document.body, refusal, {
+        testId: 'node-delete-blocked',
+        closeLabel: t('config.close'),
+        timeoutMs: 8000,
+      });
+      return;
+    }
+    graph = after;
     cards.get(id)?.destroy();
     cards.delete(id);
     if (selectedNodeId === id) {
@@ -1563,6 +1580,9 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     getSelectedNodeId: () => selectedNodeId,
     setNodeReplicas(id, replicas) {
       updateNode(id, (n) => ({ ...n, replicas: Math.max(1, Math.min(MAX_REPLICAS, Math.round(replicas))) }));
+    },
+    setDeleteGuard: (guard) => {
+      deleteGuard = guard;
     },
     deleteNode: (id) => {
       if (!locked) deleteNodeById(id);

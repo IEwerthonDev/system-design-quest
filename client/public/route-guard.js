@@ -1,4 +1,4 @@
-/* Decide a rota antes do primeiro paint: /play nunca pisca a landing e links antigos (/#sdq1., /?auth=, /?intro=1,
+/* Decide a rota antes do primeiro paint: /play nunca pisca a landing e links antigos (/#sdq1., /?auth=, /?ultimato=, /?intro=1,
    /?lang=en) são reescritos já aqui. Mesma regra de client/src/routing/routes.ts (routes.test.ts confere). */
 (function (w) {
   var l = w.location;
@@ -11,7 +11,7 @@
     q.delete('intro');
     var lang = q.get('lang');
     var next = null;
-    if (l.hash.indexOf('#sdq1.') === 0 || q.has('auth')) {
+    if (l.hash.indexOf('#sdq1.') === 0 || q.has('auth') || q.has('ultimato')) {
       var s1 = q.toString();
       next = '/play' + (s1 ? '?' + s1 : '') + l.hash;
       landing = false;

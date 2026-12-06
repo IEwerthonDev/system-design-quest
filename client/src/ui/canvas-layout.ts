@@ -12,7 +12,8 @@ import { MQ, layoutBand, type LayoutBand } from './breakpoints';
  * HUD of the simulated world above the canvas · hand strip (edit/navigation) under it ·
  * right column reserved for the panels. ≤900px keeps the phone dock, tab bar and sheets.
  */
-export type CanvasTabId = 'incident' | 'inspector' | 'findings' | 'metrics' | 'mentor' | 'workload' | 'chaos';
+/** `rogue` = aba Ultimato; `codex` = Catálogo (Códex de maldições), também do Ultimato. */
+export type CanvasTabId = 'incident' | 'rogue' | 'codex' | 'inspector' | 'findings' | 'metrics' | 'mentor' | 'workload' | 'chaos';
 
 export interface CanvasPanelTab {
   id: CanvasTabId;
@@ -1235,6 +1236,8 @@ function injectStyles(): void {
 
 const TAB_ICON: Record<CanvasTabId, Parameters<typeof uiIcon>[0]> = {
   incident: 'flame',
+  rogue: 'skull',
+  codex: 'seal',
   inspector: 'grimoire',
   findings: 'eye',
   metrics: 'scales',

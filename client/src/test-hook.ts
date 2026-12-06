@@ -8,7 +8,8 @@ import type {
 import type { ExperienceLevel } from './storage/preferences';
 
 export type GamePhase = 'briefing' | 'estimate' | 'requirements' | 'canvas' | 'result';
-export type GameMode = 'study' | 'speedrun' | 'sandbox';
+/** `rogue` = Ultimato (roguelike run); never reached from Speedrun. */
+export type GameMode = 'study' | 'speedrun' | 'sandbox' | 'rogue';
 export type JudgingStep = 'analyzing' | 'rigorous' | 'pragmatic' | 'consensus';
 
 export interface GameRequirements {
@@ -79,6 +80,27 @@ export interface GameState {
     timeline: number;
     seed: number;
   } | null;
+  /** Ultimato run (T15, design §11.3 + §13.7); mirrors the reducer, never persisted on the graph. */
+  rogue?: RogueTestState | null;
+}
+
+export interface RogueTestState {
+  seed: number;
+  mode: 'daily' | 'free';
+  round: number;
+  status: 'building' | 'crossroads' | 'blessing' | 'ended';
+  integrity: number;
+  integrityMax: number;
+  spoils: number;
+  curses: { id: string; tier: number; target: string | null }[];
+  relics: string[];
+  unlocked: string[];
+  offer: string[] | null;
+  boons: { id: string; until: number | null; charges: number | null }[];
+  boonOffer: string[] | null;
+  result: 'victory' | 'cashout' | 'broken' | null;
+  finalScore: number | null;
+  lastWave: { round: number; outcome: 'clean' | 'wounded'; damage: number; points: number } | null;
 }
 
 declare global {
