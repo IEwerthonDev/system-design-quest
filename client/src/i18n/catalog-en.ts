@@ -581,6 +581,7 @@ export type UiStringKey =
   | 'metrics.p95p99'
   | 'metrics.errorRate'
   | 'metrics.availability'
+  | 'metrics.availabilityTip'
   | 'metrics.budgetBurn'
   | 'metrics.slos'
   | 'metrics.met'
@@ -1177,6 +1178,7 @@ export const CATALOG_EN: UiCatalog = {
   'metrics.p95p99': 'p95 / p99',
   'metrics.errorRate': 'Error rate',
   'metrics.availability': 'Availability',
+  'metrics.availabilityTip': 'A lone instance goes down in every deploy and host failure; two behind the load balancer hold.',
   'metrics.budgetBurn': 'Budget burn',
   'metrics.slos': 'Problem SLOs',
   'metrics.met': 'met',

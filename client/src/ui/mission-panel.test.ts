@@ -48,6 +48,7 @@ describe('Metas tab in the Missão panel (M-12)', () => {
     expect(q('mission-identity')?.querySelector('b')?.textContent).toBe('Encurtador de links');
     expect(q('mission-identity')?.textContent).toContain('Atalhos do Escriba');
     expect(container.querySelectorAll('[data-testid^="mission-gauge-"]')).toHaveLength(3);
+    expect(q('mission-gauge-availability')?.title).toMatch(/instância só cai em todo deploy.*duas atrás do balanceador seguram/);
     expect(q('mission-progress')?.textContent).toBe('4 de 5 metas');
     expect(q('mission-step-cache')?.dataset.state).toBe('current');
     expect(q('mission-live')?.textContent).toMatch(/Acerto do cache: — · precisa de 80 %/);

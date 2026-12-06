@@ -27,6 +27,19 @@ export interface ComponentProfile {
 
 const UNLIMITED = Number.POSITIVE_INFINITY;
 
+/**
+ * Steady-state availability (MTBF ÷ (MTBF + MTTR)) of one instance we run ourselves: deploys, host
+ * failures and maintenance take a lone instance down ~3.6 h a month. Acute failures (disasters,
+ * curses) are modelled apart, by the chaos effects.
+ */
+export const SELF_RUN_INSTANCE_AVAILABILITY = 0.995;
+/** Managed services already run spread over zones behind the provider's own failover. */
+export const MANAGED_AVAILABILITY = 0.9999;
+/** Most a redundant fleet gets: the load balancer and the zone it sits in still fail. */
+export const REDUNDANCY_CEILING = 0.9999;
+const SELF = SELF_RUN_INSTANCE_AVAILABILITY;
+const MANAGED = MANAGED_AVAILABILITY;
+
 function uniform(
   role: FlowRole,
   serviceMs: number,
@@ -51,26 +64,26 @@ export const COMPONENT_PROFILES: Record<ComponentType, ComponentProfile> = {
   client_web: uniform('source', 0, UNLIMITED, 1, 0),
   client_mobile: uniform('source', 0, UNLIMITED, 1, 0),
   dns: uniform('distributor', 1, 200_000, 0.99999, 1, 0),
-  cdn: { ...uniform('edge_cache', 8, 100_000, 0.9999, 20, 0.1), writeServiceMs: 2 },
-  waf: uniform('distributor', 1, 40_000, 0.9999, 25, 0.6),
-  load_balancer: uniform('distributor', 0.5, 50_000, 0.9999, 20, 0.05),
-  api_gateway: uniform('distributor', 4, 10_000, 0.9995, 30, 0.1),
-  reverse_proxy: uniform('distributor', 1, 30_000, 0.999, 30),
-  rate_limiter: uniform('distributor', 1, 50_000, 0.9995, 30),
-  app_server: { ...uniform('compute', 12, 2_000, 0.999, 62), writeServiceMs: 18, cpuMsPerRequest: 2 },
-  microservice: { ...uniform('compute', 8, 2_500, 0.999, 62), writeServiceMs: 12, cpuMsPerRequest: 1.6 },
+  cdn: { ...uniform('edge_cache', 8, 100_000, MANAGED, 20, 0.1), writeServiceMs: 2 },
+  waf: uniform('distributor', 1, 40_000, MANAGED, 25, 0.6),
+  load_balancer: uniform('distributor', 0.5, 50_000, MANAGED, 20, 0.05),
+  api_gateway: uniform('distributor', 4, 10_000, SELF, 30, 0.1),
+  reverse_proxy: uniform('distributor', 1, 30_000, SELF, 30),
+  rate_limiter: uniform('distributor', 1, 50_000, SELF, 30),
+  app_server: { ...uniform('compute', 12, 2_000, SELF, 62), writeServiceMs: 18, cpuMsPerRequest: 2 },
+  microservice: { ...uniform('compute', 8, 2_500, SELF, 62), writeServiceMs: 12, cpuMsPerRequest: 1.6 },
   serverless: { ...uniform('compute', 20, 10_000, 0.9995, 0, 0.4), writeServiceMs: 25 },
-  auth_service: uniform('compute', 3, 5_000, 0.999, 62),
-  websocket_gateway: uniform('compute', 2, 10_000, 0.999, 62),
-  worker: uniform('consumer', 40, 100, 0.999, 62),
-  cache_redis: { ...uniform('cache', 0.5, 100_000, 0.999, CACHE_NODE_BASE_USD), writeServiceMs: 0.6 },
+  auth_service: uniform('compute', 3, 5_000, SELF, 62),
+  websocket_gateway: uniform('compute', 2, 10_000, SELF, 62),
+  worker: uniform('consumer', 40, 100, SELF, 62),
+  cache_redis: { ...uniform('cache', 0.5, 100_000, SELF, CACHE_NODE_BASE_USD), writeServiceMs: 0.6 },
   sql_db: {
     role: 'store',
     readServiceMs: 2,
     writeServiceMs: 8,
     readCapacityRps: 5_000,
     writeCapacityRps: 1_200,
-    instanceAvailability: 0.999,
+    instanceAvailability: SELF,
     monthlyCostUsd: 190,
     costPerMillionRequestsUsd: 0,
   },
@@ -80,7 +93,7 @@ export const COMPONENT_PROFILES: Record<ComponentType, ComponentProfile> = {
     writeServiceMs: 4,
     readCapacityRps: 10_000,
     writeCapacityRps: 5_000,
-    instanceAvailability: 0.9995,
+    instanceAvailability: SELF,
     monthlyCostUsd: 150,
     costPerMillionRequestsUsd: 0.25,
   },
@@ -90,7 +103,7 @@ export const COMPONENT_PROFILES: Record<ComponentType, ComponentProfile> = {
     writeServiceMs: 60,
     readCapacityRps: 5_500,
     writeCapacityRps: 3_500,
-    instanceAvailability: 0.9999,
+    instanceAvailability: MANAGED,
     monthlyCostUsd: 25,
     costPerMillionRequestsUsd: 0.4,
   },
@@ -100,12 +113,12 @@ export const COMPONENT_PROFILES: Record<ComponentType, ComponentProfile> = {
     writeServiceMs: 50,
     readCapacityRps: 2_000,
     writeCapacityRps: 500,
-    instanceAvailability: 0.999,
+    instanceAvailability: SELF,
     monthlyCostUsd: 180,
     costPerMillionRequestsUsd: 0,
   },
   message_queue: { ...uniform('queue', 2, 10_000, 0.9995, 30, 0.4), writeServiceMs: 4 },
-  kafka: { ...uniform('queue', 3, 50_000, 0.999, 220), writeServiceMs: 6 },
+  kafka: { ...uniform('queue', 3, 50_000, SELF, 220), writeServiceMs: 6 },
   pub_sub: uniform('queue', 5, 30_000, 0.9995, 20, 0.4),
   monitoring: uniform('sink', 0, 100_000, 0.999, 40),
   logging: uniform('sink', 0, 100_000, 0.999, 60),

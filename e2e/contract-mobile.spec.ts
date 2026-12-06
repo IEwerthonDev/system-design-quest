@@ -31,7 +31,11 @@ test('passo único, carga da missão e prometido × entregue no toque', async ({
   expect(load.height).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: `${PRINTS}/${info.project.name}-02-canvas-carga-da-missao.png` });
   const portrait = page.viewportSize()!.height > page.viewportSize()!.width;
-  await page.getByTestId(portrait ? 'tabbar-mission' : 'canvas-land-mission').tap();
+  const sideways = page.getByTestId('canvas-land-mission');
+  const missionButton = portrait ? page.getByTestId('tabbar-mission') : (await sideways.isVisible()) ? sideways : page.getByTestId('canvas-left-mission');
+  await expect(missionButton).toBeVisible();
+  expect((await missionButton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await missionButton.tap();
   if (!(await page.getByTestId('contract-goals').isVisible())) await page.getByTestId('mission-tab-goals').tap();
   await expect(page.getByTestId('contract-goals')).toBeVisible();
   await expect(page.getByTestId('contract-count')).toHaveText(/\d+ de \d+ cumpridos/);

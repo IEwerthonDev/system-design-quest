@@ -59,7 +59,8 @@ describe('initialRun', () => {
     expect(state).toMatchObject({ round: 1, status: 'building', integrity: { value: 100, max: 100 }, spoils: 0, curses: [], relics: [], mode: 'daily', dailyDate: '2026-12-05' });
     expect(state.unlocked).toEqual(['client_web', 'client_mobile', 'dns', 'load_balancer', 'app_server', 'sql_db']);
     expect(events).toEqual([{ type: 'RunStarted', seed: 123, mode: 'daily', rules: 'v2' }]);
-    expect(ROGUE_START_GRAPH.nodes.map((n) => [n.type, n.replicas])).toEqual([['client_web', 1], ['load_balancer', 1], ['app_server', 2], ['sql_db', 1]]);
+    expect(ROGUE_START_GRAPH.nodes.map((n) => [n.type, n.replicas])).toEqual([['client_web', 1], ['load_balancer', 1], ['app_server', 3], ['sql_db', 1]]);
+    expect(ROGUE_START_GRAPH.nodes.find((n) => n.type === 'sql_db')!.config).toMatchObject({ replicationFactor: 2 });
     invariants(state);
   });
 });
@@ -84,7 +85,7 @@ describe('seal', () => {
   it('emits sealed, resolved and integrity events in order and opens the crossroads at the end of round 2', () => {
     const r1 = ok(applyRunCommand(initialRun(9, R), seal()));
     expect(r1.events.map((e) => e.type)).toEqual(['RoundSealed', 'WaveResolved']);
-    expect(r1.state.spoils).toBe(110);
+    expect(r1.state.spoils).toBe(100);
     const r2 = ok(applyRunCommand(r1.state, seal()));
     expect(r2.events.map((e) => e.type)).toEqual(['RoundSealed', 'WaveResolved', 'OfferPresented']);
     expect(r2.state.status).toBe('crossroads');

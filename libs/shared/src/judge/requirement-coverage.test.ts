@@ -70,7 +70,7 @@ function shortenerGraph(
 
   const nodes: ComponentNode[] = [
     node('web', 'client_web'),
-    node('gw', 'api_gateway'),
+    node('gw', 'api_gateway', { replicas: 2 }),
     node('lb', 'load_balancer', { replicas: lbReplicas }),
     node('app', 'app_server', { replicas: appReplicas }),
     node('db', 'sql_db', {

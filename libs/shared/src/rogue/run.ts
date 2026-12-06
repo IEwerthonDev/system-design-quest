@@ -104,8 +104,21 @@ export const ROGUE_START_GRAPH: ArchitectureGraph = normalizeGraph({
     nodes: [
       { id: 'client', type: 'client_web', label: 'Cliente', position: { x: 0, y: 0 } },
       { id: 'lb', type: 'load_balancer', label: 'Load Balancer', position: { x: 200, y: 0 } },
-      { id: 'app', type: 'app_server', label: 'App Server', replicas: 2, position: { x: 400, y: 0 } },
-      { id: 'sql', type: 'sql_db', label: 'SQL', position: { x: 600, y: 0 } },
+      {
+        id: 'app',
+        type: 'app_server',
+        label: 'App Server',
+        replicas: 3,
+        position: { x: 400, y: 0 },
+        config: { kind: 'compute', stateless: true, vcpu: 2, maxRpsPerReplica: 1000 },
+      },
+      {
+        id: 'sql',
+        type: 'sql_db',
+        label: 'SQL',
+        position: { x: 600, y: 0 },
+        config: { kind: 'sql_db', shardCount: 1, partitioningStrategy: 'hash', keySkew: 0, accessPattern: 'read_write', topologyRole: 'primary', replicationFactor: 2, consistency: 'strong' },
+      },
     ],
     edges: [
       { id: 'e-client-lb', from: 'client', to: 'lb', direction: 'forward' },

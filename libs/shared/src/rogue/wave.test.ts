@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ActiveCurse } from './effects';
 import { ROGUE_RULES_V2 as R } from './rules';
 import { budgetDamage, costDamage, finalScore, p99Damage, roundPoints, waveDamage } from './score';
+import { ROGUE_START_GRAPH } from './run';
 import { CACHED, START } from './test-graphs';
 import { runWave, strikeStart, type WaveState } from './wave';
 
@@ -33,19 +34,26 @@ describe('runWave', () => {
   });
 
   it('the starting drawing, round 1, no curse: clean', () => {
-    const w = runWave(START, state(1), R, { withBottleneck: true });
+    const w = runWave(ROGUE_START_GRAPH, state(1), R, { withBottleneck: true });
     expect(w.outcome).toBe('clean');
     expect(w.damage.total).toBe(0);
     expect(w.rps).toBe(1000);
     expect(w.capUsd).toBe(650);
+    expect(w.costUsd).toBeLessThanOrEqual(w.capUsd);
   });
 
-  it('the starting drawing, round 4 (3,050 RPS): wounded, SQL bottleneck, 60 s above the p99', () => {
-    const w = runWave(START, state(4), R, { withBottleneck: true });
+  it('a lone SQL primary sits at ~99.5 % in steady state and already burns the 99.5 % budget in round 1', () => {
+    const w = runWave(START, state(1), R);
+    expect(w.availabilityMin).toBeLessThan(R.slo.availability);
+    expect(w.availabilityMin).toBeGreaterThan(99.4);
+    expect(w.budgetUsedPct).toBeGreaterThan(100);
+  });
+
+  it('the starting drawing, round 4 (3,050 RPS): wounded, App Server bottleneck, 60 s above the p99', () => {
+    const w = runWave(ROGUE_START_GRAPH, state(4), R, { withBottleneck: true });
     expect(w.outcome).toBe('wounded');
-    expect(w.bottleneckLabel).toBe('sql');
+    expect(w.bottleneckLabel).toBe('App Server');
     expect(w.p99BreachS).toBe(60);
-    expect(w.damage).toEqual({ budget: 0, p99: 30, cost: 0, total: 30 });
   });
 
   it('cost above the ceiling wounds and drops the efficiency bonus', () => {

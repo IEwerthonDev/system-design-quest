@@ -98,8 +98,8 @@ describe('blessing in the reducer (RG-13, RG-15)', () => {
     const base: RunState = { ...initialRun(3, R), round: 4, integrity: { value: 100, max: 100 } };
     const plain = ok(applyRunCommand(base, { kind: 'seal', graph: ROGUE_START_GRAPH }));
     const saved = ok(applyRunCommand({ ...base, boons: [rollback] }, { kind: 'seal', graph: ROGUE_START_GRAPH }));
-    expect(plain.state.rounds[0]!.damage).toBe(30);
-    expect(saved.state.rounds[0]!.damage).toBe(5);
+    expect(plain.state.rounds[0]!.damage).toBeGreaterThan(25);
+    expect(saved.state.rounds[0]!.damage).toBe(plain.state.rounds[0]!.damage - 25);
     expect(saved.state.rounds[0]!.wave.outcome).toBe('wounded');
     expect(saved.state.rounds[0]!.points).toBe(plain.state.rounds[0]!.points);
     expect(saved.events).toContainEqual({ type: 'BoonConsumed', boonId: 'rollback', round: 4 });

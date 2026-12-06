@@ -280,6 +280,7 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
       box.setAttribute('data-testid', `mission-gauge-${g.metric}`);
       const label = document.createElement('span');
       label.textContent = gaugeLabel(g.metric);
+      if (g.metric === 'availability') box.title = t('metrics.availabilityTip');
       const value = document.createElement('b');
       value.textContent = formatMetric(g.metric, st?.value ?? null, loc);
       const target = document.createElement('small');

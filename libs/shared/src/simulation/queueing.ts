@@ -33,7 +33,11 @@ export function nodeTimeDistribution(serviceMs: number, waitMs: number): Latency
   ];
 }
 
-export function redundantAvailability(instance: number, replicas: number, failover: boolean): number {
+/**
+ * Independent copies behind something that routes around a dead one: 1 − (1 − a)^N, never past
+ * `ceiling` (the balancer and the zone still fail). Without failover a dead copy keeps getting traffic.
+ */
+export function redundantAvailability(instance: number, replicas: number, failover: boolean, ceiling = 1): number {
   if (!failover || replicas <= 1) return instance;
-  return 1 - Math.pow(1 - instance, replicas);
+  return Math.max(instance, Math.min(ceiling, 1 - Math.pow(1 - instance, replicas)));
 }

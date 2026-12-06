@@ -23,13 +23,14 @@ export function drawing(nodes: NodeSpec[], edges: string[]): ArchitectureGraph {
   };
 }
 
+/** Bare drawing with a lone SQL primary (no replica): prerequisites and the steady-state single point of failure. */
 export const START = drawing(
   [['client', 'client_web'], ['lb', 'load_balancer'], ['app', 'app_server', 2], ['sql', 'sql_db']],
   ['client>lb', 'lb>app', 'app>sql'],
 );
 
 export const CACHED = drawing(
-  [['client', 'client_web'], ['lb', 'load_balancer'], ['app', 'app_server', 3], ['cache', 'cache_redis'], ['sql', 'sql_db']],
+  [['client', 'client_web'], ['lb', 'load_balancer'], ['app', 'app_server', 3], ['cache', 'cache_redis'], ['sql', 'sql_db', 1, { kind: 'sql_db', replicationFactor: 2 }]],
   ['client>lb', 'lb>app', 'app>cache', 'app>sql'],
 );
 

@@ -7,6 +7,7 @@ import { analyzeTopology } from './analyze-topology';
 import { evaluateSimulation } from './evaluate-simulation';
 import { capacityOf, effectiveShards, hotShardShare } from './node-capacity';
 import { nodeAvailability } from './request-paths';
+import { profileOf, REDUNDANCY_CEILING } from './component-profiles';
 
 const load = (g: ArchitectureGraph, rps: number, readRatio: number, extra: object = {}): ArchitectureGraph => ({
   ...g,
@@ -112,8 +113,8 @@ describe('NoSQL keeps three copies everywhere in the engine', () => {
       analyzeTopology(load(design([n('c', 'client_web'), n('app', 'app_server', 3), n('db', type, 1, cfg)], [e('c', 'app'), e('app', 'db')]), 500, 80, { targetAvailability: 99.9 }));
     expect(with_('sql_db', sql(1, 1)).map((f) => f.code)).toContain('SINGLE_PRIMARY');
     expect(with_('nosql_db', nosql(1)).map((f) => f.code)).not.toContain('SINGLE_PRIMARY');
-    const a = 0.9995;
-    expect(nodeAvailability(n('db', 'nosql_db', 1, nosql(1)), 'read', true)).toBeCloseTo(3 * a * a - 2 * a * a * a, 12);
+    const a = profileOf('nosql_db').instanceAvailability;
+    expect(nodeAvailability(n('db', 'nosql_db', 1, nosql(1)), 'read', true)).toBeCloseTo(Math.min(REDUNDANCY_CEILING, 3 * a * a - 2 * a * a * a), 12);
   });
 });
 
