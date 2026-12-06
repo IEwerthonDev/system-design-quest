@@ -34,7 +34,7 @@ describe('prerendered landing in PT and EN (LANDING-V2 §9)', () => {
     expect(d.querySelector('[data-testid="landing-play-guest"]')?.textContent).toBe('Play now, no sign-up');
     expect(d.getElementById('landing')?.dataset.locale).toBe('en');
     expect(d.title).toBe('Systems Grimoire · build the system, survive the horde');
-    expect(meta(d, 'meta[name="description"]')).toMatch(/^A system design game in your browser/);
+    expect(meta(d, 'meta[name="description"]')).toMatch(/^A free system design game in your browser/);
     expect(meta(d, 'meta[property="og:title"]')).toBe('Systems Grimoire · build the system, survive the horde');
     expect(meta(d, 'meta[property="og:description"]')).toMatch(/^Build the system\. Survive the horde\./);
     expect(meta(d, 'meta[property="og:image:alt"]')).toBe('Systems Grimoire: build the system, survive the horde');
@@ -45,7 +45,7 @@ describe('prerendered landing in PT and EN (LANDING-V2 §9)', () => {
     expect(meta(d, 'meta[name="twitter:title"]')).toBe('Systems Grimoire · build the system, survive the horde');
     expect(d.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://systems-grimoire.vercel.app/en');
     const ld = JSON.parse(d.head.querySelector('script[type="application/ld+json"]')!.textContent!) as { description: string };
-    expect(ld.description).toMatch(/^A system design game/);
+    expect(ld.description).toMatch(/^A free system design game/);
     expect(en).not.toMatch(/Monte o sistema|Jogar agora/);
   });
 
