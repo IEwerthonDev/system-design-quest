@@ -1,4 +1,5 @@
 import { levelOf, BASE_XP, type AchievementId, type Problem, type ProgressOutcome, type XpLine } from '@sdq/shared';
+import { publishFx } from '../vfx/fx-bus';
 import { t } from '../i18n/t';
 import { getLocale } from '../i18n/locale';
 import { uiIcon } from '../theme/runes';
@@ -172,6 +173,8 @@ export function renderXpBox(
     box.append(list);
   }
   host.replaceChildren(box);
+  publishFx({ kind: 'progress.xp', gained: outcome.xpGained, total: totalXp });
+  for (const id of outcome.unlocked) publishFx({ kind: 'progress.achievement', id, name: achievementName(id) });
   return box;
 }
 
@@ -214,5 +217,6 @@ export function showLevelUpNotice(host: HTMLElement, totalXp: number, onDismiss?
   document.addEventListener('keydown', onKey);
   notice.append(uiIcon('crown'), text, close);
   host.append(notice);
+  publishFx({ kind: 'progress.levelup', level: l.level, title: String(l.title) });
   return notice;
 }

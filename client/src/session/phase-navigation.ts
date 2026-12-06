@@ -134,6 +134,7 @@ import { rogueTestState, type RogueController, type RogueStart } from '../rogue/
 import { mountRogueChrome, type RogueTimer } from '../rogue/rogue-session';
 import type { RogueScreens } from '../ui/rogue-screens';
 import type { RogueWaveOptions } from '../ui/rogue-wave';
+import { mountVfx } from '../vfx/mount-vfx';
 
 export interface PhaseLayerVisibility {
   briefing: boolean;
@@ -1347,6 +1348,7 @@ export function mountPhaseNavigation(
         wave: options.rogueWave,
       })
     : null;
+  const vfx = blueprint ? mountVfx({ canvas: blueprint, rogue, storage: options.storage }) : null;
   if (rogueChrome) {
     panelTabs.push({ id: 'rogue', labelKey: 'rogue.tab', root: rogueChrome.panel.root });
     panelTabs.push({ id: 'codex', labelKey: 'rogueCodex.tab', root: rogueChrome.codex.root });
@@ -2218,6 +2220,7 @@ export function mountPhaseNavigation(
         blueprint?.setDeleteGuard?.(null);
       }
       unsubscribeRogueLocks?.();
+      vfx?.destroy();
       rogueChrome?.destroy();
       draftAutosave.dispose();
       document.removeEventListener('keydown', onEscapeKey);

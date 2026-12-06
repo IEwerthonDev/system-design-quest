@@ -39,6 +39,8 @@ import {
 import { createSvgEdgeLayer, type EdgeEndpoints } from './svg-edges';
 import { NODE_BOX, edgeAnchors, findFreePosition, fitTransform, traySide, type Box, type Point } from './layout';
 import { bandFor } from '../ui/breakpoints';
+import { publishFx } from '../vfx/fx-bus';
+import { motionChoice } from '../vfx/motion';
 
 export interface BlueprintCanvas {
   root: HTMLElement;
@@ -714,6 +716,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       (state as GameStateWithPressure).pressures = null;
       (state as GameStateWithPressure).latencyMs = null;
       (state as GameStateWithPressure).pressureReasons = null;
+      publishFx({ kind: 'sim.stopped' });
       return;
     }
     const result = evaluateSimulation(graph, chaos);
@@ -747,6 +750,27 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
             }
           : null,
       );
+    }
+    if (sim.running) {
+      publishFx({
+        kind: 'sim.tick',
+        edgeRps: result.edgeRps,
+        nodes: graph.nodes.map((n) => {
+          const rt = result.runtime[n.id];
+          const offered = rt ? rt.servedRps + rt.droppedRps : 0;
+          return {
+            id: n.id,
+            label: n.label,
+            utilization: rt?.utilization ?? 0,
+            droppedRps: rt?.droppedRps ?? 0,
+            refused: rt && offered > 0 ? rt.droppedRps / offered : 0,
+            reason: result.reasons[n.id] ?? null,
+            down: cards.get(n.id)?.root.dataset.chaos === 'down',
+          };
+        }),
+      });
+    } else {
+      publishFx({ kind: 'sim.stopped' });
     }
     const state = getGameState();
     (state as GameStateWithPressure).pressures = lastPressures;
@@ -1024,6 +1048,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     };
     graph = { ...graph, edges: [...graph.edges, edge] };
     persist({ recordHistory: true });
+    publishFx({ kind: 'edge.created', edgeId: edge.id, from: edge.from, to: edge.to });
     setLinking(null);
     return true;
   };
@@ -1156,6 +1181,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     graph = { ...graph, nodes: [...graph.nodes, node] };
     addCard(node);
     persist({ recordHistory: true });
+    publishFx({ kind: 'node.summoned', nodeId: node.id });
   };
 
   const startPan = (ev: PointerEvent): void => {
@@ -1225,7 +1251,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
 
   /* ── touch gestures (MOBILE.md §3): double tap frames, long press opens a menu ── */
   const reducedMotion = (): boolean =>
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    motionChoice() ??
+    (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const ctxMenu = document.createElement('div');
   ctxMenu.className = 'sdq-ctx-menu';
   ctxMenu.setAttribute('role', 'menu');
@@ -1271,6 +1298,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     graph = { ...graph, nodes: [...graph.nodes, copy] };
     addCard(copy);
     persist({ recordHistory: true });
+    publishFx({ kind: 'node.summoned', nodeId: copy.id });
     selectNode(copy.id);
   };
   const nodeMenu = (id: string, x: number, y: number): void => {
