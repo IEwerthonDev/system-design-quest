@@ -3,6 +3,7 @@ import {
   CDN_EDGE_RTT_MS,
   DEFAULT_CLIENT_RTT_MS,
   INTRA_DC_HOP_MS,
+  NOSQL_REPLICATION_FACTOR,
   profileOf,
 } from './component-profiles';
 import {
@@ -49,6 +50,18 @@ export interface PathInputs {
   hopLossRate: number;
   /** Reads/writes per connection; weights the client's routes when named flows split the ingress. */
   edgeLoad?: Record<string, Rw>;
+  /** Attempts per request each gateway actually sent downstream in the flow (1 = no retries). */
+  attempts?: Record<string, number>;
+}
+
+/** Extra attempts per request too few to be worth another pass of the flow (0.1 % of the traffic). */
+export const RETRY_ATTEMPTS_TOLERANCE = 1e-3;
+
+/** Attempts per request when each one succeeds with probability `s` and up to `retries` retries follow a failure. */
+export function attemptsPerRequest(s: number, retries: number): number {
+  if (retries <= 0 || s >= 1) return 1;
+  if (s <= 0) return retries + 1;
+  return (1 - Math.pow(1 - s, retries + 1)) / s;
 }
 
 const TCP_MIN_RTO_MS = 200;
@@ -79,9 +92,9 @@ export function nodeAvailability(node: ComponentNode, kind: OpKind, failover: bo
     return redundantAvailability(a, Math.max(1, c.replicationFactor) * Math.max(1, node.replicas ?? 1), failover);
   }
   if (c?.kind === 'nosql_db') {
-    if (c.consistency === 'all') return Math.pow(a, 3);
+    if (c.consistency === 'all') return Math.pow(a, NOSQL_REPLICATION_FACTOR);
     if (c.consistency === 'quorum') return 3 * a * a - 2 * a * a * a;
-    return redundantAvailability(a, 3, true);
+    return redundantAvailability(a, NOSQL_REPLICATION_FACTOR, true);
   }
   return redundantAvailability(a, Math.max(1, node.replicas ?? 1), failover);
 }
@@ -90,19 +103,22 @@ function effectiveServiceMs(inputs: PathInputs, node: ComponentNode, kind: OpKin
   return nodeServiceMs(node, kind) * (inputs.serviceMultiplier[node.id] ?? 1);
 }
 
+function queueWaitMs(node: ComponentNode, flow: NodeFlow, serviceMs: number): number {
+  if (roleOf(node) === 'queue') return 0;
+  return meanWaitMs(serviceMs, flow.utilization, serversOf(flow.capacityRps, serviceMs));
+}
+
 export function nodeOwnMeanMs(inputs: PathInputs, node: ComponentNode, kind: OpKind): number {
   const flow = inputs.flows[node.id]!;
   const service = effectiveServiceMs(inputs, node, kind);
-  const wait = roleOf(node) === 'queue' ? 0 : meanWaitMs(service, flow.utilization, serversOf(node));
-  return service + wait;
+  return service + queueWaitMs(node, flow, service);
 }
 
 function ownDistribution(inputs: PathInputs, node: ComponentNode, kind: OpKind): LatencyDistribution {
   if (roleOf(node) === 'source') return point(0);
   const flow = inputs.flows[node.id]!;
   const service = effectiveServiceMs(inputs, node, kind);
-  const wait = roleOf(node) === 'queue' ? 0 : meanWaitMs(service, flow.utilization, serversOf(node));
-  const dist = nodeTimeDistribution(service, wait);
+  const dist = nodeTimeDistribution(service, queueWaitMs(node, flow, service));
   const servedFrac = roleOf(node) === 'queue' ? 1 : legitServedFraction(flow);
   const writeFailing = kind === 'write' ? Math.min(1, inputs.writeErrorRate?.[node.id] ?? 0) : 0;
   const failing = (1 - Math.min(1, inputs.errorRate[node.id] ?? 0)) * (1 - writeFailing);
@@ -136,17 +152,28 @@ function hopDistribution(inputs: PathInputs, from: ComponentNode, to: ComponentN
   ];
 }
 
-function withRetries(dist: LatencyDistribution, retries: number, timeoutMs: number): LatencyDistribution {
+/**
+ * Retries can only turn into successes the attempts that were really sent: mass ≤ per-attempt success ×
+ * attempts per request. Below a saturated node that product is capacity ÷ offered, so goodput never
+ * passes capacity.
+ */
+function withRetries(dist: LatencyDistribution, retries: number, timeoutMs: number, attempts: number): LatencyDistribution {
   const ok = massOf(dist);
   if (retries <= 0 || ok <= 0 || ok >= 1) return dist;
   const out: LatencyDistribution = [...dist];
+  const retried: LatencyDistribution = [];
   let failed = 1 - ok;
   let penalty = timeoutMs > 0 ? Math.min(timeoutMs, meanOf(dist) * 2) : meanOf(dist) * 2;
   for (let attempt = 1; attempt <= retries; attempt++) {
-    for (const b of dist) out.push({ p: failed * b.p, ms: b.ms + penalty });
+    for (const b of dist) retried.push({ p: failed * b.p, ms: b.ms + penalty });
     failed *= 1 - ok;
     penalty += meanOf(dist);
   }
+  const extra = massOf(retried);
+  const allowed = Math.max(0, Math.min(extra, ok * Math.max(1, attempts) - ok));
+  if (extra <= 0 || allowed <= 0) return out;
+  const k = allowed / extra;
+  for (const b of retried) out.push({ p: b.p * k, ms: b.ms });
   return out;
 }
 
@@ -177,6 +204,7 @@ function bestEffort(step: LatencyDistribution): LatencyDistribution {
 
 export function createPathEvaluator(inputs: PathInputs) {
   const memo = new Map<string, LatencyDistribution>();
+  const attemptSuccess = new Map<string, number>();
   const { ctx } = inputs;
   const nodeOf = (id: string) => ctx.nodes.get(id)!;
 
@@ -204,7 +232,16 @@ export function createPathEvaluator(inputs: PathInputs) {
     const counters = node.type === 'rate_limiter' ? edges.filter((e) => isCounterStore(ctx, e.to)) : [];
     let dist = own;
     for (const e of counters) dist = sequence(dist, bestEffort(via(node, e, 'write')));
-    return sequence(dist, routed(node, edges.filter((e) => !counters.includes(e)), kind));
+    let below = routed(node, edges.filter((e) => !counters.includes(e)), kind);
+    const cfg = node.config;
+    if (cfg?.kind === 'api_gateway') {
+      if (cfg.timeoutMs > 0) below = truncateAt(below, cfg.timeoutMs);
+      attemptSuccess.set(`${node.id}:${kind}`, Math.min(1, massOf(below)));
+      const budget = 1 + (cfg.retryBudgetPct ?? 0) / 100;
+      const sent = Math.min(budget, (inputs.attempts?.[node.id] ?? 1) + RETRY_ATTEMPTS_TOLERANCE);
+      below = withRetries(below, cfg.retryMax, cfg.timeoutMs, sent);
+    }
+    return sequence(dist, below);
   };
 
   function computePath(node: ComponentNode, kind: OpKind, own: LatencyDistribution): LatencyDistribution {
@@ -314,11 +351,6 @@ export function createPathEvaluator(inputs: PathInputs) {
         dist = own;
     }
 
-    const cfg = node.config;
-    if (cfg?.kind === 'api_gateway') {
-      if (cfg.timeoutMs > 0) dist = truncateAt(dist, cfg.timeoutMs);
-      dist = withRetries(dist, cfg.retryMax, cfg.timeoutMs);
-    }
     if (roleOf(node) === 'source') {
       dist = truncateAt(dist, CLIENT_TIMEOUT_MS);
     }
@@ -326,5 +358,9 @@ export function createPathEvaluator(inputs: PathInputs) {
     return dist;
   }
 
-  return { path: (id: string, kind: OpKind) => path(nodeOf(id), kind) };
+  return {
+    path: (id: string, kind: OpKind) => path(nodeOf(id), kind),
+    /** Chance one attempt below the gateway succeeds, once its paths were evaluated. */
+    attemptSuccess: (gatewayId: string, kind: OpKind) => attemptSuccess.get(`${gatewayId}:${kind}`) ?? 1,
+  };
 }

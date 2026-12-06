@@ -32,10 +32,12 @@ exports[`curse catalogue > describes every prerequisite in Portuguese and Englis
   {
     "en": [
       "App Server or Microservice in the design",
+      "App Server or Microservice without a memory limit or liveness probe in the design",
     ],
     "id": "memory_leak",
     "pt": [
       "App Server ou Microservice no desenho",
+      "App Server ou Microservice sem limite de memória ou liveness no desenho",
     ],
   },
   {
@@ -50,19 +52,23 @@ exports[`curse catalogue > describes every prerequisite in Portuguese and Englis
   {
     "en": [
       "WebSocket Gateway in the design",
+      "WebSocket Gateway without reconnect backoff in the design",
     ],
     "id": "reconnect_storm",
     "pt": [
       "WebSocket Gateway no desenho",
+      "WebSocket Gateway sem backoff de reconexão no desenho",
     ],
   },
   {
     "en": [
       "SQL Database with replicas (factor ≥ 2) in the design",
+      "SQL Database with replicas (factor ≥ 2) and without read-your-writes in the design",
     ],
     "id": "replica_lag",
     "pt": [
       "SQL Database com réplicas (fator ≥ 2) no desenho",
+      "SQL Database com réplicas (fator ≥ 2) e sem read-your-writes no desenho",
     ],
   },
   {
@@ -114,13 +120,13 @@ exports[`curse catalogue > describes every prerequisite in Portuguese and Englis
   },
   {
     "en": [
-      "SQL Database or NoSQL Database or Object Storage or Search Engine in the design",
-      "(SQL Database without replicas (factor ≤ 1) in the design or Search Engine in the design)",
+      "SQL Database or NoSQL Database in the design",
+      "SQL Database or NoSQL Database without checksums and backup/PITR in the design",
     ],
     "id": "disk_corruption",
     "pt": [
-      "SQL Database ou NoSQL Database ou Object Storage ou Search Engine no desenho",
-      "(SQL Database sem réplicas (fator ≤ 1) no desenho ou Search Engine no desenho)",
+      "SQL Database ou NoSQL Database no desenho",
+      "SQL Database ou NoSQL Database sem checksums e backup/PITR no desenho",
     ],
   },
   {

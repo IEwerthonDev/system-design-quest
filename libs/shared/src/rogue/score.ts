@@ -11,6 +11,8 @@ export interface DamageBreakdown {
   budget: number;
   p99: number;
   cost: number;
+  /** Stale reads above the consistency SLO; absent when there are none. */
+  stale?: number;
   total: number;
 }
 
@@ -36,11 +38,18 @@ export function costDamage(costUsd: number, capUsd: number, rules: Ruleset): num
   return rules.damage.costStep * Math.ceil((over * 10) / capUsd);
 }
 
-export function waveDamage(budgetUsedPct: number, p99BreachS: number, costUsd: number, capUsd: number, rules: Ruleset): DamageBreakdown {
+/** 1 per whole percent of stale reads once they pass the consistency SLO, up to the cap. */
+export function staleDamage(staleReadPct: number, rules: Ruleset): number {
+  if (staleReadPct <= rules.consistency.staleReadSloPct) return 0;
+  return Math.min(rules.damage.staleMax, Math.max(1, Math.floor(staleReadPct)));
+}
+
+export function waveDamage(budgetUsedPct: number, p99BreachS: number, costUsd: number, capUsd: number, rules: Ruleset, staleReadPct = 0): DamageBreakdown {
   const budget = budgetDamage(budgetUsedPct, rules);
   const p99 = p99Damage(p99BreachS, rules);
   const cost = costDamage(costUsd, capUsd, rules);
-  return { budget, p99, cost, total: budget + p99 + cost };
+  const stale = staleDamage(staleReadPct, rules);
+  return { budget, p99, cost, ...(stale > 0 ? { stale } : {}), total: budget + p99 + cost + stale };
 }
 
 export function isEfficient(costUsd: number, capUsd: number, rules: Ruleset): boolean {

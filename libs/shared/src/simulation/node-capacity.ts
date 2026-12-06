@@ -1,5 +1,5 @@
 import type { ComponentNode } from '../schema/architecture-graph';
-import { profileOf } from './component-profiles';
+import { computeRpsPerReplica, DEFAULT_VCPU, profileOf } from './component-profiles';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -22,24 +22,30 @@ function configModifier(node: ComponentNode): number {
       return durability * partitions * acks;
     }
     case 'ws':
-      return clamp(c.fanOutLimit / 10_000, 0.15, 2) * (c.stickySessions ? 1 : 0.9);
-    case 'lb':
-      return c.algorithm === 'least_conn' ? 1.08 : c.algorithm === 'ip_hash' ? 0.92 : 1;
+      return c.stickySessions ? 1 : 0.9;
     case 'nosql_db':
       return Math.max(c.shardCount, 1);
     case 'search':
       return Math.max(c.shardCount, 1);
-    case 'worker':
-      return clamp(c.concurrency / 4, 0.25, 8);
     case 'object_storage':
       return c.storageClass === 'hot' ? 1 : 0.4;
-    case 'cache':
-      return clamp(Math.log10(Math.max(c.maxMemoryGb, 1) + 1) / Math.log10(5), 0.5, 1.5);
     case 'cdn':
       return clamp(c.edgeRegions / 10, 0.3, 3);
     default:
       return 1;
   }
+}
+
+/** Share of the traffic that lands on the hottest of `shards` when `skew` (0–1) of it follows one key: 1/S + skew × (1 − 1/S). */
+export function hotShardShare(shards: number, skew: number): number {
+  const s = Math.max(1, shards);
+  return 1 / s + clamp(skew, 0, 1) * (1 - 1 / s);
+}
+
+/** Shards worth of capacity before the hottest one saturates: min(S, 1/h). One shard is never hurt by skew. */
+export function effectiveShards(shards: number, skew: number): number {
+  const s = Math.max(1, shards);
+  return Math.min(s, 1 / hotShardShare(s, skew));
 }
 
 export interface CapacitySplit {
@@ -53,12 +59,11 @@ export function capacityOf(node: ComponentNode, multiplier = 1): CapacitySplit {
   const replicas = Math.max(1, node.replicas ?? 1);
   const c = node.config;
   if (c?.kind === 'sql_db') {
-    const shards = Math.max(1, c.shardCount);
-    const skew = 1 - (c.keySkew / 100) * 0.5;
+    const shards = effectiveShards(c.shardCount, c.keySkew / 100);
     const readReplicas = Math.max(1, c.replicationFactor);
     return {
-      readRps: profile.readCapacityRps * shards * skew * readReplicas * replicas * multiplier,
-      writeRps: profile.writeCapacityRps * shards * skew * multiplier,
+      readRps: profile.readCapacityRps * shards * readReplicas * replicas * multiplier,
+      writeRps: profile.writeCapacityRps * shards * multiplier,
     };
   }
   if (c?.kind === 'search') {
@@ -69,12 +74,17 @@ export function capacityOf(node: ComponentNode, multiplier = 1): CapacitySplit {
     };
   }
   if (c?.kind === 'compute') {
-    const perReplica = Math.max(1, c.maxRpsPerReplica) * (c.stateless ? 1 : 0.7);
+    const sized = computeRpsPerReplica(node.type, c.vcpu ?? DEFAULT_VCPU) ?? profile.readCapacityRps;
+    const perReplica = Math.max(1, sized) * (c.stateless ? 1 : 0.7);
     const writeShare = profile.writeCapacityRps / profile.readCapacityRps;
     return {
       readRps: perReplica * replicas * multiplier,
       writeRps: perReplica * writeShare * replicas * multiplier,
     };
+  }
+  if (c?.kind === 'worker') {
+    const perReplica = workerRpsPerReplica(c.concurrency, profile.readServiceMs);
+    return { readRps: perReplica * replicas * multiplier, writeRps: perReplica * replicas * multiplier };
   }
   const mod = configModifier(node) * replicas * multiplier;
   let read = profile.readCapacityRps * mod;
@@ -100,11 +110,15 @@ export function blendedCapacity(cap: CapacitySplit, readRps: number, writeRps: n
   return denom <= 0 ? Number.POSITIVE_INFINITY : 1 / denom;
 }
 
-export function serversOf(node: ComponentNode): number {
-  const replicas = Math.max(1, node.replicas ?? 1);
-  const c = node.config;
-  if (c?.kind === 'sql_db') return replicas * Math.max(1, c.shardCount) * Math.max(1, c.replicationFactor);
-  if (c?.kind === 'nosql_db' || c?.kind === 'search') return replicas * Math.max(1, c.shardCount);
-  if (c?.kind === 'worker') return replicas * Math.max(1, c.concurrency);
-  return replicas;
+/** Little's Law: a node that serves `capacityRps` with a service time of `serviceMs` is running capacity × time requests at once. */
+export function serversOf(capacityRps: number, serviceMs: number): number {
+  if (!Number.isFinite(capacityRps) || capacityRps <= 0 || serviceMs <= 0) return 1;
+  return Math.max(1, Math.ceil((capacityRps * serviceMs) / 1000 - 1e-9));
+}
+
+export const MAX_WORKER_CONCURRENCY = 128;
+
+/** Little's Law the other way round: `concurrency` jobs in flight, each taking `serviceMs`, finish concurrency ÷ time per second. */
+export function workerRpsPerReplica(concurrency: number, serviceMs: number): number {
+  return (clamp(concurrency, 1, MAX_WORKER_CONCURRENCY) * 1000) / Math.max(serviceMs, 1e-9);
 }

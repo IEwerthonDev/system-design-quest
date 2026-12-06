@@ -66,7 +66,7 @@ function feed(hybrid: boolean): ArchitectureGraph {
       node('cache', 'cache_redis', 4, { kind: 'cache', hitRate: 95, eviction: 'lru', maxMemoryGb: 64 }),
       node('db', 'nosql_db', 1, { kind: 'nosql_db', accessPattern: 'read_write', topologyRole: 'primary', model: 'wide_column', shardCount: 10, consistency: 'one' }),
       node('k', 'kafka', 1, { kind: 'kafka', durability: 'disk', partitionCount: 300, retentionHours: 24, replicationFactor: 3 }),
-      node('w', 'worker', 50, { kind: 'worker', concurrency: 16, dlq: true }),
+      node('w', 'worker', 50, { kind: 'worker', concurrency: 64, dlq: true }),
     ],
     edges: [
       edge('c', 'app'),
@@ -87,7 +87,7 @@ describe('celebrity_post só mexe no fan-out', () => {
     const post = evaluateSimulation(feed(false), { eventId: 'celebrity_post' });
     expect(calm.runtime.k!.queueLagSeconds).toBe(0);
     expect(post.runtime.k!.queueLagSeconds).toBeGreaterThan(5);
-    expect(post.edgeRps['k-w']! - calm.edgeRps['k-w']!).toBe(Math.round(10_000_000 / 60));
+    expect(post.edgeRps['k-w']! - calm.edgeRps['k-w']!).toBe(10_000_000 / 5);
     expect(post.ingressRps).toBe(calm.ingressRps);
     expect(post.availability).toBe(calm.availability);
     expect(post.runtime.app).toEqual(calm.runtime.app);
@@ -102,7 +102,7 @@ describe('celebrity_post só mexe no fan-out', () => {
 
   it('a magnitude escala a publicação e o predicado da missão enxerga o atraso', () => {
     const small = evaluateSimulation(feed(false), { eventId: 'celebrity_post', magnitude: 1_000_000 });
-    expect(small.edgeRps['k-w']! - evaluateSimulation(feed(false)).edgeRps['k-w']!).toBe(Math.round(1_000_000 / 60));
+    expect(small.edgeRps['k-w']! - evaluateSimulation(feed(false)).edgeRps['k-w']!).toBe(1_000_000 / 5);
     const lag = { kind: 'underDisaster', event: 'celebrity_post', then: { kind: 'metric', metric: 'queueLagSec', cmp: 'lte', value: 5 } } as const;
     const load = { totalRps: 30_600, readRatio: 98, fanOut: { from: 'kafka', to: 'worker', factor: 100 } } as const;
     expect(checkPredicate(load, feed(false), lag).ok).toBe(false);

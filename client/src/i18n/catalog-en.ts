@@ -409,6 +409,10 @@ export type UiStringKey =
   | 'config.notesHint'
   | 'config.notesPlaceholder'
   | 'config.hitRate'
+  | 'config.hitRate.result'
+  | 'config.hitRate.cacheHint'
+  | 'config.hitRate.cdnHint'
+  | 'config.cacheTtl'
   | 'config.ttl'
   | 'config.shardCount'
   | 'config.partitioning'
@@ -417,6 +421,10 @@ export type UiStringKey =
   | 'config.durability'
   | 'config.partitionCount'
   | 'config.fanOut'
+  | 'config.fanOut.hint'
+  | 'config.lbAlgorithm.hint'
+  | 'config.keySkew.hint'
+  | 'config.kafkaPartitions.hint'
   | 'config.algorithm'
   | 'config.accessPattern'
   | 'config.topologyRole'
@@ -477,6 +485,8 @@ export type UiStringKey =
   | 'config.authRequired'
   | 'config.timeoutMs'
   | 'config.retryMax'
+  | 'config.retryBudget'
+  | 'config.retryBudget.hint'
   | 'config.storageClass'
   | 'config.storageClass.hot'
   | 'config.storageClass.cold'
@@ -492,8 +502,23 @@ export type UiStringKey =
   | 'config.sessionStore.sticky'
   | 'config.mfa'
   | 'config.stateless'
+  | 'config.memoryLimit'
+  | 'config.memoryLimit.hint'
+  | 'config.livenessProbe'
+  | 'config.livenessProbe.hint'
+  | 'config.backupPitr'
+  | 'config.backupPitr.hint'
+  | 'config.readYourWrites'
+  | 'config.readYourWrites.hint'
+  | 'config.reconnectBackoff'
+  | 'config.reconnectBackoff.hint'
   | 'config.maxRpsPerReplica'
+  | 'config.vcpu'
+  | 'config.vcpu.option'
+  | 'config.rpsPerReplica.result'
+  | 'config.rpsPerReplica.hint'
   | 'config.concurrency'
+  | 'config.concurrency.hint'
   | 'config.dlq'
   | 'config.channels'
   | 'config.channel.push'
@@ -979,6 +1004,10 @@ export const CATALOG_EN: UiCatalog = {
   'config.notesPlaceholder':
     'e.g. cache-aside; 5m TTL; LRU eviction; invalidate on write',
   'config.hitRate': 'Hit rate',
+  'config.hitRate.result': 'Resulting hit rate',
+  'config.hitRate.cacheHint': '{k} of {n} keys fit in memory. More memory or a longer TTL raises it, and every GB shows up on the bill.',
+  'config.hitRate.cdnHint': 'Comes from the TTL: every expiry sends one request back to the origin.',
+  'config.cacheTtl': 'Entry TTL (s)',
   'config.ttl': 'TTL (seconds)',
   'config.shardCount': 'Shard count',
   'config.partitioning': 'Partitioning strategy',
@@ -987,6 +1016,10 @@ export const CATALOG_EN: UiCatalog = {
   'config.durability': 'Durability',
   'config.partitionCount': 'Partition count',
   'config.fanOut': 'Fan-out limit',
+  'config.fanOut.hint': 'Most recipients one message reaches. A limit adds no throughput: the gateway delivers a fixed number of messages per second per replica.',
+  'config.lbAlgorithm.hint': 'No algorithm creates capacity. least_conn only trims the tail when one instance is slow.',
+  'config.keySkew.hint': 'Share on the hot shard = 1/S + skew × (1 − 1/S). Under skew, each extra shard gives less.',
+  'config.kafkaPartitions.hint': 'Workers in parallel = min(workers, partitions). Past that, replicas sit idle.',
   'config.algorithm': 'Algorithm',
   'config.accessPattern': 'Access pattern',
   'config.topologyRole': 'Topology role',
@@ -1047,6 +1080,8 @@ export const CATALOG_EN: UiCatalog = {
   'config.authRequired': 'Auth required',
   'config.timeoutMs': 'Timeout (ms)',
   'config.retryMax': 'Max retries',
+  'config.retryBudget': 'Retry budget',
+  'config.retryBudget.hint': 'Extra attempts allowed, as a share of traffic. Retrying into a saturated service only adds load.',
   'config.storageClass': 'Storage class',
   'config.storageClass.hot': 'Hot',
   'config.storageClass.cold': 'Cold',
@@ -1062,8 +1097,23 @@ export const CATALOG_EN: UiCatalog = {
   'config.sessionStore.sticky': 'Sticky',
   'config.mfa': 'Multi-factor auth',
   'config.stateless': 'Stateless',
+  'config.memoryLimit': 'Memory limit',
+  'config.memoryLimit.hint': 'A leak kills only the instance that hit its limit, not the host.',
+  'config.livenessProbe': 'Liveness probe',
+  'config.livenessProbe.hint': 'A stuck or killed instance restarts on its own. With the limit and replicas, a leak costs 1/n for a few seconds.',
+  'config.backupPitr': 'Checksums + backup/PITR',
+  'config.backupPitr.hint': 'Catches and undoes corruption. Replicas do not: they copy the damaged data. Costs 15% more.',
+  'config.readYourWrites': 'Read-your-writes',
+  'config.readYourWrites.hint': 'Whoever just wrote reads from the primary: no stale read, more load on the primary.',
+  'config.reconnectBackoff': 'Reconnect backoff + handshake limit',
+  'config.reconnectBackoff.hint': 'Clients come back spread out (exponential backoff with jitter) instead of all at once.',
   'config.maxRpsPerReplica': 'Max RPS per replica',
+  'config.vcpu': 'Instance size',
+  'config.vcpu.option': '{n} vCPU',
+  'config.rpsPerReplica.result': 'RPS per replica',
+  'config.rpsPerReplica.hint': 'vCPU × 1000 ÷ {ms} ms of CPU per request. A bigger instance costs in proportion: ${usd}/month each.',
   'config.concurrency': 'Concurrency',
+  'config.concurrency.hint': 'Throughput per replica = concurrency ÷ job time (40 ms). 4 at a time is 100 jobs/s.',
   'config.dlq': 'Dead-letter queue',
   'config.channels': 'Channels',
   'config.channel.push': 'Push',

@@ -93,6 +93,7 @@ export const ROGUE_SCREENS_PT_BR: Record<string, string> = {
   'rogueScreen.boon.useful.rune': 'Runa: libera {name}.',
   'rogueScreen.boon.useful.purse': 'Mexe no custo ou no teto da corrida.',
   'rogueScreen.boon.useful.wave': 'Muda a próxima onda.',
+  'rogueScreen.boon.useful.delayed': 'Chega com atraso: age a partir da onda seguinte.',
 
   'rogueScreen.family.compute': 'Computação',
   'rogueScreen.family.data': 'Dados',
@@ -265,6 +266,7 @@ export const ROGUE_SCREENS_EN: Record<string, string> = {
   'rogueScreen.boon.useful.rune': 'Rune: unlocks {name}.',
   'rogueScreen.boon.useful.purse': 'Changes the run’s cost or ceiling.',
   'rogueScreen.boon.useful.wave': 'Changes the next wave.',
+  'rogueScreen.boon.useful.delayed': 'Arrives late: acts from the following wave on.',
 
   'rogueScreen.family.compute': 'Compute',
   'rogueScreen.family.data': 'Data',

@@ -1,4 +1,5 @@
 import type { ComponentType } from '../schema/component-types';
+import { CACHE_NODE_BASE_USD } from './cache-hit-rate';
 
 export type FlowRole =
   | 'source'
@@ -20,6 +21,8 @@ export interface ComponentProfile {
   instanceAvailability: number;
   monthlyCostUsd: number;
   costPerMillionRequestsUsd: number;
+  /** CPU time one request burns (the rest of the service time is waiting on I/O); sized compute only. */
+  cpuMsPerRequest?: number;
 }
 
 const UNLIMITED = Number.POSITIVE_INFINITY;
@@ -54,13 +57,13 @@ export const COMPONENT_PROFILES: Record<ComponentType, ComponentProfile> = {
   api_gateway: uniform('distributor', 4, 10_000, 0.9995, 30, 0.1),
   reverse_proxy: uniform('distributor', 1, 30_000, 0.999, 30),
   rate_limiter: uniform('distributor', 1, 50_000, 0.9995, 30),
-  app_server: { ...uniform('compute', 12, 2_000, 0.999, 62), writeServiceMs: 18 },
-  microservice: { ...uniform('compute', 8, 2_500, 0.999, 62), writeServiceMs: 12 },
+  app_server: { ...uniform('compute', 12, 2_000, 0.999, 62), writeServiceMs: 18, cpuMsPerRequest: 2 },
+  microservice: { ...uniform('compute', 8, 2_500, 0.999, 62), writeServiceMs: 12, cpuMsPerRequest: 1.6 },
   serverless: { ...uniform('compute', 20, 10_000, 0.9995, 0, 0.4), writeServiceMs: 25 },
   auth_service: uniform('compute', 3, 5_000, 0.999, 62),
   websocket_gateway: uniform('compute', 2, 10_000, 0.999, 62),
-  worker: uniform('consumer', 40, 400, 0.999, 62),
-  cache_redis: { ...uniform('cache', 0.5, 100_000, 0.999, 110), writeServiceMs: 0.6 },
+  worker: uniform('consumer', 40, 100, 0.999, 62),
+  cache_redis: { ...uniform('cache', 0.5, 100_000, 0.999, CACHE_NODE_BASE_USD), writeServiceMs: 0.6 },
   sql_db: {
     role: 'store',
     readServiceMs: 2,
@@ -117,6 +120,27 @@ export const TRAFFIC_TIER_RPS: Record<number, number> = {
   5: 80_000,
 };
 
+export const DEFAULT_VCPU = 4;
+export const VCPU_SIZES: readonly number[] = [1, 2, 4, 8, 16, 32, 64];
+export const COMPUTE_USD_PER_VCPU_MONTH = 15.5;
+
+/** One vCPU gives 1000 ms of CPU per second: requests per second = vCPU × 1000 ÷ CPU ms per request. */
+export function rpsPerReplica(vcpu: number, cpuMsPerRequest: number): number {
+  return (Math.max(0, vcpu) * 1000) / Math.max(cpuMsPerRequest, 1e-9);
+}
+
+/** Requests per second one replica of a sized compute type serves, or null when the type is not sized in vCPU. */
+export function computeRpsPerReplica(type: ComponentType, vcpu: number): number | null {
+  const cpuMs = COMPONENT_PROFILES[type].cpuMsPerRequest;
+  return cpuMs == null ? null : rpsPerReplica(vcpu, cpuMs);
+}
+
+export function computeMonthlyCostUsd(vcpu: number): number {
+  return COMPUTE_USD_PER_VCPU_MONTH * Math.max(0, vcpu);
+}
+
+/** Copies a managed NoSQL store keeps of every shard (quorum = 2 of 3). */
+export const NOSQL_REPLICATION_FACTOR = 3;
 export const INTRA_DC_HOP_MS = 0.5;
 export const DEFAULT_CLIENT_RTT_MS = 30;
 export const CDN_EDGE_RTT_MS = 12;

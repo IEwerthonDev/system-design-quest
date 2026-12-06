@@ -12,7 +12,10 @@ export type Locale = 'pt' | 'en';
 export type NodeSel = { type: ComponentType | readonly ComponentType[] } | { category: ComponentCategory } | { role: FlowRole };
 
 export type ConfigPred =
-  | { kind: 'sql_db'; replicationFactorMin?: number; replicationFactorMax?: number; shardCountMin?: number }
+  | { kind: 'sql_db'; replicationFactorMin?: number; replicationFactorMax?: number; shardCountMin?: number; readYourWrites?: boolean }
+  | { kind: 'store'; backupPitr: boolean }
+  | { kind: 'ws'; reconnectBackoff: boolean }
+  | { kind: 'compute'; oomGuard: boolean }
   | { kind: 'shards'; min: number }
   | { kind: 'lb'; healthCheck: boolean }
   | { kind: 'api_gateway'; retryMaxMin: number }
@@ -112,8 +115,15 @@ function configMatches(pred: ConfigPred, node: ComponentNode): boolean {
         c?.kind === 'sql_db' &&
         c.replicationFactor >= (pred.replicationFactorMin ?? 0) &&
         c.replicationFactor <= (pred.replicationFactorMax ?? Infinity) &&
-        c.shardCount >= (pred.shardCountMin ?? 0)
+        c.shardCount >= (pred.shardCountMin ?? 0) &&
+        (pred.readYourWrites == null || (c.readYourWrites === true) === pred.readYourWrites)
       );
+    case 'store':
+      return (c?.kind === 'sql_db' || c?.kind === 'nosql_db') && (c.backupPitr === true) === pred.backupPitr;
+    case 'ws':
+      return c?.kind === 'ws' && (c.reconnectBackoff === true) === pred.reconnectBackoff;
+    case 'compute':
+      return c?.kind === 'compute' && (c.memoryLimit === true && c.livenessProbe === true) === pred.oomGuard;
     case 'shards':
       return (c?.kind === 'sql_db' || c?.kind === 'nosql_db') && c.shardCount >= pred.min;
     case 'lb':
@@ -243,8 +253,15 @@ function configText(c: ConfigPred, locale: Locale): string {
       if (c.replicationFactorMin != null) parts.push(pick(locale, `com réplicas (fator ≥ ${c.replicationFactorMin})`, `with replicas (factor ≥ ${c.replicationFactorMin})`));
       if (c.replicationFactorMax != null) parts.push(pick(locale, `sem réplicas (fator ≤ ${c.replicationFactorMax})`, `without replicas (factor ≤ ${c.replicationFactorMax})`));
       if (c.shardCountMin != null) parts.push(pick(locale, `com ≥ ${c.shardCountMin} shards`, `with ≥ ${c.shardCountMin} shards`));
+      if (c.readYourWrites != null) parts.push(c.readYourWrites ? pick(locale, 'com read-your-writes', 'with read-your-writes') : pick(locale, 'sem read-your-writes', 'without read-your-writes'));
       return parts.join(pick(locale, ' e ', ' and '));
     }
+    case 'store':
+      return c.backupPitr ? pick(locale, 'com checksums e backup/PITR', 'with checksums and backup/PITR') : pick(locale, 'sem checksums e backup/PITR', 'without checksums and backup/PITR');
+    case 'ws':
+      return c.reconnectBackoff ? pick(locale, 'com backoff de reconexão', 'with reconnect backoff') : pick(locale, 'sem backoff de reconexão', 'without reconnect backoff');
+    case 'compute':
+      return c.oomGuard ? pick(locale, 'com limite de memória e liveness', 'with a memory limit and liveness probe') : pick(locale, 'sem limite de memória ou liveness', 'without a memory limit or liveness probe');
     case 'shards':
       return pick(locale, `com ≥ ${c.min} shards`, `with ≥ ${c.min} shards`);
     case 'lb':

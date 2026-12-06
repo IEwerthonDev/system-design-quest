@@ -37,6 +37,8 @@ export interface WaveSegment {
   hottestId: string | null;
   /** Utilization of the hottest node, in whole percent. */
   hottestPct: number;
+  /** Percent of the reads answered with old data in this stretch; absent when none. */
+  staleReadPct?: number;
 }
 
 export interface WaveResult {
@@ -47,6 +49,8 @@ export interface WaveResult {
   p99Max: number;
   budgetUsedPct: number;
   p99BreachS: number;
+  /** Percent of the wave's reads answered with old data (consistency; outside the error budget). */
+  staleReadPct: number;
   costUsd: number;
   capUsd: number;
   slo: SloSpec;
@@ -209,14 +213,17 @@ export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Rules
       ingressRps: ev.ingressRps,
       hottestId: hot.id,
       hottestPct: hot.pct,
+      ...(ev.staleReadPct > 0 ? { staleReadPct: ev.staleReadPct } : {}),
     });
   }
 
   let served = 0;
   let failed = 0;
   let breach = 0;
+  let stale = 0;
   for (const s of segments) {
     const dt = s.t1 - s.t0;
+    stale += (s.staleReadPct ?? 0) * s.ingressRps * dt;
     served += s.ingressRps * dt;
     failed += (1 - s.availability / 100) * s.ingressRps * dt;
     if (s.p99 > slo.p99Ms) breach += dt;
@@ -229,8 +236,9 @@ export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Rules
   if (hooks.costByNode) costMap = hooks.costByNode(g0, costMap, base);
   const costUsd = Math.round(Object.values(costMap).reduce((s, v) => s + v, 0));
   const capUsd = Math.round(roundCapUsd(state.round, state.bonusCapUsd, rules) * curseCapMultiplier(curses) * (hooks.capMultiplier ?? 1));
-  const damage = waveDamage(budgetUsedPct, breach, costUsd, capUsd, rules);
-  const clean = budgetUsedPct <= 100 && breach <= rules.wave.p99GraceS && costUsd <= capUsd;
+  const staleReadPct = served > 0 ? Math.round((stale / served) * 100) / 100 : 0;
+  const damage = waveDamage(budgetUsedPct, breach, costUsd, capUsd, rules, staleReadPct);
+  const clean = budgetUsedPct <= 100 && breach <= rules.wave.p99GraceS && costUsd <= capUsd && staleReadPct <= rules.consistency.staleReadSloPct;
   const peak = segments.reduce<WaveSegment | null>((best, s) => (best == null || s.hottestPct > best.hottestPct ? s : best), null);
 
   return {
@@ -241,6 +249,7 @@ export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Rules
     p99Max: Math.max(...segments.map((s) => s.p99)),
     budgetUsedPct,
     p99BreachS: breach,
+    staleReadPct,
     costUsd,
     capUsd,
     slo,

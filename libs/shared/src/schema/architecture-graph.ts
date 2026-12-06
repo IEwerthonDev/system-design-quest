@@ -13,22 +13,30 @@ export type CacheEviction = 'lru' | 'lfu' | 'ttl';
 
 export interface CacheConfig {
   kind: 'cache';
+  /** Percent. Derived by normalizeGraph from memory, working set and TTL; never an input. */
   hitRate: number;
   /** Eviction policy — interview signal for cache design */
   eviction: CacheEviction;
-  /** Working-set / memory budget in GB */
+  /** Memory per node in GB: decides how many keys fit, and the bill. */
   maxMemoryGb: number;
+  /** Entry lifetime in seconds. Default 3600 via normalize. */
+  ttlSeconds?: number;
   /** Geospatial index (cells / geohash) for proximity queries. */
   geoIndex?: boolean;
+  /** Multiplier on the derived hit rate while something empties or warms the cache (curses, boons, chaos). */
+  hitRateScale?: number;
 }
 
 export interface CdnConfig {
   kind: 'cdn';
+  /** Percent. Derived by normalizeGraph from the TTL; never an input. */
   hitRate: number;
   /** Cache TTL at the edge (seconds). Default 3600 via normalize. */
   ttlSeconds: number;
   /** Approximate edge PoP / region count */
   edgeRegions: number;
+  /** Multiplier on the derived hit rate while something empties the edge (curses, chaos). */
+  hitRateScale?: number;
 }
 
 /** How the store is used in the design (CQRS / read replicas). */
@@ -52,6 +60,10 @@ export interface SqlDbConfig {
   /** Replica count for HA / read scale (1 = no extra replicas) */
   replicationFactor: number;
   consistency: ConsistencyMode;
+  /** Page checksums plus backups with point-in-time recovery: what stops data corruption (replication copies it). */
+  backupPitr?: boolean;
+  /** Reads that follow a write of the same session go to the primary: no stale reads, more load on the primary. */
+  readYourWrites?: boolean;
 }
 
 export type NosqlModel = 'document' | 'kv' | 'wide_column';
@@ -64,6 +76,8 @@ export interface NosqlDbConfig {
   model: NosqlModel;
   shardCount: number;
   consistency: NosqlConsistency;
+  /** Page checksums plus backups with point-in-time recovery: what stops data corruption (replication copies it). */
+  backupPitr?: boolean;
 }
 
 export type MqDurability = 'memory' | 'disk';
@@ -90,6 +104,8 @@ export interface WsConfig {
   stickySessions: boolean;
   /** Open connections one replica holds (BALANCEAMENTO §10 item 13); default 100,000. */
   connectionsPerReplica?: number;
+  /** Clients reconnect with exponential backoff and jitter, and the gateway caps handshakes per second. */
+  reconnectBackoff?: boolean;
 }
 
 export type LbAlgorithm = 'round_robin' | 'least_conn' | 'ip_hash';
@@ -115,6 +131,8 @@ export interface ApiGatewayConfig {
   authRequired: boolean;
   timeoutMs: number;
   retryMax: number;
+  /** Retry budget: extra attempts allowed, in percent of the original traffic. Default 20 via normalize. */
+  retryBudgetPct?: number;
 }
 
 export type StorageClass = 'hot' | 'cold';
@@ -145,7 +163,14 @@ export interface AuthConfig {
 export interface ComputeConfig {
   kind: 'compute';
   stateless: boolean;
+  /** Instance size in vCPU (1–64, powers of two); it sets the RPS per replica and the bill. Default 4 via normalize. */
+  vcpu?: number;
+  /** Derived by normalizeGraph: vCPU × 1000 ÷ CPU ms per request. Never an input. */
   maxRpsPerReplica: number;
+  /** Memory limit per instance: a leak kills one instance at its limit instead of starving the host. */
+  memoryLimit?: boolean;
+  /** Liveness probe: a stuck or killed instance is restarted without anyone noticing. */
+  livenessProbe?: boolean;
 }
 
 export interface WorkerConfig {
@@ -226,6 +251,8 @@ export interface SimulationSettings {
   /** Expected growth multiplier, e.g. 10 */
   growthFactor?: number;
   dailyDataGb?: number;
+  /** Distinct keys the reads touch (N of the cache hit-rate law); default 100 million. */
+  workingSetKeys?: number;
   /** Fraction of the ingress (0–1) that is excess traffic from abusive keys; 429s on it stay out of the SLI. */
   excessShare?: number;
   /** Fan-out: each message on a connection between these types becomes `factor` messages. */

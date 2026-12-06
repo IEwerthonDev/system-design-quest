@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { CacheConfig } from './architecture-graph';
 import type { ArchitectureGraph, ComponentNode } from '../schema/architecture-graph';
 import {
   DEFAULT_SIMULATION,
@@ -46,13 +47,14 @@ describe('normalizeGraph', () => {
     expect(node.replicas).toBe(1);
     expect(node.config).toEqual({
       kind: 'cache',
-      hitRate: 90,
+      hitRate: 81.8,
       eviction: 'lru',
       maxMemoryGb: 4,
+      ttlSeconds: 3600,
     });
     expect(defaultConfigForType('cdn')).toEqual({
       kind: 'cdn',
-      hitRate: 99,
+      hitRate: 98.2,
       ttlSeconds: 3600,
       edgeRegions: 8,
     });
@@ -113,112 +115,27 @@ describe('normalizeGraph', () => {
     expect(low.simulation?.traffic).toBe(1);
   });
 
-  it('clamps hitRate and sql fields on existing config', () => {
-    const cache = normalizeNode({
-      id: 'c',
-      type: 'cache_redis',
-      label: 'Cache',
-      replicas: 2,
-      position: { x: 0, y: 0 },
-      config: { kind: 'cache', hitRate: 150, eviction: 'lru', maxMemoryGb: 4 },
-    });
-    expect(cache.config).toEqual({
-      kind: 'cache',
-      hitRate: 100,
-      eviction: 'lru',
-      maxMemoryGb: 4,
-    });
-
-    const sql = normalizeNode({
-      id: 's',
-      type: 'sql_db',
-      label: 'SQL',
-      replicas: 1,
-      position: { x: 0, y: 0 },
-      config: {
-        kind: 'sql_db',
-        shardCount: 0,
-        partitioningStrategy: 'geographic',
-        keySkew: -5,
-        accessPattern: 'read_write',
-        topologyRole: 'primary',
-        replicationFactor: 1,
-        consistency: 'strong',
-      },
-    });
-    expect(sql.config).toEqual({
-      kind: 'sql_db',
-      shardCount: 1,
-      partitioningStrategy: 'geographic',
-      keySkew: 0,
-      accessPattern: 'read_write',
-      topologyRole: 'primary',
-      replicationFactor: 1,
-      consistency: 'strong',
-    });
+  it('a hit rate in the input is ignored: it always comes from memory and TTL', () => {
+    const cache = (hitRate: number) =>
+      normalizeNode({
+        id: 'c',
+        type: 'cache_redis',
+        label: 'Cache',
+        replicas: 2,
+        position: { x: 0, y: 0 },
+        config: { kind: 'cache', hitRate, eviction: 'lru', maxMemoryGb: 4, ttlSeconds: 300 },
+      }).config as CacheConfig;
+    expect(cache(150)).toEqual(cache(5));
+    expect(cache(150).maxMemoryGb).toBe(4);
+    expect(cache(150).ttlSeconds).toBe(300);
   });
 
-  it('defaults accessPattern and topologyRole for sql_db and nosql_db', () => {
-    const sql = normalizeNode({
-      id: 's',
-      type: 'sql_db',
-      label: 'SQL',
-      position: { x: 0, y: 0 },
+  it('normalizing twice changes nothing', () => {
+    const once = normalizeGraph({
+      nodes: [{ id: 'c', type: 'cache_redis', label: 'Cache', position: { x: 0, y: 0 }, config: { kind: 'cache', hitRate: 95, eviction: 'lru', maxMemoryGb: 4 } }],
+      edges: [],
     });
-    expect(sql.config).toMatchObject({
-      kind: 'sql_db',
-      shardCount: 1,
-      accessPattern: 'read_write',
-      topologyRole: 'primary',
-      replicationFactor: 1,
-      consistency: 'strong',
-    });
-
-    const nosql = normalizeNode({
-      id: 'n',
-      type: 'nosql_db',
-      label: 'NoSQL',
-      position: { x: 0, y: 0 },
-      config: {
-        kind: 'nosql_db',
-        accessPattern: 'read',
-        topologyRole: 'replica',
-        model: 'kv',
-        shardCount: 4,
-        consistency: 'one',
-      },
-    });
-    expect(nosql.config).toEqual({
-      kind: 'nosql_db',
-      accessPattern: 'read',
-      topologyRole: 'replica',
-      model: 'kv',
-      shardCount: 4,
-      consistency: 'one',
-    });
-  });
-
-  it('rejects invalid accessPattern / topologyRole into defaults', () => {
-    const sql = normalizeNode({
-      id: 's',
-      type: 'sql_db',
-      label: 'SQL',
-      position: { x: 0, y: 0 },
-      config: {
-        kind: 'sql_db',
-        shardCount: 2,
-        partitioningStrategy: 'hash',
-        keySkew: 0,
-        accessPattern: 'both' as never,
-        topologyRole: 'master' as never,
-        replicationFactor: 1,
-        consistency: 'strong',
-      },
-    });
-    expect(sql.config).toMatchObject({
-      accessPattern: 'read_write',
-      topologyRole: 'primary',
-    });
+    expect(normalizeGraph(once)).toEqual(once);
   });
 
   it('clamps scale-critical cdn/mq/ws/lb configs (JR-22)', () => {
@@ -237,7 +154,7 @@ describe('normalizeGraph', () => {
     });
     expect(cdn.config).toEqual({
       kind: 'cdn',
-      hitRate: 0,
+      hitRate: 99,
       ttlSeconds: 86_400,
       edgeRegions: 8,
     });

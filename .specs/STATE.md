@@ -242,3 +242,35 @@ Na missão a carga é a da ficha: `lockSimulationToMission` põe em `graph.simul
 
 ### AD-070: Juiz com um critério só (C5; emenda AD-006, AD-027 e AD-051)
 Os dois caminhos usam `combineJudgeScore`: desenho = estrutural antes do teto (`scoreBeforeBudget`), ou a média dele com o min dos dois juízes de IA; nota = 75 % desenho + 25 % contrato (AD-068; sem contrato no Laboratório) − penalidade do teto soft. AD-016 decide o veredito como antes e bloqueador estrutural continua reprovando. O prompt dos juízes leva os achados (`analyzeTopology` na carga da missão), as metas medidas pelo motor e o contrato, com pegadinha marcada `OUT_OF_SCOPE`. O gate `assertScaleNarrative` (JR-14/15) saiu: a narrativa de escala vem sempre da rubrica, então ele nunca agia. `JudgeResult.contract` é opcional. Regressão (`server/src/judge/mission-score-regression.test.ts`): nas 5 missões o desenho ótimo com os requisitos sugeridos passa nos dois caminhos (IA a 70), o ruim não passa nem com IA a 95, e o ótimo sem requisitos não passa no estrutural.
+
+### AD-080: Motor de simulação — passe de realismo (números AD-080 a AD-084 reservados ao agente G da sessão 13)
+Origem: `VEREDITO.md` (revisão de realismo). Vale para `libs/shared/src/simulation`; emenda AD-063 e AD-064 no que segue.
+- **Retry conserva requisição.** Tentativas por requisição = `(1−(1−s)^(r+1))/s`, iteradas até o ponto fixo com `s` = sucesso por tentativa abaixo do gateway (`evaluate-simulation.ts`). O sucesso com retry nunca passa de `s × tentativas enviadas` (`withRetries`), então o goodput nunca passa da capacidade. `ApiGatewayConfig.retryBudgetPct` (padrão 20 %) limita as tentativas extras. O retry cobre só o que está abaixo do gateway, nunca a queda do próprio gateway.
+- **Lei de Little em todos os nós.** `serversOf(capacidade, serviço) = ⌈capacidade × serviço⌉` (app 2.000 rps × 12 ms = 24). Worker = concorrência ÷ tempo do job: 40 ms com concorrência 4 = 100/s por réplica (era 400/s); concorrência vale até 128. Nó saturado segura fila cheia de 50 tempos de serviço (`FULL_QUEUE_SERVICE_TIMES`), qualquer que seja o tamanho da frota.
+- **Hit rate do cache é resultado.** `hitRate` nos configs de Cache e CDN é escrito por `normalizeGraph` e nunca lido como entrada: Cache `ln(K)/ln(N) × TTL/(TTL+30 s)` (K = chaves que cabem em `maxMemoryGb`, N = `simulation.workingSetKeys`, padrão 100 mi de 1 KB); CDN `0,99 × TTL/(TTL+30 s)`. Maldições, Bênçãos e caos mexem no acerto por `hitRateScale` (`withHitRate`), que sobrevive a normalizar. Réplicas de cache são cópias: não somam memória. Cache custa `$14 + $12/GB-mês` por nó e memória não dá vazão.
+- **RPS por réplica é resultado.** `ComputeConfig.vcpu` (1–64, potências de 2) é a entrada; `maxRpsPerReplica = vCPU × 1000 ÷ ms de CPU por requisição` (App Server 2 ms, Microsserviço 1,6 ms) é escrito por `normalizeGraph`. Custo `$15,50` por vCPU-mês: 4 vCPU = 2.000 rps por $62, o mesmo de antes.
+- **Nada cria capacidade de graça.** Algoritmo de LB tem multiplicador 1 (least_conn só melhora a cauda em `instance_slow`). `fanOutLimit` corta destinatários por mensagem e não entra na capacidade do WS. Skew: fatia do shard quente `h = 1/S + skew·(1−1/S)`, capacidade `= por shard × min(S, 1/h)`. Kafka: paralelismo `= min(réplicas do worker, partições)` (`consumerParallelism`; partições até 1.024); fila sem partição não tem esse limite.
+- `SINGLE_PRIMARY` usa RF 3 para NoSQL (`NOSQL_REPLICATION_FACTOR`). `celebrity_post` entrega em 5 s (`CELEBRITY_WINDOW_SECONDS`), igual à ficha da M2 (10 mi → 2 mi/s).
+- **Um formato só.** O jogo não foi lançado: `normalizeGraph` não migra desenho antigo. `hitRate` e `maxRpsPerReplica` vindos de fora são ignorados e reescritos; `vcpu` sobe para o tamanho mais próximo; concorrência de worker acima de 128 é cortada.
+- Simplificações assumidas: N e tamanho do objeto são um por carga (não por cache); invalidação por escrita está dentro do fator de TTL; `eviction` não muda o acerto.
+
+### AD-081: Desastres e maldições com o mecanismo certo (emenda AD-057)
+- Zona fora do ar: sempre `⌈n/3⌉` de cada frota; o grau muda a duração (10/20/40 s, `AZ_OUTAGE_SECONDS`), nunca a fração.
+- Vazamento de memória: serra até o OOM (2º terço lento, 3º terço com `grau+1` instâncias mortas). Defesa = `memoryLimit` + `livenessProbe` + réplicas (reinício de uma por vez, 1/n por 20 s). Sem estado não ajuda.
+- Corrupção silenciosa (id `disk_corruption`): réplica não protege; `backupPitr` (checksums + backup/PITR, +15 % no custo do banco) é o contra-ataque, em SQL e NoSQL. Object Storage já vem protegido. O evento de caos do catálogo segue a mesma regra.
+- Tempestade de reconexões: `reconnectBackoff` no WS (backoff com jitter + limite de handshakes) deixa a perda em 10 % em vez de 60 %.
+- Réplica atrasada: sai dos erros. `ChaosEffects.staleReadRateByNode` → `SimulationEvaluation.staleReadPct` → `WaveResult.staleReadPct`. Acima de `rules.consistency.staleReadSloPct` (1 %) a onda sai Ferida, com dano `min(15, ⌊%⌋)` em `damage.stale`. `readYourWrites` no SQL zera a leitura velha e manda essas leituras ao primário.
+- Tempestade de retries tira o orçamento de retry; o Disjuntor devolve (1 retry, 10 %).
+
+### AD-082: Bênçãos com o mecanismo certo (emenda AD-057)
+- Contrapressão: `ChaosEffects.boundedQueues` → a fila não cresce e o excesso volta ao produtor como 429 (`backpressureRejectedRps`, fora do SLI); o worker não acelera.
+- Disjuntor (relíquia e Bênção): não corta erro pela metade. Só as leituras que o cache ligado ao alvo tem viram sucesso (`fallbackHitRate`); escrita falha igual.
+- `dark_mode` saiu; `spot_instances`: −60 % no custo de App Server/Microsserviço com 2+ réplicas e capacidade `(n−1)/n`.
+- Autoscaling: `autoscalingArrived` — nada na onda em que foi pego (instância nova leva 1 a 3 min, a onda dura 1), +20 % nas seguintes. Tipo de utilidade novo `delayed` na oferta.
+- `load_test` saiu do catálogo: a previsão da próxima onda com a carga real já é de todos.
+
+### AD-083: Sem versionamento do motor (emenda AD-058)
+O jogo não foi lançado e não há corrida gravada a preservar (decisão do autor). Não existe número de versão do motor nem ruleset aposentado: o ruleset `v2` é o único e foi alterado no lugar. Quando o Ultimato for ao ar, mudança do motor que mexe em onda passa a exigir ruleset novo.
+
+### AD-084: Referências e tetos depois do passe de realismo (emenda AD-062 e AD-064)
+Workers com concorrência 4× maior (mesma vazão sob a Lei de Little); tópicos com partições ≥ workers (M1 48, M2 288, D1 24 e 6); caches dimensionados em memória (F1 8 GB, M1 8 GB, M2 14 × 64 GB, D1 16 GB). Tetos: M2 `$116.000` (era `$108.500`), youtube arquivada `$1.700` (era `$1.900`); os outros ficaram. Metas de acerto das fichas (F1 ≥ 80 %, M2 ≥ 85 % e ≥ 95 %) agora se cumprem com memória: 4 GB dão 81,8 %, 8 GB 85,6 %, 64 GB 96,8 %.

@@ -16,7 +16,7 @@ export interface MissionEventDef {
 }
 
 /** One post of a very large account, spread over this window (simulated seconds). */
-export const CELEBRITY_WINDOW_SECONDS = 60;
+export const CELEBRITY_WINDOW_SECONDS = 5;
 /** Share of the keys the robot swarm comes from: only a per-key limit tells them apart. */
 export const BOT_SWARM_KEY_SHARE = 0.01;
 /** Seconds without writes per curse grade (BALANCEAMENTO §10 item 11). */
@@ -29,9 +29,9 @@ const EVENTS: readonly MissionEventDef[] = [
     labelEn: 'Giant account posts',
     labelPt: 'Publicação de conta gigante',
     descriptionEn:
-      'An account with 10 million followers posts: the fan-out connection has to deliver 10 million timeline writes within a minute. Accounts read on a separate path stay out of it.',
+      'An account with 10 million followers posts: the fan-out connection has to deliver 10 million timeline writes within 5 seconds (2 million per second). Accounts read on a separate path stay out of it.',
     descriptionPt:
-      'Uma conta com 10 milhões de seguidores publica: a conexão de fan-out precisa entregar 10 milhões de escritas de timeline em um minuto. Contas lidas por um caminho à parte ficam de fora.',
+      'Uma conta com 10 milhões de seguidores publica: a conexão de fan-out precisa entregar 10 milhões de escritas de timeline em 5 segundos (2 milhões por segundo). Contas lidas por um caminho à parte ficam de fora.',
     defaultMagnitude: 10_000_000,
   },
   {

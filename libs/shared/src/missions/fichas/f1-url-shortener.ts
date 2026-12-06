@@ -45,7 +45,7 @@ export const F1_FIXTURES: Record<'bad' | 'ok' | 'great', ArchitectureGraph> = {
       n('client', 'client_web', 1, undefined, 'Web'),
       n('lb', 'load_balancer', 2, undefined, 'Load Balancer'),
       n('app', 'app_server', 9, undefined, 'App Server'),
-      n('cache', 'cache_redis', 2, cache(90), 'Cache'),
+      n('cache', 'cache_redis', 2, cache(8), 'Cache'),
       n('db', 'sql_db', 1, sql(2, 3), 'SQL'),
     ],
     [e('client', 'lb'), e('lb', 'app'), e('app', 'cache'), e('app', 'db')],
@@ -254,7 +254,7 @@ export const F1_MISSION: Mission = {
       hints: hints(
         t('De cada 100 cliques, 91 só leem. Precisa ir ao banco toda vez?', 'Out of 100 clicks, 91 only read. Does each one need to go to the database?'),
         t('Escola Dados tem algo que guarda resposta recente na memória. Ele precisa ficar no caminho entre o App Server e o banco.', 'The Data school has something that keeps recent answers in memory. It has to sit on the path between the App Server and the database.'),
-        t('Um Cache entre o App Server e o banco, com taxa de acerto alta, tira a maioria das leituras do banco.', 'A Cache between the App Server and the database, with a high hit rate, takes most reads off the database.'),
+        t('Um Cache entre o App Server e o banco tira a maioria das leituras do banco. O acerto sai da memória e do TTL dele: os 4 GB de fábrica já passam de 80 %.', 'A Cache between the App Server and the database takes most reads off the database. Its hit rate comes from its memory and TTL: the stock 4 GB already clears 80%.'),
         { type: 'cache_redis' },
       ),
     },

@@ -223,6 +223,8 @@ function isUseful(def: BoonDef, state: BoonOfferState, before: BoonForecast, gra
       return before.outcome === 'wounded' || state.integrity.value <= 50;
     case 'forecast':
       return before.outcome === 'wounded' || before.peakPct >= (def.id === 'rubber_duck' ? 80 : 70);
+    case 'delayed':
+      return before.outcome === 'wounded' || before.peakPct >= 70;
     case 'purse':
       if (def.id !== 'cloud_credits') return true;
       return nextCostShare(graph, state, active, rules) >= 0.9;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ArchitectureGraph } from '../schema/architecture-graph';
 import { evaluateSimulation } from './evaluate-simulation';
+import { cacheFor } from './cache-fixture';
 
 function urlShortenerFixture(hitRate: number, traffic: number, appReplicas = 1): ArchitectureGraph {
   return {
@@ -25,7 +26,7 @@ function urlShortenerFixture(hitRate: number, traffic: number, appReplicas = 1):
         label: 'Cache',
         replicas: 1,
         position: { x: 200, y: 0 },
-        config: { kind: 'cache', hitRate, eviction: 'lru', maxMemoryGb: 4 },
+        config: { kind: 'cache', hitRate, eviction: 'lru', ...cacheFor(hitRate) },
       },
       {
         id: 'db',
@@ -64,7 +65,7 @@ describe('evaluateSimulation', () => {
   it('marks sql hot under high traffic when cache hitRate is low', () => {
     const low = evaluateSimulation(urlShortenerFixture(10, 5, 50));
     expect(low.nodes.db).toBe('hot');
-    expect(low.reasons.db).toContain('hit rate baixo');
+    expect(low.reasons.db).toContain('o cache guarda poucas chaves');
   });
 
   it('includes a PT-BR reason for QUEUEING (warn) pressure', () => {
@@ -183,10 +184,9 @@ describe('evaluateSimulation', () => {
         simulation: { running: true, speed: 1, traffic: 5, readRatio: 90 },
       };
     }
-    const order = { ok: 0, warn: 1, hot: 2 } as const;
     const lowTtl = evaluateSimulation(cdnGraph(60));
     const defaultTtl = evaluateSimulation(cdnGraph(3600));
-    expect(order[lowTtl.nodes.origin!]).toBeGreaterThan(order[defaultTtl.nodes.origin!]);
+    expect(lowTtl.runtime.origin!.utilization).toBeGreaterThan(defaultTtl.runtime.origin!.utilization * 2);
   });
 
   it('gives an in-memory broker more throughput headroom than a durable one (JR-19)', () => {
@@ -223,7 +223,7 @@ describe('evaluateSimulation', () => {
     expect(memory.runtime.mq!.utilization).toBeLessThan(disk.runtime.mq!.utilization);
   });
 
-  it('raises WebSocket Gateway pressure when fan-out is low (JR-19)', () => {
+  it('a fan-out limit is a limit: it never changes what the WebSocket Gateway can deliver per second', () => {
     function wsGraph(fanOutLimit: number): ArchitectureGraph {
       return {
         nodes: [
@@ -247,10 +247,10 @@ describe('evaluateSimulation', () => {
         simulation: { running: true, speed: 1, traffic: 2, readRatio: 50 },
       };
     }
-    const order = { ok: 0, warn: 1, hot: 2 } as const;
     const low = evaluateSimulation(wsGraph(500));
     const high = evaluateSimulation(wsGraph(10_000));
-    expect(order[low.nodes.ws!]).toBeGreaterThan(order[high.nodes.ws!]);
+    expect(low.runtime.ws!.capacityRps).toBe(high.runtime.ws!.capacityRps);
+    expect(low.nodes.ws).toBe(high.nodes.ws);
   });
 
   it('marks uncached SQL hot under absolute 50k read-heavy RPS', () => {

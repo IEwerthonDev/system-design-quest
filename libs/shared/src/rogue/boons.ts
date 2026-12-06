@@ -7,13 +7,13 @@ export type BoonId =
   | 'feature_flag' | 'canary' | 'circuit_breaker_boon'
   | 'rollback' | 'runbook' | 'postmortem'
   | 'pair_programming' | 'staff_oncall' | 'calm_oncall' | 'friday_freeze'
-  | 'rubber_duck' | 'load_test' | 'accepted_answer'
-  | 'dark_mode' | 'cloud_credits';
+  | 'rubber_duck' | 'accepted_answer'
+  | 'spot_instances' | 'cloud_credits';
 
 export type BoonFamily = 'capacity' | 'data' | 'traffic' | 'incident' | 'team' | 'vision' | 'economy';
 export type BoonRarity = 'common' | 'rare' | 'legendary';
 export type BoonDuration = { kind: 'instant' } | { kind: 'waves'; n: number } | { kind: 'run' } | { kind: 'nextOffer' };
-export type BoonUseful = 'wave' | 'risk' | 'forecast' | 'integrity' | 'offer' | 'rune' | 'purse';
+export type BoonUseful = 'wave' | 'delayed' | 'risk' | 'forecast' | 'integrity' | 'offer' | 'rune' | 'purse';
 
 export interface BoonDef {
   id: BoonId;
@@ -40,8 +40,9 @@ export interface BoonDef {
 }
 
 const BIG_STRIKES: readonly CurseId[] = ['az_outage', 'region_outage'];
-export const ERROR_CURSES: readonly CurseId[] = ['poison_message', 'flaky_link', 'replica_lag', 'primary_failover', 'disk_corruption'];
+export const ERROR_CURSES: readonly CurseId[] = ['poison_message', 'flaky_link', 'primary_failover', 'disk_corruption'];
 const QUEUES = { type: ['message_queue', 'kafka', 'pub_sub'] } as const;
+export const SPOT_FLEET = { type: ['app_server', 'microservice'] } as const;
 
 export const BOONS: readonly BoonDef[] = [
   {
@@ -61,20 +62,20 @@ export const BOONS: readonly BoonDef[] = [
     hits: 'capacity',
   },
   {
-    id: 'autoscaling', family: 'capacity', rarity: 'rare', minRound: 3, duration: { kind: 'waves', n: 3 }, useful: 'wave', scope: 'global', governed: { multiNode: true },
-    prereq: { all: [{ has: { role: 'compute' } }, { has: { type: 'load_balancer' } }] }, counters: ['traffic_surge', 'noisy_neighbor'],
+    id: 'autoscaling', family: 'capacity', rarity: 'rare', minRound: 3, duration: { kind: 'waves', n: 3 }, useful: 'delayed', scope: 'global', governed: { multiNode: true },
+    prereq: { all: [{ has: { role: 'compute' } }, { has: { type: 'load_balancer' } }] }, counters: ['noisy_neighbor'],
     namePt: 'Autoscaling', nameEn: 'Autoscaling',
-    textPt: 'A frota cresce sozinha onde esquenta: +20 % nos nós de computação acima de 70 % por 3 ondas, pagando por isso.', textEn: 'The fleet grows where it runs hot: +20% on compute nodes above 70% for 3 waves, and you pay for it.',
-    lessonPt: 'Autoscaling reage à carga e cobra por ela; só funciona com balanceador na frente.', lessonEn: 'Autoscaling reacts to load and bills for it; it only works with a balancer in front.',
+    textPt: 'A frota cresce onde esquenta, mas instância nova leva de 1 a 3 minutos para entrar: nada na primeira onda; nas duas seguintes, +20 % nos nós de computação acima de 70 %, pagando por isso.', textEn: 'The fleet grows where it runs hot, but a new instance takes 1 to 3 minutes to come in: nothing on the first wave; on the next two, +20% on compute nodes above 70%, and you pay for it.',
+    lessonPt: 'Autoscaling segue carga sustentada com minutos de atraso; pico de 20 segundos passa antes de a instância subir. Para pico, folga ou pré-escala.', lessonEn: 'Autoscaling follows sustained load minutes late; a 20-second spike is over before the instance is up. For spikes, headroom or pre-scaling.',
     hits: 'capacity',
   },
   {
-    id: 'backpressure', family: 'capacity', rarity: 'common', minRound: 3, duration: { kind: 'waves', n: 2 }, useful: 'wave', scope: 'global', governed: { multiNode: true },
+    id: 'backpressure', family: 'capacity', rarity: 'common', minRound: 3, duration: { kind: 'waves', n: 2 }, useful: 'wave', scope: 'global',
     prereq: { downstreamOf: QUEUES, target: { type: 'worker' } }, counters: ['consumer_stall', 'poison_message'],
     namePt: 'Contrapressão', nameEn: 'Backpressure',
-    textPt: 'Workers consomem 20 % mais rápido por 2 ondas.', textEn: 'Workers consume 20% faster for 2 waves.',
-    lessonPt: 'Fila absorve o pico; quem decide se ela esvazia é a vazão do consumidor.', lessonEn: 'A queue absorbs the peak; the consumer throughput decides whether it drains.',
-    hits: 'capacity',
+    textPt: 'Por 2 ondas as filas ganham limite de profundidade: o que o consumidor não dá conta volta ao produtor como 429 e a fila para de crescer. Ninguém consome mais rápido por isso.', textEn: 'For 2 waves the queues get a depth limit: what the consumer cannot take goes back to the producer as 429 and the queue stops growing. Nobody consumes any faster for it.',
+    lessonPt: 'Contrapressão não acelera o consumidor: ela freia o produtor, para a fila não crescer sem fim nem derrubar quem consome.', lessonEn: 'Backpressure does not speed up the consumer: it slows the producer, so the queue neither grows forever nor takes the consumer down.',
+    hits: 'limit',
   },
   {
     id: 'right_index', family: 'data', rarity: 'rare', minRound: 3, duration: { kind: 'waves', n: 3 }, useful: 'wave', scope: 'global', governed: { multiNode: false },
@@ -113,8 +114,8 @@ export const BOONS: readonly BoonDef[] = [
     prereq: { all: [{ any: [{ has: { type: 'api_gateway', config: { kind: 'api_gateway', retryMaxMin: 2 } } }, { curseActive: { ids: ['retry_storm', 'flaky_link'] } }] }, { relicNot: 'circuit_breaker' }] },
     counters: ['retry_storm', 'flaky_link'],
     namePt: 'Circuit breaker', nameEn: 'Circuit breaker',
-    textPt: 'Corta retries em cascata por 2 ondas.', textEn: 'Cuts cascading retries for 2 waves.',
-    lessonPt: 'Retry sem limite transforma uma lentidão em queda; o disjuntor abre antes.', lessonEn: 'Unbounded retries turn slowness into an outage; the breaker opens first.',
+    textPt: 'Por 2 ondas o gateway falha rápido em vez de insistir: no máximo 1 retry dentro de 10 % de orçamento. Falha só vira sucesso onde há cache de fallback na leitura.', textEn: 'For 2 waves the gateway fails fast instead of insisting: at most 1 retry within a 10% budget. A failure only becomes a success where a fallback cache serves the read.',
+    lessonPt: 'Disjuntor não conserta a dependência: troca falha lenta por falha rápida e dá folga para ela se recuperar. Sucesso, só com fallback.', lessonEn: 'A breaker does not fix the dependency: it trades slow failure for fast failure and gives it room to recover. Success takes a fallback.',
     hits: 'failure',
   },
   {
@@ -182,14 +183,6 @@ export const BOONS: readonly BoonDef[] = [
     hits: 'forecast',
   },
   {
-    id: 'load_test', family: 'vision', rarity: 'common', minRound: 3, duration: { kind: 'waves', n: 2 }, useful: 'forecast', scope: 'global',
-    prereq: { always: true },
-    namePt: 'Teste de carga', nameEn: 'Load test',
-    textPt: 'A leitura de capacidade passa a contar as maldições ativas por 2 ondas.', textEn: 'The capacity reading counts the active curses for 2 waves.',
-    lessonPt: 'Teste de carga com as falhas reais vale mais que o número de folga calculado no papel.', lessonEn: 'A load test with the real failures is worth more than the headroom computed on paper.',
-    hits: 'forecast',
-  },
-  {
     id: 'accepted_answer', family: 'vision', rarity: 'rare', minRound: 3, duration: { kind: 'instant' }, useful: 'rune', scope: 'global',
     prereq: { all: [{ lockedTypeForFinding: true }, { curseNot: 'vendor_freeze' }] },
     namePt: 'Resposta aceita', nameEn: 'Accepted answer',
@@ -198,11 +191,11 @@ export const BOONS: readonly BoonDef[] = [
     hits: 'grimoire',
   },
   {
-    id: 'dark_mode', family: 'economy', rarity: 'common', minRound: 3, duration: { kind: 'run' }, useful: 'purse', scope: 'global',
-    prereq: { purseUseMin: 0.6 },
-    namePt: 'Dark mode', nameEn: 'Dark mode',
-    textPt: 'Tudo custa 4 % menos até o fim da corrida.', textEn: 'Everything costs 4% less until the end of the run.',
-    lessonPt: 'Economia pequena e constante soma; custo é requisito, não detalhe.', lessonEn: 'Small, steady savings add up; cost is a requirement, not a detail.',
+    id: 'spot_instances', family: 'economy', rarity: 'common', minRound: 3, duration: { kind: 'run' }, useful: 'purse', scope: 'global',
+    prereq: { all: [{ purseUseMin: 0.6 }, { has: { ...SPOT_FLEET, replicasMin: 2 } }] },
+    namePt: 'Instâncias spot', nameEn: 'Spot instances',
+    textPt: 'Até o fim da corrida, App Servers e Microsserviços com 2 ou mais réplicas custam 60 % menos, e a nuvem toma de volta uma instância de cada um por vez: a capacidade deles fica em (n − 1)/n.', textEn: 'Until the end of the run, App Servers and Microservices with 2 or more replicas cost 60% less, and the cloud takes back one instance of each at a time: their capacity stays at (n − 1)/n.',
+    lessonPt: 'Spot é barato porque pode ser tomado com dois minutos de aviso: serve para carga sem estado com folga para perder uma instância.', lessonEn: 'Spot is cheap because it can be reclaimed on two minutes of notice: it suits stateless load with headroom to lose an instance.',
     hits: 'cost',
   },
   {

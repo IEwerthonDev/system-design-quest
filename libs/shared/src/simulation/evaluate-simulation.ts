@@ -6,17 +6,20 @@ import type {
   SimulationSettings,
 } from '../schema/architecture-graph';
 import {
+  DEFAULT_RETRY_BUDGET_PCT,
   hasAbsoluteWorkload,
   normalizeGraph,
   resolveIngressRps,
+  withHitRate,
 } from '../schema/normalize-graph';
 import type { ChaosContext, ChaosEffects } from '../resilience/chaos-modifiers';
 import { resolveChaosEffects } from '../resilience/chaos-modifiers';
 import { CELEBRITY_WINDOW_SECONDS } from '../resilience/mission-events';
 import { profileOf, SECONDS_PER_MONTH } from './component-profiles';
+import { unitMonthlyCostUsd } from './node-cost';
 import { massOf, meanOf, mixture, percentileOf, type LatencyDistribution } from './latency-distribution';
-import { createPathEvaluator, nodeOwnMeanMs } from './request-paths';
-import { forwardEdges, hitRateOf, legitServedFraction, propagate, roleOf, shedsExcessPerKey, type FlowContext, type NodeFlow } from './traffic-flow';
+import { attemptsPerRequest, createPathEvaluator, nodeOwnMeanMs, RETRY_ATTEMPTS_TOLERANCE } from './request-paths';
+import { consumerParallelism, forwardEdges, propagate, roleOf, shedsExcessPerKey, type FlowContext, type FlowResult, type NodeFlow } from './traffic-flow';
 
 export type { PressureLevel };
 export type { ChaosContext };
@@ -57,6 +60,10 @@ export interface SimulationEvaluation {
   excessRejectedRps: number;
   /** Monthly cost of each node in USD (cents precision); sums to `monthlyCostUsd` up to rounding. */
   costByNode?: Record<string, number>;
+  /** Messages per second bounded queues handed back to their producers as 429 (backpressure); outside the availability SLI. */
+  backpressureRejectedRps: number;
+  /** Percent of the reads answered with data older than the last write. Consistency: never part of availability. */
+  staleReadPct: number;
 }
 
 const BACKLOG_WINDOW_SECONDS = 60;
@@ -86,7 +93,7 @@ function avgCacheHit(graph: ArchitectureGraph): number | null {
   return caches.reduce((s, c) => s + (c.config?.kind === 'cache' || c.config?.kind === 'cdn' ? c.config.hitRate : 90), 0) / caches.length;
 }
 
-function reasonFor(node: ComponentNode, level: PressureLevel, flow: NodeFlow, cacheHit: number | null): string | undefined {
+function reasonFor(ctx: FlowContext, node: ComponentNode, level: PressureLevel, flow: NodeFlow, cacheHit: number | null): string | undefined {
   if (level === 'ok') return undefined;
   const c = node.config;
   const isDb = node.type === 'sql_db' || node.type === 'nosql_db';
@@ -96,7 +103,7 @@ function reasonFor(node: ComponentNode, level: PressureLevel, flow: NodeFlow, ca
     return 'Consumidores não acompanham a fila — o lag cresce a cada segundo';
   }
   if (isDb && cacheHit !== null && cacheHit < 70 && writeShare < 0.5) {
-    return 'Muitas leituras chegam ao DB (hit rate baixo no cache)';
+    return 'Muitas leituras chegam ao DB: o cache guarda poucas chaves (memória) ou elas vencem cedo (TTL)';
   }
   if (c?.kind === 'sql_db' && level === 'hot' && writeShare >= 0.5) {
     return 'Escritas saturam o primário SQL — réplicas de leitura não ajudam; particione ou enfileire';
@@ -104,11 +111,11 @@ function reasonFor(node: ComponentNode, level: PressureLevel, flow: NodeFlow, ca
   if (c?.kind === 'sql_db' && (c.keySkew >= 40 || c.shardCount <= 1) && level === 'hot') {
     return 'Shards/skew limitam capacidade do SQL';
   }
+  if (roleOf(node) === 'consumer' && level === 'hot' && consumerParallelism(ctx, node) < Math.max(1, node.replicas ?? 1)) {
+    return 'Mais workers que partições: os que sobram ficam parados. Aumente as partições do tópico';
+  }
   if ((c?.kind === 'mq' || c?.kind === 'kafka') && c.durability === 'memory') {
     return 'Fila em memória sob pressão — risco de perda sob carga';
-  }
-  if (c?.kind === 'ws' && c.fanOutLimit < 2000) {
-    return 'Fan-out baixo no WebSocket Gateway';
   }
   if (c?.kind === 'rate_limiter' && level === 'hot') {
     return 'Rate limit abaixo do tráfego — excesso recebe 429';
@@ -143,7 +150,7 @@ function applyChaosToGraph(graph: ArchitectureGraph, effects: ChaosEffects): Arc
   }
   const nodes = normalized.nodes.map((node) => {
     if (effects.hitRateOverride != null && (node.config?.kind === 'cache' || node.config?.kind === 'cdn')) {
-      return { ...node, config: { ...node.config, hitRate: effects.hitRateOverride } };
+      return { ...node, config: withHitRate(node.config, effects.hitRateOverride) };
     }
     return { ...node };
   });
@@ -170,26 +177,56 @@ function ingressSplit(sim: SimulationSettings): { r: number; w: number } {
   return { r: total * frac, w: total * (1 - frac) };
 }
 
-function retryAmplification(ctx: FlowContext, flows: Record<string, NodeFlow>): Record<string, number> {
-  const amp: Record<string, number> = {};
+/** Plain iteration settles most drawings in one or two steps; past this the curve is too flat and a bracketed secant (Illinois) takes over. */
+const RETRY_PLAIN_ITERATIONS = 3;
+const RETRY_SECANT_ITERATIONS = 24;
+
+/** Most attempts per request each retrying gateway may send: 1 + its retry budget. */
+function retryCeilings(graph: ArchitectureGraph): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const node of graph.nodes) {
+    const c = node.config;
+    if (c?.kind === 'api_gateway' && c.retryMax > 0) out[node.id] = 1 + (c.retryBudgetPct ?? DEFAULT_RETRY_BUDGET_PCT) / 100;
+  }
+  return out;
+}
+
+/** Attempts per request each gateway would send given how often one attempt succeeds, held to its retry budget. */
+function retryAttempts(ctx: FlowContext, flows: Record<string, NodeFlow>, paths: ReturnType<typeof createPathEvaluator>): Record<string, number> {
+  const attempts: Record<string, number> = {};
   for (const node of ctx.nodes.values()) {
-    if (node.config?.kind !== 'api_gateway' || node.config.retryMax <= 0) continue;
-    const seen = new Set<string>();
-    const stack = forwardEdges(ctx, node.id).map((e) => e.to);
-    let worst = 0;
-    while (stack.length > 0) {
-      const id = stack.pop()!;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      worst = Math.max(worst, 1 - legitServedFraction(flows[id]!));
-      if (roleOf(ctx.nodes.get(id)!) !== 'queue') stack.push(...forwardEdges(ctx, id).map((e) => e.to));
-    }
-    if (worst <= 0) continue;
-    for (const e of forwardEdges(ctx, node.id)) {
-      amp[e.to] = Math.max(amp[e.to] ?? 1, 1 + node.config.retryMax * worst);
-    }
+    const c = node.config;
+    if (c?.kind !== 'api_gateway' || c.retryMax <= 0) continue;
+    const flow = flows[node.id]!;
+    const total = flow.served.r + flow.served.w;
+    if (total <= 0) continue;
+    const wanted =
+      (flow.served.r * attemptsPerRequest(paths.attemptSuccess(node.id, 'read'), c.retryMax) +
+        flow.served.w * attemptsPerRequest(paths.attemptSuccess(node.id, 'write'), c.retryMax)) /
+      total;
+    const budget = 1 + (c.retryBudgetPct ?? DEFAULT_RETRY_BUDGET_PCT) / 100;
+    const value = Math.min(wanted, budget);
+    if (value > 1 + RETRY_ATTEMPTS_TOLERANCE) attempts[node.id] = value;
+  }
+  return attempts;
+}
+
+function amplificationOf(ctx: FlowContext, attempts: Record<string, number>): Record<string, number> {
+  const amp: Record<string, number> = {};
+  for (const [id, value] of Object.entries(attempts)) {
+    for (const e of forwardEdges(ctx, id)) amp[e.to] = Math.max(amp[e.to] ?? 1, value);
   }
   return amp;
+}
+
+function settled(a: Record<string, number>, b: Record<string, number>): boolean {
+  const ids = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const id of ids) {
+    const x = a[id] ?? 1;
+    const y = b[id] ?? 1;
+    if (Math.abs(x - y) > RETRY_ATTEMPTS_TOLERANCE * Math.max(x, y)) return false;
+  }
+  return true;
 }
 
 /** Edge multipliers from the workload's fan-out rules (BALANCEAMENTO §10 item 12). */
@@ -200,7 +237,9 @@ export function fanOutFactors(graph: ArchitectureGraph): Record<string, number> 
   const factors: Record<string, number> = {};
   for (const e of graph.edges) {
     const rule = rules.find((r) => r.from === typeOf.get(e.from) && r.to === typeOf.get(e.to));
-    if (rule) factors[e.id] = rule.factor;
+    if (!rule) continue;
+    const target = graph.nodes.find((n) => n.id === e.to)?.config;
+    factors[e.id] = target?.kind === 'ws' ? Math.min(rule.factor, Math.max(1, target.fanOutLimit)) : rule.factor;
   }
   return factors;
 }
@@ -232,11 +271,22 @@ function monthlyCost(graph: ArchitectureGraph, flows: Record<string, NodeFlow>):
     if (c?.kind === 'kafka') units *= Math.max(1, Math.ceil(c.replicationFactor));
     const f = flows[node.id]!;
     const requests = (f.served.r + f.served.w) * SECONDS_PER_MONTH;
-    const cost = p.monthlyCostUsd * units + (requests / 1_000_000) * p.costPerMillionRequestsUsd;
+    const unitUsd = unitMonthlyCostUsd(node);
+    const cost = unitUsd * units + (requests / 1_000_000) * p.costPerMillionRequestsUsd;
     byNode[node.id] = Math.round(cost * 100) / 100;
     total += cost;
   }
   return { total: Math.round(total), byNode };
+}
+
+function staleReadPct(graph: ArchitectureGraph, flows: Record<string, NodeFlow>, rates: Record<string, number>, readsOffered: number): number {
+  if (readsOffered <= 0) return 0;
+  let stale = 0;
+  for (const node of graph.nodes) {
+    const rate = rates[node.id] ?? 0;
+    if (rate > 0) stale += flows[node.id]!.served.r * Math.min(1, rate);
+  }
+  return Math.round(Math.min(1, stale / readsOffered) * 10_000) / 100;
 }
 
 function isResolvedEffects(chaos: ChaosContext | ChaosEffects): chaos is ChaosEffects {
@@ -277,17 +327,12 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     })),
     connections: sim.concurrentUsers ?? 0,
     edgeExtra: effects?.fanOutBurstMessages ? celebrityBurst(normalized, edgeFactor, effects.fanOutBurstMessages) : {},
+    boundedQueues: effects?.boundedQueues ?? false,
   };
-  const firstPass = propagate(normalized, offered, capMult, {}, flowOptions);
-  const amplification = retryAmplification(firstPass.ctx, firstPass.flows);
-  const { ctx, flows, edgeRps, edgeLoad } = Object.keys(amplification).length > 0
-    ? propagate(normalized, offered, capMult, amplification, flowOptions)
-    : firstPass;
-
   const failoverEnabled = !normalized.nodes.some((n) => n.config?.kind === 'lb' && !n.config.healthCheck);
-  const inputs = {
-    ctx,
-    flows,
+  const inputsFor = (flow: FlowResult, attempts: Record<string, number>) => ({
+    ctx: flow.ctx,
+    flows: flow.flows,
     sim,
     failoverEnabled,
     serviceMultiplier: effects?.serviceMultiplierByNode ?? {},
@@ -295,9 +340,79 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     writeErrorRate: effects?.writeErrorRateByNode ?? {},
     extraRttMs: effects?.extraRttMs ?? 0,
     hopLossRate: effects?.hopLossRate ?? 0,
-    edgeLoad,
+    edgeLoad: flow.edgeLoad,
+    attempts,
+  });
+  const evaluatePaths = (flow: FlowResult, attempts: Record<string, number>) => {
+    const evaluator = createPathEvaluator(inputsFor(flow, attempts));
+    for (const id of flow.ctx.sources) {
+      evaluator.path(id, 'read');
+      evaluator.path(id, 'write');
+    }
+    return evaluator;
   };
-  const paths = createPathEvaluator(inputs);
+
+  let attempts: Record<string, number> = {};
+  let flow = propagate(normalized, offered, capMult, {}, flowOptions);
+  let paths = evaluatePaths(flow, attempts);
+  const retrying = normalized.nodes.some((n) => n.config?.kind === 'api_gateway' && n.config.retryMax > 0);
+  const runWith = (next: Record<string, number>) => {
+    attempts = next;
+    flow = propagate(normalized, offered, capMult, amplificationOf(flow.ctx, attempts), flowOptions);
+    paths = evaluatePaths(flow, attempts);
+  };
+  let converged = !retrying;
+  for (let i = 0; retrying && i < RETRY_PLAIN_ITERATIONS; i++) {
+    const next = retryAttempts(flow.ctx, flow.flows, paths);
+    if (settled(attempts, next)) {
+      converged = true;
+      break;
+    }
+    runWith(next);
+  }
+  if (!converged) {
+    const ceiling = retryCeilings(normalized);
+    const ids = Object.keys(ceiling);
+    const gap = (x: Record<string, number>, fx: Record<string, number>) => Object.fromEntries(ids.map((id) => [id, (fx[id] ?? 1) - (x[id] ?? 1)]));
+    let lo = { ...attempts };
+    let gLo = gap(lo, retryAttempts(flow.ctx, flow.flows, paths));
+    const hi: Record<string, number> = { ...ceiling };
+    runWith(hi);
+    let gHi = gap(hi, retryAttempts(flow.ctx, flow.flows, paths));
+    let side: Record<string, number> = {};
+    for (let i = 0; i < RETRY_SECANT_ITERATIONS; i++) {
+      const guess: Record<string, number> = {};
+      for (const id of ids) {
+        const l = lo[id] ?? 1;
+        const h = hi[id]!;
+        const gl = gLo[id]!;
+        const gh = gHi[id]!;
+        guess[id] = gl <= 0 ? l : gh >= 0 ? h : l + (gl * (h - l)) / (gl - gh);
+      }
+      runWith(guess);
+      const g = gap(guess, retryAttempts(flow.ctx, flow.flows, paths));
+      let done = true;
+      const nextSide: Record<string, number> = {};
+      for (const id of ids) {
+        if (Math.abs(g[id]!) > RETRY_ATTEMPTS_TOLERANCE * guess[id]!) done = false;
+        if (g[id]! > 0) {
+          lo = { ...lo, [id]: guess[id]! };
+          gLo = { ...gLo, [id]: g[id]! };
+          nextSide[id] = 1;
+          if (side[id] === 1) gHi = { ...gHi, [id]: gHi[id]! / 2 };
+        } else {
+          hi[id] = guess[id]!;
+          gHi = { ...gHi, [id]: g[id]! };
+          nextSide[id] = -1;
+          if (side[id] === -1) gLo = { ...gLo, [id]: gLo[id]! / 2 };
+        }
+      }
+      side = nextSide;
+      if (done) break;
+    }
+  }
+  const { ctx, flows, edgeRps } = flow;
+  const inputs = inputsFor(flow, attempts);
 
   const cacheHit = avgCacheHit(normalized);
   const readFrac = (offered.r) / Math.max(offered.r + offered.w, 1e-9);
@@ -313,7 +428,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     nodes[node.id] = level;
     const kind = flow.offered.w > flow.offered.r ? 'write' : 'read';
     latencyMs[node.id] = round1(nodeOwnMeanMs(inputs, node, kind));
-    const reason = reasonFor(node, level, flow, cacheHit);
+    const reason = reasonFor(ctx, node, level, flow, cacheHit);
     if (reason) {
       reasons[node.id] = reason;
     } else if (effects && level !== 'ok' && ((capMult[node.id] ?? 1) < 1 || effects.serviceMultiplierByNode[node.id])) {
@@ -376,6 +491,8 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
       normalized.nodes.reduce((sum, n) => sum + (shedsExcessPerKey(n) ? flows[n.id]!.excessOffered - flows[n.id]!.excessServed : 0), 0),
     ),
     costByNode: cost.byNode,
+    backpressureRejectedRps: Math.round(normalized.nodes.reduce((sum, n) => sum + (flows[n.id]!.rejectedRps ?? 0), 0)),
+    staleReadPct: staleReadPct(normalized, flows, effects?.staleReadRateByNode ?? {}, offered.r),
   };
 }
 

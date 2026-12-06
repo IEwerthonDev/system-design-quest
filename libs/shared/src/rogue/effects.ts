@@ -1,6 +1,16 @@
-import { composeChaosEffects, neutralChaosEffects, resolveChaosEffects, scaleChaosEffects, type ChaosEffects } from '../resilience/chaos-modifiers';
+import {
+  composeChaosEffects,
+  CORRUPTION_ERROR_PROTECTED,
+  CORRUPTION_ERROR_UNPROTECTED,
+  corruptionProtected,
+  neutralChaosEffects,
+  resolveChaosEffects,
+  scaleChaosEffects,
+  type ChaosEffects,
+} from '../resilience/chaos-modifiers';
 import type { ArchitectureGraph, ComponentConfig, ComponentNode, SimulationSettings } from '../schema/architecture-graph';
-import { resolveIngressRps } from '../schema/normalize-graph';
+import { resolveIngressRps, withHitRate } from '../schema/normalize-graph';
+import { effectiveShards } from '../simulation/node-capacity';
 import { roleOf } from '../simulation/traffic-flow';
 import { getCurse, type CurseDef, type CurseId, type Tier } from './curses';
 import type { RelicId } from './relics';
@@ -29,6 +39,15 @@ export interface SloSpec {
   p99Ms: number;
 }
 
+const BREAKER_RETRY_BUDGET_PCT = 10;
+const RECONNECT_LOSS = 0.6;
+const RECONNECT_LOSS_PACED = 0.1;
+const REPLICA_LAG_SHARE: readonly [number, number, number] = [0.1, 0.25, 0.5];
+
+/** Share of the reads on a lagging replica that follow a write the replica has not applied yet. */
+export function replicaLagShare(tier: Tier): number {
+  return REPLICA_LAG_SHARE[tier - 1]!;
+}
 const TIER_K: Record<Tier, number> = { 1: 0.5, 2: 1, 3: 1.5 };
 
 export function tierK(tier: Tier): number {
@@ -70,7 +89,7 @@ function setHitRate(node: ComponentNode, target: (hit: number) => number, s: num
   const c = node.config;
   if (c?.kind !== 'cache' && c?.kind !== 'cdn') return;
   const full = floor == null ? target(c.hitRate) : Math.max(Math.min(c.hitRate, floor), target(c.hitRate));
-  node.config = { ...c, hitRate: lerp(c.hitRate, full, s) };
+  node.config = withHitRate(c, lerp(c.hitRate, full, s));
 }
 
 /** Config and workload changes of a curse, on a copy of the drawing (the player's drawing never changes). */
@@ -90,7 +109,11 @@ export function applyCurseTransform(g: ArchitectureGraph, inst: CurseInstance, r
       if (target?.config?.kind === 'sql_db') target.config = { ...target.config, keySkew: Math.min(100, lerp(target.config.keySkew, target.config.keySkew + 20 * tier, s)) };
       return g;
     case 'replica_lag':
-      if (target?.config?.kind === 'sql_db') target.config = { ...target.config, replicationFactor: Math.max(1, Math.round(lerp(target.config.replicationFactor, 1, s))) };
+      if (target?.config?.kind === 'sql_db' && target.config.readYourWrites) {
+        const rf = target.config.replicationFactor;
+        const pinned = rf / (1 + replicaLagShare(tier) * s * (rf - 1));
+        target.config = { ...target.config, replicationFactor: Math.max(1, Math.round(pinned)) };
+      }
       return g;
     case 'healthcheck_off':
       if (relics.has('health_ward')) return g;
@@ -98,7 +121,9 @@ export function applyCurseTransform(g: ArchitectureGraph, inst: CurseInstance, r
       return g;
     case 'retry_storm':
       for (const n of g.nodes) {
-        if (n.config?.kind === 'api_gateway') n.config = { ...n.config, retryMax: Math.max(n.config.retryMax, Math.round(lerp(n.config.retryMax, byTier(tier, [2, 3, 5]), s))) };
+        if (n.config?.kind !== 'api_gateway') continue;
+        const retryMax = Math.max(n.config.retryMax, Math.round(lerp(n.config.retryMax, byTier(tier, [2, 3, 5]), s)));
+        n.config = { ...n.config, retryMax, retryBudgetPct: Math.max(n.config.retryBudgetPct ?? 0, retryMax * 100) };
       }
       return g;
     case 'write_burst': {
@@ -118,6 +143,20 @@ function lostInstances(fx: ChaosEffects, g: ArchitectureGraph, target: Component
   fx.capacityMultiplierByNode[target.id] = reps <= lost ? 0 : (reps - lost) / reps;
   const lbWithoutCheck = g.nodes.some((n) => n.config?.kind === 'lb' && !n.config.healthCheck);
   if (reps > lost && lbWithoutCheck) fx.errorRateByNode[target.id] = Math.min(1, (lost / reps) * (halfErrors ? 0.5 : 1));
+}
+
+/**
+ * What an open breaker can still answer: reads the node's cache already holds. Without a fallback a breaker
+ * only fails fast; writes never have one.
+ */
+export function fallbackHitRate(g: ArchitectureGraph, node: ComponentNode): number {
+  let best = 0;
+  for (const e of g.edges) {
+    if (e.from !== node.id) continue;
+    const to = g.nodes.find((n) => n.id === e.to);
+    if (to?.config?.kind === 'cache') best = Math.max(best, Math.min(1, Math.max(0, to.config.hitRate / 100)));
+  }
+  return best;
 }
 
 const MANAGED_OR_EDGE = new Set(['dns', 'cdn', 'object_storage', 'load_balancer', 'api_gateway', 'pub_sub', 'serverless', 'monitoring', 'logging', 'notification', 'nosql_db', 'waf', 'client_web', 'client_mobile']);
@@ -148,9 +187,16 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
     case 'memory_leak':
       if (target) {
         fx = effects(def);
-        const stateless = target.config?.kind === 'compute' && target.config.stateless;
-        const drop = (1 - [1, 0.8, 0.6][inst.third]!) * (stateless ? 0.5 : 1);
-        fx.capacityMultiplierByNode[target.id] = Math.max(0, 1 - drop * k);
+        const guarded = target.config?.kind === 'compute' && target.config.memoryLimit === true && target.config.livenessProbe === true;
+        if (guarded) {
+          if (inst.third === 1) lostInstances(fx, g, target, 1, relics.has('health_ward'));
+        } else if (inst.third === 1) {
+          const slow = 1 + k;
+          fx.serviceMultiplierByNode[target.id] = slow;
+          fx.capacityMultiplierByNode[target.id] = 1 / slow;
+        } else if (inst.third === 2) {
+          lostInstances(fx, g, target, tier + 1, relics.has('health_ward'));
+        }
       }
       break;
     case 'cold_start':
@@ -162,13 +208,15 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
     case 'reconnect_storm':
       if (target) {
         fx = effects(def);
-        fx.capacityMultiplierByNode[target.id] = Math.max(0, 1 - 0.6 * k);
+        const paced = target.config?.kind === 'ws' && target.config.reconnectBackoff === true;
+        fx.capacityMultiplierByNode[target.id] = Math.max(0, 1 - (paced ? RECONNECT_LOSS_PACED : RECONNECT_LOSS) * k);
       }
       break;
     case 'replica_lag':
-      if (target) {
+      if (target?.config?.kind === 'sql_db') {
         fx = effects(def);
-        fx.errorRateByNode[target.id] = 0.002 * k;
+        const rf = Math.max(1, target.config.replicationFactor);
+        if (!target.config.readYourWrites) fx.staleReadRateByNode[target.id] = (replicaLagShare(tier) * (rf - 1)) / rf;
       }
       break;
     case 'primary_failover':
@@ -180,7 +228,8 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
     case 'hot_key':
       if (target?.config?.kind === 'nosql_db') {
         fx = effects(def);
-        fx.capacityMultiplierByNode[target.id] = 1 - (20 * tier) / 200;
+        const shards = Math.max(1, target.config.shardCount);
+        fx.capacityMultiplierByNode[target.id] = effectiveShards(shards, (20 * tier) / 100) / shards;
       }
       break;
     case 'iops_ceiling':
@@ -195,7 +244,10 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
       }
       break;
     case 'disk_corruption':
-      if (target) fx = scaleChaosEffects(fromCatalogue('disk_corruption'), k);
+      if (target) {
+        fx = effects(def);
+        fx.errorRateByNode[target.id] = corruptionProtected(target) ? CORRUPTION_ERROR_PROTECTED : Math.min(1, CORRUPTION_ERROR_UNPROTECTED * k);
+      }
       break;
     case 'traffic_surge':
       fx = effects(def);
@@ -217,7 +269,10 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
     case 'flaky_link':
       if (target) {
         fx = effects(def);
-        fx.errorRateByNode[target.id] = 0.2 * k * (relics.has('circuit_breaker') ? 0.5 : 1);
+        const e = Math.min(1, 0.2 * k);
+        const fallback = relics.has('circuit_breaker') ? fallbackHitRate(g, target) : 0;
+        fx.errorRateByNode[target.id] = e * (1 - fallback);
+        if (fallback > 0) fx.writeErrorRateByNode[target.id] = 1 - (1 - e) / (1 - e * (1 - fallback));
       }
       break;
     case 'az_outage': {
@@ -228,7 +283,7 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
           if (two && az.capacityMultiplierByNode[n.id] != null) az.capacityMultiplierByNode[n.id] = 2 / 3;
         }
       }
-      fx = scaleChaosEffects(az, k);
+      fx = az;
       break;
     }
     case 'region_outage':
@@ -272,7 +327,9 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
 /** Relic changes on the copy of the drawing, applied after the curses (they clamp what curses raised). */
 export function applyRelicTransform(g: ArchitectureGraph, relics: ReadonlySet<RelicId>): ArchitectureGraph {
   for (const n of g.nodes) {
-    if (relics.has('circuit_breaker') && n.config?.kind === 'api_gateway') n.config = { ...n.config, retryMax: Math.min(1, n.config.retryMax) };
+    if (relics.has('circuit_breaker') && n.config?.kind === 'api_gateway') {
+      n.config = { ...n.config, retryMax: Math.min(1, n.config.retryMax), retryBudgetPct: Math.min(BREAKER_RETRY_BUDGET_PCT, n.config.retryBudgetPct ?? BREAKER_RETRY_BUDGET_PCT) };
+    }
     if (relics.has('dlq_talisman') && n.config?.kind === 'worker') n.config = { ...n.config, dlq: true };
   }
   return g;
@@ -281,7 +338,7 @@ export function applyRelicTransform(g: ArchitectureGraph, relics: ReadonlySet<Re
 /** Relic changes that come before the curses act (a better edge cache). */
 export function applyRelicPreTransform(g: ArchitectureGraph, relics: ReadonlySet<RelicId>): ArchitectureGraph {
   if (!relics.has('edge_amulet')) return g;
-  for (const n of g.nodes) if (n.config?.kind === 'cdn') n.config = { ...n.config, hitRate: Math.min(100, n.config.hitRate + 5) };
+  for (const n of g.nodes) if (n.config?.kind === 'cdn') n.config = withHitRate(n.config, Math.min(100, n.config.hitRate + 5));
   return g;
 }
 

@@ -41,14 +41,15 @@ export function configRows(node: ComponentNode): ConfigRow[] {
   switch (c.kind) {
     case 'cache':
       return [
-        row('config.hitRate', `${c.hitRate}%`, `${c.hitRate}% hit`),
         row('config.maxMemoryGb', `${c.maxMemoryGb} GB`),
+        row('config.cacheTtl', formatCount(c.ttlSeconds ?? 3600), `TTL ${formatCount(c.ttlSeconds ?? 3600)} s`),
+        row('config.hitRate.result', `${c.hitRate}%`, `${c.hitRate}% hit`),
         row('config.eviction', t(`config.eviction.${c.eviction}`)),
       ];
     case 'cdn':
       return [
-        row('config.hitRate', `${c.hitRate}%`, `${c.hitRate}% hit`),
         row('config.ttl', formatCount(c.ttlSeconds), `TTL ${formatCount(c.ttlSeconds)} s`),
+        row('config.hitRate.result', `${c.hitRate}%`, `${c.hitRate}% hit`),
         row('config.edgeRegions', String(c.edgeRegions), SWITCH),
       ];
     case 'sql_db':
@@ -117,7 +118,8 @@ export function configRows(node: ComponentNode): ConfigRow[] {
       ];
     case 'compute':
       return [
-        row('config.maxRpsPerReplica', formatCount(c.maxRpsPerReplica), tReplace('node.summary.rpsPerReplica', { n: formatCount(c.maxRpsPerReplica) })),
+        row('config.vcpu', `${c.vcpu ?? 4} vCPU`),
+        row('config.rpsPerReplica.result', formatCount(c.maxRpsPerReplica), tReplace('node.summary.rpsPerReplica', { n: formatCount(c.maxRpsPerReplica) })),
         row('config.stateless', yesNo(c.stateless), SWITCH),
       ];
     case 'worker':

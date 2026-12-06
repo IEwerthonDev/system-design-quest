@@ -23,9 +23,9 @@ function memoryStorage(): Storage {
   };
 }
 
-/** Seed 123 with the start drawing and the first card at every Crossroads reaches a Bênção at the end of round 3. */
-function atBlessing(storage: Storage = memoryStorage()): RogueController {
-  const c = createRogueController({ start: { kind: 'free', seed: 123 }, mode: 'rogue', storage, trackFn: () => undefined });
+/** Seed 123 with the start drawing and the first card at every Crossroads reaches a Bênção at the end of round 3 (seed 104 brings the Pato de borracha). */
+function atBlessing(storage: Storage = memoryStorage(), seed = 123): RogueController {
+  const c = createRogueController({ start: { kind: 'free', seed }, mode: 'rogue', storage, trackFn: () => undefined });
   for (let i = 0; i < 12 && c.status() !== 'blessing'; i++) {
     if (c.status() === 'crossroads') c.choose(0);
     else c.startWave(ROGUE_START_GRAPH);
@@ -155,7 +155,7 @@ describe('Pato de borracha on the canvas (T29)', () => {
 
   it('marks the node that gives way first (data-duck) while it acts and drops the mark when it expires', () => {
     const storage = memoryStorage();
-    const c = atBlessing(storage);
+    const c = atBlessing(storage, 104);
     const index = c.state().boonOffer!.cards.findIndex((x) => x.boonId === 'rubber_duck');
     expect(index).toBeGreaterThanOrEqual(0);
     c.bless(index);

@@ -7,6 +7,7 @@ import type {
 } from '../schema/architecture-graph';
 import type { ComponentType } from '../schema/component-types';
 import { normalizeGraph, resolveIngressRps, resolveWorkload } from '../schema/normalize-graph';
+import { NOSQL_REPLICATION_FACTOR } from './component-profiles';
 import type { SimulationEvaluation } from './evaluate-simulation';
 import { evaluateSimulation } from './evaluate-simulation';
 
@@ -318,12 +319,7 @@ export function analyzeTopology(
         node.config?.kind === 'sql_db' || node.config?.kind === 'nosql_db'
           ? node.config.topologyRole
           : 'primary';
-      const rf =
-        node.config?.kind === 'sql_db'
-          ? node.config.replicationFactor
-          : node.config?.kind === 'nosql_db'
-            ? 1
-            : 1;
+      const rf = node.config?.kind === 'sql_db' ? node.config.replicationFactor : node.config?.kind === 'nosql_db' ? NOSQL_REPLICATION_FACTOR : 1;
       if ((role === 'primary' || role === 'standalone') && rf <= 1 && (node.replicas ?? 1) <= 1) {
         findings.push(
           finding(

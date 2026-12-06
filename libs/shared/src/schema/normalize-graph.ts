@@ -1,10 +1,20 @@
-import { DEFAULT_CLIENT_RTT_MS, profileOf, TRAFFIC_TIER_RPS } from '../simulation/component-profiles';
+import { computeRpsPerReplica, DEFAULT_CLIENT_RTT_MS, DEFAULT_VCPU, profileOf, TRAFFIC_TIER_RPS, VCPU_SIZES } from '../simulation/component-profiles';
 import { MAX_CONFIG_RATE, MAX_INGRESS_RPS, MAX_REPLICAS } from '../simulation/traffic-scale';
+import { MAX_WORKER_CONCURRENCY } from '../simulation/node-capacity';
+import {
+  cacheHitRate,
+  cdnHitRate,
+  DEFAULT_CACHE_TTL_SECONDS,
+  percent1,
+  type CacheWorkload,
+} from '../simulation/cache-hit-rate';
 import type { ComponentType } from './component-types';
 import type {
   AccessPattern,
   ArchitectureGraph,
+  CacheConfig,
   CacheEviction,
+  CdnConfig,
   ComponentConfig,
   ComponentNode,
   ConnectionEdge,
@@ -158,10 +168,31 @@ export function applySimulationChange(
 
 export const DEFAULT_CDN_TTL_SECONDS = 3600;
 export const DEFAULT_MQ_PARTITION_COUNT = 3;
+export const MAX_KAFKA_PARTITIONS = 1024;
 export const DEFAULT_WS_FAN_OUT = 10_000;
 export const DEFAULT_WS_CONNECTIONS_PER_REPLICA = 100_000;
 export const MAX_WS_CONNECTIONS_PER_REPLICA = 1_000_000;
 export const DEFAULT_CACHE_MEMORY_GB = 4;
+export const MAX_CACHE_MEMORY_GB = 1024;
+export const MAX_CACHE_TTL_SECONDS = 86_400;
+const MAX_HIT_RATE_SCALE = 100;
+
+function hitRateScaleOf(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value !== 1 ? Math.min(MAX_HIT_RATE_SCALE, value) : undefined;
+}
+
+function scaledPercent(rate: number, scale: number | undefined): number {
+  return percent1(rate * (scale ?? 1));
+}
+
+/** A cache or CDN config with its hit rate set to `targetPct` through the runtime scale, so normalizing again keeps it. */
+export function withHitRate<T extends CacheConfig | CdnConfig>(config: T, targetPct: number): T {
+  const target = clamp(targetPct, 0, 100);
+  if (config.hitRate <= 0) return config;
+  return { ...config, hitRate: target, hitRateScale: ((config.hitRateScale ?? 1) * target) / config.hitRate };
+}
+export const DEFAULT_RETRY_BUDGET_PCT = 20;
+export const MAX_RETRY_BUDGET_PCT = 1000;
 export const DEFAULT_KAFKA_RETENTION_HOURS = 168;
 export const DETAIL_BONUS_CAP = 15;
 
@@ -222,19 +253,20 @@ function normalizeChannels(value: unknown): NotificationChannel[] {
   return next.length > 0 ? next : ['push'];
 }
 
-export function defaultConfigForType(type: ComponentType): ComponentConfig | undefined {
+export function defaultConfigForType(type: ComponentType, workload: CacheWorkload = {}): ComponentConfig | undefined {
   if (type === 'cache_redis') {
     return {
       kind: 'cache',
-      hitRate: 90,
+      hitRate: percent1(cacheHitRate({ maxMemoryGb: DEFAULT_CACHE_MEMORY_GB, ttlSeconds: DEFAULT_CACHE_TTL_SECONDS }, workload).hitRate),
       eviction: 'lru',
       maxMemoryGb: DEFAULT_CACHE_MEMORY_GB,
+      ttlSeconds: DEFAULT_CACHE_TTL_SECONDS,
     };
   }
   if (type === 'cdn') {
     return {
       kind: 'cdn',
-      hitRate: 99,
+      hitRate: percent1(cdnHitRate(DEFAULT_CDN_TTL_SECONDS)),
       ttlSeconds: DEFAULT_CDN_TTL_SECONDS,
       edgeRegions: 8,
     };
@@ -298,6 +330,7 @@ export function defaultConfigForType(type: ComponentType): ComponentConfig | und
       authRequired: true,
       timeoutMs: 3000,
       retryMax: 1,
+      retryBudgetPct: DEFAULT_RETRY_BUDGET_PCT,
     };
   }
   if (type === 'object_storage') {
@@ -327,7 +360,8 @@ export function defaultConfigForType(type: ComponentType): ComponentConfig | und
     return {
       kind: 'compute',
       stateless: true,
-      maxRpsPerReplica: profileOf(type).readCapacityRps,
+      vcpu: DEFAULT_VCPU,
+      maxRpsPerReplica: Math.round(computeRpsPerReplica(type, DEFAULT_VCPU) ?? profileOf(type).readCapacityRps),
     };
   }
   if (type === 'worker') {
@@ -343,8 +377,8 @@ export function defaultConfigForType(type: ComponentType): ComponentConfig | und
   return undefined;
 }
 
-function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
-  const fallback = defaultConfigForType(node.type);
+function normalizeConfig(node: ComponentNode, workload: CacheWorkload): ComponentConfig | undefined {
+  const fallback = defaultConfigForType(node.type, workload);
   const raw = node.config;
   if (!raw) {
     return fallback;
@@ -364,16 +398,17 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
 
   if (raw.kind === 'cache') {
     const r = asRecord(raw);
+    const maxMemoryGb = clamp(Math.round(typeof r.maxMemoryGb === 'number' ? r.maxMemoryGb : DEFAULT_CACHE_MEMORY_GB), 1, MAX_CACHE_MEMORY_GB);
+    const ttlSeconds = clamp(Math.round(typeof r.ttlSeconds === 'number' ? r.ttlSeconds : DEFAULT_CACHE_TTL_SECONDS), 1, MAX_CACHE_TTL_SECONDS);
+    const hitRateScale = hitRateScaleOf(r.hitRateScale);
     return {
       kind: 'cache',
-      hitRate: clamp(raw.hitRate, 0, 100),
+      hitRate: scaledPercent(cacheHitRate({ maxMemoryGb, ttlSeconds }, workload).hitRate, hitRateScale),
       eviction: pick(r.eviction, CACHE_EVICTIONS, 'lru'),
-      maxMemoryGb: clamp(
-        Math.round(typeof r.maxMemoryGb === 'number' ? r.maxMemoryGb : DEFAULT_CACHE_MEMORY_GB),
-        1,
-        1024,
-      ),
+      maxMemoryGb,
+      ttlSeconds,
       ...(r.geoIndex === true ? { geoIndex: true } : {}),
+      ...(hitRateScale != null ? { hitRateScale } : {}),
     };
   }
 
@@ -381,15 +416,18 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
     const r = asRecord(raw);
     const ttlRaw =
       typeof r.ttlSeconds === 'number' ? r.ttlSeconds : DEFAULT_CDN_TTL_SECONDS;
+    const ttlSeconds = clamp(Math.round(ttlRaw), 1, 86_400);
+    const hitRateScale = hitRateScaleOf(r.hitRateScale);
     return {
       kind: 'cdn',
-      hitRate: clamp(raw.hitRate, 0, 100),
-      ttlSeconds: clamp(Math.round(ttlRaw), 1, 86_400),
+      hitRate: scaledPercent(cdnHitRate(ttlSeconds), hitRateScale),
+      ttlSeconds,
       edgeRegions: clamp(
         Math.round(typeof r.edgeRegions === 'number' ? r.edgeRegions : 8),
         1,
         200,
       ),
+      ...(hitRateScale != null ? { hitRateScale } : {}),
     };
   }
 
@@ -409,6 +447,8 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
         9,
       ),
       consistency: pick(r.consistency, CONSISTENCY_MODES, 'strong'),
+      ...(r.backupPitr === true ? { backupPitr: true } : {}),
+      ...(r.readYourWrites === true ? { readYourWrites: true } : {}),
     };
   }
 
@@ -421,6 +461,7 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
       model: pick(r.model, NOSQL_MODELS, 'document'),
       shardCount: clamp(Math.round(typeof r.shardCount === 'number' ? r.shardCount : 1), 1, 256),
       consistency: pick(r.consistency, NOSQL_CONSISTENCY, 'quorum'),
+      ...(r.backupPitr === true ? { backupPitr: true } : {}),
     };
   }
 
@@ -438,7 +479,7 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
     return {
       kind: 'kafka',
       durability: pick(raw.durability, MQ_DURABILITIES, 'disk'),
-      partitionCount: clamp(Math.round(raw.partitionCount), 1, 256),
+      partitionCount: clamp(Math.round(raw.partitionCount), 1, MAX_KAFKA_PARTITIONS),
       retentionHours: clamp(Math.round(raw.retentionHours), 1, 8760),
       replicationFactor: clamp(Math.round(raw.replicationFactor), 1, 9),
     };
@@ -453,6 +494,7 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
       ...(Number.isFinite(Number(r.connectionsPerReplica)) && Number(r.connectionsPerReplica) > 0
         ? { connectionsPerReplica: clamp(Math.round(Number(r.connectionsPerReplica)), 1_000, MAX_WS_CONNECTIONS_PER_REPLICA) }
         : {}),
+      ...(r.reconnectBackoff === true ? { reconnectBackoff: true } : {}),
     };
   }
 
@@ -480,6 +522,7 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
       authRequired: Boolean(raw.authRequired),
       timeoutMs: clamp(Math.round(raw.timeoutMs), 50, 120_000),
       retryMax: clamp(Math.round(raw.retryMax), 0, 10),
+      retryBudgetPct: clamp(Math.round(typeof raw.retryBudgetPct === 'number' && Number.isFinite(raw.retryBudgetPct) ? raw.retryBudgetPct : DEFAULT_RETRY_BUDGET_PCT), 0, MAX_RETRY_BUDGET_PCT),
     };
   }
 
@@ -510,17 +553,23 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
   }
 
   if (raw.kind === 'compute') {
+    const typedVcpu = Number(raw.vcpu);
+    const wanted = Number.isFinite(typedVcpu) && typedVcpu > 0 ? typedVcpu : DEFAULT_VCPU;
+    const vcpu = VCPU_SIZES.find((size) => size >= wanted) ?? VCPU_SIZES[VCPU_SIZES.length - 1]!;
     return {
       kind: 'compute',
       stateless: Boolean(raw.stateless),
-      maxRpsPerReplica: clamp(Math.round(raw.maxRpsPerReplica), 1, 100_000),
+      vcpu,
+      maxRpsPerReplica: Math.round(computeRpsPerReplica(node.type, vcpu) ?? profileOf(node.type).readCapacityRps),
+      ...(raw.memoryLimit === true ? { memoryLimit: true } : {}),
+      ...(raw.livenessProbe === true ? { livenessProbe: true } : {}),
     };
   }
 
   if (raw.kind === 'worker') {
     return {
       kind: 'worker',
-      concurrency: clamp(Math.round(raw.concurrency), 1, 10_000),
+      concurrency: clamp(Math.round(raw.concurrency), 1, MAX_WORKER_CONCURRENCY),
       dlq: Boolean(raw.dlq),
     };
   }
@@ -536,9 +585,10 @@ function normalizeConfig(node: ComponentNode): ComponentConfig | undefined {
   return fallback;
 }
 
-export function normalizeNode(node: ComponentNode): ComponentNode {
+/** `workload` feeds the derived fields (cache hit rate); without it the engine defaults apply. */
+export function normalizeNode(node: ComponentNode, workload?: CacheWorkload | number): ComponentNode {
   const notes = node.implementationNotes ?? node.note;
-  const config = normalizeConfig(node);
+  const config = normalizeConfig(node, typeof workload === 'object' && workload ? workload : {});
   const normalized: ComponentNode = {
     id: node.id,
     type: node.type,
@@ -655,6 +705,8 @@ export function normalizeSimulation(
   if (growthFactor != null) result.growthFactor = growthFactor;
   const dailyDataGb = optionalPositive(simulation?.dailyDataGb, 1_000_000);
   if (dailyDataGb != null) result.dailyDataGb = dailyDataGb;
+  const workingSetKeys = optionalPositive(simulation?.workingSetKeys, 1_000_000_000_000);
+  if (workingSetKeys != null && workingSetKeys >= 1) result.workingSetKeys = Math.round(workingSetKeys);
   const excessShare = optionalPositive(simulation?.excessShare, 0.99);
   if (excessShare != null && excessShare > 0) result.excessShare = excessShare;
   const fanOut = normalizeFanOut(simulation?.fanOut);
@@ -672,9 +724,11 @@ export function normalizeEdge(edge: ConnectionEdge): ConnectionEdge {
 
 /** Fill defaults for legacy graphs missing replicas / simulation / notes. */
 export function normalizeGraph(graph: ArchitectureGraph): ArchitectureGraph {
+  const simulation = normalizeSimulation(graph.simulation);
+  const workload: CacheWorkload = { workingSetKeys: simulation.workingSetKeys, avgObjectKb: simulation.avgObjectKb };
   return {
-    nodes: graph.nodes.map(normalizeNode),
+    nodes: graph.nodes.map((node) => normalizeNode(node, workload)),
     edges: graph.edges.map(normalizeEdge),
-    simulation: normalizeSimulation(graph.simulation),
+    simulation,
   };
 }

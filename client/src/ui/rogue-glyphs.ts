@@ -21,9 +21,8 @@ const BOON_GLYPHS: Readonly<Record<string, string>> = {
   'boon-calm_oncall': '<rect x="4.5" y="6" width="15" height="12" rx="2"/><path d="M14 9a3.2 3.2 0 1 0 0 6 3.8 3.8 0 0 1 0-6Z"/>',
   'boon-friday_freeze': '<rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4"/><path d="m9.7 12.5 4.6 4.6M14.3 12.5l-4.6 4.6"/>',
   'boon-rubber_duck': '<path d="M4.5 14.2c0 3 3.1 5.3 7.5 5.3s7.5-2.3 7.5-5.3c0-1.6-1.1-2.7-2.7-2.7h-2.4a3.6 3.6 0 1 0-5.8-2.8c0 1.1.4 2.1 1.1 2.8H7.2c-1.6 0-2.7 1.1-2.7 2.7Z"/><path d="m14.5 7.5 2.6-.6"/><circle cx="11.2" cy="8.3" r=".7" fill="currentColor" stroke="none"/>',
-  'boon-load_test': '<path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M3.5 17h17"/><path d="m12 17 4.3-5.2"/><path d="M6.5 13.2l1.2.7M12 8.5v1.4M17.5 13.2l-1.2.7"/>',
   'boon-accepted_answer': '<path d="M4 4.5h16v10.5h-9.5L6 19.5V15H4Z"/><path d="m8.6 9.9 2.2 2.2 4.6-4.6"/>',
-  'boon-dark_mode': '<path d="M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.2 6.2 0 0 0 10.1 10.1Z"/>',
+  'boon-spot_instances': '<rect x="4" y="5.5" width="16" height="13" rx="2"/><path d="M13.2 8 9.6 12.6h2.9l-1 3.4 3.7-4.7h-2.9Z"/>',
   'boon-cloud_credits': '<path d="M7 18.5h10a4 4 0 0 0 .6-8 5.6 5.6 0 0 0-10.9-.8A4.4 4.4 0 0 0 7 18.5Z"/><path d="M12 11.3v4.6M9.7 13.6h4.6"/>',
   'ui-boon': '<circle cx="12" cy="12" r="2.4"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.6 2.6M15.8 15.8l2.6 2.6M5.6 18.4l2.6-2.6M15.8 8.2l2.6-2.6"/>',
 };

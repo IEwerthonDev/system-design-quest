@@ -184,14 +184,20 @@ describe('blueprint canvas', () => {
     expect(popover.querySelector('[data-testid="config-hit-rate"]')).toBeTruthy();
     expect(popover.querySelector('[data-testid="config-notes"]')).toBeTruthy();
 
-    const slider = popover.querySelector('[data-testid="config-hit-rate"]') as HTMLInputElement;
-    slider.value = '95';
-    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    const readout = popover.querySelector('[data-testid="config-hit-rate"]') as HTMLElement;
+    expect(readout.tagName).not.toBe('INPUT');
+    expect(readout.textContent).toBe('81.8%');
+    const memory = popover.querySelector('[data-testid="config-cache-max-memory"]') as HTMLInputElement;
+    memory.value = '64';
+    memory.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(readout.textContent).toBe('96.8%');
+    expect(popover.querySelector('[data-testid="config-hit-rate-hint"]')!.textContent).toMatch(/64 mi de 100 mi/);
     expect(canvas.getGraph().nodes[0]?.config).toEqual({
       kind: 'cache',
-      hitRate: 95,
+      hitRate: 96.8,
       eviction: 'lru',
-      maxMemoryGb: 4,
+      maxMemoryGb: 64,
+      ttlSeconds: 3600,
     });
 
     const notes = popover.querySelector('[data-testid="config-notes"]') as HTMLTextAreaElement;
@@ -247,7 +253,7 @@ describe('blueprint canvas', () => {
     connectForTest(canvas, app, cache, 'CACHE');
     connectForTest(canvas, cache, db, 'DB');
     connectForTest(canvas, app, db, 'DB');
-    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 10 });
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', maxMemoryGb: 1, ttlSeconds: 3 });
     setReplicasForTest(canvas, app, 50);
     canvas.updateSimulation({ running: true, traffic: 5, readRatio: 90, speed: 2 });
     expect(canvas.getGraph().simulation?.running).toBe(true);
@@ -270,7 +276,7 @@ describe('blueprint canvas', () => {
     connectForTest(canvas, app, cache, 'CACHE');
     connectForTest(canvas, cache, db, 'DB');
     connectForTest(canvas, app, db, 'DB');
-    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 10 });
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', maxMemoryGb: 1, ttlSeconds: 3 });
     setReplicasForTest(canvas, app, 50);
 
     canvas.updateSimulation({ running: true, traffic: 5, readRatio: 90, speed: 1 });
@@ -300,9 +306,9 @@ describe('blueprint canvas', () => {
     };
     expect(gs.pressures?.[db]).toBe('hot');
     expect(gs.latencyMs?.[db]).toBeGreaterThan(20);
-    expect(gs.pressureReasons?.[db]).toContain('hit rate baixo');
+    expect(gs.pressureReasons?.[db]).toContain('o cache guarda poucas chaves');
 
-    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 80 });
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', maxMemoryGb: 4, ttlSeconds: 3600 });
     canvas.updateSimulation({ running: true, traffic: 3, readRatio: 90, speed: 1 });
     const warnCard = host.querySelector(`[data-testid="blueprint-node-${db}"]`) as HTMLElement;
     const warnLabel = warnCard.querySelector('[data-testid="load-label"]') as HTMLElement;
@@ -323,7 +329,7 @@ describe('blueprint canvas', () => {
     expect(warnState.latencyMs?.[db]).toBeLessThan(hotMs);
     expect(warnBar.dataset.latency).toBe(String(warnState.latencyMs?.[db] ?? ''));
 
-    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 95 });
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', maxMemoryGb: 64, ttlSeconds: 86400 });
     canvas.updateSimulation({ running: true, traffic: 1, readRatio: 90, speed: 1 });
     const okCard = host.querySelector(`[data-testid="blueprint-node-${cache}"]`) as HTMLElement;
     const okLabel = okCard.querySelector('[data-testid="load-label"]') as HTMLElement | null;
@@ -722,7 +728,8 @@ describe('config popover mount', () => {
     expect(ttl).toBeTruthy();
     ttl.value = '120';
     ttl.dispatchEvent(new Event('input', { bubbles: true }));
-    expect(changes.at(-1)).toEqual({ kind: 'cdn', hitRate: 99, ttlSeconds: 120 });
+    expect(changes.at(-1)).toEqual({ kind: 'cdn', hitRate: 79.2, ttlSeconds: 120 });
+    expect(popover.root.querySelector('[data-testid="config-hit-rate"]')!.textContent).toBe('79.2%');
     popover.destroy();
   });
 

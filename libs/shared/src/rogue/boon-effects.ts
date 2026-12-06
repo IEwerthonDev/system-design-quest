@@ -1,8 +1,9 @@
 import { neutralChaosEffects, type ChaosEffects } from '../resilience/chaos-modifiers';
-import type { ArchitectureGraph } from '../schema/architecture-graph';
+import type { ArchitectureGraph, ComponentNode } from '../schema/architecture-graph';
+import { withHitRate } from '../schema/normalize-graph';
 import type { SimulationEvaluation } from '../simulation/evaluate-simulation';
 import { roleOf } from '../simulation/traffic-flow';
-import { getBoon, type BoonId } from './boons';
+import { getBoon, SPOT_FLEET, type BoonId } from './boons';
 import { CURSES, type CurseId, type Tier } from './curses';
 import type { CurseInstance } from './effects';
 import { buildPrereqContext, nodesMatching } from './prereq';
@@ -103,10 +104,10 @@ export function boonWaveHooks(boons: readonly ActiveBoon[], round: number, rules
           for (const n of g0.nodes) if (!['store', 'source', 'sink'].includes(roleOf(n))) capacityBoost(cap, n.id, 1 + 0.2 * k);
           break;
         case 'autoscaling':
-          for (const n of autoscaledNodes(g0, base)) capacityBoost(cap, n, 1 + 0.2 * k);
+          if (autoscalingArrived(b, round)) for (const n of autoscaledNodes(g0, base)) capacityBoost(cap, n, 1 + 0.2 * k);
           break;
         case 'backpressure':
-          for (const n of g0.nodes) if (n.type === 'worker') capacityBoost(cap, n.id, 1 + 0.2 * k);
+          fx.boundedQueues = true;
           break;
         case 'right_index':
           for (const n of g0.nodes) {
@@ -127,6 +128,9 @@ export function boonWaveHooks(boons: readonly ActiveBoon[], round: number, rules
       }
     }
     for (const [id, m] of Object.entries(cap)) fx.capacityMultiplierByNode[id] = Math.min(rules.boons.capPerNode, m);
+    if (has('spot_instances')) {
+      for (const n of spotNodes(g0)) fx.capacityMultiplierByNode[n.id] = (fx.capacityMultiplierByNode[n.id] ?? 1) * spotCapacityShare(n);
+    }
     fx.ingressMultiplier = Math.max(rules.boons.loadFloor, fx.ingressMultiplier);
     const warm = has('warm_cache');
     const readCaches = warm ? new Set(nodesMatching({ type: 'cache_redis' }, ctx, 'read').map((n) => n.id)) : new Set<string>();
@@ -138,7 +142,7 @@ export function boonWaveHooks(boons: readonly ActiveBoon[], round: number, rules
         ? [
             (g: ArchitectureGraph) => {
               for (const n of g.nodes) {
-                if (readCaches.has(n.id) && n.config?.kind === 'cache') n.config = { ...n.config, hitRate: 100 - (100 - n.config.hitRate) * (1 - 0.25 * strength(warm)) };
+                if (readCaches.has(n.id) && n.config?.kind === 'cache') n.config = withHitRate(n.config, 100 - (100 - n.config.hitRate) * (1 - 0.25 * strength(warm)));
               }
               return g;
             },
@@ -150,23 +154,43 @@ export function boonWaveHooks(boons: readonly ActiveBoon[], round: number, rules
   };
 
   const preScale = has('pre_scale');
-  const autoscaling = has('autoscaling');
-  const darkMode = has('dark_mode');
-  if (preScale || autoscaling || darkMode) {
+  const scaling = has('autoscaling');
+  const autoscaling = scaling && autoscalingArrived(scaling, round) ? scaling : undefined;
+  const spot = has('spot_instances');
+  if (preScale || autoscaling || spot) {
     hooks.costByNode = (g0, cost, base) => {
       const out = { ...cost };
       const hot = autoscaling ? new Set(autoscaledNodes(g0, base)) : new Set<string>();
+      const reclaimable = spot ? new Set(spotNodes(g0).map((n) => n.id)) : new Set<string>();
       for (const n of g0.nodes) {
         if (out[n.id] == null) continue;
         if (preScale && !['store', 'source', 'sink'].includes(roleOf(n))) out[n.id] = out[n.id]! * (1 + 0.15 * strength(preScale));
         if (autoscaling && hot.has(n.id)) out[n.id] = out[n.id]! * (1 + 0.2 * strength(autoscaling));
-        if (darkMode) out[n.id] = out[n.id]! * 0.96;
+        if (reclaimable.has(n.id)) out[n.id] = out[n.id]! * (1 - SPOT_DISCOUNT);
       }
       return out;
     };
   }
   if (has('cloud_credits')) hooks.capMultiplier = 1.12;
   return hooks;
+}
+
+/** A new instance takes 1 to 3 minutes to serve and a wave lasts one: Autoscaling acts from the wave after the one it was taken for. */
+export function autoscalingArrived(boon: Pick<ActiveBoon, 'from'>, round: number): boolean {
+  return round > boon.from;
+}
+
+export const SPOT_DISCOUNT = 0.6;
+
+/** Fleets that can run on spot capacity: sized compute with a spare instance to lose. */
+export function spotNodes(g0: ArchitectureGraph): ComponentNode[] {
+  return g0.nodes.filter((n) => (SPOT_FLEET.type as readonly string[]).includes(n.type) && Math.max(1, n.replicas ?? 1) >= 2);
+}
+
+/** One instance of the fleet is always being reclaimed and replaced. */
+export function spotCapacityShare(node: ComponentNode): number {
+  const replicas = Math.max(1, node.replicas ?? 1);
+  return (replicas - 1) / replicas;
 }
 
 /** Compute nodes running at 70 % or more at the wave's load: where Autoscaling adds capacity (and cost). */

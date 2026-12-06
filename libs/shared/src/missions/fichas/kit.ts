@@ -1,6 +1,7 @@
 import type { ArchitectureGraph, ComponentConfig, ComponentNode, ConnectionEdge, EdgeIntent } from '../../schema/architecture-graph';
 import type { ComponentType } from '../../schema/component-types';
 import type { BudgetWorkload } from '../../schema/problem';
+import { cacheHitRate, DEFAULT_CACHE_TTL_SECONDS, percent1 } from '../../simulation/cache-hit-rate';
 import type { Hint, MissionText, MissionWorkload } from '../types';
 
 /** Builders shared by the mission sheets and their reference designs. */
@@ -46,13 +47,18 @@ export const nosql = (shardCount: number, model: 'document' | 'kv' | 'wide_colum
   consistency: 'quorum',
 });
 
-export const cache = (hitRate: number, extra: { geoIndex?: boolean; maxMemoryGb?: number } = {}): ComponentConfig => ({
-  kind: 'cache',
-  hitRate,
-  eviction: 'lru',
-  maxMemoryGb: extra.maxMemoryGb ?? 4,
-  ...(extra.geoIndex ? { geoIndex: true } : {}),
-});
+/** A cache sized in memory and TTL; its hit rate follows from them (derived, never typed in). */
+export const cache = (maxMemoryGb = 4, extra: { geoIndex?: boolean; ttlSeconds?: number } = {}): ComponentConfig => {
+  const ttlSeconds = extra.ttlSeconds ?? DEFAULT_CACHE_TTL_SECONDS;
+  return {
+    kind: 'cache',
+    hitRate: percent1(cacheHitRate({ maxMemoryGb, ttlSeconds }).hitRate),
+    eviction: 'lru',
+    maxMemoryGb,
+    ttlSeconds,
+    ...(extra.geoIndex ? { geoIndex: true } : {}),
+  };
+};
 
 export const limiter = (scope: 'ip' | 'user' | 'global', limitPerSec = 100): ComponentConfig => ({
   kind: 'rate_limiter',

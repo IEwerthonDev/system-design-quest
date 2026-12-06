@@ -35,6 +35,15 @@ import {
   type WorkerConfig,
   type WsConfig,
   TRAFFIC_MAX_RPS,
+  cacheHitRate,
+  cdnHitRate,
+  COMPONENT_PROFILES,
+  computeMonthlyCostUsd,
+  computeRpsPerReplica,
+  DEFAULT_VCPU,
+  percent1,
+  VCPU_SIZES,
+  type CacheWorkload,
 } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
@@ -43,6 +52,8 @@ export interface ConfigPopoverCallbacks {
   onClose(): void;
   onNotesChange(id: string, notes: string): void;
   onConfigChange(id: string, config: ComponentConfig): void;
+  /** Workload the derived readouts use (working set of the cache hit rate); engine defaults when absent. */
+  getWorkload?(): CacheWorkload | undefined;
 }
 
 export interface ConfigPopover {
@@ -114,6 +125,9 @@ function injectStyles(): void {
       display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; letter-spacing: 0.04em;
     }
     .sdq-config-popover input[type="range"] { width: 100%; }
+    .sdq-config-popover__hint { margin: -4px 0 10px; color: var(--sdq-text-muted); font-size: 11px; line-height: 1.4; }
+    .sdq-config-popover__readout { display: flex; justify-content: space-between; font-size: 13px; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .sdq-config-popover__readout strong { font-weight: 700; }
     .sdq-config-popover select, .sdq-config-popover input[type="text"], .sdq-config-popover textarea {
       width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(164, 156, 178,0.3);
       color: var(--sdq-text); border-radius: var(--sdq-radius-sm); padding: 6px 8px; font: inherit;
@@ -194,6 +208,48 @@ function appendRangeField(
   });
   field.append(label, slider);
   root.append(field);
+}
+
+function appendHint(root: HTMLElement, text: string, testId: string): void {
+  const hint = document.createElement('p');
+  hint.className = 'sdq-config-popover__hint';
+  hint.setAttribute('data-testid', testId);
+  hint.textContent = text;
+  root.append(hint);
+}
+
+/** A value the engine derives from the fields above: shown, never typed. */
+function appendReadout(root: HTMLElement, opts: { label: string; testId: string; value: string; hint: string }): { set(value: string, hint: string): void } {
+  const field = document.createElement('div');
+  field.className = 'sdq-config-popover__field';
+  const row = document.createElement('div');
+  row.className = 'sdq-config-popover__readout';
+  const label = document.createElement('span');
+  label.textContent = opts.label;
+  const value = document.createElement('strong');
+  value.setAttribute('data-testid', opts.testId);
+  value.setAttribute('role', 'status');
+  value.textContent = opts.value;
+  row.append(label, value);
+  const hint = document.createElement('p');
+  hint.className = 'sdq-config-popover__hint';
+  hint.setAttribute('data-testid', `${opts.testId}-hint`);
+  hint.textContent = opts.hint;
+  field.append(row, hint);
+  root.append(field);
+  return {
+    set(next, nextHint) {
+      value.textContent = next;
+      hint.textContent = nextHint;
+    },
+  };
+}
+
+function compactCount(n: number): string {
+  if (n >= 1e9) return `${Math.round(n / 1e8) / 10} bi`;
+  if (n >= 1e6) return `${Math.round(n / 1e5) / 10} mi`;
+  if (n >= 1e3) return `${Math.round(n / 100) / 10} mil`;
+  return String(n);
 }
 
 function appendSelectField<T extends string>(
@@ -341,6 +397,7 @@ function renderConfigFields(
   advancedExpanded: boolean,
   setAdvancedExpanded: (v: boolean) => void,
   onConfigChange: (config: ComponentConfig) => void,
+  workload?: CacheWorkload,
 ): void {
   const config = node.config;
   if (!config) {
@@ -355,19 +412,37 @@ function renderConfigFields(
   switch (config.kind) {
     case 'cache': {
       let cfg: CacheConfig = { ...config };
+      const derived = () => cacheHitRate(cfg, workload);
+      const hitText = () => `${percent1(derived().hitRate)}%`;
+      const hintText = () => {
+        const d = derived();
+        return t('config.hitRate.cacheHint').replace('{k}', compactCount(d.cachedKeys)).replace('{n}', compactCount(d.workingSetKeys));
+      };
+      let readout: { set(value: string, hint: string): void } | null = null;
       const patch = (patch: Partial<CacheConfig>): void => {
         cfg = { ...cfg, ...patch };
+        cfg = { ...cfg, hitRate: percent1(derived().hitRate) };
+        readout?.set(hitText(), hintText());
         onConfigChange(cfg);
       };
       appendRangeField(root, {
-        label: t('config.hitRate'),
-        testId: 'config-hit-rate',
-        min: 0,
-        max: 100,
-        value: cfg.hitRate,
-        format: (v) => `${v}%`,
-        onChange: (hitRate) => patch({ hitRate }),
+        label: t('config.maxMemoryGb'),
+        testId: 'config-cache-max-memory',
+        min: 1,
+        max: 1024,
+        value: cfg.maxMemoryGb,
+        format: (v) => `${v} GB`,
+        onChange: (maxMemoryGb) => patch({ maxMemoryGb }),
       });
+      appendRangeField(root, {
+        label: t('config.cacheTtl'),
+        testId: 'config-cache-ttl',
+        min: 1,
+        max: 86400,
+        value: cfg.ttlSeconds ?? 3600,
+        onChange: (ttlSeconds) => patch({ ttlSeconds }),
+      });
+      readout = appendReadout(root, { label: t('config.hitRate.result'), testId: 'config-hit-rate', value: hitText(), hint: hintText() });
       mountAdvanced((section) => {
         appendSelectField(section, {
           label: t('config.eviction'),
@@ -377,33 +452,19 @@ function renderConfigFields(
           labelKey: (v) => t(`config.eviction.${v}`),
           onChange: (eviction) => patch({ eviction }),
         });
-        appendRangeField(section, {
-          label: t('config.maxMemoryGb'),
-          testId: 'config-cache-max-memory',
-          min: 1,
-          max: 1024,
-          value: cfg.maxMemoryGb,
-          format: (v) => `${v} GB`,
-          onChange: (maxMemoryGb) => patch({ maxMemoryGb }),
-        });
       });
       break;
     }
     case 'cdn': {
       let cfg: CdnConfig = { ...config };
+      const hitText = () => `${percent1(cdnHitRate(cfg.ttlSeconds))}%`;
+      let readout: { set(value: string, hint: string): void } | null = null;
       const patch = (patch: Partial<CdnConfig>): void => {
         cfg = { ...cfg, ...patch };
+        cfg = { ...cfg, hitRate: percent1(cdnHitRate(cfg.ttlSeconds)) };
+        readout?.set(hitText(), t('config.hitRate.cdnHint'));
         onConfigChange(cfg);
       };
-      appendRangeField(root, {
-        label: t('config.hitRate'),
-        testId: 'config-hit-rate',
-        min: 0,
-        max: 100,
-        value: cfg.hitRate,
-        format: (v) => `${v}%`,
-        onChange: (hitRate) => patch({ hitRate }),
-      });
       appendRangeField(root, {
         label: t('config.ttl'),
         testId: 'config-cdn-ttl',
@@ -412,6 +473,7 @@ function renderConfigFields(
         value: cfg.ttlSeconds,
         onChange: (ttlSeconds) => patch({ ttlSeconds }),
       });
+      readout = appendReadout(root, { label: t('config.hitRate.result'), testId: 'config-hit-rate', value: hitText(), hint: t('config.hitRate.cdnHint') });
       mountAdvanced((section) => {
         appendRangeField(section, {
           label: t('config.edgeRegions'),
@@ -464,6 +526,7 @@ function renderConfigFields(
           format: (v) => `${v}%`,
           onChange: (keySkew) => patch({ keySkew }),
         });
+        appendHint(section, t('config.keySkew.hint'), 'config-key-skew-hint');
         appendRangeField(section, {
           label: t('config.replicationFactor'),
           testId: 'config-replication-factor',
@@ -480,6 +543,20 @@ function renderConfigFields(
           labelKey: (v) => t(`config.consistency.${v}`),
           onChange: (consistency) => patch({ consistency }),
         });
+        appendCheckboxField(section, {
+          label: t('config.backupPitr'),
+          testId: 'config-sql-backup-pitr',
+          checked: cfg.backupPitr === true,
+          onChange: (backupPitr) => patch({ backupPitr }),
+        });
+        appendHint(section, t('config.backupPitr.hint'), 'config-sql-backup-pitr-hint');
+        appendCheckboxField(section, {
+          label: t('config.readYourWrites'),
+          testId: 'config-sql-read-your-writes',
+          checked: cfg.readYourWrites === true,
+          onChange: (readYourWrites) => patch({ readYourWrites }),
+        });
+        appendHint(section, t('config.readYourWrites.hint'), 'config-sql-read-your-writes-hint');
       });
       break;
     }
@@ -515,6 +592,13 @@ function renderConfigFields(
           labelKey: (v) => t(`config.nosqlConsistency.${v}`),
           onChange: (consistency) => patch({ consistency }),
         });
+        appendCheckboxField(section, {
+          label: t('config.backupPitr'),
+          testId: 'config-nosql-backup-pitr',
+          checked: cfg.backupPitr === true,
+          onChange: (backupPitr) => patch({ backupPitr }),
+        });
+        appendHint(section, t('config.backupPitr.hint'), 'config-nosql-backup-pitr-hint');
       });
       break;
     }
@@ -562,10 +646,11 @@ function renderConfigFields(
         label: t('config.partitionCount'),
         testId: 'config-kafka-partitions',
         min: 1,
-        max: 256,
+        max: 1024,
         value: cfg.partitionCount,
         onChange: (partitionCount) => patch({ partitionCount }),
       });
+      appendHint(root, t('config.kafkaPartitions.hint'), 'config-kafka-partitions-hint');
       appendRangeField(root, {
         label: t('config.retentionHours'),
         testId: 'config-kafka-retention',
@@ -609,6 +694,7 @@ function renderConfigFields(
         value: cfg.fanOutLimit,
         onChange: (fanOutLimit) => patch({ fanOutLimit }),
       });
+      appendHint(root, t('config.fanOut.hint'), 'config-ws-fanout-hint');
       mountAdvanced((section) => {
         appendCheckboxField(section, {
           label: t('config.stickySessions'),
@@ -616,6 +702,13 @@ function renderConfigFields(
           checked: cfg.stickySessions,
           onChange: (stickySessions) => patch({ stickySessions }),
         });
+        appendCheckboxField(section, {
+          label: t('config.reconnectBackoff'),
+          testId: 'config-ws-reconnect-backoff',
+          checked: cfg.reconnectBackoff === true,
+          onChange: (reconnectBackoff) => patch({ reconnectBackoff }),
+        });
+        appendHint(section, t('config.reconnectBackoff.hint'), 'config-ws-reconnect-backoff-hint');
       });
       break;
     }
@@ -633,6 +726,7 @@ function renderConfigFields(
         labelKey: (v) => t(`config.lbAlgorithm.${v}`),
         onChange: (algorithm) => patch({ algorithm }),
       });
+      appendHint(root, t('config.lbAlgorithm.hint'), 'config-lb-algorithm-hint');
       mountAdvanced((section) => {
         appendCheckboxField(section, {
           label: t('config.healthCheck'),
@@ -707,6 +801,16 @@ function renderConfigFields(
           value: cfg.retryMax,
           onChange: (retryMax) => patch({ retryMax }),
         });
+        appendRangeField(section, {
+          label: t('config.retryBudget'),
+          testId: 'config-api-retry-budget',
+          min: 0,
+          max: 100,
+          value: Math.min(100, cfg.retryBudgetPct ?? 20),
+          format: (v) => `${v}%`,
+          onChange: (retryBudgetPct) => patch({ retryBudgetPct }),
+        });
+        appendHint(section, t('config.retryBudget.hint'), 'config-api-retry-budget-hint');
       });
       break;
     }
@@ -814,15 +918,40 @@ function renderConfigFields(
         checked: cfg.stateless,
         onChange: (stateless) => patch({ stateless }),
       });
-      appendRangeField(root, {
-        label: t('config.maxRpsPerReplica'),
-        testId: 'config-compute-max-rps',
-        min: 1,
-        max: 100000,
-        value: cfg.maxRpsPerReplica,
-        format: (v) => `${v} RPS`,
-        onChange: (maxRpsPerReplica) => patch({ maxRpsPerReplica }),
+      appendCheckboxField(root, {
+        label: t('config.memoryLimit'),
+        testId: 'config-compute-memory-limit',
+        checked: cfg.memoryLimit === true,
+        onChange: (memoryLimit) => patch({ memoryLimit }),
       });
+      appendHint(root, t('config.memoryLimit.hint'), 'config-compute-memory-limit-hint');
+      appendCheckboxField(root, {
+        label: t('config.livenessProbe'),
+        testId: 'config-compute-liveness',
+        checked: cfg.livenessProbe === true,
+        onChange: (livenessProbe) => patch({ livenessProbe }),
+      });
+      appendHint(root, t('config.livenessProbe.hint'), 'config-compute-liveness-hint');
+      const cpuMs = COMPONENT_PROFILES[node.type].cpuMsPerRequest ?? 1;
+      const rpsText = () => `${Math.round(computeRpsPerReplica(node.type, cfg.vcpu ?? DEFAULT_VCPU) ?? cfg.maxRpsPerReplica).toLocaleString('pt-BR')} RPS`;
+      const rpsHint = () =>
+        t('config.rpsPerReplica.hint')
+          .replace('{ms}', String(cpuMs))
+          .replace('{usd}', String(computeMonthlyCostUsd(cfg.vcpu ?? DEFAULT_VCPU)));
+      let rpsReadout: { set(value: string, hint: string): void } | null = null;
+      appendSelectField(root, {
+        label: t('config.vcpu'),
+        testId: 'config-compute-vcpu',
+        value: String(cfg.vcpu ?? DEFAULT_VCPU),
+        options: VCPU_SIZES.map(String),
+        labelKey: (v) => t('config.vcpu.option').replace('{n}', v),
+        onChange: (v) => {
+          const vcpu = Number(v);
+          patch({ vcpu, maxRpsPerReplica: Math.round(computeRpsPerReplica(node.type, vcpu) ?? cfg.maxRpsPerReplica) });
+          rpsReadout?.set(rpsText(), rpsHint());
+        },
+      });
+      rpsReadout = appendReadout(root, { label: t('config.rpsPerReplica.result'), testId: 'config-compute-max-rps', value: rpsText(), hint: rpsHint() });
       break;
     }
     case 'worker': {
@@ -835,10 +964,11 @@ function renderConfigFields(
         label: t('config.concurrency'),
         testId: 'config-worker-concurrency',
         min: 1,
-        max: 256,
+        max: 128,
         value: cfg.concurrency,
         onChange: (concurrency) => patch({ concurrency }),
       });
+      appendHint(root, t('config.concurrency.hint'), 'config-worker-concurrency-hint');
       appendCheckboxField(root, {
         label: t('config.dlq'),
         testId: 'config-worker-dlq',
@@ -982,6 +1112,7 @@ export function mountConfigPopover(
         currentNode = { ...node, config };
         callbacks.onConfigChange(node.id, config);
       },
+      callbacks.getWorkload?.(),
     );
 
     const notesTitle = document.createElement('div');

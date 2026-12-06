@@ -57,9 +57,14 @@ export interface CurseDef {
 
 const COMPUTE: NodeFilter = { type: ['app_server', 'microservice', 'auth_service', 'websocket_gateway'] };
 const STORE: NodeFilter = { type: ['sql_db', 'nosql_db', 'object_storage', 'search_engine'] };
+const DATABASE: NodeFilter = { type: ['sql_db', 'nosql_db'] };
+const SIZED_COMPUTE: NodeFilter = { type: ['app_server', 'microservice'] };
 const SQL_REPLICATED: NodeFilter = { type: 'sql_db', config: { kind: 'sql_db', replicationFactorMin: 2 } };
 const WORKER_AFTER_QUEUE: Pred = { downstreamOf: { type: ['message_queue', 'kafka', 'pub_sub'] }, target: { type: 'worker' } };
 const ALWAYS: Pred = { always: true };
+
+/** A zone outage always takes the same share of a fleet spread over 3 zones; a worse one only lasts longer. */
+export const AZ_OUTAGE_SECONDS: readonly [number, number, number] = [10, 20, 40];
 
 export const UNIVERSAL_CURSES: readonly CurseId[] = ['traffic_surge', 'bad_peering', 'latency_slo', 'cfo_audit'];
 
@@ -90,10 +95,10 @@ export const CURSES: readonly CurseDef[] = [
   },
   {
     id: 'memory_leak', family: 'compute', rarity: 'magic', danger: 2, timing: 'progressive', maxTier: 3, minRound: 2,
-    prereq: { anchor: { has: { type: ['app_server', 'microservice'] } }, targetSel: { type: ['app_server', 'microservice'] } },
+    prereq: { anchor: { has: SIZED_COMPUTE }, gap: { has: { ...SIZED_COMPUTE, config: { kind: 'compute', oomGuard: false } } }, targetSel: SIZED_COMPUTE },
     namePt: 'Vazamento de memória', nameEn: 'Memory leak',
-    effectPt: 'A capacidade do alvo cai a cada terço da onda (100 %, 80 %, 60 %); sem estado, cai metade.', effectEn: 'Target capacity drops each third of the wave (100%, 80%, 60%); stateless halves the drop.',
-    counterPt: 'Serviço sem estado e réplicas.', counterEn: 'Stateless service and replicas.',
+    effectPt: 'A memória do alvo sobe em serra até o OOM: no 2º terço da onda o GC deixa tudo 1,5× / 2× / 2,5× mais lento; no 3º, o kernel mata 2 / 3 / 4 instâncias e ninguém as traz de volta. Com limite de memória e liveness, reinicia uma por vez: perde 1/n por 20 s.', effectEn: 'Target memory climbs in a sawtooth up to the OOM: in the 2nd third of the wave GC makes it 1.5× / 2× / 2.5× slower; in the 3rd, the kernel kills 2 / 3 / 4 instances and nothing brings them back. With a memory limit and a liveness probe it restarts one at a time: 1/n lost for 20 s.',
+    counterPt: 'Limite de memória + liveness probe + réplicas (fecha a lacuna). Ser sem estado não segura vazamento.', counterEn: 'Memory limit + liveness probe + replicas (closes the gap). Being stateless does not stop a leak.',
     realPt: 'Memória que nunca é liberada deixa o processo mais lento a cada hora, até o sistema operacional matar ele.', realEn: 'Memory that is never freed makes the process slower every hour, until the OS kills it.', hits: 'capacity',
   },
   {
@@ -106,19 +111,19 @@ export const CURSES: readonly CurseDef[] = [
   },
   {
     id: 'reconnect_storm', family: 'compute', rarity: 'magic', danger: 2, timing: 'strike', maxTier: 3, minRound: 2,
-    prereq: { anchor: { has: { type: 'websocket_gateway' } }, targetSel: { type: 'websocket_gateway' } },
+    prereq: { anchor: { has: { type: 'websocket_gateway' } }, gap: { has: { type: 'websocket_gateway', config: { kind: 'ws', reconnectBackoff: false } } }, targetSel: { type: 'websocket_gateway' } },
     namePt: 'Tempestade de reconexões', nameEn: 'Reconnect storm',
-    effectPt: 'Handshakes derrubam o gateway alvo para 40 % da capacidade por 20 s.', effectEn: 'Handshakes drop the target gateway to 40% capacity for 20 s.',
-    counterPt: 'Réplicas e fan-out maior.', counterEn: 'Replicas and a higher fan-out limit.',
+    effectPt: 'Todos os clientes reconectam juntos: os handshakes derrubam o gateway alvo para 40 % da capacidade por 20 s (grau II). Com backoff e limite de handshakes, só para 90 %.', effectEn: 'Every client reconnects at once: handshakes drop the target gateway to 40% capacity for 20 s (tier II). With backoff and a handshake limit, only to 90%.',
+    counterPt: 'Backoff exponencial com jitter no cliente + limite de handshakes por segundo (fecha a lacuna); réplicas.', counterEn: 'Exponential backoff with jitter on the client + a handshakes-per-second limit (closes the gap); replicas.',
     realPt: 'Quando o gateway reinicia, milhares de clientes reconectam no mesmo segundo e só o handshake TLS já come a CPU.', realEn: 'When a gateway restarts, thousands of clients reconnect in the same second and the TLS handshakes alone eat the CPU.', hits: 'load',
   },
   {
-    id: 'replica_lag', family: 'data', rarity: 'magic', danger: 2, timing: 'persistent', maxTier: 3, minRound: 2, errorEffect: true,
-    prereq: { anchor: { has: SQL_REPLICATED }, targetSel: SQL_REPLICATED },
+    id: 'replica_lag', family: 'data', rarity: 'magic', danger: 2, timing: 'persistent', maxTier: 3, minRound: 2,
+    prereq: { anchor: { has: SQL_REPLICATED }, gap: { has: { type: 'sql_db', config: { kind: 'sql_db', replicationFactorMin: 2, readYourWrites: false } } }, targetSel: SQL_REPLICATED },
     namePt: 'Réplica atrasada', nameEn: 'Replica lag',
-    effectPt: 'As réplicas param de servir leitura (capacidade 1/fator) e há leituras velhas.', effectEn: 'Replicas stop serving reads (capacity 1/factor) and some reads are stale.',
-    counterPt: 'Cache no caminho de leitura.', counterEn: 'A cache on the read path.',
-    realPt: 'A réplica copia o primário sem esperar. Com muita escrita ela fica segundos atrás e devolve dado velho.', realEn: 'Replicas copy the primary without waiting. Under heavy writes they fall seconds behind and serve stale data.', hits: 'failure',
+    effectPt: 'As réplicas do alvo ficam para trás: 10 % / 25 % / 50 % das leituras nelas devolvem dado velho. É consistência, não erro: a disponibilidade não cai, mas leitura velha acima de 1 % fere a onda.', effectEn: 'The target replicas fall behind: 10% / 25% / 50% of the reads on them return old data. That is consistency, not an error: availability does not drop, but stale reads above 1% wound the wave.',
+    counterPt: 'Read-your-writes: quem acabou de escrever lê do primário (fecha a lacuna, e o primário recebe mais leitura).', counterEn: 'Read-your-writes: whoever just wrote reads from the primary (closes the gap, and the primary takes more reads).',
+    realPt: 'A réplica copia o primário sem esperar. Com muita escrita ela fica segundos atrás e devolve dado velho.', realEn: 'Replicas copy the primary without waiting. Under heavy writes they fall seconds behind and serve stale data.', hits: 'integrity',
   },
   {
     id: 'primary_failover', family: 'data', rarity: 'rare', danger: 3, timing: 'strike', strikeSeconds: [10, 20, 40], maxTier: 3, minRound: 2, errorEffect: true,
@@ -163,14 +168,14 @@ export const CURSES: readonly CurseDef[] = [
   {
     id: 'disk_corruption', family: 'data', rarity: 'magic', danger: 2, timing: 'persistent', maxTier: 3, minRound: 2, errorEffect: true,
     prereq: {
-      anchor: { has: STORE },
-      gap: { any: [{ has: { type: 'sql_db', config: { kind: 'sql_db', replicationFactorMax: 1 } } }, { has: { type: 'search_engine' } }] },
-      targetSel: STORE,
+      anchor: { has: DATABASE },
+      gap: { has: { ...DATABASE, config: { kind: 'store', backupPitr: false } } },
+      targetSel: DATABASE,
     },
-    namePt: 'Disco degradado', nameEn: 'Degraded disk',
-    effectPt: 'Erros de leitura no alvo: 8 % sem redundância, 0,1 % com.', effectEn: 'Read errors at the target: 8% without redundancy, 0.1% with.',
-    counterPt: 'Replicação (fecha a lacuna).', counterEn: 'Replication (closes the gap).',
-    realPt: 'Disco envelhece e começa a devolver setor ruim. Sem cópia em outro lugar, o dado some.', realEn: 'Disks age and start returning bad sectors. Without a copy somewhere else, the data is gone.', hits: 'failure',
+    namePt: 'Corrupção silenciosa', nameEn: 'Silent corruption',
+    effectPt: 'Páginas corrompidas no alvo: 4 % / 8 % / 12 % das requisições falham, e as réplicas copiam o estrago. Com checksums e backup/PITR, 0,1 %.', effectEn: 'Corrupted pages at the target: 4% / 8% / 12% of requests fail, and the replicas copy the damage. With checksums and backup/PITR, 0.1%.',
+    counterPt: 'Checksums + backup com PITR (fecha a lacuna). Replicação não ajuda: ela propaga a corrupção.', counterEn: 'Checksums + backups with PITR (closes the gap). Replication does not help: it spreads the corruption.',
+    realPt: 'Um bug, um disco ou uma controladora grava lixo sem avisar. A réplica copia o lixo junto; só checksum percebe e só backup com PITR volta ao minuto antes do estrago.', realEn: 'A bug, a disk or a controller writes garbage without a word. The replica copies the garbage too; only checksums notice and only a PITR backup takes you back to the minute before the damage.', hits: 'failure',
   },
   {
     id: 'cache_stampede', family: 'cache_edge', rarity: 'rare', danger: 3, timing: 'strike', maxTier: 3, minRound: 2,
@@ -236,7 +241,7 @@ export const CURSES: readonly CurseDef[] = [
     prereq: { anchor: { incoming: { role: 'compute' } }, targetSel: { role: 'compute' } },
     namePt: 'Conexão instável', nameEn: 'Flaky link',
     effectPt: 'A conexão do alvo oscila: 10 % / 20 % / 30 % de erro por 20 s.', effectEn: 'The target link flaps: 10% / 20% / 30% errors for 20 s.',
-    counterPt: 'Retries no gateway; relíquia Disjuntor.', counterEn: 'Gateway retries; Circuit breaker relic.',
+    counterPt: 'Retries no gateway, dentro do orçamento; relíquia Disjuntor com cache de fallback no alvo.', counterEn: 'Gateway retries, within the budget; Circuit breaker relic with a fallback cache at the target.',
     realPt: 'Cabo, switch ou placa de rede com defeito perdem pacote de vez em quando. Dá erro intermitente, o pior de depurar.', realEn: 'A faulty cable, switch or network card drops packets now and then. You get intermittent errors, the worst kind to debug.', hits: 'failure',
   },
   {
@@ -251,15 +256,15 @@ export const CURSES: readonly CurseDef[] = [
     id: 'retry_storm', family: 'network', rarity: 'magic', danger: 2, timing: 'persistent', maxTier: 3, minRound: 2,
     prereq: { anchor: { has: { type: 'api_gateway' } } },
     namePt: 'Tempestade de retries', nameEn: 'Retry storm',
-    effectPt: 'O gateway passa a repetir até 2 / 3 / 5 vezes o que falha abaixo dele.', effectEn: 'The gateway retries up to 2 / 3 / 5 times whatever fails below it.',
-    counterPt: 'Folga abaixo do gateway; relíquia Disjuntor.', counterEn: 'Headroom below the gateway; Circuit breaker relic.',
+    effectPt: 'O gateway repete até 2 / 3 / 5 vezes o que falha abaixo dele, sem orçamento de retry: a carga multiplica e nenhuma requisição a mais é servida.', effectEn: 'The gateway retries up to 2 / 3 / 5 times whatever fails below it, with no retry budget: load multiplies and not one more request gets served.',
+    counterPt: 'Folga abaixo do gateway; relíquia Disjuntor (devolve o orçamento de retry).', counterEn: 'Headroom below the gateway; Circuit breaker relic (brings the retry budget back).',
     realPt: 'Cada camada que repete o que falhou multiplica a carga em quem já está sofrendo. É assim que lentidão vira queda.', realEn: 'Every layer that retries a failure multiplies the load on whoever is already struggling. That\'s how slowness turns into an outage.', hits: 'load',
   },
   {
-    id: 'az_outage', family: 'network', rarity: 'rare', danger: 4, timing: 'strike', maxTier: 3, minRound: 5,
+    id: 'az_outage', family: 'network', rarity: 'rare', danger: 4, timing: 'strike', strikeSeconds: AZ_OUTAGE_SECONDS, maxTier: 3, minRound: 5,
     prereq: { anchor: { any: [{ has: { category: 'compute', replicasMin: 3 } }, { has: { type: 'sql_db', config: { kind: 'sql_db', replicationFactorMin: 3 } } }] } },
     namePt: 'Zona fora do ar', nameEn: 'Zone outage',
-    effectPt: 'Uma zona de disponibilidade cai por 20 s: quem não está em 3 zonas perde a parte dela.', effectEn: 'One availability zone goes down for 20 s: anything not spread over 3 zones loses its share.',
+    effectPt: 'Uma das 3 zonas cai por 10 / 20 / 40 s e leva um terço de cada frota; o grau muda o tempo, nunca a fração. Quem tem 1 réplica perde tudo.', effectEn: 'One of the 3 zones goes down for 10 / 20 / 40 s and takes a third of every fleet; the tier changes how long, never how much. A single replica loses everything.',
     counterPt: '3 ou mais réplicas em tudo que tem estado; serviços gerenciados.', counterEn: '3+ replicas on everything stateful; managed services.',
     realPt: 'Zona de disponibilidade é um datacenter. Falta luz, refrigeração ou rede, e tudo que estava só ali cai junto.', realEn: 'An availability zone is a datacenter. Power, cooling or network fails, and everything that lived only there goes down with it.', hits: 'failure',
   },

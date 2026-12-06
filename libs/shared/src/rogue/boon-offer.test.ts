@@ -99,22 +99,20 @@ describe('generateBoonOffer (RG-14)', () => {
     }
   });
 
-  it('example of §13.8: Feature flag helps, Staff aims at the Postgres, Warm cache stays out', () => {
+  it('example of §13.8: Feature flag helps and Staff aims at the Postgres', () => {
     const s = boonState({ curses: EXAMPLE_CURSES, integrity: { value: 55, max: 100 }, lastOutcome: 'wounded' });
     const useful = usefulBoons(EXAMPLE, s, R);
-    const ids = useful.map((u) => u.def.id);
     const flag = useful.find((u) => u.def.id === 'feature_flag');
     expect(flag).toBeDefined();
     expect(flag!.card.preview!.after.damage).toBeLessThanOrEqual(flag!.card.preview!.before.damage);
     const staff = useful.find((u) => u.def.id === 'staff_oncall');
     if (staff) expect(staff.card.target).toBe('postgres');
-    expect(ids).not.toContain('warm_cache');
   });
 
   it('a boon already active is not offered; with two timed boons active only instant and vision boons come', () => {
     const s = boonState({ curses: EXAMPLE_CURSES, lastOutcome: 'wounded', integrity: { value: 55, max: 100 }, boons: [
       { boonId: 'feature_flag', from: 4, until: 6, charges: null, intensity: 100, target: null },
-      { boonId: 'dark_mode', from: 4, until: null, charges: null, intensity: 100, target: null },
+      { boonId: 'spot_instances', from: 4, until: null, charges: null, intensity: 100, target: null },
     ] });
     const ids = usefulBoons(EXAMPLE, s, R).map((u) => u.def);
     expect(ids.map((d) => d.id)).not.toContain('feature_flag');

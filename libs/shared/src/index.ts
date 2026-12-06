@@ -65,7 +65,16 @@ export {
 export type { EffectiveWorkload, ResolvedWorkload } from './schema/normalize-graph';
 export { evaluateSimulation } from './simulation/evaluate-simulation';
 export type { SimulationEvaluation, ChaosContext, NodeRuntime, PathLatency } from './simulation/evaluate-simulation';
-export { COMPONENT_PROFILES, TRAFFIC_TIER_RPS } from './simulation/component-profiles';
+export {
+  COMPONENT_PROFILES,
+  COMPUTE_USD_PER_VCPU_MONTH,
+  computeMonthlyCostUsd,
+  computeRpsPerReplica,
+  DEFAULT_VCPU,
+  rpsPerReplica,
+  TRAFFIC_TIER_RPS,
+  VCPU_SIZES,
+} from './simulation/component-profiles';
 export {
   formatMillions,
   MAX_CONFIG_RATE,
@@ -79,6 +88,19 @@ export {
   TRAFFIC_SLIDER_STEPS,
   trafficPositionToRps,
 } from './simulation/traffic-scale';
+export {
+  cacheHitRate,
+  cacheMonthlyCostUsd,
+  cdnHitRate,
+  DEFAULT_CACHE_TTL_SECONDS,
+  DEFAULT_WORKING_SET_KEYS,
+  percent1,
+  ttlFreshness,
+  zipfCoverage,
+} from './simulation/cache-hit-rate';
+export type { CacheHitRate, CacheWorkload } from './simulation/cache-hit-rate';
+export { effectiveShards, hotShardShare, MAX_WORKER_CONCURRENCY, serversOf, workerRpsPerReplica } from './simulation/node-capacity';
+export { unitMonthlyCostUsd } from './simulation/node-cost';
 export { findHeadroom } from './simulation/headroom';
 export type { Headroom } from './simulation/headroom';
 export { analyzeTopology } from './simulation/analyze-topology';
