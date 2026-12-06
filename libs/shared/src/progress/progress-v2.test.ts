@@ -143,8 +143,8 @@ describe('v2 XP lines (§3.1)', () => {
     expect(t.achievements.unaided).toBe(NOW);
   });
 
-  it('18 achievements; the 13 originals keep their XP', () => {
-    expect(ACHIEVEMENT_IDS).toHaveLength(18);
+  it('24 achievements (18 + 6 of the Ultimato); the 13 originals keep their XP', () => {
+    expect(ACHIEVEMENT_IDS).toHaveLength(24);
     expect(ACHIEVEMENT_XP).toMatchObject({ first_seal: 25, act_3: 100, polyglot: 25, constellation: 50, full_sky: 150, unaided: 75, interviewer: 100, veteran: 25 });
   });
 });

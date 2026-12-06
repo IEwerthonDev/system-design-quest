@@ -1,5 +1,6 @@
 import type { Difficulty, Problem } from '../schema/problem';
 import { INTERVIEW_TIME_LIMIT_MS, type Verdict } from '../schema/judge';
+import { goalShare, type GoalTally } from './seal';
 
 export type IncidentGrade = 'S' | 'A' | 'B' | 'C' | 'D';
 
@@ -29,6 +30,7 @@ export function bestVerdict(a: Verdict, b: Verdict): Verdict {
 
 export type XpLineKey =
   | 'quest'
+  | 'goals'
   | 'interview'
   | 'budget'
   | 'alreadyEarned'
@@ -55,15 +57,28 @@ export interface QuestXpInput {
   interviewElapsedMs?: number | null;
   /** cost / cap at the reference workload, when the quest has a cap. */
   budgetRatio?: number | null;
+  /** Objective and goals met on the submission (v2 missions); absent = a quest without goals. */
+  goals?: GoalTally | null;
 }
 
-/** XP a judged attempt is worth before the no-farming rule (FEATURES F3). */
+/**
+ * XP a judged attempt is worth before the no-farming rule (FEATURES F3). With goals (AD-067) half of
+ * verdict × score is fixed and the other half scales with the objective plus goals met.
+ */
 export function questXp(input: QuestXpInput): { xp: number; lines: XpLine[] } {
   const base = BASE_XP[input.problem.difficulty];
   const score = Math.max(0, Math.min(100, input.score));
   const q = input.verdict === 'PASS' ? score / 100 : input.verdict === 'PARTIAL' ? (0.6 * score) / 100 : 0;
   if (q === 0) return { xp: 0, lines: [] };
-  const lines: XpLine[] = [{ key: 'quest', amount: Math.round(base * q) }];
+  const lines: XpLine[] = [];
+  if (input.goals) {
+    lines.push({ key: 'quest', amount: Math.round(base * q * 0.5), detail: 'half' });
+    const met = Math.min(input.goals.met, input.goals.total) + (input.goals.objective ? 1 : 0);
+    const goalXp = Math.round(base * q * 0.5 * goalShare(input.goals));
+    if (goalXp > 0) lines.push({ key: 'goals', amount: goalXp, detail: `${met}/${input.goals.total + 1}` });
+  } else {
+    lines.push({ key: 'quest', amount: Math.round(base * q) });
+  }
   if (input.interviewElapsedMs != null && input.interviewElapsedMs <= INTERVIEW_TIME_LIMIT_MS) {
     lines.push({ key: 'interview', amount: Math.round(base * 0.25) });
   }

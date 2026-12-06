@@ -243,6 +243,8 @@ export {
   titleOf,
 } from './progress/xp';
 export type { IncidentGrade, QuestXpInput, TitleKey, XpLine, XpLineKey } from './progress/xp';
+export { SEAL_MIN_SCORE, goalShare, goalsComplete, isQuestSealed, isSealed, sealGap } from './progress/seal';
+export type { GoalTally, SealCheck, SealGap } from './progress/seal';
 export {
   ACHIEVEMENT_IDS,
   ACHIEVEMENT_XP,
@@ -260,6 +262,7 @@ export {
   migrateV1,
   missionTrack,
   nextMission,
+  nextMissionAfter,
   questBonusXp,
   sanitizeProgress,
   totalXp,
