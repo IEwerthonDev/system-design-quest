@@ -135,7 +135,7 @@ describe('tela final do Ultimato (RG-06.4, RG-09, RG-10)', () => {
     const again = mount(run, deps);
     await again.handle.settled;
     expect(events).toHaveLength(1);
-    expect(events[0]).toEqual({ kind: 'rogue', runKey: `seed:9:v3`, result: 'cashout', cleanRounds: clean, woundedRounds: wounded, activeCurses: run.state.curses.length, boonOffers: run.state.boonHistory.length, boonsPicked: run.state.boonHistory.filter((h) => h.chosen != null).length, at: NOW.toISOString() });
+    expect(events[0]).toEqual({ kind: 'rogue', runKey: `seed:9:v2`, result: 'cashout', cleanRounds: clean, woundedRounds: wounded, activeCurses: run.state.curses.length, boonOffers: run.state.boonHistory.length, boonsPicked: run.state.boonHistory.filter((h) => h.chosen != null).length, at: NOW.toISOString() });
   });
 
   it('actions: play again, back to the board and share the seed link', async () => {
@@ -151,7 +151,7 @@ describe('tela final do Ultimato (RG-06.4, RG-09, RG-10)', () => {
     expect(actions.onBoard).toHaveBeenCalledTimes(2);
     q('rogue-end-share')!.click();
     await vi.waitFor(() => expect(q('rogue-end-status')!.textContent).toBe('Link copiado.'));
-    expect(share).toHaveBeenCalledWith('https://grimoire.test/play?ultimato=10&rules=v3', expect.stringContaining('Ultimato'));
+    expect(share).toHaveBeenCalledWith('https://grimoire.test/play?ultimato=10&rules=v2', expect.stringContaining('Ultimato'));
   });
 
   it('shows seed, rounds by word (not only colour), curses and relics', async () => {
@@ -159,7 +159,7 @@ describe('tela final do Ultimato (RG-06.4, RG-09, RG-10)', () => {
     const { deps } = harness({ status: 'network' });
     const { q, handle } = mount(run, deps);
     await handle.settled;
-    expect(q('rogue-end-seed')!.textContent).toBe('Semente 11 · regras v3');
+    expect(q('rogue-end-seed')!.textContent).toBe('Semente 11 · regras v2');
     const cells = [...q('rogue-end-rounds')!.querySelectorAll('li')];
     expect(cells).toHaveLength(10);
     expect(cells[0]!.getAttribute('aria-label')).toMatch(/^Rodada 1: (Limpa|Ferida)$/);

@@ -118,7 +118,7 @@ describe('rogue controller (T15, RG-01)', () => {
 
   it('telemetry: rogue_start carries the seed kind, never the free seed', () => {
     createRogueController({ start: { kind: 'free', seed: 31337 }, mode: 'rogue', storage, trackFn });
-    expect(trackFn).toHaveBeenCalledWith('rogue_start', { seedKind: 'free', rules: 'v3' });
+    expect(trackFn).toHaveBeenCalledWith('rogue_start', { seedKind: 'free', rules: 'v2' });
     expect(JSON.stringify(trackFn.mock.calls)).not.toContain('31337');
   });
 });

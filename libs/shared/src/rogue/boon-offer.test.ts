@@ -6,7 +6,7 @@ import { activeBoonFor, generateBoonOffer, rollBoon, usefulBoons, waveGain, type
 import type { ActiveCurse } from './effects';
 import { assess, eligibleCurses } from './offer';
 import { buildPrereqContext, matches } from './prereq';
-import { ROGUE_RULES_V3 as R } from './rules';
+import { ROGUE_RULES_V2 as R } from './rules';
 import { drawing, randomDrawing } from './test-graphs';
 
 function boonState(over: Partial<BoonOfferState> = {}): BoonOfferState {

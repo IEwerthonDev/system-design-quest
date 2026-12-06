@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dailySeed } from './daily';
 import { replayRun, type RunLog } from './replay';
-import { ROGUE_RULES_V3 as R } from './rules';
+import { ROGUE_RULES_V2 as R } from './rules';
 import { applyRunCommand, initialRun, ROGUE_START_GRAPH, type RunCommand, type RunState } from './run';
 
 /** A client-side run: seals the starting drawing and takes the first card, recording the log. */
@@ -22,7 +22,7 @@ function recordRun(seed: number, cashOutAt: number | null = null): { log: RunLog
     commands.push(JSON.parse(JSON.stringify(cmd)) as RunCommand);
     state = step.state;
   }
-  return { log: { v: 1, rules: 'v3', seed, mode: 'free', commands }, state };
+  return { log: { v: 1, rules: 'v2', seed, mode: 'free', commands }, state };
 }
 
 describe('replayRun', () => {
@@ -40,20 +40,19 @@ describe('replayRun', () => {
 
   it('rejects logs over the limits before simulating', () => {
     const seal: RunCommand = { kind: 'seal', graph: ROGUE_START_GRAPH };
-    expect(replayRun({ v: 1, rules: 'v3', seed: 1, mode: 'free', commands: Array(11).fill(seal) })).toMatchObject({ ok: false, code: 'TOO_MANY_SEALS' });
-    expect(replayRun({ v: 1, rules: 'v3', seed: 1, mode: 'free', commands: Array(41).fill({ kind: 'cashout' }) })).toMatchObject({ ok: false, code: 'TOO_MANY_COMMANDS' });
+    expect(replayRun({ v: 1, rules: 'v2', seed: 1, mode: 'free', commands: Array(11).fill(seal) })).toMatchObject({ ok: false, code: 'TOO_MANY_SEALS' });
+    expect(replayRun({ v: 1, rules: 'v2', seed: 1, mode: 'free', commands: Array(41).fill({ kind: 'cashout' }) })).toMatchObject({ ok: false, code: 'TOO_MANY_COMMANDS' });
     const huge = { nodes: Array.from({ length: 201 }, (_, i) => ({ id: `n${i}`, type: 'app_server', label: '', position: { x: 0, y: 0 } })), edges: [] };
-    expect(replayRun({ v: 1, rules: 'v3', seed: 1, mode: 'free', commands: [{ kind: 'seal', graph: huge }] })).toMatchObject({ ok: false, code: 'GRAPH_TOO_LARGE', index: 0 });
+    expect(replayRun({ v: 1, rules: 'v2', seed: 1, mode: 'free', commands: [{ kind: 'seal', graph: huge }] })).toMatchObject({ ok: false, code: 'GRAPH_TOO_LARGE', index: 0 });
   });
 
   it('rejects bad shapes, unknown rulesets, bad seeds and a daily seed that is not the day’s', () => {
     expect(replayRun(null)).toMatchObject({ code: 'BAD_LOG' });
     expect(replayRun({ v: 1, rules: 'v1', seed: 1, mode: 'free', commands: [] })).toMatchObject({ code: 'UNKNOWN_RULES' });
-    expect(replayRun({ v: 1, rules: 'v2', seed: 1, mode: 'free', commands: [] })).toMatchObject({ ok: false, code: 'RETIRED_RULES' });
-    expect(replayRun({ v: 1, rules: 'v3', seed: -1, mode: 'free', commands: [] })).toMatchObject({ code: 'BAD_SEED' });
-    expect(replayRun({ v: 1, rules: 'v3', seed: 1, mode: 'free', commands: [{ kind: 'hack' }] })).toMatchObject({ code: 'BAD_LOG' });
-    expect(replayRun({ v: 1, rules: 'v3', seed: 1, mode: 'daily', dailyDate: '2026-12-05', commands: [] })).toMatchObject({ code: 'DAILY_SEED_MISMATCH' });
-    expect(replayRun({ v: 1, rules: 'v3', seed: dailySeed('2026-12-05'), mode: 'daily', dailyDate: '2026-12-05', commands: [] })).toMatchObject({ code: 'RUN_NOT_ENDED' });
+    expect(replayRun({ v: 1, rules: 'v2', seed: -1, mode: 'free', commands: [] })).toMatchObject({ code: 'BAD_SEED' });
+    expect(replayRun({ v: 1, rules: 'v2', seed: 1, mode: 'free', commands: [{ kind: 'hack' }] })).toMatchObject({ code: 'BAD_LOG' });
+    expect(replayRun({ v: 1, rules: 'v2', seed: 1, mode: 'daily', dailyDate: '2026-12-05', commands: [] })).toMatchObject({ code: 'DAILY_SEED_MISMATCH' });
+    expect(replayRun({ v: 1, rules: 'v2', seed: dailySeed('2026-12-05'), mode: 'daily', dailyDate: '2026-12-05', commands: [] })).toMatchObject({ code: 'RUN_NOT_ENDED' });
   });
 
   it('an incomplete log is RUN_NOT_ENDED and a tampered choice is OFFER_MISMATCH at its index', () => {

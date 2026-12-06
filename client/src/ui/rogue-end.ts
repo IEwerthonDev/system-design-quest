@@ -283,7 +283,7 @@ function verifyText(res: RogueSubmitResult | null, provisional: number): { lead:
     case 'tooLarge':
       return { lead: t('rogueEnd.verify.tooLarge'), detail: null };
     case 'rejected':
-      return { lead: res.code === 'RETIRED_RULES' ? t('rogueEnd.verify.retired') : fill('rogueEnd.verify.rejected', { code: res.code }), detail: null };
+      return { lead: fill('rogueEnd.verify.rejected', { code: res.code }), detail: null };
     case 'unavailable':
       return { lead: t('rogueEnd.verify.unavailable'), detail: null };
     default:

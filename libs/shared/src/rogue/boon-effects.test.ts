@@ -6,7 +6,7 @@ import type { BoonId } from './boons';
 import { boonWaveHooks, postmortemTarget, type ActiveBoon, type BoonIntensity } from './boon-effects';
 import type { ActiveCurse } from './effects';
 import { assess, eligibleCurses, type OfferState } from './offer';
-import { ROGUE_RULES_V3 as R } from './rules';
+import { ROGUE_RULES_V2 as R } from './rules';
 import { drawing } from './test-graphs';
 import { runWave, waveGraph, type WaveState } from './wave';
 

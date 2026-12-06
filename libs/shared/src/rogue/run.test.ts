@@ -3,7 +3,7 @@ import type { ArchitectureGraph } from '../schema/architecture-graph';
 import { countsAsTimed, getBoon } from './boons';
 import { getCurse } from './curses';
 import { buildPrereqContext, matches } from './prereq';
-import { ROGUE_RULES_V3 as R } from './rules';
+import { ROGUE_RULES_V2 as R } from './rules';
 import { applyRunCommand, initialRun, ROGUE_START_GRAPH, startRun, type RunCommand, type RunState, type RunStep } from './run';
 import { CACHED } from './test-graphs';
 
@@ -58,7 +58,7 @@ describe('initialRun', () => {
     const { state, events } = startRun(123, R, 'daily', '2026-12-05');
     expect(state).toMatchObject({ round: 1, status: 'building', integrity: { value: 100, max: 100 }, spoils: 0, curses: [], relics: [], mode: 'daily', dailyDate: '2026-12-05' });
     expect(state.unlocked).toEqual(['client_web', 'client_mobile', 'dns', 'load_balancer', 'app_server', 'sql_db']);
-    expect(events).toEqual([{ type: 'RunStarted', seed: 123, mode: 'daily', rules: 'v3' }]);
+    expect(events).toEqual([{ type: 'RunStarted', seed: 123, mode: 'daily', rules: 'v2' }]);
     expect(ROGUE_START_GRAPH.nodes.map((n) => [n.type, n.replicas])).toEqual([['client_web', 1], ['load_balancer', 1], ['app_server', 2], ['sql_db', 1]]);
     invariants(state);
   });

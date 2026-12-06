@@ -83,7 +83,7 @@ describe('Ultimato telemetry (RG-11, design §8 / §13.13)', () => {
   it('the daily run says only its kind, too', () => {
     const calls: Array<[string, AnalyticsProps | undefined]> = [];
     const c = createRogueController({ start: { kind: 'daily', date: '2026-12-06' }, mode: 'rogue', storage: memoryStorage(), trackFn: (name, props) => calls.push([name, props]) });
-    expect(calls[0]).toEqual(['rogue_start', { seedKind: 'daily', rules: 'v3' }]);
+    expect(calls[0]).toEqual(['rogue_start', { seedKind: 'daily', rules: 'v2' }]);
     expect(JSON.stringify(calls)).not.toContain(String(c.state().seed));
   });
 

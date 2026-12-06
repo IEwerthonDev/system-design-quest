@@ -1,10 +1,10 @@
-import { applyRunCommand, dailySeed, initialRun, ROGUE_RULES_V3, ROGUE_START_GRAPH, type RunCommand, type RunLog, type RunState } from '@sdq/shared';
+import { applyRunCommand, dailySeed, initialRun, ROGUE_RULES_V2, ROGUE_START_GRAPH, type RunCommand, type RunLog, type RunState } from '@sdq/shared';
 
 /** A finished run recorded the way the client records it: seals the starting drawing, cashes out at `cashOutAt`. */
 export function recordLog(seed: number, opts: { cashOutAt?: number | null; daily?: string; bless?: number | null } = {}): { log: RunLog; state: RunState } {
   const mode = opts.daily ? 'daily' : 'free';
   const realSeed = opts.daily ? dailySeed(opts.daily) : seed;
-  let state = initialRun(realSeed, ROGUE_RULES_V3, mode, opts.daily ?? null);
+  let state = initialRun(realSeed, ROGUE_RULES_V2, mode, opts.daily ?? null);
   const commands: RunCommand[] = [];
   while (state.status !== 'ended') {
     const cmd: RunCommand =
@@ -20,6 +20,6 @@ export function recordLog(seed: number, opts: { cashOutAt?: number | null; daily
     commands.push(cmd);
     state = step.state;
   }
-  const log: RunLog = { v: 1, rules: 'v3', seed: realSeed, mode, ...(opts.daily ? { dailyDate: opts.daily } : {}), commands };
+  const log: RunLog = { v: 1, rules: 'v2', seed: realSeed, mode, ...(opts.daily ? { dailyDate: opts.daily } : {}), commands };
   return { log: JSON.parse(JSON.stringify(log)) as RunLog, state };
 }

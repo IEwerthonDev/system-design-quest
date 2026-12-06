@@ -82,14 +82,14 @@ describe('GET /api/rogue', () => {
     expect(d.status).toBe(200);
     expect(d.body.entries).toEqual([expect.objectContaining({ nickname: 'ana', score: daily.state.finalScore })]);
     expect(JSON.stringify(d.body)).not.toContain('u1');
-    const s = await handleRogueRequest({ method: 'GET', query: { board: 'seed', seed: '77', rules: 'v3' }, service: svc });
+    const s = await handleRogueRequest({ method: 'GET', query: { board: 'seed', seed: '77', rules: 'v2' }, service: svc });
     expect(s.body.entries).toHaveLength(1);
   });
 
   it('400 for a bad board, date, seed or rules; 405 for other methods', async () => {
     const svc = service();
     expect((await handleRogueRequest({ method: 'GET', query: { board: 'daily', date: '5/12' }, service: svc })).status).toBe(400);
-    expect((await handleRogueRequest({ method: 'GET', query: { board: 'seed', seed: '-1', rules: 'v3' }, service: svc })).status).toBe(400);
+    expect((await handleRogueRequest({ method: 'GET', query: { board: 'seed', seed: '-1', rules: 'v2' }, service: svc })).status).toBe(400);
     expect((await handleRogueRequest({ method: 'GET', query: { board: 'seed', seed: '1', rules: 'v0' }, service: svc })).status).toBe(400);
     expect((await handleRogueRequest({ method: 'GET', query: {}, service: svc })).status).toBe(400);
     expect((await handleRogueRequest({ method: 'DELETE', service: svc })).status).toBe(405);

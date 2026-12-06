@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ActiveCurse } from './effects';
-import { ROGUE_RULES_V3 as R } from './rules';
+import { ROGUE_RULES_V2 as R } from './rules';
 import { budgetDamage, costDamage, finalScore, p99Damage, roundPoints, waveDamage } from './score';
 import { CACHED, START } from './test-graphs';
 import { runWave, strikeStart, type WaveState } from './wave';

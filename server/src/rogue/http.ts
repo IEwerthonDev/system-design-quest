@@ -1,4 +1,4 @@
-import { getRuleset, isRetiredRuleset, isUtcDate, parseSeed } from '@sdq/shared';
+import { getRuleset, isUtcDate, parseSeed } from '@sdq/shared';
 import type { AuthService } from '../auth/service';
 import { cookieFromHeaders, requireAuthedUserWithNick } from '../auth/require-user';
 import { logRouteError } from '../observability/route-error-log';
@@ -109,7 +109,7 @@ export async function handleRogueRequest(options: HandleRogueRequestOptions): Pr
       const seed = parseSeed(first(query.seed));
       const rules = first(query.rules) ?? '';
       if (seed == null) return invalid('seed must be a uint32');
-      if (!getRuleset(rules) && !isRetiredRuleset(rules)) return invalid('unknown rules');
+      if (!getRuleset(rules)) return invalid('unknown rules');
       return { status: 200, body: { board, seed, rules, entries: (await service.bySeed(seed, rules)).map(publicEntry) } };
     }
   } catch (err) {

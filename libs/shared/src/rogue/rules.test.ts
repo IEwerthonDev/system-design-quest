@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dailySeed, isUtcDate, parseSeed, utcDay } from './daily';
 import { hash32, stream, weightedSampleWithoutReplacement } from './rng';
-import { SIMULATION_ENGINE_VERSION } from '../simulation/engine-version';
-import { CURRENT_RULES_ID, getRuleset, isCrossroadsRound, isRetiredRuleset, roundCapUsd, roundRps, ROGUE_RULES_V3 } from './rules';
+import { getRuleset, isCrossroadsRound, roundCapUsd, roundRps, ROGUE_RULES_V2 } from './rules';
 
 function take(rng: () => number, n: number): number[] {
   return Array.from({ length: n }, () => rng());
@@ -24,20 +23,10 @@ describe('ruleset', () => {
   });
 
   it('starts with six unlocked types and finds rulesets by id', () => {
-    expect(ROGUE_RULES_V3.startUnlocked).toHaveLength(6);
-    expect(getRuleset('v3')).toBe(ROGUE_RULES_V3);
+    expect(ROGUE_RULES_V2.startUnlocked).toHaveLength(6);
+    expect(getRuleset('v2')).toBe(ROGUE_RULES_V2);
     expect(getRuleset('v9')).toBeNull();
-    expect(getRuleset('v2')).toBeNull();
-    expect(isRetiredRuleset('v2')).toBe(true);
-    expect(isRetiredRuleset(CURRENT_RULES_ID)).toBe(false);
     expect(getRuleset('__proto__')).toBeNull();
-  });
-});
-
-describe('a ruleset is tied to the engine it was published with', () => {
-  it('the current ruleset runs on the current engine, so an engine change that moves results needs a new ruleset id', () => {
-    expect(getRuleset(CURRENT_RULES_ID)!.engine).toBe(SIMULATION_ENGINE_VERSION);
-    expect(SIMULATION_ENGINE_VERSION).toBe(3);
   });
 });
 

@@ -17,7 +17,7 @@ describe('rogue service (RG-09)', () => {
     const { log, state } = recordLog(42);
     const out = await service.submit({ userId: 'u1', nickname: 'ana', log: { ...log, clientScore: 999_999, score: 999_999 } });
     expect(out).toMatchObject({ ok: true, score: state.finalScore, result: 'cashout', official: true, rank: 1 });
-    const board = await service.bySeed(42, 'v3');
+    const board = await service.bySeed(42, 'v2');
     expect(board).toHaveLength(1);
     expect(board[0]).toMatchObject({ nickname: 'ana', score: state.finalScore, rounds: 2 });
     expect(store.counters.get(`stats:rogue:${DAY}:result:cashout`)).toBe(1);
@@ -41,16 +41,6 @@ describe('rogue service (RG-09)', () => {
     expect(store.counters.get(`stats:rogue:${DAY}:reject:OFFER_MISMATCH`)).toBe(1);
     const locked = { ...log, commands: [{ kind: 'seal', graph: { nodes: [{ id: 'c', type: 'cache_redis', label: '', position: { x: 0, y: 0 } }], edges: [] } }] };
     expect(await service.submit({ userId: 'u1', nickname: 'ana', log: locked })).toMatchObject({ code: 'LOCKED_COMPONENT' });
-  });
-
-  it('a run played under retired rules (older engine) is turned away as retired, never as a mismatched log, and writes no board', async () => {
-    const { store, service } = setup();
-    const { log } = recordLog(42);
-    const out = await service.submit({ userId: 'u1', nickname: 'ana', log: { ...log, rules: 'v2' } });
-    expect(out).toMatchObject({ ok: false, status: 422, code: 'RETIRED_RULES' });
-    expect(store.counters.get(`stats:rogue:${DAY}:reject:RETIRED_RULES`)).toBe(1);
-    expect(await service.bySeed(42, 'v3')).toHaveLength(0);
-    expect(await service.bySeed(42, 'v2')).toHaveLength(0);
   });
 
   it('a daily run from another day is DAILY_EXPIRED; one hour after midnight still counts', async () => {
@@ -78,7 +68,7 @@ describe('rogue service (RG-09)', () => {
 });
 
 describe('rogue board', () => {
-  const entry = (userId: string, score: number, wounded: number, createdAt: string): RogueEntry => ({ nickname: userId, userId, score, result: 'cashout', rounds: 4, wounded, seed: 1, rules: 'v3', createdAt });
+  const entry = (userId: string, score: number, wounded: number, createdAt: string): RogueEntry => ({ nickname: userId, userId, score, result: 'cashout', rounds: 4, wounded, seed: 1, rules: 'v2', createdAt });
 
   it('orders by score, then fewer wounded rounds, then the earliest submission, keeping each user’s best', () => {
     let board: RogueEntry[] = [];
