@@ -4,6 +4,7 @@ import {
   questXpPreview,
   totalXp,
   getProblem,
+  isArchivedProblemId,
   localizeProblem,
   SANDBOX_PROBLEM_ID,
   type ArchitectureGraph,
@@ -957,7 +958,8 @@ export function mountProblemLibrary(
     } else {
       resumeDraftBtn.hidden = false;
       discardDraftBtn.hidden = false;
-      resumeDraftBtn.textContent = `${tl('continue.cta')} · ${localizeProblem(problem, currentLocale).title}`;
+      const archived = isArchivedProblemId(draft.problemId) ? ` · ${tl('board.archive.title')}` : '';
+      resumeDraftBtn.textContent = `${tl('continue.cta')} · ${localizeProblem(problem, currentLocale).title}${archived}`;
       discardDraftBtn.textContent = tl('draft.discard');
     }
     draftRow.hidden = resumeDraftBtn.hidden && continueBtn.hidden;

@@ -1,14 +1,17 @@
-import type { ArchitectureFinding, ArchitectureGraph, FanOutRule, SimulationSettings } from '../schema/architecture-graph';
+import type { ArchitectureFinding, ArchitectureGraph } from '../schema/architecture-graph';
 import type { Locale } from '../schema/problem';
 import { normalizeGraph } from '../schema/normalize-graph';
 import type { ChaosContext } from '../resilience/chaos-modifiers';
 import { getChaosEvent } from '../resilience/failure-catalog';
 import { isMissionEvent } from '../resilience/mission-events';
 import { evaluateSimulation, type SimulationEvaluation } from '../simulation/evaluate-simulation';
-import { findHeadroom, type Headroom } from '../simulation/headroom';
+import type { Headroom } from '../simulation/headroom';
 import { analyzeTopology } from '../simulation/analyze-topology';
 import { propagate } from '../simulation/traffic-flow';
 import { formatUsd } from '../judge/evaluate-cost-budget';
+import { headroomAtMissionLoad, withMissionWorkload } from './mission-load';
+
+export { withMissionWorkload };
 import { adjacency, hasDirectEdge, nodesOfType, reaches, typesOf } from './graph-queries';
 import type {
   Cmp,
@@ -47,26 +50,6 @@ interface ScenarioData {
   evaluation(): SimulationEvaluation;
   topology(): ArchitectureFinding[];
   headroom(): Headroom | null;
-}
-
-/** The mission load on the player's drawing; the player's own workload settings are thrown away. */
-export function withMissionWorkload(graph: ArchitectureGraph, workload: MissionWorkload, multiplier = 1): ArchitectureGraph {
-  const rps = Math.max(1, workload.totalRps * multiplier);
-  const simulation: SimulationSettings = {
-    running: false,
-    speed: 1,
-    traffic: 1,
-    readRatio: Math.min(100, Math.max(0, workload.readRatio)),
-    rps,
-    growthFactor: 1,
-    ...(workload.excessShare ? { excessShare: workload.excessShare } : {}),
-    ...(workload.fanOut ? { fanOut: Array.isArray(workload.fanOut) ? [...workload.fanOut] : [workload.fanOut as FanOutRule] } : {}),
-    ...(workload.flows?.length
-      ? { flows: workload.flows.map((f) => ({ id: f.id, share: f.share, readRatio: f.readRatio, entry: [...typesOf(f.entry)] })) }
-      : {}),
-    ...(workload.connections ? { concurrentUsers: workload.connections * multiplier } : {}),
-  };
-  return normalizeGraph({ nodes: graph.nodes, edges: graph.edges, simulation });
 }
 
 function compare(value: number, cmp: Cmp, target: number | string | boolean): boolean {
@@ -128,7 +111,8 @@ export class MissionContext {
       supported,
       evaluation: () => (evaluation ??= evaluateSimulation(graph, chaos)),
       topology: () => (topology ??= analyzeTopology(graph, data.evaluation())),
-      headroom: () => (headroom === undefined ? (headroom = findHeadroom(graph)) : headroom),
+      headroom: () =>
+        headroom === undefined ? (headroom = headroomAtMissionLoad(this.graph, this.mission.workload, s.multiplier)) : headroom,
     };
     this.scenarios.set(key, data);
     return data;
@@ -338,6 +322,23 @@ function fillLive(ctx: MissionContext, live: LiveReadout, value: number | null |
     missionRps: new Intl.NumberFormat(tag(locale)).format(ctx.mission.workload.totalRps),
   };
   return live.text[locale].replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
+}
+
+/** A proof step runs the engine (capacity, p99, a disaster, a higher load) instead of reading the drawing's shape. */
+export function isProofPredicate(p: Predicate): boolean {
+  switch (p.kind) {
+    case 'metric':
+    case 'atLoad':
+    case 'underDisaster':
+      return true;
+    case 'all':
+    case 'any':
+      return p.of.some(isProofPredicate);
+    case 'not':
+      return isProofPredicate(p.of);
+    default:
+      return false;
+  }
 }
 
 const CACHE_SIZE = 16;
