@@ -4,6 +4,7 @@ import { mountRogueHud, type RogueHud } from '../ui/rogue-hud';
 import { mountRoguePanel, lastWaveText, type RoguePanel } from '../ui/rogue-panel';
 import { ROGUE_SCREENS, type RogueScreen, type RogueScreens } from '../ui/rogue-screens';
 import { curseLabel } from '../ui/rogue-format';
+import { mountRogueCodex, type RogueCodex } from '../ui/rogue-codex';
 import { mountRogueWave, type RogueWave, type RogueWaveOptions } from '../ui/rogue-wave';
 import type { RogueController, RogueResult, RogueStart } from './rogue-controller';
 
@@ -38,6 +39,7 @@ export interface RogueChromeOptions {
 export interface RogueChrome {
   hud: RogueHud;
   panel: RoguePanel;
+  codex: RogueCodex;
   wave: RogueWave;
   /** The drawing changed: the forecast is recomputed after the debounce. */
   graphChanged(): void;
@@ -103,6 +105,7 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
   });
   const panel = mountRoguePanel(c.rules);
   const wave = mountRogueWave(options.host, options.wave);
+  const codex = mountRogueCodex(c.rules);
 
   const render = (): void => {
     const state = held ?? c.state();
@@ -128,6 +131,7 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
     panel.setPending(false);
     render();
     markDuck();
+    codex.update(c.state(), options.getGraph());
   };
 
   const syncScreen = (): void => {
@@ -175,6 +179,7 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
   return {
     hud,
     panel,
+    codex,
     wave,
     graphChanged() {
       if (pendingHandle !== null) timer.clearTimeout(pendingHandle);
@@ -194,6 +199,7 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
       for (const node of document.querySelectorAll<HTMLElement>('.sdq-node[data-duck]')) node.removeAttribute('data-duck');
       screen?.destroy();
       wave.destroy();
+      codex.destroy();
       hud.destroy();
       panel.destroy();
     },

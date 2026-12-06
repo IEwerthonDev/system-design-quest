@@ -1360,6 +1360,7 @@ export function mountPhaseNavigation(
     : null;
   if (rogueChrome) {
     panelTabs.push({ id: 'rogue', labelKey: 'rogue.tab', root: rogueChrome.panel.root });
+    panelTabs.push({ id: 'codex', labelKey: 'rogueCodex.tab', root: rogueChrome.codex.root });
   }
   if (incidentLive) {
     panelTabs.push({ id: 'incident', labelKey: 'panel.incident', root: incidentLive.root });
