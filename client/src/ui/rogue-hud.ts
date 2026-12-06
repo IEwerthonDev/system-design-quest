@@ -116,6 +116,9 @@ function injectStyles(): void {
       z-index: 14;
     }
     html.sdq-rogue-on #blueprint-root { top: calc(var(--cv-top) + var(--cv-hud, 0px) + var(--cv-incident, 44px)) !important; }
+    html.sdq-rogue-live .sdq-sim-controls__start,
+    html.sdq-rogue-live .sdq-sim-controls__clock,
+    html.sdq-rogue-live .sdq-sim-controls__speed { display: none !important; }
     html.sdq-rogue-on .sdq-sim-controls__rps,
     html.sdq-rogue-on .sdq-sim-controls__field--traffic,
     html.sdq-rogue-on .sdq-sim-controls__field--rw { display: none !important; }
@@ -129,7 +132,8 @@ function injectStyles(): void {
     .sdq-rogue-action .sdq-submit-bar__button svg { width: 18px; height: 18px; }
     .sdq-rogue-action { display: inline-flex; align-items: center; gap: 6px; }
     .sdq-rogue-action .sdq-submit-bar__button { min-width: 150px; justify-content: center; }
-    .sdq-rogue-action .sdq-submit-bar__button[data-time="fast"] { background: var(--g-arcane, var(--g-parchment)); color: var(--g-bone); }
+    .sdq-rogue-action .sdq-submit-bar__button[data-time="fast"] { background: var(--g-stone); color: var(--g-bone); border: 2px solid var(--g-arcane-hi); box-shadow: inset 0 0 0 1px var(--g-crypt); }
+    .sdq-rogue-action .sdq-submit-bar__button[data-time="fast"] svg { color: var(--g-arcane-hi); }
     .sdq-rogue-time__pause {
       flex: none; min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; padding: 0; box-sizing: border-box;
       border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); background: var(--g-stone); color: var(--g-bone); cursor: pointer;
@@ -245,6 +249,8 @@ export function mountRogueHud(statusSlot: HTMLElement, host: HTMLElement, option
     actionButton.title = wave ? `${t(fast ? 'rogue.time.normalTitle' : 'rogue.time.fastTitle')} (V)` : '';
     actionButton.dataset.time = !wave ? 'start' : fast ? 'fast' : 'normal';
     action.dataset.phase = time.phase;
+    /* the wave has its own clock and speed: the canvas's Simular, clock and 1×/2×/5× step aside while it runs */
+    document.documentElement.classList.toggle('sdq-rogue-live', wave);
     pauseButton.hidden = !wave;
     pauseButton.dataset.paused = time.paused ? 'true' : 'false';
     pauseButton.replaceChildren(uiIcon(time.paused ? 'play' : 'pause'));
@@ -396,7 +402,7 @@ export function mountRogueHud(statusSlot: HTMLElement, host: HTMLElement, option
     waveLoad,
     render,
     destroy() {
-      document.documentElement.classList.remove('sdq-rogue-on', 'sdq-rogue-boons');
+      document.documentElement.classList.remove('sdq-rogue-on', 'sdq-rogue-boons', 'sdq-rogue-live');
       purse.destroy();
       root.remove();
       strip.remove();

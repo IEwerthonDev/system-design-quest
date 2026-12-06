@@ -63,9 +63,9 @@ export const ROGUE_RULES_V3: Ruleset = {
     profile: [
       { from: 0, to: 10, mul: 0.8 },
       { from: 10, to: 22, mul: 1 },
-      { from: 22, to: 28, mul: 1.2, peak: true },
+      { from: 22, to: 28, mul: 1.4, peak: true },
       { from: 28, to: 42, mul: 1 },
-      { from: 42, to: 50, mul: 1.3, peak: true },
+      { from: 42, to: 50, mul: 1.6, peak: true },
       { from: 50, to: 60, mul: 1 },
     ],
   },

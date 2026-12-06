@@ -11,7 +11,10 @@ for (const reduced of [false, true]) {
   test(`Ultimato: maldição pega fica marcada no tabuleiro e dita em texto (${reduced ? 'movimento reduzido' : 'efeitos ligados'})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
+    await page.addInitScript(() => {
+      window.localStorage.setItem('sdq-intro-seen', '1');
+      window.localStorage.setItem('sdq-e2e-wave-ms', '600');
+    });
     await page.goto('/play?ultimato=123');
     test.skip(!(await page.getByTestId('rogue-hud').waitFor({ timeout: 10_000 }).then(() => true, () => false)), 'Ultimato desligado neste build (VITE_ULTIMATUM_ENABLED)');
 

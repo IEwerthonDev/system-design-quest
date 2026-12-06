@@ -57,7 +57,7 @@ describe('runWave', () => {
   });
 
   it('a curse that heats another node: the clean bottleneck stays App Server and the wave names SQL and the curse', () => {
-    const w = runWave(ROGUE_START_GRAPH, state(4, [{ curseId: 'missing_index', tier: 1, targetNodeId: 'sql', since: 2 }]), R, { withBottleneck: true });
+    const w = runWave(ROGUE_START_GRAPH, state(3, [{ curseId: 'missing_index', tier: 1, targetNodeId: 'sql', since: 2 }]), R, { withBottleneck: true });
     expect(w.bottleneckLabel).toBe('App Server');
     expect(w.bottleneckId).toBe('app');
     expect(w.peakNodeId).toBe('sql');

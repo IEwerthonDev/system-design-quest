@@ -170,7 +170,7 @@ interface Timed {
 }
 
 /** One drawing of a live wave: in effect from game second `at` until the next entry (or the end). */
-export interface TimelineEntry {
+export interface WaveTimelineEntry {
   at: number;
   graph: ArchitectureGraph;
 }
@@ -198,7 +198,7 @@ interface WaveContext {
   rules: Ruleset;
 }
 
-function prepareWave(timeline: readonly TimelineEntry[], state: WaveState, rules: Ruleset, hooks: WaveHooks): WaveContext {
+function prepareWave(timeline: readonly WaveTimelineEntry[], state: WaveState, rules: Ruleset, hooks: WaveHooks): WaveContext {
   if (timeline.length === 0) throw new Error('A wave needs a drawing');
   const rps = roundRps(state.round, rules);
   const bound = state.curses.map((c) => curseInstance(c));
@@ -275,7 +275,7 @@ export function runWave(graph: ArchitectureGraph, state: WaveState, rules: Rules
  * second t changes every stretch after t. Cost is the time-weighted average of the drawings (each one billed for
  * the seconds it stood). One entry = the sealed drawing for the whole wave.
  */
-export function runWaveTimeline(timeline: readonly TimelineEntry[], state: WaveState, rules: Ruleset, opts: WaveOptions = {}): WaveResult {
+export function runWaveTimeline(timeline: readonly WaveTimelineEntry[], state: WaveState, rules: Ruleset, opts: WaveOptions = {}): WaveResult {
   const hooks = opts.hooks ?? {};
   const ctx = prepareWave(timeline, state, rules, hooks);
   const { seconds, slo, entries, relics } = ctx;
@@ -391,7 +391,7 @@ export function waveSoFar(wave: WaveResult, t: number, rules: Ruleset, budgetFla
 }
 
 /** The live board at game second t: the drawing in effect with the curses acting then, as the canvas should paint it. */
-export function waveMomentAt(timeline: readonly TimelineEntry[], state: WaveState, rules: Ruleset, t: number, opts: Pick<WaveOptions, 'hooks'> = {}): { graph: ArchitectureGraph; evaluation: SimulationEvaluation; active: CurseId[]; load: number; hottestId: string | null; hottestPct: number } {
+export function waveMomentAt(timeline: readonly WaveTimelineEntry[], state: WaveState, rules: Ruleset, t: number, opts: Pick<WaveOptions, 'hooks'> = {}): { graph: ArchitectureGraph; evaluation: SimulationEvaluation; active: CurseId[]; load: number; hottestId: string | null; hottestPct: number } {
   const ctx = prepareWave(timeline, state, rules, opts.hooks ?? {});
   const k = entryAt(ctx, t);
   const { active, mul, stretch, evaluation } = stretchAt(ctx, k, t);

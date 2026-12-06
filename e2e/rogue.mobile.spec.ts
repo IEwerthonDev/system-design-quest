@@ -50,6 +50,7 @@ test('Ultimato no toque: cartas sobre o canvas, carrossel em pé, lado a lado de
   await page.addInitScript((progress) => {
     window.localStorage.setItem('sdq-progress', progress);
     window.localStorage.setItem('sdq-intro-seen', '1');
+    window.localStorage.setItem('sdq-e2e-wave-ms', '600');
   }, SEALED_F2);
   await page.goto('/play?ultimato=123');
   test.skip(!(await page.getByTestId('rogue-hud').waitFor({ state: 'attached', timeout: 10_000 }).then(() => true, () => false)), 'Ultimato desligado neste build (VITE_ULTIMATUM_ENABLED)');

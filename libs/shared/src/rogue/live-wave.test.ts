@@ -6,7 +6,10 @@ import { applyRunCommand, initialRun, playWave, ROGUE_START_GRAPH, type RunComma
 import { runWave, runWaveTimeline, waveMomentAt, waveSoFar, type WaveState } from './wave';
 
 const withApps = (n: number): ArchitectureGraph => ({ ...ROGUE_START_GRAPH, nodes: ROGUE_START_GRAPH.nodes.map((x) => (x.id === 'app' ? { ...x, replicas: n } : x)) });
-const FIXED = withApps(8);
+const FIXED: ArchitectureGraph = {
+  ...withApps(12),
+  nodes: withApps(12).nodes.map((x) => (x.id === 'sql' && x.config?.kind === 'sql_db' ? { ...x, config: { ...x.config, replicationFactor: 3, shardCount: 2 } } : x)),
+};
 const state = (round: number): WaveState => ({ seed: 77, round, curses: [], relics: [], bonusCapUsd: 0 });
 const at4 = (): RunState => ({ ...initialRun(77, R), round: 4, integrity: { value: 100, max: 100 } });
 
@@ -85,7 +88,7 @@ describe('live wave in the reducer', () => {
     const plain = ok(playWave(at4(), ROGUE_START_GRAPH));
     const fixed = ok(playWave(at4(), ROGUE_START_GRAPH, [{ at: 20, graph: FIXED }]));
     expect(fixed.state.integrity.value).toBeGreaterThan(plain.state.integrity.value);
-    expect(fixed.state.lastGraph!.nodes.find((n) => n.id === 'app')!.replicas).toBe(8);
+    expect(fixed.state.lastGraph!.nodes.find((n) => n.id === 'app')!.replicas).toBe(12);
     expect(fixed.events.map((e) => e.type).slice(0, 2)).toEqual(['WaveStarted', 'WaveEdited']);
   });
 

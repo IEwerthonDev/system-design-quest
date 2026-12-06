@@ -2,7 +2,7 @@ import { roundRps, type ArchitectureGraph, type RunState } from '@sdq/shared';
 import type { RogueChange, RogueController } from '../../rogue/rogue-controller';
 import { boonLabel, boonLeft, curseLabel, relicLabel } from '../../ui/rogue-format';
 import { onRogueCard, ROGUE_CARD_EVENT, type RogueCardEventDetail } from '../../ui/rogue-offer';
-import type { FxEvent, FxPoint, WaveBeat, WoundCause } from '../fx-events';
+import type { FxEvent, FxPoint, WoundCause } from '../fx-events';
 
 export interface RogueFxOptions {
   controller: RogueController;
@@ -57,19 +57,6 @@ export function runMarks(prev: RunState | null, next: RunState, graph: Architect
     out.push({ kind: 'rogue.boon.applied', boonId: id, name: boonLabel(id), rarity: 'rare', target, targetLabel: nodeLabel(graph, target), lasts: boonLeft(b) });
   }
   return out;
-}
-
-/** The wave as beats on the board: which node runs hottest in each stretch, and which curses strike. */
-export function waveBeats(state: RunState, segments: RunState['rounds'][number]['wave']['segments'], slo: { availability: number; p99Ms: number }): WaveBeat[] {
-  const total = Math.max(1, segments[segments.length - 1]?.t1 ?? 60);
-  const target = new Map(state.curses.map((c) => [c.curseId as string, c.targetNodeId]));
-  return segments.map((seg) => ({
-    at: seg.t0 / total,
-    nodeId: seg.hottestId,
-    pct: seg.hottestPct,
-    strikes: seg.active.map((id) => target.get(id) ?? null).filter((id): id is string => id !== null),
-    failing: seg.availability < slo.availability || seg.p99 > slo.p99Ms,
-  }));
 }
 
 /** Translates the run (RunState transitions, offer cards, the wave strip) into `rogue.*` effect events. */

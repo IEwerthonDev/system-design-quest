@@ -11,7 +11,7 @@ import { buildPrereqContext, matches } from './prereq';
 import { getRelic, type RelicId } from './relics';
 import { getRuleset, isCrossroadsRound, type Ruleset, type RulesetId } from './rules';
 import { finalScore, roundPoints, type RunResult } from './score';
-import { runWaveTimeline, type OwnedRelic, type TimelineEntry, type WaveResult } from './wave';
+import { runWaveTimeline, type OwnedRelic, type WaveTimelineEntry, type WaveResult } from './wave';
 
 export type RunMode = 'daily' | 'free';
 export type RunStatus = 'building' | 'wave' | 'crossroads' | 'blessing' | 'ended';
@@ -51,7 +51,7 @@ export interface RunState {
   /** Sexta sem deploy: the next crossroads leaves danger × tier ≥ 4 out. */
   frozenNextOffer: boolean;
   /** The wave being played (status `wave`): the drawing sealed at second 0 and every fix made during it. */
-  live: { timeline: TimelineEntry[] } | null;
+  live: { timeline: WaveTimelineEntry[] } | null;
 }
 
 export type RunCommand =
@@ -285,7 +285,7 @@ function edit(state: RunState, cmd: Extract<RunCommand, { kind: 'edit' }>, rules
   if (!replace && timeline.length - 1 >= rules.live.maxEditsPerWave) return reject('TOO_MANY_EDITS');
   const accepted = acceptGraph(state, cmd.graph, rules);
   if (!accepted.ok) return accepted.step;
-  const entry: TimelineEntry = { at, graph: accepted.graph };
+  const entry: WaveTimelineEntry = { at, graph: accepted.graph };
   return {
     ok: true,
     state: { ...state, live: { timeline: replace ? [...timeline.slice(0, -1), entry] : [...timeline, entry] } },
@@ -497,7 +497,7 @@ export function applyRunCommand(state: RunState, cmd: RunCommand): RunStep {
 }
 
 /** Seals the drawing and plays the whole wave with the given fixes (bots, recorded test runs). Events of both steps, in order. */
-export function playWave(state: RunState, graph: ArchitectureGraph, edits: readonly TimelineEntry[] = []): RunStep {
+export function playWave(state: RunState, graph: ArchitectureGraph, edits: readonly WaveTimelineEntry[] = []): RunStep {
   const started = applyRunCommand(state, { kind: 'seal', graph });
   if (!started.ok) return started;
   let current = started.state;

@@ -175,7 +175,7 @@ describe('boon effects on the wave', () => {
     const p = wave([]);
     const spot = wave([boon('spot_instances', { until: null })]);
     expect(spot.costUsd).toBeLessThan(p.costUsd);
-    expect(spot.peakPct).toBeGreaterThanOrEqual(p.peakPct);
+    expect(spot.availabilityMin).toBeLessThanOrEqual(p.availabilityMin);
   });
 
   it('Créditos de nuvem raise the ceiling 12 %', () => {
