@@ -85,7 +85,7 @@ export const F1_PROBLEM: ProblemDefinition = {
   isTutorial: true,
   orderInTrack: 1,
   isRecommended: true,
-  estimatedMinutes: { study: 20, speedrun: 12 },
+  estimatedMinutes: { study: 20 },
   rubric: {
     expectedComponents: ['client_web|client_mobile', 'load_balancer', 'app_server', 'cache_redis', 'sql_db|nosql_db'],
     criticalPatterns: [

@@ -28,7 +28,6 @@ function assertProblemShape(problem: ReturnType<typeof getProblem>): void {
   expect(problem.suggestedRequirements.functional.length).toBeGreaterThanOrEqual(3);
   expect(problem.suggestedRequirements.nonFunctional.length).toBeGreaterThanOrEqual(2);
   expect(problem.estimatedMinutes.study).toBeGreaterThan(0);
-  expect(problem.estimatedMinutes.speedrun).toBeGreaterThan(0);
   expect(problem.rubric.expectedComponents.length).toBeGreaterThanOrEqual(1);
   expect(problem.rubric.criticalPatterns.length).toBeGreaterThanOrEqual(2);
   expect(problem.rubric.commonMistakes.length).toBeGreaterThanOrEqual(2);

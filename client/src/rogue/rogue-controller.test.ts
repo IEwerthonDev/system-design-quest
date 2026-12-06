@@ -47,8 +47,10 @@ describe('rogue controller (T15, RG-01)', () => {
     expect(a.state()).toMatchObject({ mode: 'daily', dailyDate: '2026-12-06' });
   });
 
-  it('refuses any mode but rogue: Speedrun has no path into a run', () => {
-    expect(() => createRogueController({ start: { kind: 'free', seed: 1 }, mode: 'speedrun', storage, trackFn })).toThrow(RogueModeError);
+  it('refuses any mode but rogue: the interview mode has no path into a run', () => {
+    for (const mode of ['interview', 'study', 'sandbox'] as const) {
+      expect(() => createRogueController({ start: { kind: 'free', seed: 1 }, mode, storage, trackFn })).toThrow(RogueModeError);
+    }
     expect(storage.getItem(ROGUE_STORAGE_KEY)).toBeNull();
   });
 

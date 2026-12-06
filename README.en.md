@@ -13,7 +13,7 @@ A system design game in the browser. You read a client's request, wire servers, 
 5. **Submit.** Mission goals are checked by the engine (never by AI); the judge scores the design, points out what is missing and explains why. A completed mission earns a seal, XP and stars.
 6. **Ultimatum**: once you seal the second mission, a roguelike mode of 10 waves of growing traffic. Every two waves you pick 1 of 3 curses that fit your design (each with a reward), sometimes a dev Blessing, and decide whether to cash out your Spoils or push on.
 
-There is also a Sandbox (free drawing), design versions to compare, an incident drill with a postmortem, a leaderboard per mission and an optional AI mentor. The mentor can use your own key, kept in an isolated vault in the browser ([how it works](docs/SECURITY-KEY-VAULT.md), in Portuguese).
+There is also a Sandbox (free drawing), design versions to compare, an incident drill with a postmortem, a 45-minute interview mode (no hints, no mentor) and an optional AI mentor. The mentor can use your own key, kept in an isolated vault in the browser ([how it works](docs/SECURITY-KEY-VAULT.md), in Portuguese).
 
 ## What sets it apart
 

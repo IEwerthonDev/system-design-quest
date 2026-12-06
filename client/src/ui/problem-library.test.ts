@@ -107,7 +107,7 @@ describe('problem library UI', () => {
     for (const id of TRACK.slice(1)) {
       expect(card(id).dataset.open).toBe('false');
       expect(q(`[data-testid="problem-study-${id}"]`)).toBeNull();
-      expect(q(`[data-testid="problem-speedrun-${id}"]`)).toBeNull();
+      expect(q(`[data-testid="problem-interview-${id}"]`)).toBeNull();
     }
     const lock = q('[data-testid="problem-lock-rate-limiter"]')!;
     expect(lock.textContent).toBe('Sele o Encurtador de links para liberar.');
@@ -155,15 +155,17 @@ describe('problem library UI', () => {
     expect(container.querySelectorAll('[data-testid^="problem-tutorial-"]')).toHaveLength(1);
   });
 
-  it('opens a mission in practice and speedrun once it is open', () => {
+  it('opens a mission in practice and in the 45-minute interview mode once it is open (AD-066)', () => {
     recordCompletion('url-shortener', 'PASS', 88, storage);
     recordCompletion('rate-limiter', 'PASS', 88, storage);
     const onSelect = vi.fn();
     mountProblemLibrary(container, { onSelect, skipAuthUi: true }, storage);
     q<HTMLButtonElement>('[data-testid="problem-study-chat-system"]')!.click();
     expect(onSelect).toHaveBeenLastCalledWith({ problemId: 'chat-system', mode: 'study' });
-    q<HTMLButtonElement>('[data-testid="problem-speedrun-chat-system"]')!.click();
-    expect(onSelect).toHaveBeenLastCalledWith({ problemId: 'chat-system', mode: 'speedrun' });
+    const interview = q<HTMLButtonElement>('[data-testid="problem-interview-chat-system"]')!;
+    expect(interview.textContent).toBe('Entrevista · 45 min');
+    interview.click();
+    expect(onSelect).toHaveBeenLastCalledWith({ problemId: 'chat-system', mode: 'interview' });
   });
 
   it('shows the cost cap on missions that have one', () => {
@@ -353,23 +355,14 @@ describe('problem library UI', () => {
     expect(onSelect).toHaveBeenCalledWith({ problemId: '__sandbox__', mode: 'sandbox' });
   });
 
-  it('opens ranking panel when ranking button clicked', async () => {
-    const fetchLeaderboard = vi.fn().mockResolvedValue({ problemId: 'url-shortener', entries: [] });
-    mountProblemLibrary(container, { onSelect: () => undefined, fetchLeaderboard, skipAuthUi: true }, storage);
-    q<HTMLButtonElement>('[data-testid="problem-ranking-url-shortener"]')!.click();
-    await vi.waitFor(() => expect(fetchLeaderboard).toHaveBeenCalled());
-    expect(fetchLeaderboard.mock.calls[0]).toEqual(['url-shortener', 'v2']);
-    expect(q('[data-testid="leaderboard-panel"]')?.hidden).toBe(false);
-    expect(q<HTMLElement>('[data-testid="leaderboard-tabs"]')!.hidden).toBe(false);
-  });
-
-  it('the frozen ranking of an archived mission is reachable only from the Archive', async () => {
-    const fetchLeaderboard = vi.fn().mockResolvedValue({ problemId: 'youtube', frozen: true, entries: [] });
-    mountProblemLibrary(container, { onSelect: () => undefined, fetchLeaderboard, skipAuthUi: true }, storage);
-    q<HTMLButtonElement>('[data-testid="archive-ranking-youtube"]')!.click();
-    await vi.waitFor(() => expect(fetchLeaderboard).toHaveBeenCalledWith('youtube', 'legacy'));
-    expect(q<HTMLElement>('[data-testid="leaderboard-tabs"]')!.hidden).toBe(true);
-    expect(q('[data-testid="problem-ranking-youtube"]')).toBeNull();
+  it('AD-066: no time ranking anywhere on the Board, neither on missions nor in the Archive', () => {
+    recordCompletion('url-shortener', 'PASS', 88, storage);
+    mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
+    expect(container.querySelector('[data-testid^="problem-ranking-"]')).toBeNull();
+    expect(container.querySelector('[data-testid^="archive-ranking-"]')).toBeNull();
+    expect(container.querySelector('[data-testid^="problem-speedrun-"]')).toBeNull();
+    expect(container.querySelector('[data-testid="leaderboard-panel"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/speedrun/i);
   });
 
   it('renders EN and PT-BR locale buttons with pt-BR active by default', () => {

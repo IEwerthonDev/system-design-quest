@@ -1,5 +1,5 @@
 import type { ArchitectureFinding } from '../schema/architecture-graph';
-import type { GameMode, JudgeResult, Verdict } from '../schema/judge';
+import { INTERVIEW_TIME_LIMIT_MS, parseGameMode, type GameMode, type JudgeResult, type Verdict } from '../schema/judge';
 import type { Difficulty, Locale, Problem } from '../schema/problem';
 import type { ChaosEventId } from '../resilience/failure-catalog';
 import type { RunResult } from '../rogue/score';
@@ -58,6 +58,9 @@ export type AchievementId =
   | 'rogue_flawless'
   | 'rogue_stack'
   | 'rogue_ascetic';
+
+/** `swift` (id kept from the Speedrun days so saved progress stays valid): an interview passed in half its clock. */
+export const SWIFT_INTERVIEW_MS = INTERVIEW_TIME_LIMIT_MS / 2;
 
 export const ACHIEVEMENT_XP: Record<AchievementId, number> = {
   first_seal: 25,
@@ -185,6 +188,11 @@ export function emptyProgress(): ProgressState {
   return { v: 2, quests: {}, incidents: {}, achievements: {}, counters: { comparisons: 0, survivedEvents: [] } };
 }
 
+/** Records saved before AD-066 say `speedrun`; they count as interview attempts. */
+function normalizeModes(modes: readonly unknown[]): GameMode[] {
+  return union([], modes.map((m) => parseGameMode(m)).filter((m): m is GameMode => m !== null));
+}
+
 function union<T extends string>(a: readonly T[], b: readonly T[]): T[] {
   return [...new Set([...a, ...b])].sort();
 }
@@ -270,8 +278,9 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
     if (questGain > 0) breakdown.push({ key: e.kind as 'star' | 'followUp' | 'estimate', amount: questGain, ...(e.kind === 'star' ? { detail: e.starId } : e.kind === 'followUp' ? { detail: e.followUpId } : {}) });
   } else if (e.kind === 'judged') {
     const budgetRatio = e.result.budget && e.result.budget.capUsd > 0 ? e.result.budget.costUsd / e.result.budget.capUsd : null;
-    const speedrunElapsedMs = e.mode === 'speedrun' && e.elapsedMs != null ? e.elapsedMs : null;
-    const { xp, lines } = questXp({ problem: e.problem, verdict: e.result.verdict, score: e.result.score, speedrunElapsedMs, budgetRatio });
+    const mode = parseGameMode(e.mode) ?? 'study';
+    const interviewElapsedMs = mode === 'interview' && e.elapsedMs != null ? e.elapsedMs : null;
+    const { xp, lines } = questXp({ problem: e.problem, verdict: e.result.verdict, score: e.result.score, interviewElapsedMs, budgetRatio });
     const prev = state.quests[e.problem.id];
     const prevBest = prev?.bestXp ?? 0;
     const pass = e.result.verdict === 'PASS';
@@ -282,7 +291,7 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
       bestVerdict: prev ? bestVerdict(prev.bestVerdict, e.result.verdict) : e.result.verdict,
       bestXp: Math.max(prevBest, xp),
       updatedAt: prev ? maxIso(prev.updatedAt, e.at) : e.at,
-      modes: union(prev?.modes ?? [], [e.mode]),
+      modes: union(prev?.modes ?? [], [mode]),
       locales: union(prev?.locales ?? [], [e.locale]),
       ...(pass || prev?.firstPassAt ? { firstPassAt: minIso(prev?.firstPassAt, pass ? e.at : undefined) } : {}),
     };
@@ -294,7 +303,7 @@ export function applyProgressEvent(s: ProgressState, e: ProgressEvent): Progress
     }
     if (pass && !e.findings.some((f) => f.code === 'SPOF')) trigger.push('no_spof');
     if (pass && budgetRatio != null && budgetRatio <= 0.85) trigger.push('light_purse');
-    if (pass && speedrunElapsedMs != null && speedrunElapsedMs <= e.problem.estimatedMinutes.speedrun * 60_000 * 0.5) trigger.push('swift');
+    if (pass && interviewElapsedMs != null && interviewElapsedMs <= SWIFT_INTERVIEW_MS) trigger.push('swift');
   } else if (e.kind === 'compared') {
     state.counters = { ...state.counters, comparisons: state.counters.comparisons + 1 };
   } else if (e.kind === 'resilience') {
@@ -391,7 +400,7 @@ function mergeQuest(a: QuestRecord, b: QuestRecord): QuestRecord {
     bestVerdict: bestVerdict(a.bestVerdict, b.bestVerdict),
     bestXp: Math.max(a.bestXp, b.bestXp),
     updatedAt: maxIso(a.updatedAt, b.updatedAt),
-    modes: union(a.modes, b.modes),
+    modes: union(normalizeModes(a.modes), normalizeModes(b.modes)),
     locales: union(a.locales, b.locales),
     ...(firstPassAt ? { firstPassAt } : {}),
   };
@@ -476,7 +485,7 @@ export function migrateV1(v1: { completions: Record<string, V1Completion> }): Pr
   for (const [id, c] of Object.entries(v1.completions ?? {})) {
     const difficulty = getProblem(id)?.difficulty ?? legacyDifficulty(id);
     if (!difficulty || typeof c?.score !== 'number') continue;
-    const problem = { difficulty, estimatedMinutes: { study: 0, speedrun: 0 } };
+    const problem = { difficulty, estimatedMinutes: { study: 0 } };
     const at = c.completedAt ?? '1970-01-01T00:00:00.000Z';
     const { xp } = questXp({ problem, verdict: c.verdict, score: c.score });
     state.quests[id] = {
@@ -561,7 +570,7 @@ export const PROGRESS_LIMITS = { quests: 200, incidents: 500, rogue: 200 } as co
 
 const VERDICTS = new Set(['PASS', 'PARTIAL', 'FAIL']);
 const GRADES = new Set(['S', 'A', 'B', 'C', 'D']);
-const MODES = new Set(['study', 'speedrun', 'sandbox']);
+
 const LOCALES = new Set(['en', 'pt-BR']);
 const ISO = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
 
@@ -593,7 +602,7 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
     const x = q as Record<string, unknown>;
     if (!str(id) || !x || x.problemId !== id || !n(x.bestScore, 100) || !VERDICTS.has(x.bestVerdict as string)) return null;
     if (!n(x.bestXp, 10_000) || !str(x.updatedAt, 40) || !ISO.test(x.updatedAt)) return null;
-    if (!Array.isArray(x.modes) || !x.modes.every((m) => MODES.has(m as string)) || x.modes.length > 3) return null;
+    if (!Array.isArray(x.modes) || !x.modes.every((m) => parseGameMode(m) !== null) || x.modes.length > 3) return null;
     if (!Array.isArray(x.locales) || !x.locales.every((l) => LOCALES.has(l as string)) || x.locales.length > 2) return null;
     if (x.firstPassAt !== undefined && !(str(x.firstPassAt, 40) && ISO.test(x.firstPassAt))) return null;
     const ids = (v: unknown, max: number) => v === undefined || (Array.isArray(v) && v.length <= max && v.every((e) => str(e, 60)));
@@ -612,7 +621,7 @@ export function sanitizeProgress(raw: unknown): ProgressState | null {
       bestVerdict: x.bestVerdict as Verdict,
       bestXp: Math.round(x.bestXp),
       updatedAt: x.updatedAt,
-      modes: union([], x.modes as GameMode[]),
+      modes: normalizeModes(x.modes),
       locales: union([], x.locales as Locale[]),
       ...(x.firstPassAt ? { firstPassAt: x.firstPassAt as string } : {}),
     };

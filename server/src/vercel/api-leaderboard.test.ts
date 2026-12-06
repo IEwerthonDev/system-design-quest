@@ -91,47 +91,20 @@ describe('handleLeaderboardRequest', () => {
     expect(result.status).toBe(405);
   });
 
-  it('POST qualifying PASS persists under account nick; GET is public', async () => {
+  it('POST answers 410 for anyone, signed in or not, and writes nothing (AD-066)', async () => {
     const a = await authedAs('fast_dev', 'u1');
-    const post = await handleLeaderboardRequest({
-      method: 'POST',
-      url: '/api/leaderboard',
-      query: {},
-      headers: { cookie: a.cookie },
-      body: {
-        problemId: URL_SHORTENER_ID,
-        playerNickname: 'spoofed',
-        elapsedMs: 60000,
-        score: 85,
-        verdict: 'PASS',
-      },
-      service,
-      authService: a.authService,
-    });
-    expect(post.status).toBe(201);
-    expect(post.body).toMatchObject({
-      playerNickname: 'fast_dev',
-      elapsedMs: 60000,
-      score: 85,
-    });
+    const body = { problemId: URL_SHORTENER_ID, playerNickname: 'fast_dev', elapsedMs: 60000, score: 85, verdict: 'PASS' };
+    const signedIn = await handleLeaderboardRequest({ method: 'POST', url: '/api/leaderboard', query: {}, headers: { cookie: a.cookie }, body, service });
+    const guest = await handleLeaderboardRequest({ method: 'POST', url: '/api/leaderboard', query: {}, body, service });
+    expect(signedIn.status).toBe(410);
+    expect(signedIn.body).toMatchObject({ code: 'TIME_RANKING_RETIRED' });
+    expect(guest.status).toBe(410);
+    expect(await service.list(URL_SHORTENER_ID, 10)).toEqual([]);
+  });
 
-    const b = await authedAs('slow_dev', 'u2');
-    await handleLeaderboardRequest({
-      method: 'POST',
-      url: '/api/leaderboard',
-      query: {},
-      headers: { cookie: b.cookie },
-      body: {
-        problemId: URL_SHORTENER_ID,
-        playerNickname: 'slow_dev',
-        elapsedMs: 90000,
-        score: 90,
-        verdict: 'PASS',
-      },
-      service,
-      authService: b.authService,
-    });
-
+  it('GET is public and still reads the entries stored before AD-066', async () => {
+    await service.submit({ problemId: URL_SHORTENER_ID, playerNickname: 'fast_dev', elapsedMs: 60000, score: 85, verdict: 'PASS' });
+    await service.submit({ problemId: URL_SHORTENER_ID, playerNickname: 'slow_dev', elapsedMs: 90000, score: 90, verdict: 'PASS' });
     const listed = await handleLeaderboardRequest({
       method: 'GET',
       url: `/api/leaderboard/${URL_SHORTENER_ID}`,
@@ -140,47 +113,9 @@ describe('handleLeaderboardRequest', () => {
       service,
     });
     expect(listed.status).toBe(200);
-    const body = listed.body as { problemId: string; entries: Array<{ playerNickname: string }> };
-    expect(body.problemId).toBe(URL_SHORTENER_ID);
-    expect(body.entries.map((e) => e.playerNickname)).toEqual(['fast_dev', 'slow_dev']);
-  });
-
-  it('rejects unauthenticated POST with 401', async () => {
-    const result = await handleLeaderboardRequest({
-      method: 'POST',
-      url: '/api/leaderboard',
-      query: {},
-      body: {
-        problemId: URL_SHORTENER_ID,
-        playerNickname: 'player',
-        elapsedMs: 1000,
-        score: 85,
-        verdict: 'PASS',
-      },
-      service,
-    });
-    expect(result.status).toBe(401);
-  });
-
-  it('rejects non-qualifying submit per AD-016 with 422', async () => {
-    const a = await authedAs('player', 'u3');
-    const result = await handleLeaderboardRequest({
-      method: 'POST',
-      url: '/api/leaderboard',
-      query: {},
-      headers: { cookie: a.cookie },
-      body: {
-        problemId: URL_SHORTENER_ID,
-        playerNickname: 'player',
-        elapsedMs: 1000,
-        score: 50,
-        verdict: 'FAIL',
-      },
-      service,
-      authService: a.authService,
-    });
-    expect(result.status).toBe(422);
-    expect(result.body).toMatchObject({ error: 'Not qualifying' });
+    const out = listed.body as { problemId: string; entries: Array<{ playerNickname: string }> };
+    expect(out.problemId).toBe(URL_SHORTENER_ID);
+    expect(out.entries.map((e) => e.playerNickname)).toEqual(['fast_dev', 'slow_dev']);
   });
 
   it('returns 503 when KV store cannot be created and no service injected', async () => {

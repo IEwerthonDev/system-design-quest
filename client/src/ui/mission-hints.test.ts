@@ -26,7 +26,7 @@ describe('hints in 3 levels, "Mostrar no canvas" and the idle nudge (M-13)', () 
   });
   afterEach(() => document.body.replaceChildren());
 
-  const start = (mode: 'study' | 'speedrun' = 'study'): void => {
+  const start = (mode: 'study' | 'interview' = 'study'): void => {
     mountPhaseNavigation(container, { problemId: 'url-shortener', mode, missionClock: clock });
     toCanvas(container);
     setGraph(withAppReplicas(GREAT, 2));
@@ -89,7 +89,7 @@ describe('hints in 3 levels, "Mostrar no canvas" and the idle nudge (M-13)', () 
     expect(q('mission-nudge')).toBeNull();
   });
 
-  it('never nudges with the panel closed, and never in Speedrun (where hints are off too)', () => {
+  it('never nudges with the panel closed, and never in interview mode (where hints are off too and say so)', () => {
     start();
     clock.advance(NUDGE_MS * 2);
     expect(q('mission-nudge')).toBeNull();
@@ -97,11 +97,12 @@ describe('hints in 3 levels, "Mostrar no canvas" and the idle nudge (M-13)', () 
     resetSessionStore();
     container = document.createElement('div');
     document.body.append(container);
-    start('speedrun');
+    start('interview');
     openGoals();
     clock.advance(NUDGE_MS * 2);
     expect(q('mission-nudge')).toBeNull();
     expect(q('mission-hint-ask')).toBeNull();
     expect(q('mission-current')).not.toBeNull();
+    expect(q('mission-hints-off')?.textContent).toMatch(/sem dicas nem mentor/);
   });
 });

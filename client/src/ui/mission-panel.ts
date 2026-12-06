@@ -10,8 +10,8 @@ export interface MissionPanelOptions {
   /** Reference designs unlock after the first submission (MISSOES-V2 §5). */
   hasSubmitted?(): boolean;
   getLocale?(): Locale;
-  /** Speedrun: goals stay visible (they are the scoreboard), hints and the nudge are off. */
-  speedrun?: boolean;
+  /** Interview mode (AD-066): goals stay visible, hints and the nudge are off until the submission. */
+  interview?: boolean;
   /** A hint level was opened by the player (progress event `hint`). */
   onHint?(stepId: string, level: 1 | 2 | 3): void;
   /** "Mostrar no canvas": highlight what the hint points at. */
@@ -102,7 +102,7 @@ function injectStyles(): void {
     .sdq-goals__summary:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: 2px; }
     .sdq-goals__current {
       grid-column: 1 / -1; display: grid; gap: 6px; padding: 10px 12px; margin: 2px 0;
-      background: var(--g-stone); border-radius: var(--g-r-ctl, 4px); box-shadow: inset 3px 0 0 var(--g-warn);
+      background: var(--g-stone); border-radius: var(--g-r-ctl, 4px); border: 1px solid var(--g-line-gold);
     }
     .sdq-goals__current .sdq-goals__title { font-size: 16px; }
     .sdq-goals__current p { margin: 0; }
@@ -179,7 +179,7 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
   const armNudge = (): void => {
     if (nudgeHandle != null) clock.clearTimeout(nudgeHandle);
     nudgeHandle = null;
-    if (options.speedrun) return;
+    if (options.interview) return;
     nudgeHandle = clock.setTimeout(() => {
       nudgeHandle = null;
       const step = last?.evaluation.currentStepId;
@@ -352,7 +352,14 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
         live.setAttribute('data-testid', 'mission-live');
         live.textContent = st?.live ?? '';
         card.append(head, how, live);
-        if (!options.speedrun) card.append(hintBlock(step.id, step.hints, snap, loc));
+        if (!options.interview) card.append(hintBlock(step.id, step.hints, snap, loc));
+        else {
+          const off = document.createElement('p');
+          off.setAttribute('data-testid', 'mission-hints-off');
+          off.style.color = 'var(--g-ash)';
+          off.textContent = t('interview.noHints');
+          card.append(off);
+        }
         li.style.display = 'block';
         li.append(card);
         current = card;

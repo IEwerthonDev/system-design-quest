@@ -101,7 +101,7 @@ export const M1_PROBLEM: ProblemDefinition = {
   },
   orderInTrack: 3,
   isRecommended: true,
-  estimatedMinutes: { study: 35, speedrun: 20 },
+  estimatedMinutes: { study: 35 },
   costBudget: { monthlyUsd: M1_TARGETS.capUsd, enforcement: 'soft', workload: budgetLoad(WORKLOAD) },
   rubric: {
     expectedComponents: ['websocket_gateway', 'app_server', 'pub_sub|message_queue|kafka', 'nosql_db', 'cache_redis'],

@@ -1,5 +1,5 @@
 import type { Difficulty, Problem } from '../schema/problem';
-import type { Verdict } from '../schema/judge';
+import { INTERVIEW_TIME_LIMIT_MS, type Verdict } from '../schema/judge';
 
 export type IncidentGrade = 'S' | 'A' | 'B' | 'C' | 'D';
 
@@ -29,8 +29,7 @@ export function bestVerdict(a: Verdict, b: Verdict): Verdict {
 
 export type XpLineKey =
   | 'quest'
-  | 'speedrun'
-  | 'swift'
+  | 'interview'
   | 'budget'
   | 'alreadyEarned'
   | 'incident'
@@ -49,11 +48,11 @@ export interface XpLine {
 }
 
 export interface QuestXpInput {
-  problem: Pick<Problem, 'difficulty' | 'estimatedMinutes'>;
+  problem: Pick<Problem, 'difficulty'>;
   verdict: Verdict;
   score: number;
-  /** Speedrun only: elapsed time of the attempt. */
-  speedrunElapsedMs?: number | null;
+  /** Interview mode only: elapsed time of the attempt. */
+  interviewElapsedMs?: number | null;
   /** cost / cap at the reference workload, when the quest has a cap. */
   budgetRatio?: number | null;
 }
@@ -65,16 +64,14 @@ export function questXp(input: QuestXpInput): { xp: number; lines: XpLine[] } {
   const q = input.verdict === 'PASS' ? score / 100 : input.verdict === 'PARTIAL' ? (0.6 * score) / 100 : 0;
   if (q === 0) return { xp: 0, lines: [] };
   const lines: XpLine[] = [{ key: 'quest', amount: Math.round(base * q) }];
-  if (input.speedrunElapsedMs != null) {
-    const estMs = input.problem.estimatedMinutes.speedrun * 60_000;
-    if (input.speedrunElapsedMs <= estMs * 0.5) lines.push({ key: 'swift', amount: Math.round(base * 0.5) });
-    else if (input.speedrunElapsedMs <= estMs) lines.push({ key: 'speedrun', amount: Math.round(base * 0.25) });
+  if (input.interviewElapsedMs != null && input.interviewElapsedMs <= INTERVIEW_TIME_LIMIT_MS) {
+    lines.push({ key: 'interview', amount: Math.round(base * 0.25) });
   }
   if (input.budgetRatio != null && input.budgetRatio <= 0.85) lines.push({ key: 'budget', amount: Math.round(base * 0.1) });
   return { xp: lines.reduce((s, l) => s + l.amount, 0), lines };
 }
 
-/** "+N XP" on a quest card: a perfect first PASS, without speed or budget bonuses. */
+/** "+N XP" on a quest card: a perfect first PASS, without interview or budget bonuses. */
 export function questXpPreview(problem: Pick<Problem, 'difficulty'>): number {
   return BASE_XP[problem.difficulty];
 }

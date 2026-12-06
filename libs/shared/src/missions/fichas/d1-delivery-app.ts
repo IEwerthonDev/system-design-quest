@@ -146,7 +146,7 @@ export const D1_PROBLEM: ProblemDefinition = {
   },
   orderInTrack: 5,
   isRecommended: true,
-  estimatedMinutes: { study: 50, speedrun: 30 },
+  estimatedMinutes: { study: 50 },
   costBudget: { monthlyUsd: D1_TARGETS.capUsd, enforcement: 'soft', workload: budgetLoad(WORKLOAD) },
   rubric: {
     expectedComponents: ['websocket_gateway', 'cache_redis', 'app_server', 'microservice', 'sql_db', 'message_queue|kafka', 'worker'],

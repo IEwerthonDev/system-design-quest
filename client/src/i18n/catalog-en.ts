@@ -119,8 +119,7 @@ export type UiStringKey =
   | 'xp.levelUp'
   | 'xp.none'
   | 'xp.line.quest'
-  | 'xp.line.speedrun'
-  | 'xp.line.swift'
+  | 'xp.line.interview'
   | 'xp.line.budget'
   | 'xp.line.alreadyEarned'
   | 'xp.line.incident'
@@ -263,13 +262,6 @@ export type UiStringKey =
   | 'board.ult.ready'
   | 'board.ult.cta'
   | 'board.unlocks.ultimatum'
-  | 'board.rank.tabs'
-  | 'board.rank.v2'
-  | 'board.rank.legacy'
-  | 'board.rank.frozen'
-  | 'board.rank.archived'
-  | 'board.archive.rankingOf'
-  | 'board.rank.emptyFrozen'
   | 'budget.purse.label'
   | 'budget.purse.aria'
   | 'budget.purse.title'
@@ -346,15 +338,6 @@ export type UiStringKey =
   | 'result.consensus'
   | 'result.nextStep'
   | 'result.beginner'
-  | 'leaderboard.close'
-  | 'leaderboard.title'
-  | 'leaderboard.loading'
-  | 'leaderboard.unavailable'
-  | 'leaderboard.empty'
-  | 'leaderboard.colPlayer'
-  | 'leaderboard.colTime'
-  | 'leaderboard.colScore'
-  | 'leaderboard.failed'
   | 'confirm.approved.title'
   | 'confirm.approved.body'
   | 'confirm.rejected.title'
@@ -385,15 +368,12 @@ export type UiStringKey =
   | 'library.badge.tutorial'
   | 'library.badge.completed'
   | 'library.action.study'
-  | 'library.action.speedrun'
-  | 'library.action.ranking'
   | 'library.action.sandbox'
   | 'library.action.tutorial'
   | 'guided.skipHint'
   | 'guided.skipTutorial'
   | 'library.sandbox.blurb'
   | 'library.warn.hard'
-  | 'library.warn.speedrunMedium'
   | 'library.locale.en'
   | 'library.locale.ptBR'
   | 'library.badge.new'
@@ -432,7 +412,6 @@ export type UiStringKey =
   | 'auth.merge.failed'
   | 'auth.error'
   | 'auth.ok'
-  | 'speedrun.signInToRank'
   | 'config.close'
   | 'config.notes'
   | 'config.notesHint'
@@ -780,7 +759,6 @@ export type UiStringKey =
   | 'library.filter.pending'
   | 'library.filter.label'
   | 'library.sandbox.title'
-  | 'library.rankingOf'
   | 'library.act.hardNote'
   | 'chaos.clearFailure'
   | 'chaos.clearReport'
@@ -927,15 +905,6 @@ export const CATALOG_EN: UiCatalog = {
   'result.consensus': 'Consensus',
   'result.nextStep': "Next step",
   'result.beginner': 'Beginner mode',
-  'leaderboard.close': 'Close',
-  'leaderboard.title': 'Ranking — {title}',
-  'leaderboard.loading': 'Loading...',
-  'leaderboard.unavailable': 'Ranking unavailable.',
-  'leaderboard.empty': 'No times recorded yet. Be the first!',
-  'leaderboard.colPlayer': 'Player',
-  'leaderboard.colTime': 'Time',
-  'leaderboard.colScore': 'Score',
-  'leaderboard.failed': 'Could not load the ranking.',
   'confirm.approved.title': 'Design approved',
   'confirm.approved.body': 'Confirm saves this session as approved in your history.',
   'confirm.rejected.title': 'Design failed',
@@ -966,8 +935,6 @@ export const CATALOG_EN: UiCatalog = {
   'library.badge.tutorial': 'Tutorial',
   'library.badge.completed': 'Completed',
   'library.action.study': 'Practice',
-  'library.action.speedrun': 'Speedrun',
-  'library.action.ranking': 'Ranking',
   'library.action.tutorial': 'Start the guided tutorial',
   'guided.skipHint': 'Skip hint',
   'guided.skipTutorial': 'Skip tutorial',
@@ -975,8 +942,6 @@ export const CATALOG_EN: UiCatalog = {
   'library.sandbox.blurb': "A canvas with no quest. You set RPS, users and SLOs, inject failures and call the Mentor when you want.",
   'library.warn.hard':
     'This is a hard problem — we recommend completing at least one ◇ Easy first. You can continue anyway.',
-  'library.warn.speedrunMedium':
-    'Speedrun on Medium problems works better after completing 2 Easy in Practice. Full timer arrives in Phase 4.',
   'library.locale.en': 'EN',
   'library.locale.ptBR': 'PT-BR',
   'library.badge.new': 'New',
@@ -1017,7 +982,6 @@ export const CATALOG_EN: UiCatalog = {
   'auth.merge.failed': 'Could not import some sessions. You can keep playing.',
   'auth.error': 'Google sign-in failed. You can keep playing as a guest.',
   'auth.ok': 'Signed in successfully.',
-  'speedrun.signInToRank': 'Sign in with a public nickname to appear on the ranking.',
   'config.close': 'Close',
   'config.notes': 'Implementation notes',
   'config.notesHint': 'The AI judges read these notes when scoring your design.',
@@ -1369,7 +1333,6 @@ export const CATALOG_EN: UiCatalog = {
   'library.filter.pending': "Not completed",
   'library.filter.label': "Filter quests",
   'library.sandbox.title': "Free lab",
-  'library.rankingOf': "Leaderboard for {title}",
   'library.act.hardNote': "Tip: pass an easy quest first; hard ones assume cache, queues and replicas.",
   'chaos.clearFailure': "Clear failure",
   'chaos.clearReport': "Clear report",
@@ -1415,13 +1378,6 @@ export const CATALOG_EN: UiCatalog = {
   'board.ult.ready': "You'll need caching, replicas and rate limiting. All of it came up in F1 and F2.",
   'board.ult.cta': "Open the Ultimatum",
   'board.unlocks.ultimatum': "Sealing this one unlocks {kind} and the Ultimatum.",
-  'board.rank.tabs': "Ranking season",
-  'board.rank.v2': "v2",
-  'board.rank.legacy': "before v2",
-  'board.rank.frozen': "Frozen: times from before v2, when the quest had other goals. No new times.",
-  'board.rank.archived': "Archived quest: the ranking stays frozen as it was.",
-  'board.archive.rankingOf': "Frozen ranking of {title}",
-  'board.rank.emptyFrozen': "No times were recorded before v2.",
   'budget.purse.label': "Cost/month",
   'budget.purse.aria': "Cost per month at the quest load, against the cap",
   'budget.purse.title': "Cost at the quest load ({rps} RPS) against the {cap} cap. The Traffic slider does not change this number; Metrics shows the cost at the current load.",
@@ -1483,8 +1439,7 @@ export const CATALOG_EN: UiCatalog = {
   'xp.levelUp': "Level up: {n} · {title}",
   'xp.none': "No new XP this time: only a better result than your best counts.",
   'xp.line.quest': "Quest ({score} × {base})",
-  'xp.line.speedrun': "Speedrun within the estimate",
-  'xp.line.swift': "Speedrun in half the estimate",
+  'xp.line.interview': "Interview within the 45 minutes",
   'xp.line.budget': "Under 85% of the cost cap",
   'xp.line.alreadyEarned': "Already earned on this quest",
   'xp.line.incident': "Incident (grade {g})",
@@ -1514,7 +1469,7 @@ export const CATALOG_EN: UiCatalog = {
   'ach.act_3.name': "Act III complete",
   'ach.act_3.desc': "Every hard quest passed.",
   'ach.swift.name': "Swift",
-  'ach.swift.desc': "Passed a speedrun in half the estimated time.",
+  'ach.swift.desc': "Passed an interview in half the time (22 min 30 s or less).",
   'ach.flawless.name': "Flawless",
   'ach.flawless.desc': "Passed with a score of 95 or more.",
   'ach.cartographer.name': "Cartographer",

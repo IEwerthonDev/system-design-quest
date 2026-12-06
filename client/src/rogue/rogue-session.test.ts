@@ -72,8 +72,8 @@ describe('Ultimato session on the canvas', () => {
     expect(storage.getItem(DRAFT_STORAGE_KEY)).toBeNull();
   });
 
-  it('Speedrun never mounts the Ultimato', () => {
-    nav = mountPhaseNavigation(container, { mode: 'speedrun', storage });
+  it('the interview mode never mounts the Ultimato', () => {
+    nav = mountPhaseNavigation(container, { mode: 'interview', storage });
     expect(window.__GAME_STATE__.rogue ?? null).toBeNull();
     expect(q('[data-testid="rogue-hud"]')).toBeNull();
   });

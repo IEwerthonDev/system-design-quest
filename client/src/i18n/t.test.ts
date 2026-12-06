@@ -43,7 +43,6 @@ describe('UI string catalogs + t()', () => {
       'undo.',
       'redo.',
       'auth.',
-      'speedrun.',
     ];
     const keys = Object.keys(CATALOG_EN);
     for (const prefix of requiredPrefixes) {
@@ -79,7 +78,6 @@ describe('UI string catalogs + t()', () => {
 
   it('keeps industry jargon English in both locales', () => {
     expect(t('library.action.study', 'pt-BR')).toBe('Praticar');
-    expect(t('library.action.speedrun', 'pt-BR')).toBe('Speedrun');
     expect(t('library.action.study', 'en')).toBe('Practice');
     expect(t('library.action.sandbox', 'en')).toBe('Open the lab');
     expect(t('library.action.sandbox', 'pt-BR')).toBe('Abrir laboratório');

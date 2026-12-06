@@ -72,7 +72,7 @@ describe('session draft', () => {
   }
 
   it('saves problem, phase, graph, requirements and elapsed time after the debounce', () => {
-    createSession('url-shortener', 'speedrun', {}, now);
+    createSession('url-shortener', 'interview', {}, now);
     const autosave = bind();
     advancePhase();
     advancePhase();
@@ -87,7 +87,7 @@ describe('session draft', () => {
     const draft = loadDraft(storage);
     expect(draft).toMatchObject({
       problemId: 'url-shortener',
-      mode: 'speedrun',
+      mode: 'interview',
       phase: 'canvas',
       requirements: { functional: ['Encurtar uma URL longa'], nonFunctional: [] },
       elapsedMs: 42_000,
@@ -107,7 +107,7 @@ describe('session draft', () => {
   });
 
   it('resumes a draft at the saved phase with the saved time', () => {
-    createSession('url-shortener', 'speedrun', {}, now);
+    createSession('url-shortener', 'interview', {}, now);
     const autosave = bind();
     advancePhase();
     advancePhase();
@@ -182,4 +182,23 @@ describe('session draft', () => {
     vi.advanceTimersByTime(1000);
     expect(loadDraft(storage)).toBeNull();
   });
+
+  it('a draft saved as speedrun before AD-066 resumes as an interview with its time', () => {
+    storage.setItem(
+      DRAFT_STORAGE_KEY,
+      JSON.stringify({
+        v: 1,
+        sessionId: 'old',
+        problemId: 'url-shortener',
+        mode: 'speedrun',
+        phase: 'canvas',
+        requirements: { functional: [], nonFunctional: [] },
+        graph: { nodes: [appNode], edges: [] },
+        elapsedMs: 120_000,
+        savedAt: 1,
+      }),
+    );
+    expect(loadDraft(storage)).toMatchObject({ mode: 'interview', elapsedMs: 120_000 });
+  });
 });
+

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PALETTE_DROP_EVENT, mountPalette } from './palette';
-import { mountLeaderboardPanel } from './leaderboard-panel';
 import { mountPhaseNavigation } from '../session/phase-navigation';
 import { resetSessionStore } from '../session/session-store';
 import { clearAppUi } from '../bootstrap';
@@ -67,22 +66,6 @@ describe('keyboard access', () => {
 
     clearAppUi(sandboxHost, sandboxCanvas);
     expect(sandboxCanvas.inert).toBe(true);
-  });
-
-  it('closes the ranking with Escape and returns focus to the button that opened it', async () => {
-    const trigger = document.createElement('button');
-    container.append(trigger);
-    trigger.focus();
-    const ranking = mountLeaderboardPanel(container, {
-      fetchLeaderboard: async (problemId) => ({ problemId, entries: [] }),
-    });
-    await ranking.show('url-shortener', 'URL Shortener');
-    expect(ranking.root.hidden).toBe(false);
-
-    press(document, 'Escape');
-
-    expect(ranking.root.hidden).toBe(true);
-    expect(document.activeElement).toBe(trigger);
   });
 
   it('closes Settings, Mentor and the workload drawer with Escape and focuses their trigger', () => {

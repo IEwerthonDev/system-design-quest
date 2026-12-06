@@ -8,6 +8,7 @@ import {
   getGraph,
   getSession,
   hydrateFromDesignSession,
+  reopenMode,
   markSubmitted,
   resetSessionStore,
   setGraph,
@@ -83,7 +84,7 @@ describe('session store', () => {
   });
 
   it('setGraph updates the active session graph without replacing session identity', () => {
-    const session = createSession('url-shortener', 'speedrun');
+    const session = createSession('url-shortener', 'interview');
     setGraph(sampleGraph);
 
     expect(getSession()?.id).toBe(session.id);
@@ -91,14 +92,14 @@ describe('session store', () => {
   });
 
   it('exposes session state via window.__GAME_STATE__', () => {
-    createSession('url-shortener', 'speedrun');
+    createSession('url-shortener', 'interview');
     setGraph(sampleGraph);
     advancePhase();
     advancePhase();
 
     expect(window.__GAME_STATE__).toMatchObject({
       problemId: 'url-shortener',
-      mode: 'speedrun',
+      mode: 'interview',
       phase: 'requirements',
       graph: { nodes: [{ id: 'app-1', type: 'app_server' }], edges: [] },
     });
@@ -108,11 +109,11 @@ describe('session store', () => {
     expect(serialized).toContain('app_server');
   });
 
-  it('tracks elapsedMs for speedrun and null for study', () => {
+  it('tracks elapsedMs for interview mode and null for study', () => {
     let now = 1000;
     const clock = () => now;
 
-    createSession('url-shortener', 'speedrun', {}, clock);
+    createSession('url-shortener', 'interview', {}, clock);
     now = 61000;
     markSubmitted(clock);
 
@@ -186,4 +187,24 @@ describe('session store', () => {
     expect(session.judgeResult).toEqual(judgeResult);
     expect(window.__GAME_STATE__.judgeResult).toEqual(judgeResult);
   });
+
+  it('a saved interview (or an old speedrun) reopens as practice: its clock is over (AD-066)', () => {
+    expect(reopenMode('interview')).toBe('study');
+    expect(reopenMode('speedrun')).toBe('study');
+    expect(reopenMode('sandbox')).toBe('sandbox');
+    expect(reopenMode(undefined)).toBe('study');
+    const session = hydrateFromDesignSession({
+      id: 'old-run',
+      problemId: 'url-shortener',
+      playerNickname: 'alice',
+      status: 'approved',
+      graph: sampleGraph,
+      mode: 'speedrun' as never,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+    expect(session.mode).toBe('study');
+    expect(window.__GAME_STATE__.elapsedMs).toBeNull();
+  });
 });
+

@@ -9,11 +9,13 @@ import {
   mergeProgress,
   migrateV1,
   sanitizeProgress,
+  SWIFT_INTERVIEW_MS,
   totalXp,
   type ProgressEvent,
   type ProgressState,
 } from './progress';
 import { levelOf, levelThreshold, questXp } from './xp';
+import { INTERVIEW_TIME_LIMIT_MS, parseGameMode } from '../schema/judge';
 
 const shortener = getProblem('url-shortener')!;
 let clock = 0;
@@ -51,11 +53,37 @@ describe('XP rules (F3)', () => {
     expect(questXp({ problem: getProblem('ticketmaster')!, verdict: 'PASS', score: 100 }).xp).toBe(350);
   });
 
-  it('AC3: speedrun bonus +50% at ≤ half the estimate, +25% within it', () => {
-    const p = { ...shortener, estimatedMinutes: { study: 20, speedrun: 12 } };
-    expect(questXp({ problem: p, verdict: 'PASS', score: 100, speedrunElapsedMs: 5 * 60_000 }).xp).toBe(150);
-    expect(questXp({ problem: p, verdict: 'PASS', score: 100, speedrunElapsedMs: 11 * 60_000 }).xp).toBe(125);
-    expect(questXp({ problem: p, verdict: 'PASS', score: 100, speedrunElapsedMs: 13 * 60_000 }).xp).toBe(100);
+  it('AC3 (AD-066): interview mode is worth +25% within its 45 minutes, nothing past them', () => {
+    expect(questXp({ problem: shortener, verdict: 'PASS', score: 100, interviewElapsedMs: 10 * 60_000 }).xp).toBe(125);
+    expect(questXp({ problem: shortener, verdict: 'PASS', score: 100, interviewElapsedMs: INTERVIEW_TIME_LIMIT_MS }).xp).toBe(125);
+    expect(questXp({ problem: shortener, verdict: 'PASS', score: 100, interviewElapsedMs: INTERVIEW_TIME_LIMIT_MS + 1 }).xp).toBe(100);
+    expect(questXp({ problem: shortener, verdict: 'PASS', score: 100 }).xp).toBe(100);
+  });
+
+  it('only interview attempts get the clock bonus; practice with a time does not', () => {
+    const study = applyProgressEvent(emptyProgress(), judged(shortener, 'PASS', 100, { elapsedMs: 60_000 }));
+    expect(study.breakdown.some((l) => l.key === 'interview')).toBe(false);
+    const interview = applyProgressEvent(emptyProgress(), judged(shortener, 'PASS', 100, { mode: 'interview', elapsedMs: 30 * 60_000 }));
+    expect(interview.breakdown).toContainEqual({ key: 'interview', amount: 25 });
+    expect(interview.state.quests['url-shortener']!.modes).toEqual(['interview']);
+  });
+
+  it('swift: an interview passed in half its clock (22:30), never a PARTIAL or a slower one', () => {
+    expect(applyProgressEvent(emptyProgress(), judged(shortener, 'PASS', 90, { mode: 'interview', elapsedMs: SWIFT_INTERVIEW_MS })).unlocked).toContain('swift');
+    expect(applyProgressEvent(emptyProgress(), judged(shortener, 'PASS', 90, { mode: 'interview', elapsedMs: SWIFT_INTERVIEW_MS + 1 })).unlocked).not.toContain('swift');
+    expect(applyProgressEvent(emptyProgress(), judged(shortener, 'PARTIAL', 75, { mode: 'interview', elapsedMs: 60_000 })).unlocked).not.toContain('swift');
+    expect(applyProgressEvent(emptyProgress(), judged(shortener, 'PASS', 90, { elapsedMs: 60_000 })).unlocked).not.toContain('swift');
+  });
+
+  it('records saved as speedrun before AD-066 still load and merge, as interview attempts', () => {
+    const old = emptyProgress();
+    old.quests['url-shortener'] = { problemId: 'url-shortener', bestScore: 90, bestVerdict: 'PASS', bestXp: 150, updatedAt: '2026-01-01T00:00:00.000Z', modes: ['speedrun' as never, 'study'], locales: ['pt-BR'] };
+    old.achievements.swift = '2026-01-01T00:00:00.000Z';
+    const clean = sanitizeProgress(JSON.parse(JSON.stringify(old)))!;
+    expect(clean.quests['url-shortener']!.modes).toEqual(['interview', 'study']);
+    expect(clean.quests['url-shortener']!.bestXp).toBe(150);
+    expect(clean.achievements.swift).toBe('2026-01-01T00:00:00.000Z');
+    expect(mergeProgress(old, clean).quests['url-shortener']!.modes).toEqual(['interview', 'study']);
   });
 
   it('budget quest at ≤ 85% of the cap earns +10% and light_purse', () => {
@@ -133,7 +161,7 @@ function randomState(rand: () => number): ProgressState {
       bestVerdict: verdict,
       bestXp: Math.floor(rand() * 300),
       updatedAt: iso(),
-      modes: rand() < 0.5 ? ['study'] : ['speedrun', 'study'],
+      modes: rand() < 0.5 ? ['study'] : ['interview', 'study'],
       locales: rand() < 0.5 ? ['pt-BR'] : ['en'],
       ...(rand() < 0.5 ? { firstPassAt: iso() } : {}),
     };
@@ -190,5 +218,16 @@ describe('migrateV1 (AC6) and sanitizeProgress', () => {
     const many = emptyProgress();
     for (let i = 0; i < 201; i++) many.quests[`q${i}`] = { problemId: `q${i}`, bestScore: 1, bestVerdict: 'FAIL', bestXp: 0, updatedAt: '2026-01-01T00:00:00.000Z', modes: [], locales: [] };
     expect(sanitizeProgress(many)).toBeNull();
+  });
+});
+
+describe('parseGameMode (AD-066)', () => {
+  it('keeps the three mission modes, opens an old speedrun as an interview and refuses the rest', () => {
+    expect(parseGameMode('study')).toBe('study');
+    expect(parseGameMode('interview')).toBe('interview');
+    expect(parseGameMode('sandbox')).toBe('sandbox');
+    expect(parseGameMode('speedrun')).toBe('interview');
+    expect(parseGameMode('rogue')).toBeNull();
+    expect(parseGameMode(undefined)).toBeNull();
   });
 });
