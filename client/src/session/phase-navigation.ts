@@ -332,7 +332,6 @@ export function mountPhaseNavigation(
   const upsertSessionFn = options.upsertSessionFn ?? upsertSession;
   const emitTrack = options.trackFn ?? track;
 
-  let beginnerMode = experienceLevel === 'beginner';
   let lastTrackedPhase: GamePhase | null = null;
   let reachedResult = false;
 
@@ -2096,11 +2095,7 @@ export function mountPhaseNavigation(
           then();
         };
         resultPanel = mountResultPanel(resultHost, judgeResult, {
-          beginnerMode,
           problemTitle: localizeProblem(problem, getLocale()).title,
-          onToggleBeginner: (enabled) => {
-            beginnerMode = enabled;
-          },
           onOpenSessions: options.onOpenSessions ? () => handleOpenSessions() : undefined,
           onBackToCanvas: () => handleResultBack(),
           onRetry: options.onStartProblem
@@ -2123,7 +2118,6 @@ export function mountPhaseNavigation(
         });
       } else {
         resultPanel.render(judgeResult);
-        resultPanel.setBeginnerMode(beginnerMode);
       }
       resultHost.hidden = false;
       if (resultPanel && mission && missionResultFor !== judgeResult) {
