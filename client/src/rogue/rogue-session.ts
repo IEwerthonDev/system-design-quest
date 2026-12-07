@@ -361,6 +361,8 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
     options.canvas?.setPressureSource?.(pressureSource);
     options.canvas?.refreshPressures?.();
     if (!resumed) announceStrikes(0, 0);
+    /* a reload mid-wave brings back the drawing on screen; if it differs from the one in effect, it becomes a fix */
+    else if (c.changesWave(options.getGraph())) queueEdit();
     startLoop();
     paintTime();
   };
