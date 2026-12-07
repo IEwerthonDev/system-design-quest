@@ -6,7 +6,7 @@ export type PageLocale = 'pt-BR' | 'en';
 export type PageId = 'terms' | 'privacy' | 'status' | 'notFound';
 
 export const AUTHOR_URL = 'https://github.com/IEwerthonDev';
-export const REPO_URL = 'https://github.com/IEwerthonDev/system-design-quest';
+export const REPO_URL = 'https://github.com/IEwerthonDev/systems-grimoire';
 export const ISSUES_URL = `${REPO_URL}/issues`;
 export const LEGAL_UPDATED = '2026-12-06';
 

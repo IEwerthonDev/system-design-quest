@@ -557,7 +557,7 @@ export function mountProblemLibrary(
   introLink.href = '/';
   introLink.setAttribute('data-testid', 'library-intro-link');
   const repoLink = document.createElement('a');
-  repoLink.href = 'https://github.com/IEwerthonDev/system-design-quest';
+  repoLink.href = 'https://github.com/IEwerthonDev/systems-grimoire';
   repoLink.rel = 'noopener';
   repoLink.target = '_blank';
   footer.append(introLink, repoLink);

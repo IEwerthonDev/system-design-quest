@@ -1,6 +1,6 @@
 # System Design Quest — Project State
 
-**Repo:** https://github.com/IEwerthonDev/system-design-quest  
+**Repo:** https://github.com/IEwerthonDev/systems-grimoire  
 **Branch strategy:** `main` = produção · `feature/*` = histórias em desenvolvimento  
 **Workflow:** TLC Spec-Driven Development (Specify → Design → Tasks → Execute)
 
@@ -27,7 +27,7 @@ Jogo educativo no browser para aprender System Design desenhando arquiteturas em
 | **Bloqueios** | None |
 | **Decisões** | AD-031·032·033·034·035·036·037·038·039·**040**·**041**·**042** · AD-067 (Ultimato aberto, selo único) · AD-068·069·070 (contrato de requisitos, carga única, juiz único) · AD-071 (VFX) |
 | **Gate** | `nx run-many -t lint test --skip-nx-cache` green (shared 193 · client 464 · server 153) |
-| **Production URL** | https://system-design-quest.vercel.app |
+| **Production URL** | https://systems-grimoire.vercel.app |
 | **Deploy** | Vercel Git integration: every push to `main` deploys |
 
 ### AD-040 (active)
@@ -71,7 +71,7 @@ Read .specs/STATE.md Handoff + docs/ROADMAP.md for next feature.
 - **Mobile:** tap-to-add when `(pointer: coarse)` or width ≤768; HTML5 DnD remains desktop path
 - **Env:** Documented in `.env.example` — `KV_*`, optional `BLOB_READ_WRITE_TOKEN`, `EDGE_CONFIG` / `VITE_EDGE_CONFIG`, `CRON_SECRET`; optional `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`; mock judge/mentor when key missing; `JUDGE_USE_MOCK=true` forces mock
 - **Build:** esbuild api bundles (judge/sessions/leaderboard/cron/auth/mentor) then `client:build`; quality gate `nx run-many -t lint test`
-- **Production:** https://system-design-quest.vercel.app
+- **Production:** https://systems-grimoire.vercel.app
 - **Cron:** `vercel.json` schedules `GET/POST /api/cron` daily (`0 6 * * *`); auth via `Authorization: Bearer CRON_SECRET`
 
 ### AD-022 (superseded by AD-025)

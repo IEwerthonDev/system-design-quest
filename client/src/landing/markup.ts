@@ -5,7 +5,7 @@ import { PAGE_PATHS } from '../pages/copy';
 import { RUNES_INDEX_PATH } from '../runes/paths';
 
 export const SITE_URL = 'https://systems-grimoire.vercel.app';
-export const REPO_URL = 'https://github.com/IEwerthonDev/system-design-quest';
+export const REPO_URL = 'https://github.com/IEwerthonDev/systems-grimoire';
 /** "Ultimato" na landing: abre o Ultimato do dia direto no jogo. */
 export const ULTIMATO_ENTRY = '/play?ultimato=daily';
 
