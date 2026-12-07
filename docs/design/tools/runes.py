@@ -86,6 +86,8 @@ def build() -> None:
     ui = {
         'ui-back': '<path d="M15 5 8 12l7 7"/>',
         'ui-play': '<path d="M8 5.5v13l10-6.5Z"/>',
+        'ui-fast': '<path d="M4 6.5v11l7.5-5.5Z"/><path d="M12.5 6.5v11l7.5-5.5Z"/>',
+        'ui-pause': '<path d="M8.5 6v12M15.5 6v12"/>',
         'ui-stop': '<rect x="7" y="7" width="10" height="10" rx="1"/>',
         'ui-undo': '<path d="M9 7 5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-3"/>',
         'ui-redo': '<path d="m15 7 4 4-4 4"/><path d="M19 11h-9a5 5 0 0 0 0 10h3"/>',

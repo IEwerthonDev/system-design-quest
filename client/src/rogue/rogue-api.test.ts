@@ -40,18 +40,18 @@ describe('rogue-api: rankings', () => {
     const fetchFn = vi.fn().mockResolvedValue(response(200, { entries: [entry, { nickname: 1 }] }));
     expect(await fetchRogueBoard({ board: 'daily', date: '2026-12-05' }, { fetchFn, baseUrl: '' })).toEqual({ ok: true, entries: [entry] });
     expect(fetchFn.mock.calls[0]![0]).toBe('/api/rogue?board=daily&date=2026-12-05');
-    await fetchRogueBoard({ board: 'seed', seed: 77, rules: 'v2' }, { fetchFn, baseUrl: '' });
-    expect(fetchFn.mock.calls[1]![0]).toBe('/api/rogue?board=seed&seed=77&rules=v2');
-    expect(await fetchRogueBoard({ board: 'seed', seed: 1, rules: 'v2' }, { fetchFn: vi.fn().mockResolvedValue(response(503, {})), baseUrl: '' })).toEqual({ ok: false, status: 'unavailable' });
-    expect(await fetchRogueBoard({ board: 'seed', seed: 1, rules: 'v2' }, { fetchFn: vi.fn().mockRejectedValue(new Error('x')), baseUrl: '' })).toEqual({ ok: false, status: 'network' });
+    await fetchRogueBoard({ board: 'seed', seed: 77, rules: 'v3' }, { fetchFn, baseUrl: '' });
+    expect(fetchFn.mock.calls[1]![0]).toBe('/api/rogue?board=seed&seed=77&rules=v3');
+    expect(await fetchRogueBoard({ board: 'seed', seed: 1, rules: 'v3' }, { fetchFn: vi.fn().mockResolvedValue(response(503, {})), baseUrl: '' })).toEqual({ ok: false, status: 'unavailable' });
+    expect(await fetchRogueBoard({ board: 'seed', seed: 1, rules: 'v3' }, { fetchFn: vi.fn().mockRejectedValue(new Error('x')), baseUrl: '' })).toEqual({ ok: false, status: 'network' });
   });
 
   it('picks the board and the share link from the run', () => {
-    const daily = { mode: 'daily' as const, dailyDate: '2026-12-05', seed: 9, rules: 'v2' as const };
-    const free = { mode: 'free' as const, dailyDate: null, seed: 77, rules: 'v2' as const };
+    const daily = { mode: 'daily' as const, dailyDate: '2026-12-05', seed: 9, rules: 'v3' as const };
+    const free = { mode: 'free' as const, dailyDate: null, seed: 77, rules: 'v3' as const };
     expect(boardQueryFor(daily)).toEqual({ board: 'daily', date: '2026-12-05' });
-    expect(boardQueryFor(free)).toEqual({ board: 'seed', seed: 77, rules: 'v2' });
+    expect(boardQueryFor(free)).toEqual({ board: 'seed', seed: 77, rules: 'v3' });
     expect(rogueSeedLink('https://x.test/', daily)).toBe('https://x.test/play?ultimato=daily&date=2026-12-05');
-    expect(rogueSeedLink('https://x.test', free)).toBe('https://x.test/play?ultimato=77&rules=v2');
+    expect(rogueSeedLink('https://x.test', free)).toBe('https://x.test/play?ultimato=77&rules=v3');
   });
 });

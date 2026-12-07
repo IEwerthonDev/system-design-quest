@@ -66,5 +66,5 @@ interface RogueScreens {
 As de hoje são placeholders acessíveis (radiogroup simples). Para trocar: mude a entrada em `ROGUE_SCREENS`
 ou passe `rogueScreens` no `mountPhaseNavigation`. A aba do Códex tem id reservado `codex` em `CanvasTabId`.
 
-Links: `?ultimato=<semente>`, `?ultimato=<semente>&rules=v2`, `?ultimato=daily&date=AAAA-MM-DD` (`rogue-start.ts`).
+Links: `?ultimato=<semente>`, `?ultimato=<semente>&rules=v3`, `?ultimato=daily&date=AAAA-MM-DD` (`rogue-start.ts`).
 Durante a corrida a URL fica num desses formatos, então recarregar volta à mesma corrida.

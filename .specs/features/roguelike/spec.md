@@ -4,7 +4,7 @@
 **Depende de:** realistic-simulation (AD-040), chaos-lab (AD-037/041), incident (AD-054), cost cap (AD-051), progression (AD-053), auth (AD-026)
 **Complexidade:** Large/Complex (spec + design + tasks)
 **Status:** Proposta, aguardando aprovação do usuário
-**ADs novas propostas:** AD-057 (caos empilhado só no Ultimato), AD-058 (ranking do Ultimato verificado por replay), AD-059 (Bênçãos, design.md §13). O AD-056 é do Canvas v2 (`docs/design/CANVAS-V2.md` §9).
+**ADs:** onda ao vivo AD-110 a AD-113 (`onda-ao-vivo.md`). Propostas originais: AD-057 (caos empilhado só no Ultimato), AD-058 (ranking do Ultimato verificado por replay), AD-059 (Bênçãos, design.md §13). O AD-056 é do Canvas v2 (`docs/design/CANVAS-V2.md` §9).
 **Inspiração declarada:** a mecânica Ultimatum do Path of Exile (escolher 1 de 3 modificadores que se acumulam, sacar ou continuar). O nome do modo, Ultimato (EN "Ultimatum"), é palavra comum e casa com o tema; fora isso, nenhuma marca, arte, ícone ou texto do jogo entra no produto, só a lógica de risco e recompensa.
 
 ---
@@ -55,8 +55,8 @@ Os números abaixo são o **ruleset v1** (`ROGUE_RULES_V1`, dados em `libs/share
 
 ### 5.2 Rodada
 1. **Construir:** o jogador edita o desenho no canvas (nós, arestas, réplicas, configs) usando só tipos desbloqueados. Réplicas e configs nunca são bloqueadas, só custam.
-2. **Iniciar onda** (ação principal, pergaminho): o desenho é **selado** (`normalizeGraph`, `running:false`) e entra no log.
-3. **Onda:** 60 s simulados, determinísticos, à carga `rps(r)`, com todas as maldições ativas. Maldições persistentes valem a onda inteira; maldições de golpe começam num segundo sorteado pela semente em [10, 40) e duram 20 s.
+2. **Iniciar onda** (botão único de tempo, pergaminho): o desenho é **selado** no segundo 0 (`seal`, `normalizeGraph`, `running:false`) e a onda começa **ao vivo** (status `wave`). O mesmo botão vira "Acelerar" (6×) ↔ "Velocidade normal"; pausa em botão separado. Detalhe em `onda-ao-vivo.md` (AD-110 a AD-113).
+3. **Onda:** 60 s de jogo (80 s reais na velocidade normal), determinísticos, à carga `rps(r)` × perfil (rampa ×0,8, picos ×1,4 em 22–28 s e ×1,6 em 42–50 s), com todas as maldições ativas. Maldições persistentes valem a onda inteira; maldições de golpe começam num segundo sorteado pela semente em [10, 40) e duram 20 s. Durante a onda o jogador edita livremente; cada mudança vira `{ kind: 'edit', at, graph }` no segundo inteiro em que aconteceu e vale dali em diante. O custo da onda é a média do que ficou montado, segundo a segundo. `finish` fecha a onda no segundo 60.
 4. **Resultado:** a onda é **Limpa** (error budget ≤ 100 % e p99 acima do alvo por ≤ 6 s) ou **Ferida** (dano na Integridade). Custo acima do teto também fere.
 5. Se a Integridade chega a 0 → **Corrida quebrada** (derrota).
 6. Se r é múltiplo de X e r < 10 → **Selo** e **Encruzilhada** (com X = 2: fim das rodadas 2, 4, 6 e 8). As rodadas 1 e 2 não têm maldição: servem de aquecimento. Se r = 10 e a Integridade > 0 → **Vitória**.
@@ -120,6 +120,17 @@ Detalhe, catálogo e justificativas em design.md §13. Os limites seguem `docs/d
 3. O desenho inicial na rodada 1 sem maldições termina **Limpa** (fixture).
 4. O desenho inicial na rodada 4 (3.050 RPS) sem mudanças termina **Ferida** com o SQL como gargalo (fixture medida no motor atual).
 5. O teste roda em < 1 s, sem relógio real.
+
+### RG-16 · Onda ao vivo (AD-110 a AD-113)
+1. `seal` deixa a corrida em `wave` sem decidir nada; `finish` liquida a onda.
+2. Um conserto no segundo t muda só os trechos a partir de t; consertar o gargalo antes faz o dano final ser menor ou igual.
+3. O custo da onda é a média dos desenhos pesada pelo tempo em que cada um ficou montado.
+4. `edit` fora da onda, fora de [0, 60), com segundo não inteiro, antes do conserto anterior ou acima de 24 por onda é recusado com código; o mesmo segundo substitui.
+5. O servidor reexecuta o log com os consertos e chega à mesma pontuação; um conserto voltando no tempo dá 422 `EDIT_OUT_OF_ORDER`.
+6. A velocidade (normal ou acelerada) e a pausa não mudam o resultado, só o tempo real.
+7. O botão de tempo diz "Iniciar onda", depois "Acelerar" ↔ "Velocidade normal"; atalho V; pausa em P; a velocidade escolhida vale para as próximas ondas da corrida.
+8. Consertar o nó que falhava mostra "Gargalo resolvido: <nó> aguentou." na linha de status e tira a marca de calor do nó.
+9. A linha do tempo marca os picos do perfil e os golpes antes da onda começar.
 
 ### RG-04 · Encruzilhada coerente
 1. Nenhuma carta oferece maldição cujo pré-requisito é falso no desenho selado (teste de propriedade com 500 grafos sorteados).

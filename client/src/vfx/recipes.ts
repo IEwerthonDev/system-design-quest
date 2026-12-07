@@ -506,6 +506,61 @@ export const RECIPES: RecipeMap = {
     },
   },
 
+  'rogue.wave.fixed': {
+    priority: 4,
+    cost: 'M',
+    play(ctx, e) {
+      const node = ctx.stage.node(e.nodeId);
+      ctx.stage.setMark(e.nodeId, 'heat', null, true);
+      ctx.stage.setMark(e.nodeId, 'wound', null, true);
+      ctx.ambient.setHeat(e.nodeId, 'cool', 0);
+      if (node) {
+        const c = center(node);
+        ctx.stage.motion({ name: 'ring', at: c, world: true, radius: node.box.w * 0.85, tone: 'gold', ms: 600 });
+        ctx.burst(ctx.quality === 'low' ? 10 : 22, { x: c.x, y: node.box.y + node.box.h * 0.4, gy: -40, drag: 1, wobble: 16, color: FX_COLOR.rare, sizeEnd: 2 }, { speed: [20, 80], ttl: [0.6, 1.1], size: [5, 9], angle: -Math.PI / 2, spread: 1.2, jitter: node.box.w * 0.35 });
+      }
+      ctx.until(900);
+      ctx.say(e.text, 'good');
+    },
+    reduced(ctx, e) {
+      ctx.stage.setMark(e.nodeId, 'heat', null, false);
+      ctx.stage.setMark(e.nodeId, 'wound', null, false);
+      ctx.say(e.text, 'good');
+    },
+  },
+
+  'rogue.wave.strike': {
+    priority: 3,
+    cost: 'B',
+    play(ctx, e) {
+      for (const id of e.targets) {
+        ctx.stage.motion({ name: 'strike', nodeId: id });
+        const node = ctx.stage.node(id);
+        if (node) ctx.burst(ctx.quality === 'low' ? 8 : 16, { x: center(node).x, y: center(node).y, gy: -30, drag: 1.5, color: FX_COLOR.hot, sizeEnd: 2 }, { speed: [40, 140], ttl: [0.4, 0.8], size: [6, 10], jitter: node.box.w * 0.4 });
+      }
+      ctx.until(700);
+      ctx.say(tReplace('vfx.wave.strike', { name: e.name }), 'bad');
+    },
+    reduced(ctx, e) {
+      ctx.say(tReplace('vfx.wave.strike', { name: e.name }), 'bad');
+    },
+  },
+
+  'rogue.wave.peak': {
+    priority: 2,
+    cost: 'B',
+    play(ctx, e) {
+      ctx.ambient.setSurge(2);
+      ctx.at(600, () => ctx.ambient.setSurge(1));
+      ctx.final(() => ctx.ambient.setSurge(1));
+      ctx.until(700);
+      ctx.say(tReplace('vfx.wave.peak', { text: e.text }));
+    },
+    reduced(ctx, e) {
+      ctx.say(tReplace('vfx.wave.peak', { text: e.text }));
+    },
+  },
+
   'rogue.wave.cleared': {
     priority: 3,
     cost: 'M',

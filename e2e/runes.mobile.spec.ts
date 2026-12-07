@@ -52,7 +52,10 @@ test('ficha abre por cima do canvas a partir do Inspetor e fechar mantém o dese
 
 test('achado e carta do Ultimato levam à ficha também no celular', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
+  await page.addInitScript(() => {
+    window.localStorage.setItem('sdq-intro-seen', '1');
+    window.localStorage.setItem('sdq-e2e-wave-ms', '600');
+  });
   await page.goto('/play/sandbox');
   await expect(page.getByTestId('component-palette')).toBeAttached();
   await page.evaluate(() => {

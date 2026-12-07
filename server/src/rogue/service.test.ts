@@ -17,10 +17,22 @@ describe('rogue service (RG-09)', () => {
     const { log, state } = recordLog(42);
     const out = await service.submit({ userId: 'u1', nickname: 'ana', log: { ...log, clientScore: 999_999, score: 999_999 } });
     expect(out).toMatchObject({ ok: true, score: state.finalScore, result: 'cashout', official: true, rank: 1 });
-    const board = await service.bySeed(42, 'v2');
+    const board = await service.bySeed(42, 'v3');
     expect(board).toHaveLength(1);
     expect(board[0]).toMatchObject({ nickname: 'ana', score: state.finalScore, rounds: 2 });
     expect(store.counters.get(`stats:rogue:${DAY}:result:cashout`)).toBe(1);
+  });
+
+  it('live wave: the score the server replays with every fix and its instant is the one the client saw; a fix back in time is refused', async () => {
+    const { service } = setup();
+    const { log, state } = recordLog(43, { cashOutAt: 4, fixAt: 18 });
+    expect(log.commands.some((c) => c.kind === 'edit')).toBe(true);
+    expect(await service.submit({ userId: 'u1', nickname: 'ana', log })).toMatchObject({ ok: true, score: state.finalScore });
+    const plain = recordLog(43, { cashOutAt: 4 });
+    expect(state.finalScore).not.toBe(plain.state.finalScore);
+    const i = log.commands.findIndex((c) => c.kind === 'edit');
+    const early = { ...log, commands: [...log.commands.slice(0, i + 1), { ...log.commands[i]!, at: 2 }, ...log.commands.slice(i + 1)] };
+    expect(await service.submit({ userId: 'u2', nickname: 'bia', log: early })).toMatchObject({ ok: false, status: 422, code: 'EDIT_OUT_OF_ORDER', index: i + 1 });
   });
 
   it('daily: the first finished run is official, the second is practice', async () => {
@@ -68,7 +80,7 @@ describe('rogue service (RG-09)', () => {
 });
 
 describe('rogue board', () => {
-  const entry = (userId: string, score: number, wounded: number, createdAt: string): RogueEntry => ({ nickname: userId, userId, score, result: 'cashout', rounds: 4, wounded, seed: 1, rules: 'v2', createdAt });
+  const entry = (userId: string, score: number, wounded: number, createdAt: string): RogueEntry => ({ nickname: userId, userId, score, result: 'cashout', rounds: 4, wounded, seed: 1, rules: 'v3', createdAt });
 
   it('orders by score, then fewer wounded rounds, then the earliest submission, keeping each user’s best', () => {
     let board: RogueEntry[] = [];

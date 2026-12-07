@@ -21,6 +21,7 @@ test('Ultimato: corrida inteira só no teclado', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
     window.localStorage.setItem('sdq-intro-seen', '1');
+    window.localStorage.setItem('sdq-e2e-wave-ms', '600');
   });
   await page.goto('/play?ultimato=123');
   const hud = page.getByTestId('rogue-hud');

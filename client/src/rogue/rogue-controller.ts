@@ -13,7 +13,10 @@ import {
   roundCapUsd,
   roundRps,
   runWave,
+  runWaveTimeline,
   sealableGraph,
+  waveMomentAt,
+  type WaveTimelineEntry,
   type ArchitectureGraph,
   type ComponentType,
   type CurseId,
@@ -30,7 +33,7 @@ import {
 } from '@sdq/shared';
 import { track, type TrackFn } from '../analytics/track';
 import type { GameMode, RogueTestState } from '../test-hook';
-import { clearStoredRun, loadStoredRun, saveStoredRun, type StoredRun } from './rogue-storage';
+import { clearStoredRun, loadStoredRun, saveStoredRun, type StoredRun, type WaveSpeed } from './rogue-storage';
 
 /** How a run opens: the daily seed of a UTC day, a free seed, or whatever run is saved. */
 export type RogueStart = { kind: 'daily'; date: string } | { kind: 'free'; seed: number } | { kind: 'resume' };
@@ -75,7 +78,27 @@ export interface RogueController {
   isLocked(type: ComponentType): boolean;
   /** The curse whose Juramento this drawing would break, or null. */
   anchorBroken(graph: ArchitectureGraph): CurseId | null;
+  /** "Iniciar onda": seals the drawing at second 0; the wave then runs live until `finishWave`. */
   startWave(graph: ArchitectureGraph): RogueResult;
+  /** Game second the live wave has reached (0 outside a wave). */
+  waveClock(): number;
+  /** Moves the live wave's clock (never back); persisted so a reload resumes there. */
+  setWaveClock(t: number): void;
+  /** Speed the player picked for the waves of this run. */
+  speed(): WaveSpeed;
+  setSpeed(speed: WaveSpeed): void;
+  /** The drawings of the wave being played, in order (null outside a wave). */
+  timeline(): WaveTimelineEntry[] | null;
+  /** True when this drawing differs from the one in effect in a way the simulation sees (positions and names do not count). */
+  changesWave(graph: ArchitectureGraph): boolean;
+  /** A fix during the wave, at game second `at` (default: the clock); a second change in the same second replaces the first in the log. */
+  editWave(graph: ArchitectureGraph, at?: number): RogueResult;
+  /** Fixes still allowed in this wave. */
+  editsLeft(): number;
+  /** The wave reached its last second: the reducer settles it. */
+  finishWave(): RogueResult;
+  /** The live board at second t with this drawing (curses that act then, profile load): what the canvas paints. */
+  liveMoment(graph: ArchitectureGraph, t: number): ReturnType<typeof waveMomentAt> | null;
   choose(index: number): RogueResult;
   reroll(): RogueResult;
   cashout(): RogueResult;
@@ -93,6 +116,19 @@ export class RogueModeError extends Error {}
 /** The start drawing with room between cards on the canvas (the domain only cares about the topology). */
 function spacedStart(): ArchitectureGraph {
   return { ...ROGUE_START_GRAPH, nodes: ROGUE_START_GRAPH.nodes.map((n) => ({ ...n, position: { ...n.position, x: n.position.x * 1.6 } })) };
+}
+
+/** What the simulation sees of a drawing: types, replicas, configs and links (not positions, names or notes). */
+export function structuralKey(graph: ArchitectureGraph): string {
+  let g: ArchitectureGraph;
+  try {
+    g = normalizeGraph(graph);
+  } catch {
+    return 'invalid';
+  }
+  const nodes = g.nodes.map((n) => [n.id, n.type, n.replicas ?? 1, n.config ?? null]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  const edges = g.edges.map((e) => [e.from, e.to, e.direction, e.intent ?? null]).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  return JSON.stringify([nodes, edges]);
 }
 
 /** The saved run, replayed: what the board shows on "Continuar corrida". */
@@ -200,6 +236,10 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
   let state: RunState | null = null;
   let commands: RunCommand[] = [];
   let draft: ArchitectureGraph | null = null;
+  let clock = 0;
+  let speed: WaveSpeed = 'normal';
+  /** State before the last command, when that command is a fix (same-second fixes replace it in the log). */
+  let beforeLastEdit: RunState | null = null;
   const canResume = (s: StoredRun): boolean => {
     if (start.kind === 'resume') return true;
     if (start.kind === 'daily') return s.mode === 'daily' && s.dailyDate === start.date;
@@ -211,6 +251,8 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
       state = replayed;
       commands = [...stored.commands];
       draft = stored.draft;
+      clock = replayed.status === 'wave' ? Math.min(stored.clock ?? 0, getRuleset(replayed.rules)!.wave.seconds) : 0;
+      speed = stored.speed ?? 'normal';
       resumed = true;
     }
   }
@@ -227,7 +269,7 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
 
   const persist = (): void => {
     if (abandoned || !state) return;
-    saveStoredRun({ v: 1, rules: state.rules, seed: state.seed, mode: state.mode, dailyDate: state.dailyDate, commands, draft }, storage);
+    saveStoredRun({ v: 1, rules: state.rules, seed: state.seed, mode: state.mode, dailyDate: state.dailyDate, commands, draft, clock, speed }, storage);
   };
   const publish = (change: RogueChange): void => {
     if (options.testHook !== false && typeof window !== 'undefined' && window.__GAME_STATE__) {
@@ -240,6 +282,12 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
   if (!resumed) emit('rogue_start', { seedKind: state.mode, rules: state.rules });
   publish({ state, events: [], cause: resumed ? 'resume' : 'start' });
 
+  const changesWave = (graph: ArchitectureGraph): boolean => {
+    const s = state!;
+    if (!s.live) return false;
+    return structuralKey(graph) !== structuralKey(s.live.timeline[s.live.timeline.length - 1]!.graph);
+  };
+
   const makeLog = (): RunLog => ({
     v: 1,
     rules: state!.rules,
@@ -250,12 +298,19 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
   });
 
   const run = (cmd: RunCommand): RogueResult => {
-    const before = state!;
+    const last = commands[commands.length - 1];
+    const replacing = cmd.kind === 'edit' && last?.kind === 'edit' && last.at === cmd.at && beforeLastEdit !== null;
+    const before = replacing ? beforeLastEdit! : state!;
     const step = applyRunCommand(before, cmd);
     if (!step.ok) return { ok: false, code: step.code, detail: step.detail };
     state = step.state;
-    commands = [...commands, cmd];
-    if (cmd.kind === 'seal') draft = null;
+    commands = replacing ? [...commands.slice(0, -1), cmd] : [...commands, cmd];
+    beforeLastEdit = cmd.kind === 'edit' ? before : null;
+    if (cmd.kind === 'seal') {
+      draft = null;
+      clock = 0;
+    }
+    if (cmd.kind === 'finish') clock = 0;
     persist();
     emitTelemetry(emit, before, state, step.events);
     publish({ state, events: step.events, cause: cmd.kind });
@@ -285,9 +340,15 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
       const checked = sealableGraph(graph, rules);
       if (!checked.ok || checked.graph.nodes.length === 0) return null;
       try {
-        return runWave(checked.graph, { seed: s.seed, round: s.round, curses: s.curses, relics: s.relics, bonusCapUsd: s.bonusCapUsd }, rules, {
-          hooks: boonWaveHooks(s.boons, s.round, rules),
-        });
+        const opts = { hooks: boonWaveHooks(s.boons, s.round, rules) };
+        const ws = { seed: s.seed, round: s.round, curses: s.curses, relics: s.relics, bonusCapUsd: s.bonusCapUsd };
+        if (s.status === 'wave' && s.live) {
+          const timeline = s.live.timeline;
+          const at = Math.min(rules.wave.seconds - 1, Math.max(timeline[timeline.length - 1]!.at, Math.floor(clock)));
+          const projected = changesWave(checked.graph) ? [...timeline.filter((e) => e.at < at), { at, graph: checked.graph }] : timeline;
+          return runWaveTimeline(projected, ws, rules, opts);
+        }
+        return runWave(checked.graph, ws, rules, opts);
       } catch {
         return null;
       }
@@ -298,6 +359,45 @@ export function createRogueController(options: RogueControllerOptions): RogueCon
       const checked = sealableGraph(graph, rules);
       if (!checked.ok) return null;
       return brokenAnchors(checked.graph, state!.curses)[0] ?? null;
+    },
+    waveClock: () => (state!.status === 'wave' ? clock : 0),
+    setWaveClock(t) {
+      if (state!.status !== 'wave') return;
+      const next = Math.min(rules.wave.seconds, Math.max(clock, t));
+      const persistNow = Math.floor(next) !== Math.floor(clock);
+      clock = next;
+      if (persistNow) persist();
+    },
+    speed: () => speed,
+    setSpeed(next) {
+      speed = next;
+      persist();
+    },
+    timeline: () => (state!.live ? state!.live.timeline.map((e) => ({ ...e })) : null),
+    changesWave: (graph) => changesWave(graph),
+    editWave(graph, at) {
+      const s = state!;
+      if (s.status !== 'wave' || !s.live) return { ok: false, code: 'NOT_IN_WAVE' };
+      const second = Math.min(rules.wave.seconds - 1, Math.floor(at ?? clock));
+      return run({ kind: 'edit', at: Math.max(second, s.live.timeline[s.live.timeline.length - 1]!.at), graph: normalizeGraph({ ...graph, simulation: { ...(graph.simulation ?? { running: false, speed: 1, traffic: 1, readRatio: 80 }), running: false } }) });
+    },
+    editsLeft() {
+      const s = state!;
+      return s.live ? Math.max(0, rules.live.maxEditsPerWave - (s.live.timeline.length - 1)) : rules.live.maxEditsPerWave;
+    },
+    finishWave: () => run({ kind: 'finish' }),
+    liveMoment(graph, t) {
+      const s = state!;
+      if (s.status !== 'wave') return null;
+      const checked = sealableGraph(graph, rules);
+      if (!checked.ok || checked.graph.nodes.length === 0) return null;
+      try {
+        return waveMomentAt([{ at: 0, graph: checked.graph }], { seed: s.seed, round: s.round, curses: s.curses, relics: s.relics, bonusCapUsd: s.bonusCapUsd }, rules, Math.min(rules.wave.seconds - 1, Math.max(0, t)), {
+          hooks: boonWaveHooks(s.boons, s.round, rules),
+        });
+      } catch {
+        return null;
+      }
     },
     startWave: (graph) => run({ kind: 'seal', graph: normalizeGraph({ ...graph, simulation: { ...(graph.simulation ?? { running: false, speed: 1, traffic: 1, readRatio: 80 }), running: false } }) }),
     choose(index) {

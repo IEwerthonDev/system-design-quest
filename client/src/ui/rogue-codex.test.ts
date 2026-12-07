@@ -1,5 +1,6 @@
+import { playWaveNow } from '../rogue/rogue-run.test-helper';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { BOONS, CURSES, describePrereq, getCurse, RELICS, ROGUE_RULES_V2, ROGUE_START_GRAPH, type ArchitectureGraph } from '@sdq/shared';
+import { BOONS, CURSES, describePrereq, getCurse, RELICS, ROGUE_RULES_V3, ROGUE_START_GRAPH, type ArchitectureGraph } from '@sdq/shared';
 import { setLocale } from '../i18n/locale';
 import { createRogueController, type RogueController } from '../rogue/rogue-controller';
 import { mountPhaseNavigation, type PhaseNavigation } from '../session/phase-navigation';
@@ -24,8 +25,8 @@ function memoryStorage(): Storage {
 /** Round 3, one curse active (first card of the first Crossroads). */
 function round3(): RogueController {
   const c = createRogueController({ start: { kind: 'free', seed: 24 }, mode: 'rogue', storage: memoryStorage(), testHook: false, trackFn: () => undefined });
-  c.startWave(ROGUE_START_GRAPH);
-  c.startWave(ROGUE_START_GRAPH);
+  playWaveNow(c, ROGUE_START_GRAPH);
+  playWaveNow(c, ROGUE_START_GRAPH);
   c.choose(0);
   expect(c.state()).toMatchObject({ status: 'building', round: 3 });
   return c;
@@ -43,7 +44,7 @@ describe('Códex (T20, RG-07)', () => {
 
   it('lists every curse, relic and Bênção of the ruleset', () => {
     const c = round3();
-    const codex = mountRogueCodex(ROGUE_RULES_V2);
+    const codex = mountRogueCodex(ROGUE_RULES_V3);
     document.body.append(codex.root);
     codex.update(c.state(), ROGUE_START_GRAPH);
     const total = CURSES.length + RELICS.length + BOONS.length;
@@ -60,7 +61,7 @@ describe('Códex (T20, RG-07)', () => {
   it('states: active with tier, may show up, locked with the generated requirement', () => {
     const c = round3();
     const active = c.state().curses[0]!;
-    const codex = mountRogueCodex(ROGUE_RULES_V2);
+    const codex = mountRogueCodex(ROGUE_RULES_V3);
     codex.update(c.state(), ROGUE_START_GRAPH);
     const badge = (id: string) => codex.root.querySelector(`[data-testid="${id}"] [data-testid="codex-badge"]`)!;
     expect(badge(`codex-curse-${active.curseId}`).textContent).toBe(`Ativa · grau ${['I', 'II', 'III'][active.tier - 1]}`);
@@ -71,7 +72,7 @@ describe('Códex (T20, RG-07)', () => {
 
   it('recomputes when the drawing changes', () => {
     const c = round3();
-    const codex = mountRogueCodex(ROGUE_RULES_V2);
+    const codex = mountRogueCodex(ROGUE_RULES_V3);
     codex.update(c.state(), ROGUE_START_GRAPH);
     const stateOf = () => codex.root.querySelector<HTMLElement>('[data-testid="codex-curse-cache_stampede"]')!.dataset.state;
     expect(stateOf()).toBe('locked');
@@ -81,7 +82,7 @@ describe('Códex (T20, RG-07)', () => {
 
   it('filters by family and by state', () => {
     const c = round3();
-    const codex = mountRogueCodex(ROGUE_RULES_V2);
+    const codex = mountRogueCodex(ROGUE_RULES_V3);
     codex.update(c.state(), ROGUE_START_GRAPH);
     const select = codex.root.querySelector<HTMLSelectElement>('[data-testid="codex-family"]')!;
     select.value = 'curse:cache_edge';

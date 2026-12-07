@@ -48,7 +48,7 @@ export const API_POLICIES = {
     ipLimits: [minute(30)],
     userLimits: [minute(20), hour(300)],
   },
-  rogueSubmit: { ...aiRoute('rogue'), userLimits: [minute(4), hour(ROGUE_SUBMITS_PER_HOUR)] },
+  rogueSubmit: { ...aiRoute('rogue', 1024 * KB), userLimits: [minute(4), hour(ROGUE_SUBMITS_PER_HOUR)] },
   rogueRead: readRoute('rogue-read'),
   cron: {
     name: 'cron',

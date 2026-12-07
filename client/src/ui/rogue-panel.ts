@@ -95,7 +95,10 @@ export function mountRoguePanel(rules: Ruleset): RoguePanel {
   verdict.setAttribute('data-testid', 'rogue-forecast');
   const note = document.createElement('p');
   note.className = 'sdq-rogue-panel__note';
-  forecastBox.append(forecastTitle, verdict, note);
+  const costRule = document.createElement('p');
+  costRule.className = 'sdq-rogue-panel__note';
+  costRule.setAttribute('data-testid', 'rogue-cost-rule');
+  forecastBox.append(forecastTitle, verdict, note, costRule);
 
   const stats = document.createElement('dl');
   stats.className = 'sdq-rogue-panel__stats';
@@ -150,6 +153,7 @@ export function mountRoguePanel(rules: Ruleset): RoguePanel {
   const renderForecast = (state: RunState, forecast: WaveResult | null): void => {
     forecastTitle.textContent = tReplace('rogue.forecast.title', { n: state.round });
     note.textContent = t('rogue.forecast.note');
+    costRule.textContent = t('rogue.live.costRule');
     verdict.dataset.pending = String(pending);
     if (pending) {
       verdict.removeAttribute('data-outcome');

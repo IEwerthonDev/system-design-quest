@@ -4,7 +4,7 @@ import { normalizeGraph } from '../schema/normalize-graph';
 import { getCurse, type CurseId } from './curses';
 import { assess, eligibleCurses, generateOffer, previewNextWave, RUNE_TYPES, type OfferState } from './offer';
 import { buildPrereqContext, matches, nodesMatching } from './prereq';
-import { ROGUE_RULES_V2 as R } from './rules';
+import { ROGUE_RULES_V3 as R } from './rules';
 import { CACHED, drawing, randomDrawing, START } from './test-graphs';
 
 function offerState(over: Partial<OfferState> = {}): OfferState {

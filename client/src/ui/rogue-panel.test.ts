@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { ROGUE_RULES_V2, ROGUE_START_GRAPH, runWave, type ActiveCurse } from '@sdq/shared';
+import { ROGUE_RULES_V3, ROGUE_START_GRAPH, runWave, type ActiveCurse } from '@sdq/shared';
 import { setLocale } from '../i18n/locale';
 import { bottleneckText } from './rogue-panel';
 
 function wave(curses: ActiveCurse[]) {
-  return runWave(ROGUE_START_GRAPH, { seed: 1234, round: 4, curses, relics: [], bonusCapUsd: 0 }, ROGUE_RULES_V2, { withBottleneck: true });
+  return runWave(ROGUE_START_GRAPH, { seed: 1234, round: 3, curses, relics: [], bonusCapUsd: 0 }, ROGUE_RULES_V3, { withBottleneck: true });
 }
 
 const INDEX: ActiveCurse = { curseId: 'missing_index', tier: 1, targetNodeId: 'sql', since: 2 };

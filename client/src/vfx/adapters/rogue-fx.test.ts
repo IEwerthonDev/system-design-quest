@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRunCommand, CURRENT_RULES_ID, getRuleset, initialRun, ROGUE_START_GRAPH, type RunEvent, type RunState } from '@sdq/shared';
+import { CURRENT_RULES_ID, getRuleset, initialRun, playWave, ROGUE_START_GRAPH, type RunEvent, type RunState } from '@sdq/shared';
 import type { RogueChange, RogueController } from '../../rogue/rogue-controller';
 import type { FxEvent } from '../fx-events';
 import { mountRogueFx, woundCauses } from './rogue-fx';
@@ -7,7 +7,7 @@ import { mountRogueFx, woundCauses } from './rogue-fx';
 const rules = getRuleset(CURRENT_RULES_ID)!;
 
 function sealed(): RunState {
-  const step = applyRunCommand(initialRun(123, rules), { kind: 'seal', graph: ROGUE_START_GRAPH });
+  const step = playWave(initialRun(123, rules), ROGUE_START_GRAPH);
   if (!step.ok) throw new Error(step.code);
   return step.state;
 }
@@ -25,7 +25,7 @@ function harness(start: RunState) {
   const controller = { state: () => start, workingGraph: () => ROGUE_START_GRAPH, subscribe: (fn: (c: RogueChange) => void) => ((listener = fn), () => (listener = null)) } as unknown as RogueController;
   const out: FxEvent[] = [];
   const fx = mountRogueFx({ controller, emit: (e) => out.push(e), doc: document });
-  const push = (state: RunState, events: RunEvent[] = [], cause: RogueChange['cause'] = 'seal'): void => listener?.({ state, events, cause });
+  const push = (state: RunState, events: RunEvent[] = [], cause: RogueChange['cause'] = 'finish'): void => listener?.({ state, events, cause });
   return { out, push, fx };
 }
 

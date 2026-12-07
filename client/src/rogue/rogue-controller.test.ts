@@ -1,3 +1,4 @@
+import { playWaveNow } from './rogue-run.test-helper';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dailySeed, ROGUE_START_GRAPH, type ArchitectureGraph } from '@sdq/shared';
 import { initGameState } from '../test-hook';
@@ -61,10 +62,10 @@ describe('rogue controller (T15, RG-01)', () => {
 
   it('a run in progress survives a reload: the log is saved in sdq-rogue-run and replays to the same state', () => {
     const c = createRogueController({ start: { kind: 'free', seed: 42 }, mode: 'rogue', storage, trackFn });
-    expect(c.startWave(c.workingGraph()).ok).toBe(true);
+    expect(playWaveNow(c, c.workingGraph()).ok).toBe(true);
     const moved: ArchitectureGraph = { ...c.workingGraph(), nodes: c.workingGraph().nodes.map((n) => (n.type === 'app_server' ? { ...n, replicas: 3 } : n)) };
     c.saveDraft(moved);
-    expect(loadStoredRun(storage)?.commands).toHaveLength(1);
+    expect(loadStoredRun(storage)?.commands).toHaveLength(2);
 
     initGameState();
     const again = createRogueController({ start: { kind: 'resume' }, mode: 'rogue', storage, trackFn });
@@ -76,7 +77,7 @@ describe('rogue controller (T15, RG-01)', () => {
 
   it('opening the same seed again resumes the unfinished run instead of starting over', () => {
     const c = createRogueController({ start: { kind: 'free', seed: 7 }, mode: 'rogue', storage, trackFn });
-    c.startWave(c.workingGraph());
+    playWaveNow(c, c.workingGraph());
     const again = createRogueController({ start: { kind: 'free', seed: 7 }, mode: 'rogue', storage, trackFn });
     expect(again.resumed).toBe(true);
     expect(again.state().rounds).toHaveLength(1);
@@ -98,12 +99,12 @@ describe('rogue controller (T15, RG-01)', () => {
     c.subscribe((ch) => changes.push(ch.cause));
     const g = c.workingGraph();
     const forecast = c.forecast(g)!;
-    const result = c.startWave(g);
+    const result = playWaveNow(c, g);
     expect(result.ok).toBe(true);
     const wave = c.lastRound()!.wave;
     expect(forecast.outcome).toBe(wave.outcome);
     expect(forecast.damage.total).toBe(wave.damage.total);
-    expect(changes).toEqual(['seal']);
+    expect(changes).toEqual(['seal', 'finish']);
     expect(window.__GAME_STATE__.rogue).toMatchObject({ round: 2, lastWave: { round: 1, outcome: wave.outcome } });
   });
 
@@ -112,13 +113,58 @@ describe('rogue controller (T15, RG-01)', () => {
     const g = c.workingGraph();
     const withCache: ArchitectureGraph = { ...g, nodes: [...g.nodes, { id: 'cache', type: 'cache_redis', label: 'Cache', position: { x: 0, y: 200 } }] };
     expect(c.isLocked('cache_redis')).toBe(true);
-    expect(c.startWave(withCache)).toMatchObject({ ok: false, code: 'LOCKED_COMPONENT' });
+    expect(playWaveNow(c, withCache)).toMatchObject({ ok: false, code: 'LOCKED_COMPONENT' });
     expect(c.state().round).toBe(1);
   });
 
   it('telemetry: rogue_start carries the seed kind, never the free seed', () => {
     createRogueController({ start: { kind: 'free', seed: 31337 }, mode: 'rogue', storage, trackFn });
-    expect(trackFn).toHaveBeenCalledWith('rogue_start', { seedKind: 'free', rules: 'v2' });
+    expect(trackFn).toHaveBeenCalledWith('rogue_start', { seedKind: 'free', rules: 'v3' });
     expect(JSON.stringify(trackFn.mock.calls)).not.toContain('31337');
+  });
+
+  it('live wave: a fix at second t enters the log with t, a second change in the same second replaces it, and the reload resumes at the clock', () => {
+    const c = createRogueController({ start: { kind: 'free', seed: 61 }, mode: 'rogue', storage, trackFn });
+    const g = c.workingGraph();
+    expect(c.startWave(g).ok).toBe(true);
+    expect(c.status()).toBe('wave');
+    c.setWaveClock(12.6);
+    const more = (n: number): ArchitectureGraph => ({ ...g, nodes: g.nodes.map((x) => (x.type === 'app_server' ? { ...x, replicas: n } : x)) });
+    expect(c.changesWave({ ...g, nodes: g.nodes.map((x) => ({ ...x, position: { x: x.position.x + 5, y: 0 } })) })).toBe(false);
+    expect(c.changesWave(more(5))).toBe(true);
+    expect(c.editWave(more(5)).ok).toBe(true);
+    expect(c.editWave(more(6)).ok).toBe(true);
+    const edits = c.log().commands.filter((cmd) => cmd.kind === 'edit');
+    expect(edits).toHaveLength(1);
+    expect(edits[0]).toMatchObject({ kind: 'edit', at: 12 });
+    expect(c.timeline()!.map((e) => e.at)).toEqual([0, 12]);
+    c.setWaveClock(5);
+    expect(c.waveClock()).toBe(12.6);
+    c.setSpeed('fast');
+
+    initGameState();
+    const again = createRogueController({ start: { kind: 'resume' }, mode: 'rogue', storage, trackFn });
+    expect(again.status()).toBe('wave');
+    expect(Math.floor(again.waveClock())).toBe(12);
+    expect(again.speed()).toBe('fast');
+    expect(again.finishWave().ok).toBe(true);
+    expect(again.lastRound()!.wave.segments.some((s) => s.rev === 1)).toBe(true);
+    expect(again.speed()).toBe('fast');
+  });
+
+  it('the speed never changes the result: the same fixes at the same seconds give the same wave', () => {
+    const play = (speed: 'normal' | 'fast'): number => {
+      const store = new Map<string, string>();
+      const mem = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k), clear: () => store.clear(), key: () => null, length: 0 } as Storage;
+      const c = createRogueController({ start: { kind: 'free', seed: 62 }, mode: 'rogue', storage: mem, trackFn, testHook: false });
+      c.setSpeed(speed);
+      const g = c.workingGraph();
+      c.startWave(g);
+      c.setWaveClock(30);
+      c.editWave({ ...g, nodes: g.nodes.map((x) => (x.type === 'app_server' ? { ...x, replicas: 6 } : x)) });
+      c.finishWave();
+      return c.state().integrity.value * 100000 + c.state().spoils;
+    };
+    expect(play('fast')).toBe(play('normal'));
   });
 });

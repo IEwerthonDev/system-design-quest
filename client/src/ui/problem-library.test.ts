@@ -299,7 +299,7 @@ describe('problem library UI', () => {
 
   it('a saved run in progress shows "Continuar corrida" with its round', () => {
     recordCompletion('rate-limiter', 'PASS', 85, storage);
-    storage.setItem('sdq-rogue-run', JSON.stringify({ v: 1, rules: 'v2', seed: 9, mode: 'free', dailyDate: null, commands: [], draft: null }));
+    storage.setItem('sdq-rogue-run', JSON.stringify({ v: 1, rules: 'v3', seed: 9, mode: 'free', dailyDate: null, commands: [], draft: null }));
     const onSelect = vi.fn();
     mountProblemLibrary(container, { onSelect, skipAuthUi: true, ultimatumEnabled: true }, storage);
     const resume = q<HTMLButtonElement>('[data-testid="library-ultimatum-resume"]')!;

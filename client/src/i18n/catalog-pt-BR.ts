@@ -444,6 +444,8 @@ export const CATALOG_PT_BR: UiCatalog = {
   'shortcuts.pan': "Mover a vista",
   'shortcuts.panKeys': "Espaço + arrastar · botão do meio",
   'shortcuts.fit': "Enquadrar o desenho",
+  'shortcuts.waveSpeed': "Ultimato: iniciar a onda, depois acelerar / velocidade normal",
+  'shortcuts.wavePause': "Ultimato: pausar ou continuar a onda",
   'shortcuts.lock': "Travar ou destravar a edição",
   'shortcuts.map': "Minimapa",
   'shortcuts.search': "Buscar no Grimório",

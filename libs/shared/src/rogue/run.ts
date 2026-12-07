@@ -11,10 +11,10 @@ import { buildPrereqContext, matches } from './prereq';
 import { getRelic, type RelicId } from './relics';
 import { getRuleset, isCrossroadsRound, type Ruleset, type RulesetId } from './rules';
 import { finalScore, roundPoints, type RunResult } from './score';
-import { runWave, type OwnedRelic, type WaveResult } from './wave';
+import { runWaveTimeline, type OwnedRelic, type WaveTimelineEntry, type WaveResult } from './wave';
 
 export type RunMode = 'daily' | 'free';
-export type RunStatus = 'building' | 'crossroads' | 'blessing' | 'ended';
+export type RunStatus = 'building' | 'wave' | 'crossroads' | 'blessing' | 'ended';
 
 export interface RoundRecord {
   round: number;
@@ -50,10 +50,14 @@ export interface RunState {
   boonOffersMade: number;
   /** Sexta sem deploy: the next crossroads leaves danger × tier ≥ 4 out. */
   frozenNextOffer: boolean;
+  /** The wave being played (status `wave`): the drawing sealed at second 0 and every fix made during it. */
+  live: { timeline: WaveTimelineEntry[] } | null;
 }
 
 export type RunCommand =
   | { kind: 'seal'; graph: ArchitectureGraph }
+  | { kind: 'edit'; at: number; graph: ArchitectureGraph }
+  | { kind: 'finish' }
   | { kind: 'choose'; index: number; offered: CurseId[] }
   | { kind: 'reroll' }
   | { kind: 'cashout' }
@@ -62,7 +66,9 @@ export type RunCommand =
 
 export type RunEvent =
   | { type: 'RunStarted'; seed: number; mode: RunMode; rules: RulesetId }
-  | { type: 'RoundSealed'; round: number; nodes: number; costUsd: number }
+  | { type: 'WaveStarted'; round: number; nodes: number }
+  | { type: 'WaveEdited'; round: number; at: number; nodes: number }
+  | { type: 'RoundSealed'; round: number; nodes: number; costUsd: number; edits: number }
   | { type: 'WaveResolved'; round: number; outcome: 'clean' | 'wounded'; damage: number; points: number; bottleneck: string | null }
   | { type: 'IntegrityChanged'; from: number; to: number }
   | { type: 'CurseExpired'; curseId: CurseId }
@@ -86,6 +92,10 @@ export type RejectionCode =
   | 'NOT_AT_BLESSING'
   | 'BOON_MISMATCH'
   | 'NOT_BUILDING'
+  | 'NOT_IN_WAVE'
+  | 'EDIT_OUT_OF_WAVE'
+  | 'EDIT_OUT_OF_ORDER'
+  | 'TOO_MANY_EDITS'
   | 'LOCKED_COMPONENT'
   | 'VENDOR_FROZEN'
   | 'BOUND_ANCHOR_BROKEN'
@@ -161,6 +171,7 @@ export function initialRun(seed: number, rules: Ruleset, mode: RunMode = 'free',
     boonHistory: [],
     boonOffersMade: 0,
     frozenNextOffer: false,
+    live: null,
   };
 }
 
@@ -233,23 +244,62 @@ export function brokenAnchors(graph: ArchitectureGraph, curses: readonly ActiveC
   return curses.filter((c) => !matches(getCurse(c.curseId)!.prereq.anchor, ctx)).map((c) => c.curseId);
 }
 
-function seal(state: RunState, graphInput: unknown, rules: Ruleset): RunStep {
-  if (state.status !== 'building') return reject('NOT_BUILDING');
+/** A drawing the run accepts now: shape, unlocked runes, Fornecedor exclusivo and Juramento. */
+function acceptGraph(state: RunState, graphInput: unknown, rules: Ruleset): { ok: true; graph: ArchitectureGraph } | { ok: false; step: RunStep } {
   const checked = sealableGraph(graphInput, rules);
-  if (!checked.ok) return reject(checked.code);
+  if (!checked.ok) return { ok: false, step: reject(checked.code) };
   const graph = checked.graph;
   const locked = graph.nodes.find((n) => !state.unlocked.includes(n.type));
-  if (locked) return reject('LOCKED_COMPONENT', locked.type);
+  if (locked) return { ok: false, step: reject('LOCKED_COMPONENT', locked.type) };
   if (state.curses.some((c) => c.curseId === 'vendor_freeze') && state.lastGraph) {
     const known = new Set(state.lastGraph.nodes.map((n) => n.type));
     const fresh = graph.nodes.find((n) => !known.has(n.type));
-    if (fresh) return reject('VENDOR_FROZEN', fresh.type);
+    if (fresh) return { ok: false, step: reject('VENDOR_FROZEN', fresh.type) };
   }
   const broken = brokenAnchors(graph, state.curses);
-  if (broken.length > 0) return reject('BOUND_ANCHOR_BROKEN', broken[0]);
+  if (broken.length > 0) return { ok: false, step: reject('BOUND_ANCHOR_BROKEN', broken[0]) };
+  return { ok: true, graph };
+}
 
+/** "Iniciar onda": the drawing is sealed at second 0 and the wave starts; nothing is decided until `finish`. */
+function seal(state: RunState, graphInput: unknown, rules: Ruleset): RunStep {
+  if (state.status !== 'building') return reject('NOT_BUILDING');
+  const accepted = acceptGraph(state, graphInput, rules);
+  if (!accepted.ok) return accepted.step;
+  return {
+    ok: true,
+    state: { ...state, status: 'wave', live: { timeline: [{ at: 0, graph: accepted.graph }] } },
+    events: [{ type: 'WaveStarted', round: state.round, nodes: accepted.graph.nodes.length }],
+  };
+}
+
+/** A fix during the wave, at a whole game second: from then on the wave runs on this drawing. Same second = replaces. */
+function edit(state: RunState, cmd: Extract<RunCommand, { kind: 'edit' }>, rules: Ruleset): RunStep {
+  if (state.status !== 'wave' || !state.live) return reject('NOT_IN_WAVE');
+  const at = cmd.at;
+  if (typeof at !== 'number' || !Number.isInteger(at) || at < 0 || at >= rules.wave.seconds) return reject('EDIT_OUT_OF_WAVE');
+  const timeline = state.live.timeline;
+  const last = timeline[timeline.length - 1]!;
+  if (at < last.at) return reject('EDIT_OUT_OF_ORDER');
+  const replace = at === last.at;
+  if (!replace && timeline.length - 1 >= rules.live.maxEditsPerWave) return reject('TOO_MANY_EDITS');
+  const accepted = acceptGraph(state, cmd.graph, rules);
+  if (!accepted.ok) return accepted.step;
+  const entry: WaveTimelineEntry = { at, graph: accepted.graph };
+  return {
+    ok: true,
+    state: { ...state, live: { timeline: replace ? [...timeline.slice(0, -1), entry] : [...timeline, entry] } },
+    events: [{ type: 'WaveEdited', round: state.round, at, nodes: accepted.graph.nodes.length }],
+  };
+}
+
+/** The wave reached its last second: Integridade, Espólio and what comes next are settled from the whole timeline. */
+function finish(state: RunState, rules: Ruleset): RunStep {
+  if (state.status !== 'wave' || !state.live) return reject('NOT_IN_WAVE');
+  const timeline = state.live.timeline;
+  const graph = timeline[timeline.length - 1]!.graph;
   const round = state.round;
-  const wave = runWave(graph, { seed: state.seed, round, curses: state.curses, relics: state.relics, bonusCapUsd: state.bonusCapUsd }, rules, {
+  const wave = runWaveTimeline(timeline, { seed: state.seed, round, curses: state.curses, relics: state.relics, bonusCapUsd: state.bonusCapUsd }, rules, {
     withBottleneck: true,
     hooks: boonWaveHooks(state.boons, round, rules),
   });
@@ -259,7 +309,7 @@ function seal(state: RunState, graphInput: unknown, rules: Ruleset): RunStep {
   const from = state.integrity.value;
   const to = wave.outcome === 'clean' ? Math.min(state.integrity.max, from + rules.integrity.cleanRegen) : Math.max(0, from - damage);
   const events: RunEvent[] = [
-    { type: 'RoundSealed', round, nodes: graph.nodes.length, costUsd: wave.costUsd },
+    { type: 'RoundSealed', round, nodes: graph.nodes.length, costUsd: wave.costUsd, edits: timeline.length - 1 },
     { type: 'WaveResolved', round, outcome: wave.outcome, damage, points, bottleneck: wave.bottleneckLabel },
   ];
   if (rollback) events.push({ type: 'BoonConsumed', boonId: 'rollback', round });
@@ -274,6 +324,8 @@ function seal(state: RunState, graphInput: unknown, rules: Ruleset): RunStep {
 
   let next: RunState = {
     ...state,
+    status: 'building',
+    live: null,
     integrity: { ...state.integrity, value: to },
     curses: state.curses.filter((c) => !expired.includes(c)),
     boons: boonsLeft,
@@ -425,6 +477,10 @@ export function applyRunCommand(state: RunState, cmd: RunCommand): RunStep {
   switch (cmd?.kind) {
     case 'seal':
       return seal(state, cmd.graph, rules);
+    case 'edit':
+      return edit(state, cmd, rules);
+    case 'finish':
+      return finish(state, rules);
     case 'choose':
       return choose(state, cmd);
     case 'reroll':
@@ -438,4 +494,21 @@ export function applyRunCommand(state: RunState, cmd: RunCommand): RunStep {
     default:
       return reject('UNKNOWN_COMMAND');
   }
+}
+
+/** Seals the drawing and plays the whole wave with the given fixes (bots, recorded test runs). Events of both steps, in order. */
+export function playWave(state: RunState, graph: ArchitectureGraph, edits: readonly WaveTimelineEntry[] = []): RunStep {
+  const started = applyRunCommand(state, { kind: 'seal', graph });
+  if (!started.ok) return started;
+  let current = started.state;
+  const events = [...started.events];
+  for (const e of edits) {
+    const step = applyRunCommand(current, { kind: 'edit', at: e.at, graph: e.graph });
+    if (!step.ok) return step;
+    current = step.state;
+    events.push(...step.events);
+  }
+  const done = applyRunCommand(current, { kind: 'finish' });
+  if (!done.ok) return done;
+  return { ok: true, state: done.state, events: [...events, ...done.events] };
 }

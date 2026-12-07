@@ -1,3 +1,4 @@
+import { playWaveNow } from '../rogue/rogue-run.test-helper';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getCurse, ROGUE_START_GRAPH, type RunState } from '@sdq/shared';
 import { setLocale } from '../i18n/locale';
@@ -22,7 +23,7 @@ function memoryStorage(): Storage {
 
 function atCrossroads(seed: number): RogueController {
   const c = createRogueController({ start: { kind: 'free', seed }, mode: 'rogue', storage: memoryStorage(), testHook: false, trackFn: () => undefined });
-  while (c.status() === 'building') c.startWave(ROGUE_START_GRAPH);
+  while (c.status() === 'building') playWaveNow(c, ROGUE_START_GRAPH);
   expect(c.status()).toBe('crossroads');
   return c;
 }
@@ -238,7 +239,7 @@ describe('wave strip (T19)', () => {
 
   const recorded = () => {
     const c = createRogueController({ start: { kind: 'free', seed: 31 }, mode: 'rogue', storage: memoryStorage(), testHook: false, trackFn: () => undefined });
-    c.startWave(ROGUE_START_GRAPH);
+    playWaveNow(c, ROGUE_START_GRAPH);
     return { record: c.lastRound()!, state: c.state() };
   };
 
@@ -253,31 +254,33 @@ describe('wave strip (T19)', () => {
     expect(host.querySelector('[data-testid="rogue-wave-segments"] li')!.textContent).toMatch(/^0–\d+ s: .+, disponibilidade .+%, p99 \d+ ms · (folga|no limite|falhando)/);
   });
 
-  it('reduced motion shows the result at once', () => {
+  it('the result is on screen at once and done runs right away', () => {
     const { record, state } = recorded();
     const done = vi.fn();
-    const wave = mountRogueWave(host, { reducedMotion: () => true, lingerMs: 0 });
+    const wave = mountRogueWave(host, { reducedMotion: () => false, lingerMs: 0 });
     wave.play(record, state, done);
     expect(done).toHaveBeenCalledTimes(1);
     expect(host.querySelector('[data-testid="rogue-wave-outcome"]')!.textContent).toMatch(/^(Limpa · \+[\d.]+|Ferida · −\d+ · \+[\d.]+)$/);
     expect(wave.playing()).toBe(false);
   });
 
-  it('with motion the timeline runs for the set time, and "Ver resultado" jumps to the end', () => {
-    const { record, state } = recorded();
-    let fire: (() => void) | null = null;
-    const timer = { setTimeout: (fn: () => void) => ((fire = fn), 1), clearTimeout: () => void (fire = null) };
-    const done = vi.fn();
-    const wave = mountRogueWave(host, { reducedMotion: () => false, timer, lingerMs: 0, durationMs: 6000 });
-    wave.play(record, state, done);
-    expect(wave.playing()).toBe(true);
-    expect(done).not.toHaveBeenCalled();
-    expect(host.querySelector('[data-testid="rogue-wave-outcome"]')!.textContent).toBe('A onda está passando');
-    fire!();
-    expect(done).toHaveBeenCalledTimes(1);
-    wave.play(record, state, done);
-    host.querySelector<HTMLButtonElement>('[data-testid="rogue-wave-skip"]')!.click();
-    expect(done).toHaveBeenCalledTimes(2);
-    expect(host.querySelector('[data-testid="rogue-wave-close"]')).not.toBeNull();
+  it('before the wave the timeline marks the peaks of the profile; during it the playhead and the damage so far', () => {
+    const c = createRogueController({ start: { kind: 'free', seed: 31 }, mode: 'rogue', storage: memoryStorage(), testHook: false, trackFn: () => undefined });
+    const wave = mountRogueWave(host, { reducedMotion: () => true, lingerMs: 0 });
+    wave.setRules(c.rules);
+    const forecast = c.forecast(ROGUE_START_GRAPH)!;
+    wave.preview(forecast, 1);
+    const peaks = host.querySelectorAll('[data-testid="rogue-wave-mark-peak"]');
+    expect(peaks).toHaveLength(c.rules.wave.profile.filter((p) => p.peak).length);
+    expect((peaks[0] as HTMLElement).title).toMatch(/^0:\d\d · pico \+\d+%$/);
+    expect(host.querySelector('[data-testid="rogue-wave-track"]')!.getAttribute('aria-label')).toContain('pico');
+    wave.live({ wave: forecast, t: 30.4, soFar: { t: 30.4, budgetUsedPct: 0, p99BreachS: 0, costUsd: 300, damage: 0 }, paused: false, speed: 'fast' });
+    expect(host.querySelector('[data-testid="rogue-wave-clock"]')!.textContent).toBe('0:30 / 1:00');
+    expect(host.querySelector<HTMLElement>('[data-testid="rogue-wave-head"]')!.style.left).toBe('50%');
+    expect(host.querySelectorAll('.sdq-rwave__seg[data-future]').length).toBeGreaterThan(0);
+    expect(host.querySelector('[data-testid="rogue-wave-outcome"]')!.textContent).toBe('Segurando');
+    wave.live({ wave: forecast, t: 40, soFar: { t: 40, budgetUsedPct: 180, p99BreachS: 12, costUsd: 300, damage: 18 }, paused: true, speed: 'normal' });
+    expect(host.querySelector('[data-testid="rogue-wave-outcome"]')!.textContent).toBe('Dano até agora: 18');
+    expect(host.querySelector('[data-testid="rogue-wave-clock"]')!.textContent).toContain('pausada');
   });
 });

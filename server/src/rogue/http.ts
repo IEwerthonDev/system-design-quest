@@ -6,7 +6,8 @@ import { createKvRogueStore } from './kv-store';
 import { createRogueService, type RogueService } from './service';
 import type { RogueEntry } from './store';
 
-export const ROGUE_BODY_LIMIT = 256 * 1024;
+/** Room for a whole run with every fix of every live wave (each one carries the drawing). */
+export const ROGUE_BODY_LIMIT = 1024 * 1024;
 
 export interface RogueHttpResponse {
   status: number;
@@ -69,7 +70,7 @@ export async function handleRogueRequest(options: HandleRogueRequestOptions): Pr
     const authed = await requireAuthedUserWithNick(cookieFromHeaders(options.headers), env, options.authService, route);
     if (!authed.ok) return { status: authed.status, body: authed.body };
     user = authed.user;
-    if (bodySize(options) > ROGUE_BODY_LIMIT) return { status: 413, body: { error: 'Payload too large', message: 'Run logs are limited to 256 KB' } };
+    if (bodySize(options) > ROGUE_BODY_LIMIT) return { status: 413, body: { error: 'Payload too large', message: 'Run logs are limited to 1 MB' } };
   }
 
   let service: RogueService;

@@ -14,15 +14,28 @@ export interface RogueHud {
   strip: HTMLElement;
   /** "Iniciar onda": goes where Submeter goes (header, phone tab bar, landscape right hand). */
   action: HTMLElement;
+  /** The one time button: "Iniciar onda" before the wave, then "Acelerar" ↔ "Velocidade normal" while it runs. */
   actionButton: HTMLButtonElement;
+  /** Pause, next to it, only while the wave runs. */
+  pauseButton: HTMLButtonElement;
+  /** What the time button says and does (the reducer status decides the phase). */
+  setTime(time: RogueHudTime): void;
   /** "Carga da onda N (fixa)": takes the traffic controls' place in the simulation strip. */
   waveLoad: HTMLElement;
   render(state: RunState, cost: { costUsd: number; capUsd: number; rps: number } | null): void;
   destroy(): void;
 }
 
+export interface RogueHudTime {
+  phase: 'building' | 'wave' | 'idle';
+  speed: 'normal' | 'fast';
+  paused: boolean;
+}
+
 export interface RogueHudOptions {
+  /** The time button: starts the wave while building, toggles the speed while it runs. */
   onStartWave(): void;
+  onPause?(): void;
   onCurse(id: CurseId): void;
   /** A Bênção chip was activated (opens its detail). */
   onBoon?(id: BoonId): void;
@@ -103,6 +116,9 @@ function injectStyles(): void {
       z-index: 14;
     }
     html.sdq-rogue-on #blueprint-root { top: calc(var(--cv-top) + var(--cv-hud, 0px) + var(--cv-incident, 44px)) !important; }
+    html.sdq-rogue-live .sdq-sim-controls__start,
+    html.sdq-rogue-live .sdq-sim-controls__clock,
+    html.sdq-rogue-live .sdq-sim-controls__speed { display: none !important; }
     html.sdq-rogue-on .sdq-sim-controls__rps,
     html.sdq-rogue-on .sdq-sim-controls__field--traffic,
     html.sdq-rogue-on .sdq-sim-controls__field--rw { display: none !important; }
@@ -114,6 +130,21 @@ function injectStyles(): void {
     .sdq-submit-bar .sdq-submit-bar__button:disabled { opacity: 0.55; cursor: not-allowed; }
     .sdq-rogue-action .sdq-submit-bar__button { display: inline-flex; align-items: center; gap: 6px; }
     .sdq-rogue-action .sdq-submit-bar__button svg { width: 18px; height: 18px; }
+    .sdq-rogue-action { display: inline-flex; align-items: center; gap: 6px; }
+    .sdq-rogue-action .sdq-submit-bar__button { min-width: 150px; justify-content: center; }
+    html .sdq-submit-bar.sdq-rogue-action .sdq-submit-bar__button[data-time="fast"],
+    html .sdq-submit-bar.sdq-rogue-action .sdq-submit-bar__button[data-time="fast"]:hover:not(:disabled) { background: var(--g-stone); color: var(--g-bone); border: 2px solid var(--g-arcane-hi); }
+    html .sdq-submit-bar.sdq-rogue-action .sdq-submit-bar__button[data-time="fast"] svg { color: var(--g-arcane-hi); }
+    .sdq-rogue-time__pause {
+      flex: none; min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; padding: 0; box-sizing: border-box;
+      border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); background: var(--g-stone); color: var(--g-bone); cursor: pointer;
+    }
+    .sdq-rogue-time__pause[hidden] { display: none; }
+    .sdq-rogue-time__pause[data-paused="true"] { border-color: var(--g-warn); color: var(--g-warn); }
+    .sdq-rogue-time__pause:focus-visible { outline: 2px solid transparent; box-shadow: var(--g-focus); }
+    .sdq-rogue-time__pause svg { width: 20px; height: 20px; }
+    .sdq-cv-rhand .sdq-rogue-action { flex-direction: column; gap: 6px; }
+    .sdq-cv-rhand .sdq-rogue-action .sdq-submit-bar__button { min-width: 0; width: 100%; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 4px; }
     @media ${MQ.touch} {
       html.sdq-rogue-on { --cv-incident: 52px; }
       .sdq-app-notice--canvas .sdq-app-notice__close { min-width: 44px; min-height: 44px; }
@@ -196,10 +227,38 @@ export function mountRogueHud(statusSlot: HTMLElement, host: HTMLElement, option
   actionButton.type = 'button';
   actionButton.className = 'sdq-submit-bar__button';
   actionButton.setAttribute('data-testid', 'rogue-start-wave');
+  actionButton.setAttribute('aria-keyshortcuts', 'V');
   const actionLabel = document.createElement('span');
+  actionLabel.className = 'sdq-rogue-time__label';
   actionButton.append(uiIcon('play'), actionLabel);
   actionButton.addEventListener('click', () => options.onStartWave());
-  action.append(actionButton);
+  const pauseButton = document.createElement('button');
+  pauseButton.type = 'button';
+  pauseButton.className = 'sdq-rogue-time__pause';
+  pauseButton.setAttribute('data-testid', 'rogue-wave-pause');
+  pauseButton.setAttribute('aria-keyshortcuts', 'P');
+  pauseButton.hidden = true;
+  pauseButton.addEventListener('click', () => options.onPause?.());
+  action.append(pauseButton, actionButton);
+  let time: RogueHudTime = { phase: 'building', speed: 'normal', paused: false };
+  const paintTime = (): void => {
+    const wave = time.phase === 'wave';
+    const fast = wave && time.speed === 'fast';
+    const key = !wave ? 'rogue.startWave' : fast ? 'rogue.time.normal' : 'rogue.time.fast';
+    actionLabel.textContent = t(key);
+    actionButton.replaceChild(uiIcon(!wave ? 'play' : fast ? 'play' : 'fast'), actionButton.firstChild!);
+    actionButton.title = wave ? `${t(fast ? 'rogue.time.normalTitle' : 'rogue.time.fastTitle')} (V)` : '';
+    actionButton.dataset.time = !wave ? 'start' : fast ? 'fast' : 'normal';
+    action.dataset.phase = time.phase;
+    /* the wave has its own clock and speed: the canvas's Simular, clock and 1×/2×/5× step aside while it runs */
+    document.documentElement.classList.toggle('sdq-rogue-live', wave);
+    pauseButton.hidden = !wave;
+    pauseButton.dataset.paused = time.paused ? 'true' : 'false';
+    pauseButton.replaceChildren(uiIcon(time.paused ? 'play' : 'pause'));
+    const pauseText = t(time.paused ? 'rogue.time.resume' : 'rogue.time.pause');
+    pauseButton.setAttribute('aria-label', pauseText);
+    pauseButton.title = `${pauseText} (P)`;
+  };
 
   const waveLoad = document.createElement('div');
   waveLoad.className = 'sdq-rogue-load';
@@ -262,8 +321,11 @@ export function mountRogueHud(statusSlot: HTMLElement, host: HTMLElement, option
       purse.update(null, loc());
     }
 
-    actionLabel.textContent = t('rogue.startWave');
-    actionButton.disabled = state.status !== 'building';
+    if (state.status === 'wave') time = { ...time, phase: 'wave' };
+    else if (time.phase === 'wave') time = { ...time, phase: state.status === 'building' ? 'building' : 'idle', paused: false };
+    else time = { ...time, phase: state.status === 'building' ? 'building' : 'idle' };
+    paintTime();
+    actionButton.disabled = state.status !== 'building' && state.status !== 'wave';
     loadKey.textContent = tReplace('rogue.waveLoad', { n: state.round });
     loadValue.textContent = tReplace('rogue.waveLoadValue', { rps: fmtInt(rps), read: 80 });
 
@@ -327,15 +389,21 @@ export function mountRogueHud(statusSlot: HTMLElement, host: HTMLElement, option
     strip.replaceChildren(...rows);
   };
 
+  paintTime();
   return {
     root,
     strip,
     action,
     actionButton,
+    pauseButton,
+    setTime(next) {
+      time = next;
+      paintTime();
+    },
     waveLoad,
     render,
     destroy() {
-      document.documentElement.classList.remove('sdq-rogue-on', 'sdq-rogue-boons');
+      document.documentElement.classList.remove('sdq-rogue-on', 'sdq-rogue-boons', 'sdq-rogue-live');
       purse.destroy();
       root.remove();
       strip.remove();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ActiveCurse } from './effects';
-import { ROGUE_RULES_V2 as R } from './rules';
+import { loadAt, ROGUE_RULES_V3 as R } from './rules';
 import { budgetDamage, costDamage, finalScore, p99Damage, roundPoints, waveDamage } from './score';
 import { ROGUE_START_GRAPH } from './run';
 import { CACHED, START } from './test-graphs';
@@ -30,7 +30,7 @@ describe('runWave', () => {
     }
     expect(w.segments.filter((x) => x.active.includes('traffic_surge')).reduce((t, x) => t + x.t1 - x.t0, 0)).toBe(20);
     const surged = w.segments.find((x) => x.active.includes('traffic_surge'))!;
-    expect(surged.ingressRps).toBe(2 * 2100);
+    expect(surged.ingressRps).toBe(2 * Math.round(2100 * loadAt(surged.t0, R)));
   });
 
   it('the starting drawing, round 1, no curse: clean', () => {
@@ -49,15 +49,15 @@ describe('runWave', () => {
     expect(w.budgetUsedPct).toBeGreaterThan(100);
   });
 
-  it('the starting drawing, round 4 (3,050 RPS): wounded, App Server bottleneck, 60 s above the p99', () => {
+  it('the starting drawing, round 4 (3,050 RPS): wounded, App Server bottleneck, above the p99 from the end of the ramp on', () => {
     const w = runWave(ROGUE_START_GRAPH, state(4), R, { withBottleneck: true });
     expect(w.outcome).toBe('wounded');
     expect(w.bottleneckLabel).toBe('App Server');
-    expect(w.p99BreachS).toBe(60);
+    expect(w.p99BreachS).toBe(R.wave.seconds - R.wave.profile[0]!.to);
   });
 
   it('a curse that heats another node: the clean bottleneck stays App Server and the wave names SQL and the curse', () => {
-    const w = runWave(ROGUE_START_GRAPH, state(4, [{ curseId: 'missing_index', tier: 1, targetNodeId: 'sql', since: 2 }]), R, { withBottleneck: true });
+    const w = runWave(ROGUE_START_GRAPH, state(3, [{ curseId: 'missing_index', tier: 1, targetNodeId: 'sql', since: 2 }]), R, { withBottleneck: true });
     expect(w.bottleneckLabel).toBe('App Server');
     expect(w.bottleneckId).toBe('app');
     expect(w.peakNodeId).toBe('sql');

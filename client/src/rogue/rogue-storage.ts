@@ -12,7 +12,13 @@ export interface StoredRun {
   commands: RunCommand[];
   /** The drawing being built for the next wave; null = start from the last sealed one. */
   draft: ArchitectureGraph | null;
+  /** Game second the live wave had reached (a reload resumes there, paused). */
+  clock?: number;
+  /** Wave speed the player picked; kept for the whole run. */
+  speed?: WaveSpeed;
 }
+
+export type WaveSpeed = 'normal' | 'fast';
 
 function resolve(storage?: Storage): Storage | null {
   if (storage) return storage;
@@ -50,6 +56,8 @@ export function loadStoredRun(storage?: Storage): StoredRun | null {
       dailyDate: typeof parsed.dailyDate === 'string' ? parsed.dailyDate : null,
       commands: parsed.commands,
       draft: isGraph(parsed.draft) ? parsed.draft : null,
+      ...(typeof parsed.clock === 'number' && Number.isFinite(parsed.clock) && parsed.clock >= 0 ? { clock: parsed.clock } : {}),
+      ...(parsed.speed === 'fast' || parsed.speed === 'normal' ? { speed: parsed.speed } : {}),
     };
   } catch {
     return null;

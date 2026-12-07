@@ -24,7 +24,7 @@ export function randomSeed(): number {
 
 /**
  * Ultimato links (RG-01.3 and the share links of the end screen):
- * `?ultimato=<seed>`, `?ultimato=<seed>&rules=v2`, `?ultimato=daily&date=AAAA-MM-DD` (no date = today).
+ * `?ultimato=<seed>`, `?ultimato=<seed>&rules=v3`, `?ultimato=daily&date=AAAA-MM-DD` (no date = today).
  * A daily date that is not today plays that day's seed as a free run. `start` is null when the link is invalid.
  */
 export function readUltimatoParam(search: string, now: Date = new Date()): { present: false } | { present: true; raw: string; start: RogueStart | null } {

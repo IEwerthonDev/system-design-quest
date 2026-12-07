@@ -89,7 +89,7 @@ export interface RogueTestState {
   seed: number;
   mode: 'daily' | 'free';
   round: number;
-  status: 'building' | 'crossroads' | 'blessing' | 'ended';
+  status: 'building' | 'wave' | 'crossroads' | 'blessing' | 'ended';
   integrity: number;
   integrityMax: number;
   spoils: number;
@@ -104,6 +104,8 @@ export interface RogueTestState {
   lastWave: { round: number; outcome: 'clean' | 'wounded'; damage: number; points: number } | null;
   /** Node the Pato de borracha marks on the canvas (`data-duck`), while it acts. */
   duck?: string | null;
+  /** Live wave: game second reached, speed, pause and the fixes made so far (status `wave`). */
+  live?: { clock: number; speed: 'normal' | 'fast'; paused: boolean; edits: number; damageSoFar: number; resolved: string | null } | null;
 }
 
 declare global {

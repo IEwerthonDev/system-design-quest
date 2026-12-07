@@ -73,10 +73,10 @@ describe('api/rogue com a guarda padrão (AD-058)', () => {
     expect((await call(route, { method: 'POST', headers: { cookie, 'x-real-ip': '9.9.9.100' }, body: log })).statusCode).toBe(200);
   });
 
-  it('401 sem cookie e 413 acima de 256 KB', async () => {
+  it('401 sem cookie e 413 acima de 1 MB', async () => {
     const { route } = setup();
     expect((await call(route, { method: 'POST', body: {} })).statusCode).toBe(401);
-    expect((await call(route, { method: 'POST', headers: { 'content-length': String(256 * 1024 + 1) }, body: {} })).statusCode).toBe(413);
+    expect((await call(route, { method: 'POST', headers: { 'content-length': String(1024 * 1024 + 1) }, body: {} })).statusCode).toBe(413);
   });
 
   it('GET do ranking passa pela guarda de leitura com cache público', async () => {

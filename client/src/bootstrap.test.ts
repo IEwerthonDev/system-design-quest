@@ -1,3 +1,4 @@
+import { playWaveNow } from './rogue/rogue-run.test-helper';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bootstrapApp, clearAppUi } from './bootstrap';
 import { PREFERENCES_STORAGE_KEY, resetPreferences } from './storage/preferences';
@@ -349,7 +350,7 @@ describe('bootstrapApp', () => {
       at('?ultimato=78');
       expect(container.querySelector('[data-testid="ultimato-intro"]')).not.toBeNull();
       const rogue = vi.mocked(mountPhaseNavigation).mock.calls[0]![1]!.rogue!;
-      rogue.startWave(rogue.workingGraph());
+      playWaveNow(rogue, rogue.workingGraph());
       const left = container.querySelector<HTMLElement>('[data-testid="ultimato-intro"]');
       expect(left === null || left.dataset.leaving === 'true').toBe(true);
     });
