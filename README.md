@@ -1,6 +1,6 @@
 # Systems Grimoire
 
-[English](README.en.md) · **Jogar:** https://systems-grimoire.vercel.app
+[English](README.en.md) · **Jogar:** https://systems-grimoire.vercel.app · **Código:** https://github.com/IEwerthonDev/systems-grimoire · [Documentação técnica](docs/TECNICO.md)
 
 Jogo de system design no navegador. Você lê o pedido de um cliente, liga servidor, cache, fila e banco num canvas, e um simulador joga tráfego de verdade em cima do desenho: mostra latência, fila, erro, disponibilidade, custo por mês e o primeiro componente que satura. Grátis, sem login para jogar.
 
@@ -11,7 +11,7 @@ Jogo de system design no navegador. Você lê o pedido de um cliente, liga servi
 3. **Desenhe** no canvas: arraste componentes do Grimório, ligue com setas, ajuste réplicas e configurações (TTL do cache, partições da fila, réplica de leitura do banco...).
 4. **Simule** com a carga da missão e veja onde o desenho quebra. No modo Desastre, derrube um nó, corte a rede ou mande um pico e veja a cascata.
 5. **Submeta.** As metas da missão são checadas pelo motor (nunca por IA); o juiz dá nota, aponta o que falta e explica por quê. Missão cumprida ganha selo, XP e estrelas.
-6. **Ultimato**: depois de selar a segunda missão, um modo roguelike de 10 ondas de tráfego crescente. A cada duas ondas você escolhe 1 entre 3 maldições que combinam com o seu desenho (cada uma com recompensa), às vezes uma Bênção de dev, e decide se saca o Espólio ou arrisca mais.
+6. **Ultimato**: aberto desde o começo, um modo roguelike de 10 ondas de tráfego crescente. A cada duas ondas você escolhe 1 entre 3 maldições que combinam com o seu desenho (cada uma com recompensa), às vezes uma Bênção de dev, e decide se saca o Espólio ou arrisca mais.
 
 Também há Sandbox (desenho livre), versões do desenho para comparar, simulado de incidente com postmortem, modo entrevista de 45 minutos (sem dicas nem mentor) e um mentor de IA opcional. O mentor pode usar a sua própria chave, guardada num cofre isolado no navegador ([como funciona](docs/SECURITY-KEY-VAULT.md)).
 
@@ -62,6 +62,7 @@ tools/load/      # harness local e teste de carga
 
 ## Documentação
 
+- [Documentação técnica: stack, arquitetura, motor, juiz, segurança e testes](docs/TECNICO.md)
 - [Lançamento: limites do plano grátis e o que acontece no pico](docs/LANCAMENTO.md)
 - [Design: o grimório arcano](docs/design/DESIGN.md) e [marca](docs/design/MARCA.md)
 - [Missões v2](docs/design/MISSOES-V2.md) · [Balanceamento](docs/design/BALANCEAMENTO.md)

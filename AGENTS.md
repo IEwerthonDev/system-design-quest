@@ -4,6 +4,8 @@ Guidance for AI agents working in this repository.
 
 ## What this project is
 
+Production: https://systems-grimoire.vercel.app · Technical overview: [docs/TECNICO.md](docs/TECNICO.md)
+
 **Systems Grimoire** — a browser-based educational game for learning system design. Players read a client's request, estimate the load, draw the architecture on a 2D blueprint canvas (DOM cards + SVG edges with animated data flow), run the deterministic simulation and chaos, and get a verdict with improvement suggestions. The Ultimato is a roguelike run on top of the same engine.
 
 ## How we work
@@ -26,9 +28,9 @@ Read `.specs/STATE.md` before any architectural decision. Active `AD-NNN` entrie
 
 ## Git remote (SSH only)
 
-- Remote URL **must** use SSH: `git@github.com:IEwerthonDev/system-design-quest.git`
+- Remote URL **must** use SSH: `git@github.com:IEwerthonDev/systems-grimoire.git`
 - Do **not** switch `origin` to HTTPS; push/fetch/PR via SSH
-- Repo: https://github.com/IEwerthonDev/system-design-quest (browse only)
+- Repo: https://github.com/IEwerthonDev/systems-grimoire (browse only)
 
 ## Testing principles
 
