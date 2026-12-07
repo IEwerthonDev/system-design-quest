@@ -132,8 +132,9 @@ function injectStyles(): void {
     .sdq-rogue-action .sdq-submit-bar__button svg { width: 18px; height: 18px; }
     .sdq-rogue-action { display: inline-flex; align-items: center; gap: 6px; }
     .sdq-rogue-action .sdq-submit-bar__button { min-width: 150px; justify-content: center; }
-    .sdq-rogue-action .sdq-submit-bar__button[data-time="fast"] { background: var(--g-stone); color: var(--g-bone); border: 2px solid var(--g-arcane-hi); box-shadow: inset 0 0 0 1px var(--g-crypt); }
-    .sdq-rogue-action .sdq-submit-bar__button[data-time="fast"] svg { color: var(--g-arcane-hi); }
+    html .sdq-submit-bar.sdq-rogue-action .sdq-submit-bar__button[data-time="fast"],
+    html .sdq-submit-bar.sdq-rogue-action .sdq-submit-bar__button[data-time="fast"]:hover:not(:disabled) { background: var(--g-stone); color: var(--g-bone); border: 2px solid var(--g-arcane-hi); }
+    html .sdq-submit-bar.sdq-rogue-action .sdq-submit-bar__button[data-time="fast"] svg { color: var(--g-arcane-hi); }
     .sdq-rogue-time__pause {
       flex: none; min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; padding: 0; box-sizing: border-box;
       border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); background: var(--g-stone); color: var(--g-bone); cursor: pointer;
