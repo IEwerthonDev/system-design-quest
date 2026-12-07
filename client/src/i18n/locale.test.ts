@@ -76,3 +76,10 @@ describe('locale preference storage', () => {
     window.removeEventListener(LOCALE_CHANGE_EVENT, handler);
   });
 });
+
+describe('getLocale without storage', () => {
+  it('falls back to the default locale when storage throws', () => {
+    const broken = { getItem: () => { throw new Error('blocked'); } } as unknown as Storage;
+    expect(getLocale(broken)).toBe(DEFAULT_LOCALE);
+  });
+});

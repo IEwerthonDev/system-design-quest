@@ -27,7 +27,12 @@ export function applyDocumentLanguage(locale: Locale): void {
 }
 
 export function getLocale(storage?: Storage): Locale {
-  const raw = resolveStorage(storage).getItem(LOCALE_STORAGE_KEY);
+  let raw: string | null;
+  try {
+    raw = resolveStorage(storage).getItem(LOCALE_STORAGE_KEY);
+  } catch {
+    return DEFAULT_LOCALE;
+  }
   if (!raw || !isLocale(raw)) {
     return DEFAULT_LOCALE;
   }

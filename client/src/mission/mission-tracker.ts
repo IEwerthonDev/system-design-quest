@@ -90,7 +90,10 @@ export function createMissionTracker(options: MissionTrackerOptions): MissionTra
     };
   };
 
+  let destroyed = false;
+
   const flush = (first = false): void => {
+    if (destroyed) return;
     if (handle != null) {
       clock.clearTimeout(handle);
       handle = null;
@@ -121,6 +124,7 @@ export function createMissionTracker(options: MissionTrackerOptions): MissionTra
 
   return {
     schedule() {
+      if (destroyed) return;
       if (handle != null) clock.clearTimeout(handle);
       handle = clock.setTimeout(() => {
         handle = null;
@@ -130,6 +134,7 @@ export function createMissionTracker(options: MissionTrackerOptions): MissionTra
     flush: () => flush(),
     snapshot: () => current ?? compute(),
     destroy() {
+      destroyed = true;
       if (handle != null) clock.clearTimeout(handle);
       handle = null;
       if (getGameState().mission?.id === options.mission.id) getGameState().mission = null;
