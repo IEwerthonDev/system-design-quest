@@ -828,6 +828,9 @@ export function createDomStage(options: DomStageOptions): DomStage {
     announce(text, tone) {
       statusQueue.announce(text, tone);
     },
+    retract(text) {
+      statusQueue.retract(text);
+    },
     motion,
     fade,
     setPackets(on) {

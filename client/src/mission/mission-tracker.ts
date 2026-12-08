@@ -128,6 +128,8 @@ export function createMissionTracker(options: MissionTrackerOptions): MissionTra
       if (handle != null) clock.clearTimeout(handle);
       handle = clock.setTimeout(() => {
         handle = null;
+        /* the page (or a test's DOM) can be gone by the time the debounce fires */
+        if (destroyed || typeof window === 'undefined') return;
         flush();
       }, debounceMs);
     },

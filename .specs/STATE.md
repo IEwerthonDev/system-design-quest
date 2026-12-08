@@ -323,3 +323,11 @@ Feedback de jogadora: "não parece um jogo". A primeira impressão eram três te
 - **Estrela de planejamento.** `STARS_PER_MISSION` = 4 (3 da ficha + `PLAN_STAR_ID` = `plan`). `earnsPlanStar(estimateOk, contrato)`: contas certas (`estimateOk` do registro) e contrato ≥ `PLAN_STAR_MIN_CONTRACT` (80). Como as outras, só é gravada com a missão selada. Quadro passa a contar 20 estrelas; constelação e Céu completo pedem as 4.
 - **HUD de jogo.** O botão "Carga da missão" do dock ganhou a barra `horde-life`: quanto da horda o desenho segura (`capacityFactor` da avaliação da missão; vermelho < 50 %, âmbar, verde = segura tudo). Painel da direita começa fechado na prática e abre no primeiro cartão selecionado.
 - **Rótulos.** Simular → "Soltar a horda"/"Parar a horda"; Submeter → "Concluir missão" (EN: Release the horde / Stop the horde / Finish mission). "Nota" continua.
+
+### AD-115: Acertos de mobile e avisos depois do game feel (emenda AD-071 e AD-114)
+- **Painel Missão não pisca no celular.** O drawer nasce com `sdq-problem-drawer--boot` (sem transição) por 3 frames: o canvas reestiliza o drawer logo depois de montar (no celular vira folha de baixo) e a transição o fazia cruzar a tela fechado.
+- **Desenhos prontos seguem o fluxo.** `blueprint/flow-layout.ts` (`flowLayout`): cada nó uma camada depois do chamador mais fundo (300 entre camadas, 200 entre irmãos). Vale para a abertura em combate e para o Diagnóstico do dia (antes, a grade das fixtures deixava os cartões encostados no celular em pé). Os dois abrem enquadrados (`fitToView` em 80 e 450 ms).
+- **Aviso não sobrevive ao conserto.** `StatusQueue.retract(text)` / `Stage.retract` / `ctx.unsay`: o "Atenção" de um nó quente sai da linha de status e da fila quando o nó esfria ou quando o conserto da onda é reconhecido.
+- **Toast "Pode concluir a missão"** no canto de cima à direita do canvas em telas largas/deitadas, longe do desenho que o enquadrar centraliza. Em pé continua em faixa no topo.
+- **Cartão de combate** some ao sair do canvas (não cobre mais o resultado).
+- Conhecido e não causado aqui: `rogue-vfx` "efeitos ligados" às vezes não vê "Relíquia ganha" (falhou também com o código de antes desta mudança; com movimento reduzido passa).

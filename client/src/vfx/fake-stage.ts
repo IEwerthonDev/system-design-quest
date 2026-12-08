@@ -7,6 +7,7 @@ export interface FakeStage extends FxStage {
   marks: Map<string, NodeMark>;
   boardMarks: Map<string, BoardMark>;
   said: { text: string; tone: string }[];
+  retracted: string[];
   frames: number;
   lastSprites: number;
   packets: boolean;
@@ -20,6 +21,7 @@ export function createFakeStage(nodes: StageNode[] = [], edges: StageEdge[] = []
     marks: new Map(),
     boardMarks: new Map(),
     said: [],
+    retracted: [],
     frames: 0,
     lastSprites: 0,
     packets: false,
@@ -38,6 +40,7 @@ export function createFakeStage(nodes: StageNode[] = [], edges: StageEdge[] = []
       else stage.boardMarks.delete(`${kind}:${id}`);
     },
     announce: (text, tone) => void stage.said.push({ text, tone }),
+    retract: (text) => void stage.retracted.push(text),
     motion: (m) => void stage.motions.push(m),
     fade: (f) => void stage.fades.push(f),
     setPackets(on) {

@@ -63,6 +63,19 @@ describe('status-queue', () => {
     expect(h.shown).toEqual(['A', 'B']);
   });
 
+  it('um aviso que deixou de valer sai da linha e da fila na hora (o nó esfriou)', () => {
+    const h = harness();
+    h.q.announce('Atenção: App Server no limite.', 'bad');
+    h.advance(300);
+    h.q.retract('Atenção: App Server no limite.');
+    expect(h.visible()).toBe(false);
+    h.q.announce('A', 'info');
+    h.q.announce('Atenção: SQL no limite.', 'bad');
+    h.q.retract('Atenção: SQL no limite.');
+    h.advance(10_000);
+    expect(h.shown).toEqual(['Atenção: App Server no limite.', 'A']);
+  });
+
   it('fila curta: com muita coisa de uma vez, as mais antigas da espera saem', () => {
     const h = harness();
     for (const x of ['A', 'B', 'C', 'D', 'E']) h.q.announce(x, 'info');

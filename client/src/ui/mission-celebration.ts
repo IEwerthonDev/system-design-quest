@@ -52,6 +52,10 @@ function injectStyles(): void {
     .sdq-goal-toast b { color: var(--g-ok); font-weight: 700; }
     .sdq-goal-toast small { font: 500 13px var(--g-font-body); color: var(--g-ash); }
     @keyframes sdq-goal-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    /* wide screens: the top-right corner of the canvas, away from the drawing that fit-to-view centres */
+    @media (min-width: 901px), (orientation: landscape) {
+      html.sdq-cv-on .sdq-goal-toast { left: auto; right: calc(var(--cv-right, 0px) + 16px); transform: none; animation-name: sdq-goal-in-band; }
+    }
     @media (max-width: 900px) and (orientation: portrait) {
       .sdq-goal-toast { top: calc(var(--cv-top, 52px) + 8px); left: 12px; right: 12px; max-width: none; transform: none; animation-name: sdq-goal-in-band; }
     }

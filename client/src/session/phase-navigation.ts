@@ -100,6 +100,7 @@ import { mountComponentPanel } from '../ui/component-panel';
 import { mountLoadPopover } from '../ui/load-popover';
 import { mountPlanBonusCard } from '../ui/plan-bonus-card';
 import { showCombatIntro } from '../ui/combat-intro';
+import { flowLayout } from '../blueprint/flow-layout';
 import { mountBriefStep } from '../ui/brief-step';
 import { mountContractPanel } from '../ui/contract-panel';
 import { loadEstimates, saveEstimates } from '../storage/estimates';
@@ -320,8 +321,8 @@ export function mountPhaseNavigation(
   if (quickMission) {
     if (combatOpening) {
       const naive = MISSION_FIXTURES[`${quickMission.id}/bad`];
-      /* the sheet's fixture is packed in a grid for tests; on screen the request path reads left to right */
-      if (naive) setGraph({ ...structuredClone(naive), nodes: naive.nodes.map((node, i) => ({ ...structuredClone(node), position: { x: i * 380, y: 0 } })) });
+      /* the sheet's fixture is packed in a grid for tests; on screen it follows the request path */
+      if (naive) setGraph(flowLayout(structuredClone(naive)));
     }
     while (getSession()?.phase !== 'canvas') advancePhase();
   }
@@ -1036,6 +1037,7 @@ export function mountPhaseNavigation(
   };
   let refreshInspectorEmpty: () => void = () => undefined;
   let combatIntroShown = false;
+  let combatIntro: HTMLElement | null = null;
   /** Game HUD (AD-114): the horde bar under "Carga da missão" follows the drawing. */
   let syncHordeHud: () => void = () => undefined;
   const syncMissionChrome = (): void => {
@@ -1058,7 +1060,7 @@ export function mountPhaseNavigation(
       combatIntroShown = true;
       const held = snap.evaluation.gauges.find((g) => g.metric === 'capacityFactor')?.value ?? null;
       const burning = combatOpening && held != null && held < 1;
-      showCombatIntro(shell, {
+      combatIntro = showCombatIntro(shell, {
         title: burning ? t('combat.title') : null,
         body: burning
           ? tReplace(isTouchLayout() ? 'combat.bodyPhone' : 'combat.body', { pct: Math.round(Math.max(0, held) * 100) })
@@ -1912,7 +1914,11 @@ export function mountPhaseNavigation(
     canvasLayout.setPanelOpen(false);
     panelWaitsForSelection = true;
   }
-  if (combatOpening) window.setTimeout(() => blueprint?.fitToView(), 80);
+  /* prebuilt drawings (combat opening, daily diagnosis) open framed, so nothing starts off screen on a phone */
+  if (combatOpening || options.diagnosis) {
+    /* again once the side panels and the dock have settled, so the first frame never leaves a card cut off */
+    for (const ms of [80, 450]) window.setTimeout(() => shell.isConnected && blueprint?.fitToView(), ms);
+  }
   syncPanelTabs();
   syncConfigHost();
   const onLayoutResize = (): void => {
@@ -2146,6 +2152,10 @@ export function mountPhaseNavigation(
     const phase = session?.phase ?? 'briefing';
     const visibility = getPhaseLayerVisibility(phase);
     planCard?.refresh();
+    if (phase !== 'canvas' && combatIntro) {
+      combatIntro.remove();
+      combatIntro = null;
+    }
 
     if (phase !== lastTrackedPhase) {
       lastTrackedPhase = phase;

@@ -345,3 +345,17 @@ describe('EffectsDirector', () => {
     expect(again.stage.said.at(-1)?.text).toBe('Relíquia ganha: Disjuntor.');
   });
 });
+
+describe('heat warnings do not outlive the heat', () => {
+  it('a node that cools takes its "Atenção" line back', () => {
+    const { stage, director, advance } = setup();
+    director.emit(heat(96, 'hot'));
+    advance(200);
+    expect(stage.said.at(-1)?.tone).toBe('bad');
+    const warning = stage.said.at(-1)!.text;
+    director.emit(heat(40, 'cool'));
+    advance(200);
+    expect(stage.retracted).toContain(warning);
+  });
+});
+

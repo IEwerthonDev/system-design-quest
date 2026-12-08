@@ -15,6 +15,7 @@ import {
   type ProgressState,
   type V2MissionId,
 } from '@sdq/shared';
+import { flowLayout } from '../blueprint/flow-layout';
 
 /** Faults the Diagnóstico plants in a reference drawing (MISSOES-V2 §3.3). */
 export type DiagnosisFault = 'replica_short' | 'cache_off_path' | 'queue_no_consumer' | 'limit_too_high';
@@ -172,7 +173,7 @@ export function dailyDiagnosis(state: ProgressState, now: Date): DailyDiagnosis 
       faultNode: pick.node,
       disaster: pick.disaster,
       check: pick.check,
-      graph: pick.graph,
+      graph: flowLayout(pick.graph),
     };
   }
   throw new Error(`No diagnosis fault breaks ${missionId}`);

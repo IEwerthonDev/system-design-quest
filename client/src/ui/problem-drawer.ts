@@ -103,6 +103,9 @@ function injectStyles(): void {
     .sdq-problem-drawer--open {
       transform: translateX(0);
     }
+    /* the canvas layout restyles the drawer right after mount (phone: bottom sheet); without this the
+       closed drawer slides across the screen for a frame on the way between the two closed positions */
+    .sdq-problem-drawer.sdq-problem-drawer--boot { transition: none !important; }
     .sdq-problem-drawer__head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 4px 16px; }
     .sdq-problem-drawer__head h2 { flex: 1; margin: 0; font: 700 18px var(--g-font-body, inherit); color: var(--g-bone, inherit); }
     .sdq-problem-drawer__close {
@@ -272,6 +275,15 @@ export function mountProblemDrawer(container: HTMLElement, problem: Problem, opt
     root.setAttribute('aria-hidden', String(!next));
   };
   setOpen(false);
+  root.classList.add('sdq-problem-drawer--boot');
+  const settle = (frames: number): void => {
+    if (frames <= 0 || typeof requestAnimationFrame !== 'function') {
+      root.classList.remove('sdq-problem-drawer--boot');
+      return;
+    }
+    requestAnimationFrame(() => settle(frames - 1));
+  };
+  settle(3);
 
   tab.addEventListener('click', () => setOpen(!openState));
   closeBtn.addEventListener('click', () => {

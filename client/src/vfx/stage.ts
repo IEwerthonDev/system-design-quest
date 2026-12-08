@@ -84,6 +84,8 @@ export interface FxStage {
   setBoardMark(kind: BoardMark['kind'], id: string, mark: BoardMark | null, animate: boolean): void;
   /** The status line (`role="status"`): the same information the effect shows, in words. */
   announce(text: string, tone: 'info' | 'good' | 'bad'): void;
+  /** Takes back a line that is no longer true (it leaves the status line and its queue). */
+  retract(text: string): void;
   motion(motion: StageMotion): void;
   fade(fade: StageFade): void;
   /** Hides the SVG packets while the particle packets draw the traffic. */

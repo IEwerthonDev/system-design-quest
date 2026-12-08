@@ -64,6 +64,8 @@ export interface RecipeCtx {
   spawn(spec: ParticleSpec): void;
   burst(n: number, base: Omit<ParticleSpec, 'vx' | 'vy' | 'ttl' | 'size'>, o: BurstOptions): void;
   say(text: string, tone?: 'info' | 'good' | 'bad'): void;
+  /** Takes back a line said earlier that is no longer true. */
+  unsay(text: string): void;
   /** Follow-up event (a wave beat heating a node). */
   emit(event: FxEvent): void;
   /** Ends, at their final state, the recipes whose key starts with `prefix` (the wave was skipped). */
@@ -234,6 +236,7 @@ export function createEffectsDirector(options: DirectorOptions): EffectsDirector
         announced = text;
         stage.announce(text, tone);
       },
+      unsay: (text) => stage.retract(text),
       emit: (event) => emit(event),
       cut: (prefix) => {
         const hit = runs.filter((r) => r !== run && r.key.startsWith(prefix));

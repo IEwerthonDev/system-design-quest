@@ -78,6 +78,29 @@ function heatWords(e: Extract<FxEvent, { kind: 'node.heat' }>): string {
   return e.reason ? `${base} ${e.reason}` : base;
 }
 
+/** The warning each hot node put on the status line, so it can be taken back once the node cools. */
+const heatSaid = new Map<string, string>();
+
+function sayHeat(ctx: RecipeCtx, e: Extract<FxEvent, { kind: 'node.heat' }>): void {
+  if (e.level === 'hot' || e.level === 'saturated') {
+    const text = heatWords(e);
+    const before = heatSaid.get(e.nodeId);
+    if (before && before !== text) ctx.unsay(before);
+    heatSaid.set(e.nodeId, text);
+    ctx.say(text, 'bad');
+  } else {
+    unsayHeat(ctx, e.nodeId);
+  }
+}
+
+/** The node is fine now: its "Atenção" line must not linger after the fix. */
+function unsayHeat(ctx: RecipeCtx, nodeId: string): void {
+  const said = heatSaid.get(nodeId);
+  if (said === undefined) return;
+  heatSaid.delete(nodeId);
+  ctx.unsay(said);
+}
+
 export const RECIPES: RecipeMap = {
   'node.summoned': {
     priority: 2,
@@ -176,15 +199,13 @@ export const RECIPES: RecipeMap = {
     priority: 1,
     cost: 'M',
     play(ctx, e) {
-      const hot = e.level === 'hot' || e.level === 'saturated';
       ctx.ambient.setHeat(e.nodeId, e.level, e.utilization);
       ctx.stage.setMark(e.nodeId, 'heat', e.level === 'cool' ? null : { kind: 'heat', level: e.level, pct: pct(e.utilization), reason: e.reason, flag: e.flag === true }, true);
-      if (hot) ctx.say(heatWords(e), 'bad');
+      sayHeat(ctx, e);
     },
     reduced(ctx, e) {
-      const hot = e.level === 'hot' || e.level === 'saturated';
       ctx.stage.setMark(e.nodeId, 'heat', e.level === 'cool' ? null : { kind: 'heat', level: e.level, pct: pct(e.utilization), reason: e.reason, flag: e.flag === true }, false);
-      if (hot) ctx.say(heatWords(e), 'bad');
+      sayHeat(ctx, e);
     },
   },
 
@@ -520,11 +541,13 @@ export const RECIPES: RecipeMap = {
         ctx.burst(ctx.quality === 'low' ? 10 : 22, { x: c.x, y: node.box.y + node.box.h * 0.4, gy: -40, drag: 1, wobble: 16, color: FX_COLOR.rare, sizeEnd: 2 }, { speed: [20, 80], ttl: [0.6, 1.1], size: [5, 9], angle: -Math.PI / 2, spread: 1.2, jitter: node.box.w * 0.35 });
       }
       ctx.until(900);
+      unsayHeat(ctx, e.nodeId);
       ctx.say(e.text, 'good');
     },
     reduced(ctx, e) {
       ctx.stage.setMark(e.nodeId, 'heat', null, false);
       ctx.stage.setMark(e.nodeId, 'wound', null, false);
+      unsayHeat(ctx, e.nodeId);
       ctx.say(e.text, 'good');
     },
   },
