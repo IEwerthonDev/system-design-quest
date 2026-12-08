@@ -69,13 +69,13 @@ describe('i18n of design chrome', () => {
       getSettings: () => ({ ...DEFAULT_SIMULATION }),
       onChange: () => undefined,
     });
-    expect(host.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Simular');
+    expect(host.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Soltar a horda');
     expect(host.textContent).toContain('Tráfego');
     expect(host.textContent).toContain('Leitura/escrita');
     expect(host.querySelector('[data-testid="sim-traffic"]')?.getAttribute('aria-label')).toBe('Tráfego');
 
     setLocale('en');
-    expect(host.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Simulate');
+    expect(host.querySelector('[data-testid="sim-start"]')?.textContent).toBe('Release the horde');
     expect(host.querySelector('[data-testid="sim-read-ratio"]')?.getAttribute('aria-label')).toBe(
       'Read/write',
     );

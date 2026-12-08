@@ -44,16 +44,9 @@ test.describe('study session happy path', () => {
     await expect(page.getByTestId('problem-library')).toBeVisible();
     await page.getByTestId('problem-study-url-shortener').click();
 
-    await expect(page.getByTestId('briefing-panel')).toBeVisible();
-    await page.getByTestId('briefing-start').click();
-    if (await page.getByTestId('estimate-skip').isVisible()) await page.getByTestId('estimate-skip').click();
-
-    await expect(page.getByTestId('requirements-advance')).toBeVisible();
-    await page.getByTestId('requirements-advance').click();
-    // With no requirements listed, the first click shows the warning and the button becomes "Avançar mesmo assim".
-    if (await page.getByTestId('requirements-advance').isVisible()) {
-      await page.getByTestId('requirements-advance').click();
-    }
+    // AD-114: practice opens straight in the drawing; planning is a bonus behind the mission panel.
+    await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
+    await expect(page.getByTestId('plan-bonus')).toBeAttached();
 
     await expect(page.getByTestId('component-palette')).toBeVisible();
     await expect(page.getByTestId('submit-button')).toBeVisible();

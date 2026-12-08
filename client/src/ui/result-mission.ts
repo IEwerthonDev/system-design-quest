@@ -2,6 +2,8 @@ import {
   checkPredicate,
   CONTRACT_WEIGHT,
   componentDisplayName,
+  earnsPlanStar,
+  PLAN_STAR_ID,
   evaluateMission,
   getChaosEvent,
   isSealed,
@@ -34,6 +36,8 @@ export interface ResultMissionOptions {
   onStar(starId: string): number;
   /** Records a passed question; returns the XP it gave (0 when it was already answered). */
   onFollowUp(followUpId: string): number;
+  /** The napkin sums landed (this session or an earlier one): half of the planning star (AD-114). */
+  estimateOk?: boolean;
   getLocale?(): Locale;
 }
 
@@ -75,8 +79,9 @@ export function sealMissing(mission: Mission, status: SealStatus, locale: Locale
   const parts: string[] = [];
   if (status.gap.needsPass) {
     parts.push(status.gap.scoreShort > 0 ? tReplace('seal.missing.score', { n: status.gap.scoreShort }, locale) : t('seal.missing.pass', locale));
-    const lost = contract?.applicable ? Math.round((100 - contract.score) * CONTRACT_WEIGHT) : 0;
-    if (status.gap.scoreShort > 0 && lost > 0) parts.push(tReplace('seal.missing.contract', { n: lost }, locale));
+    /* AD-114: the contract only adds. When points are missing and it is not kept yet, say planning can help. */
+    const open = contract?.applicable ? Math.round((100 - contract.score) * CONTRACT_WEIGHT) : 0;
+    if (status.gap.scoreShort > 0 && open > 0) parts.push(t('seal.missing.contract', locale));
   }
   if (status.gap.objectiveOpen) parts.push(t('seal.missing.objective', locale));
   if (status.openSteps.length) {
@@ -192,21 +197,20 @@ export function renderResultMission(slot: HTMLElement, options: ResultMissionOpt
   const stars = document.createElement('ul');
   stars.className = 'sdq-rmission__stars';
   stars.setAttribute('data-testid', 'result-stars');
-  for (const b of mission.bonuses) {
-    const done = status.evaluation.bonuses.find((x) => x.id === b.id)?.done ?? false;
+  const starRow = (id: string, title: string, done: boolean): HTMLLIElement => {
     const li = document.createElement('li');
     li.dataset.done = String(done);
-    li.setAttribute('data-testid', `result-star-${b.id}`);
+    li.setAttribute('data-testid', `result-star-${id}`);
     const mark = document.createElement('span');
     mark.append(starIcon(done));
     const text = document.createElement('span');
-    text.textContent = b.title[loc];
+    text.textContent = title;
     li.append(mark, text);
     if (done && status.sealed) {
-      const gained = options.onStar(b.id);
+      const gained = options.onStar(id);
       const xp = document.createElement('span');
       xp.className = 'sdq-rmission__xp';
-      xp.setAttribute('data-testid', `result-star-xp-${b.id}`);
+      xp.setAttribute('data-testid', `result-star-xp-${id}`);
       xp.textContent = gained > 0 ? `+${gained} XP` : t('interviewer.earned');
       li.append(xp);
     } else {
@@ -215,10 +219,19 @@ export function renderResultMission(slot: HTMLElement, options: ResultMissionOpt
       sr.textContent = ` (${t(done ? 'goals.bonusDone' : 'goals.bonusOpen')})`;
       text.append(sr);
     }
-    stars.append(li);
+    return li;
+  };
+  for (const b of mission.bonuses) {
+    const done = status.evaluation.bonuses.find((x) => x.id === b.id)?.done ?? false;
+    stars.append(starRow(b.id, b.title[loc], done));
   }
+  const contract = options.result.contract;
+  const planDone =
+    options.earned.stars.includes(PLAN_STAR_ID) ||
+    earnsPlanStar(options.estimateOk === true, contract?.applicable ? contract.score : null);
+  stars.append(starRow(PLAN_STAR_ID, t('plan.star.title'), planDone));
   root.append(starsTitle, stars);
-  if (!status.sealed && status.evaluation.bonuses.some((b) => b.done)) {
+  if (!status.sealed && (planDone || status.evaluation.bonuses.some((b) => b.done))) {
     const note = document.createElement('p');
     note.className = 'sdq-rmission__note';
     note.textContent = t('interviewer.starsAfterSeal');

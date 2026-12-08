@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { MISSION_FIXTURES } from '../libs/shared/src/missions/fichas';
-import { PRINTS, routeStructuralJudge, unlockF2 } from './contract-support';
+import { openPlanning, PRINTS, routeStructuralJudge, unlockF2 } from './contract-support';
 
 const GREAT = MISSION_FIXTURES['rate-limiter/great']!;
 
@@ -9,12 +9,12 @@ test('passo único, carga da missão e prometido × entregue no toque', async ({
   await routeStructuralJudge(page);
   await page.goto('/play');
   await page.getByTestId('problem-study-rate-limiter').click();
+  await openPlanning(page);
   await expect(page.getByTestId('brief-step')).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
   const pills = page.locator('.sdq-brief-step__pill');
   for (let i = 0; i < (await pills.count()); i += 1) expect((await pills.nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await page.getByTestId('briefing-start').click();
   await page.getByTestId('estimate-input-replicas').fill('10');
   await page.getByTestId('estimate-continue').click();
   const chips = page.locator('[data-suggestion-text]');

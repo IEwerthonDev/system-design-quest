@@ -21,7 +21,7 @@ export const MODES_UI_PT_BR: Record<string, string> = {
   'seal.missing.objective': 'cumprir o objetivo da missão',
   'seal.missing.goal': 'a meta {goals}',
   'seal.missing.goals': 'as metas {goals}',
-  'seal.missing.contract': 'o contrato custou {n} pontos (veja Prometido × entregue)',
+  'seal.missing.contract': 'o planejamento ainda pode somar pontos (contas + requisitos, no painel da missão)',
   'xp.line.questHalf': 'Missão ({score} × metade de {base})',
   'xp.line.goals': 'Objetivo e metas ({met} de {total})',
 };
@@ -48,7 +48,7 @@ export const MODES_UI_EN: Record<string, string> = {
   'seal.missing.objective': 'the mission objective',
   'seal.missing.goal': 'the goal {goals}',
   'seal.missing.goals': 'the goals {goals}',
-  'seal.missing.contract': 'the contract cost {n} points (see Promised × delivered)',
+  'seal.missing.contract': 'planning can still add points (sums + requirements, in the mission panel)',
   'xp.line.questHalf': 'Quest ({score} × half of {base})',
   'xp.line.goals': 'Objective and goals ({met} of {total})',
 };

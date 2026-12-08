@@ -9,6 +9,11 @@ export interface LoadPopoverOptions {
   onMore?(): void;
   /** In a mission the load is the mission's: the button reads "Carga da missão" and shows its RPS. */
   missionRps?: () => number | null;
+  /**
+   * Game HUD (AD-114): how much of the horde the drawing holds, as the capacity factor at the mission load
+   * (1 = all of it). null while there is nothing to measure.
+   */
+  missionHeld?: () => number | null;
 }
 
 export interface LoadPopover {
@@ -30,6 +35,15 @@ function injectStyles(): void {
     .sdq-load__btn b { font: 600 14px var(--g-font-mono); color: var(--g-ash); }
     .sdq-load[data-mission="true"] { max-width: 100%; }
     .sdq-load[data-mission="true"] .sdq-load__btn { max-width: 100%; box-sizing: border-box; align-items: center; flex-wrap: wrap; column-gap: 8px; row-gap: 0; white-space: normal; text-align: left; border-color: var(--g-line-gold, var(--g-line-rune)); }
+    .sdq-load__life { flex-basis: 100%; display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; font: 600 12px var(--g-font-mono); color: var(--g-ash); font-variant-numeric: tabular-nums; }
+    .sdq-load__bar { position: relative; flex: 1 1 auto; min-width: 72px; height: 8px; border-radius: 999px; background: var(--g-stone); box-shadow: inset 0 0 0 1px var(--g-line-rune); overflow: hidden; }
+    .sdq-load__fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: var(--g-warn); transition: width 400ms ease-out, background-color 400ms; }
+    .sdq-load__life[data-state="low"] .sdq-load__fill { background: var(--g-hot); }
+    .sdq-load__life[data-state="ok"] .sdq-load__fill { background: var(--g-ok); }
+    .sdq-load__life[data-state="low"] { color: var(--g-hot); }
+    .sdq-load__life[data-state="ok"] { color: var(--g-ok); }
+    .sdq-load__life[hidden] { display: none; }
+    @media (prefers-reduced-motion: reduce) { .sdq-load__fill { transition: none; } }
     @media ${MQ.touch} { .sdq-load:not([data-mission="true"]) { display: none; } }
     @container cvdock (max-width: 760px) { .sdq-load:not([data-mission="true"]) { display: none; } }
   `;
@@ -55,7 +69,19 @@ export function mountLoadPopover(host: HTMLElement, opts: LoadPopoverOptions): L
   btn.setAttribute('data-testid', 'dock-load');
   const btnLabel = document.createElement('span');
   const btnValue = document.createElement('b');
-  btn.append(btnLabel, btnValue);
+  const life = document.createElement('span');
+  life.className = 'sdq-load__life';
+  life.setAttribute('data-testid', 'horde-life');
+  life.hidden = true;
+  const bar = document.createElement('span');
+  bar.className = 'sdq-load__bar';
+  bar.setAttribute('aria-hidden', 'true');
+  const fill = document.createElement('span');
+  fill.className = 'sdq-load__fill';
+  bar.append(fill);
+  const lifeText = document.createElement('span');
+  life.append(bar, lifeText);
+  btn.append(btnLabel, btnValue, life);
   root.append(btn);
   host.append(root);
 
@@ -65,9 +91,23 @@ export function mountLoadPopover(host: HTMLElement, opts: LoadPopoverOptions): L
     if (missionRps != null) {
       btnLabel.textContent = t('load.chip');
       btnValue.textContent = fmtRps(missionRps);
-      btn.setAttribute('aria-label', tReplace('load.chipAria', { rps: btnValue.textContent }));
+      const held = opts.missionHeld?.() ?? null;
+      let aria = tReplace('load.chipAria', { rps: btnValue.textContent });
+      if (held == null) {
+        life.hidden = true;
+      } else {
+        const share = Math.max(0, Math.min(1, held));
+        const pct = Math.round(share * 100);
+        life.hidden = false;
+        life.dataset.state = share >= 1 ? 'ok' : share < 0.5 ? 'low' : 'mid';
+        fill.style.width = `${pct}%`;
+        lifeText.textContent = share >= 1 ? t('hud.holdsAll') : tReplace('hud.holds', { pct });
+        aria = `${aria}. ${share >= 1 ? t('hud.holdsAll') : tReplace('hud.holdsAria', { held: fmtRps(missionRps * share), pct })}`;
+      }
+      btn.setAttribute('aria-label', aria);
       return;
     }
+    life.hidden = true;
     const s = opts.getSettings();
     btnLabel.textContent = t('canvas.load');
     btnValue.textContent = `${s.readRatio}/${100 - s.readRatio}`;

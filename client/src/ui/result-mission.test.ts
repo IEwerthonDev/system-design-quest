@@ -57,6 +57,24 @@ describe('interviewer questions and stars after the seal (M-16)', () => {
     expect([...(loadProgressState().quests['url-shortener']?.stars ?? [])].sort()).toEqual(F1.bonuses.map((b) => b.id).sort());
   });
 
+  it('AD-114: the planning star needs sums that landed and a kept contract; without planning it stays off', async () => {
+    await submit(GREAT, judged('PASS', 90));
+    expect(q('result-star-plan')?.dataset.done).toBe('false');
+    expect(loadProgressState().quests['url-shortener']?.stars ?? []).not.toContain('plan');
+    document.body.replaceChildren();
+    container = document.createElement('div');
+    document.body.append(container);
+    resetSessionStore();
+    const progress = JSON.parse(localStorage.getItem('sdq-progress') ?? '{}');
+    progress.quests['url-shortener'].estimateOk = true;
+    localStorage.setItem('sdq-progress', JSON.stringify(progress));
+    const contract = { applicable: true, clauses: [], skipped: [], suggestedTotal: 10, suggestedPicked: 9, decoysPicked: 0, score: 90 };
+    await submit(GREAT, { ...judged('PASS', 92), contract });
+    expect(q('result-star-plan')?.dataset.done).toBe('true');
+    expect(q('result-star-xp-plan')?.textContent).toBe('+15 XP');
+    expect(loadProgressState().quests['url-shortener']?.stars).toContain('plan');
+  });
+
   it('each question applies its setup, checks the design, and gives XP only once', async () => {
     await submit(GREAT, judged('PASS', 90));
     const passing = F1.followUps.filter((fu) => checkPredicate(F1.workload, GREAT, fu.check).ok);
@@ -102,10 +120,10 @@ describe('interviewer questions and stars after the seal (M-16)', () => {
     expect(loadProgressState().achievements.first_seal).toBeUndefined();
   });
 
-  it('AD-068: the contract is no seal goal; when points are missing the seal line says what it cost', async () => {
+  it('AD-068/AD-114: the contract is no seal goal; when points are missing the seal line says planning can add', async () => {
     const contract = { applicable: true, clauses: [], skipped: [], suggestedTotal: 10, suggestedPicked: 6, decoysPicked: 1, score: 40 };
     await submit(GREAT, { ...judged('PARTIAL', 76), contract });
-    expect(q('result-seal')?.textContent).toBe('Quase selado. Ainda falta: 4 pontos pra nota 80; o contrato custou 15 pontos (veja Prometido × entregue).');
+    expect(q('result-seal')?.textContent).toBe('Quase selado. Ainda falta: 4 pontos pra nota 80; o planejamento ainda pode somar pontos (contas + requisitos, no painel da missão).');
   });
 
   it('AD-068: a PASS ≥ 80 with every goal seals even with a contract below 100', async () => {

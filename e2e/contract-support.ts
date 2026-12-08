@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { evaluateStructuralRubric } from '../libs/shared/src/judge/evaluate-structural-rubric';
 import { combineJudgeScore } from '../libs/shared/src/judge/combine-score';
 import { applyVerdictRules } from '../libs/shared/src/judge/apply-verdict';
@@ -50,4 +50,24 @@ export async function unlockF2(page: Page): Promise<void> {
       /* sandboxed frame */
     }
   });
+}
+
+/** AD-114: practice opens on the canvas; the sums and requirements are the plan bonus behind the mission panel. */
+export async function openPlanning(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
+  const open = page.getByTestId('plan-bonus-open');
+  const visible = (ms: number) => open.waitFor({ state: 'visible', timeout: ms }).then(() => true, () => false);
+  // on touch layouts the Missão sheet shows for a frame while the canvas settles, then closes
+  await page.waitForTimeout(600);
+  if (!(await open.isVisible())) {
+    const opener = page
+      .locator('[data-testid="tabbar-mission"]:visible, [data-testid="canvas-land-mission"]:visible, [data-testid="canvas-left-mission"]:visible')
+      .first();
+    await opener.waitFor();
+    await opener.click();
+    if (!(await visible(3000))) await page.getByTestId('mission-tab-goals').click();
+  }
+  await open.scrollIntoViewIfNeeded();
+  await open.click();
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('estimate');
 }

@@ -24,10 +24,7 @@ async function openMission(page: Page) {
   });
   await page.goto('/play');
   await page.getByTestId('problem-study-rate-limiter').click();
-  await page.getByTestId('briefing-start').click();
-  if (await page.getByTestId('estimate-skip').isVisible()) await page.getByTestId('estimate-skip').click();
-  await page.getByTestId('requirements-advance').click();
-  if (await page.getByTestId('requirements-advance').isVisible()) await page.getByTestId('requirements-advance').click();
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
   await expect(page.getByTestId('component-palette')).toBeAttached();
 }
 

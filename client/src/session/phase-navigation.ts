@@ -8,6 +8,7 @@ import {
   evaluateCostBudget,
   levelOf,
   BUDGET_REFERENCE_GRAPHS,
+  MISSION_FIXTURES,
   summarizeIncident,
   type IncidentState,
   questXpPreview,
@@ -97,6 +98,8 @@ import { mountIncidentBanner, mountIncidentPanel } from '../ui/incident-panel';
 import { mountPostmortemForm } from '../ui/postmortem-form';
 import { mountComponentPanel } from '../ui/component-panel';
 import { mountLoadPopover } from '../ui/load-popover';
+import { mountPlanBonusCard } from '../ui/plan-bonus-card';
+import { showCombatIntro } from '../ui/combat-intro';
 import { mountBriefStep } from '../ui/brief-step';
 import { mountContractPanel } from '../ui/contract-panel';
 import { loadEstimates, saveEstimates } from '../storage/estimates';
@@ -205,6 +208,12 @@ export interface MountPhaseNavigationOptions {
   now?: () => number;
   /** Timer seam for the mission goals debounce and the idle nudge (tests). */
   missionClock?: MissionClock;
+  /**
+   * Game feel (AD-114): a new practice mission opens straight in the drawing, with planning (sums +
+   * requirements) as an optional bonus. The F1 tutorial opens in combat: the naive design already under
+   * the horde. Interviews keep the classic order (ask → sums → requirements → drawing).
+   */
+  quickStart?: boolean;
 }
 
 export interface PhaseNavigation {
@@ -305,6 +314,18 @@ export function mountPhaseNavigation(
     );
   }
 
+  const quickMission = !options.draft && !options.designSession && options.quickStart === true && mode === 'study' && !isSandbox ? getMission(problemId) : undefined;
+  /** The guided F1 tutorial opens in combat (AD-114): the reference "bad" drawing, already failing under the horde. */
+  const combatOpening = Boolean(quickMission && guidedMode && problem.isTutorial);
+  if (quickMission) {
+    if (combatOpening) {
+      const naive = MISSION_FIXTURES[`${quickMission.id}/bad`];
+      /* the sheet's fixture is packed in a grid for tests; on screen the request path reads left to right */
+      if (naive) setGraph({ ...structuredClone(naive), nodes: naive.nodes.map((node, i) => ({ ...structuredClone(node), position: { x: i * 380, y: 0 } })) });
+    }
+    while (getSession()?.phase !== 'canvas') advancePhase();
+  }
+
   let latestFindings: ArchitectureFinding[] = [];
   const canvasLayoutRef: { current: CanvasLayout | null } = { current: null };
   let budgetPurse: BudgetPurse | null = null;
@@ -334,6 +355,10 @@ export function mountPhaseNavigation(
   if (lockedMission) {
     const fix = missionSimulationFix(getGraph(), lockedMission);
     if (fix) setGraph({ ...getGraph(), simulation: fix });
+    if (combatOpening) {
+      const sim = getGraph().simulation;
+      if (sim) setGraph({ ...getGraph(), simulation: { ...sim, running: true } });
+    }
   }
   if (bootBlueprint) {
     bootBlueprint.setGraph(getGraph());
@@ -915,8 +940,29 @@ export function mountPhaseNavigation(
     : null;
   const contractPanel = contract ? mountContractPanel() : null;
   const goalsHost = document.createElement('div');
-  if (contractPanel) goalsHost.append(contractPanel.root);
-  if (missionPanel) goalsHost.append(missionPanel.root);
+  /* AD-114: planning is a bonus, so in practice the goals come first and the contract sits under the plan card. */
+  const planCard =
+    mission && !isInterview
+      ? mountPlanBonusCard({
+          onPlan: () => {
+            const target = hasEstimate ? 'estimate' : 'requirements';
+            while (getSession()?.phase !== target && getSession()?.phase !== 'briefing') goBackPhase();
+            sync();
+          },
+          hasPlan: () => {
+            const r = getRequirements();
+            return r.functional.length + r.nonFunctional.length > 0;
+          },
+        })
+      : null;
+  if (planCard) {
+    if (missionPanel) goalsHost.append(missionPanel.root);
+    goalsHost.append(planCard.root);
+    if (contractPanel) goalsHost.append(contractPanel.root);
+  } else {
+    if (contractPanel) goalsHost.append(contractPanel.root);
+    if (missionPanel) goalsHost.append(missionPanel.root);
+  }
   const flashFocus = (el: Element | null | undefined): void => {
     if (!el) return;
     for (const old of document.querySelectorAll('[data-mission-focus]')) old.removeAttribute('data-mission-focus');
@@ -989,6 +1035,9 @@ export function mountPhaseNavigation(
     tutorialTarget = target;
   };
   let refreshInspectorEmpty: () => void = () => undefined;
+  let combatIntroShown = false;
+  /** Game HUD (AD-114): the horde bar under "Carga da missão" follows the drawing. */
+  let syncHordeHud: () => void = () => undefined;
   const syncMissionChrome = (): void => {
     const layout = canvasLayoutRef.current;
     const snap = lastMissionSnap;
@@ -1004,6 +1053,19 @@ export function mountPhaseNavigation(
     lastMissionSnap = snap;
     missionPanel?.render(snap, change.newlyDone);
     syncMissionChrome();
+    syncHordeHud();
+    if (quickMission && !combatIntroShown && getSession()?.phase === 'canvas') {
+      combatIntroShown = true;
+      const held = snap.evaluation.gauges.find((g) => g.metric === 'capacityFactor')?.value ?? null;
+      const burning = combatOpening && held != null && held < 1;
+      showCombatIntro(shell, {
+        title: burning ? t('combat.title') : null,
+        body: burning
+          ? tReplace(isTouchLayout() ? 'combat.bodyPhone' : 'combat.body', { pct: Math.round(Math.max(0, held) * 100) })
+          : t(isTouchLayout() ? 'combat.bodyEmptyPhone' : 'combat.bodyEmpty'),
+        timeoutMs: 12000,
+      });
+    }
     if (tutorial) {
       setGuidedStep(snap.evaluation.currentStepId);
       if (getSession()?.phase === 'canvas') pointTutorial();
@@ -1725,6 +1787,10 @@ export function mountPhaseNavigation(
     ? mountLoadPopover(document.createElement('div'), {
         getSettings: () => getGraph().simulation ?? { ...DEFAULT_SIMULATION },
         missionRps: () => lockedMission?.workload.totalRps ?? null,
+        missionHeld: () => {
+          if (!lockedMission || getGraph().nodes.length === 0) return null;
+          return lastMissionSnap?.evaluation.gauges.find((g) => g.metric === 'capacityFactor')?.value ?? null;
+        },
         onMore: workloadPanel
           ? () => {
               canvasLayout.setPanelOpen(true);
@@ -1738,6 +1804,7 @@ export function mountPhaseNavigation(
   if (loadPopover) {
     simControls.root.after(loadPopover.root);
     canvasLayout.attachLoad(loadPopover.root);
+    syncHordeHud = () => loadPopover.sync();
   }
   let selectedComponent: string | null = null;
   refreshInspectorEmpty = () => {
@@ -1792,6 +1859,7 @@ export function mountPhaseNavigation(
     window.addEventListener('pointerup', onUp, true);
     window.addEventListener('pointercancel', onUp, true);
   };
+  let panelWaitsForSelection = false;
   const unbindSelection =
     componentPanel && blueprint?.onSelectionChange
       ? blueprint.onSelectionChange((nodeId) => {
@@ -1813,6 +1881,11 @@ export function mountPhaseNavigation(
             return;
           }
           if (nodeId) syncPanelTabs();
+          /* AD-114: the right panel starts closed in a quick mission and opens with the first selected card. */
+          if (nodeId && panelWaitsForSelection && !isPhoneLayout()) {
+            panelWaitsForSelection = false;
+            canvasLayout.setPanelOpen(true);
+          }
           if (!canvasLayout.isPanelOpen() || (incident?.isActive() ?? false)) {
             if (!nodeId) syncPanelTabs();
             return;
@@ -1835,6 +1908,11 @@ export function mountPhaseNavigation(
     canvasLayout.selectTab('rogue');
     window.setTimeout(() => blueprint?.fitToView(), 80);
   } else if (componentPanel) canvasLayout.selectTab('inspector');
+  if (quickMission && !isPhoneLayout()) {
+    canvasLayout.setPanelOpen(false);
+    panelWaitsForSelection = true;
+  }
+  if (combatOpening) window.setTimeout(() => blueprint?.fitToView(), 80);
   syncPanelTabs();
   syncConfigHost();
   const onLayoutResize = (): void => {
@@ -2067,6 +2145,7 @@ export function mountPhaseNavigation(
     const session = getSession();
     const phase = session?.phase ?? 'briefing';
     const visibility = getPhaseLayerVisibility(phase);
+    planCard?.refresh();
 
     if (phase !== lastTrackedPhase) {
       lastTrackedPhase = phase;
@@ -2202,6 +2281,7 @@ export function mountPhaseNavigation(
           graph: getGraph(),
           result: judgeResult,
           earned: { stars: record?.stars ?? [], followUps: record?.followUps ?? [] },
+          estimateOk: record?.estimateOk === true,
           onStar: (starId) => gain({ kind: 'star', problemId, starId, at: new Date(now()).toISOString() }),
           onFollowUp: (followUpId) => gain({ kind: 'followUp', problemId, followUpId, at: new Date(now()).toISOString() }),
         });

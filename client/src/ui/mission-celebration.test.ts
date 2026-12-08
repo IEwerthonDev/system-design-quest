@@ -46,7 +46,7 @@ describe('goal celebration (M-14)', () => {
     expect(q('mission-step-cache')!.querySelector('[data-fresh="true"]')).not.toBeNull();
   });
 
-  it('meeting the objective says "Pronto para Submeter"; a reopened goal does not celebrate twice', () => {
+  it('meeting the objective says "Pode concluir a missão"; a reopened goal does not celebrate twice', () => {
     vi.spyOn(gameSounds, 'playGameSound').mockImplementation(() => undefined);
     mountPhaseNavigation(container, { problemId: 'url-shortener', mode: 'study', missionClock: clock });
     toCanvas(container);
@@ -54,8 +54,8 @@ describe('goal celebration (M-14)', () => {
     clock.advance(250);
     setGraph(GREAT);
     clock.advance(250);
-    expect(q('goal-announcer')!.textContent).toBe('Meta 4 de 5 cumprida: Lembrar o que é lido. Pronto para Submeter.');
-    expect(q('goal-toast')!.textContent).toContain('Pronto para Submeter');
+    expect(q('goal-announcer')!.textContent).toBe('Meta 4 de 5 cumprida: Lembrar o que é lido. Pode concluir a missão.');
+    expect(q('goal-toast')!.textContent).toContain('Pode concluir a missão');
     clock.advance(TOAST_MS);
     expect(q('goal-toast')!.hidden).toBe(true);
 

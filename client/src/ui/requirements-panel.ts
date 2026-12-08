@@ -6,7 +6,7 @@ export const SHORT_REQUIREMENT_MESSAGE = `Digite pelo menos ${MIN_REQUIREMENT_LE
 const shortRequirementMessage = (): string => tReplace('req.short', { n: MIN_REQUIREMENT_LENGTH });
 
 export const EMPTY_REQUIREMENTS_WARNING =
-  'Falta requisito em uma das listas. O que você promete aqui vira meta no canvas e vale 25 % da nota; sem promessa, essa parte fica zerada.';
+  'Falta requisito em uma das listas. O que você promete aqui vira meta no canvas; cumprido, sobe a nota e vale a estrela de planejamento.';
 
 
 export type RequirementKind = 'functional' | 'nonFunctional';

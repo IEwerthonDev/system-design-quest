@@ -35,10 +35,13 @@ async function shot(page: Page, name: string): Promise<void> {
 async function toCanvas(page: Page, action: string): Promise<void> {
   await page.goto('/play');
   await page.getByTestId(action).click();
-  await page.getByTestId('briefing-start').click();
-  await page.getByTestId('estimate-skip').click();
-  await page.getByTestId('requirements-advance').click();
-  if (await page.getByTestId('requirements-advance').isVisible()) await page.getByTestId('requirements-advance').click();
+  if (action.startsWith('problem-interview-')) {
+    // AD-114: the interview keeps the classic order (ask → sums → requirements → drawing).
+    await page.getByTestId('briefing-start').click();
+    await page.getByTestId('estimate-skip').click();
+    await page.getByTestId('requirements-advance').click();
+    if (await page.getByTestId('requirements-advance').isVisible()) await page.getByTestId('requirements-advance').click();
+  }
   await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
 }
 

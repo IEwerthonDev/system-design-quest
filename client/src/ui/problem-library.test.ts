@@ -140,9 +140,9 @@ describe('problem library UI', () => {
     mountProblemLibrary(container, { onSelect: () => undefined, skipAuthUi: true }, storage);
     const stars = q('[data-testid="problem-stars-url-shortener"]')!;
     expect(stars.dataset.earned).toBe('2');
-    expect(stars.getAttribute('aria-label')).toBe('2 de 3 estrelas');
-    expect(stars.querySelectorAll('.sdq-library__star--off')).toHaveLength(1);
-    expect(q('[data-testid="library-total-progress"]')!.textContent).toBe('1 de 5 seladas · 2 de 15 estrelas');
+    expect(stars.getAttribute('aria-label')).toBe('2 de 4 estrelas');
+    expect(stars.querySelectorAll('.sdq-library__star--off')).toHaveLength(2);
+    expect(q('[data-testid="library-total-progress"]')!.textContent).toBe('1 de 5 seladas · 2 de 20 estrelas');
   });
 
   it('starts the guided tutorial on the first visit; practice without the guide is the other button', () => {

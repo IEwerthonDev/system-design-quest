@@ -161,6 +161,7 @@ function startGame(
     mode: selection.mode,
     guidedMode: selection.guided === true,
     startIncident: selection.incident === true,
+    quickStart: true,
     storage: optionsStorage,
     onExitToLibrary: () => returnHome(container, blueprintHost, preferences),
     onStartProblem: (id, nextMode) => restartWith(container, blueprintHost, preferences, id, nextMode),

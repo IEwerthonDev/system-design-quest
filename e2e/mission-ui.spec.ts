@@ -14,11 +14,7 @@ async function toCanvas(page: Page) {
   });
   await page.goto('/play');
   await page.getByTestId('problem-study-url-shortener').click();
-  await page.getByTestId('briefing-start').click();
-  await expect(page.getByTestId('estimate-panel')).toBeVisible();
-  await page.getByTestId('estimate-skip').click();
-  await page.getByTestId('requirements-advance').click();
-  if (await page.getByTestId('requirements-advance').isVisible()) await page.getByTestId('requirements-advance').click();
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
   await expect(page.getByTestId('canvas-hud')).toBeVisible();
 }
 
@@ -35,7 +31,7 @@ test.describe('mission UI', () => {
     await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), GREAT);
     await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.mission?.done.length)).toBe(5);
     expect(await page.evaluate(() => window.__GAME_STATE__.mission?.currentStepId)).toBeNull();
-    await expect(page.getByTestId('goal-toast')).toContainText('Pronto para Submeter');
+    await expect(page.getByTestId('goal-toast')).toContainText('Pode concluir a missão');
     await page.evaluate(() => (document.querySelector('[data-testid=submit-button]') as HTMLButtonElement).click());
     await expect(page.getByTestId('result-seal')).toHaveAttribute('data-sealed', 'true');
     await expect(page.getByTestId('interviewer-questions')).toBeVisible();

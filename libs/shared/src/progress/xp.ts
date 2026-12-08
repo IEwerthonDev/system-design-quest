@@ -13,7 +13,16 @@ export const FOLLOW_UP_XP: Record<Difficulty, number> = { easy: 10, medium: 20, 
 export const ESTIMATE_XP = 5;
 /** A daily diagnosis fixed, once per UTC day. Small on purpose: it is a warm-up, not a mission. */
 export const DIAGNOSIS_XP = 10;
-export const STARS_PER_MISSION = 3;
+/** Three design bonuses from the mission sheet plus the planning star (AD-114). */
+export const STARS_PER_MISSION = 4;
+/** The planning star: napkin sums all right and the requirements contract kept (AD-114). */
+export const PLAN_STAR_ID = 'plan';
+export const PLAN_STAR_MIN_CONTRACT = 80;
+
+/** Planning is optional: the star comes from sums that landed plus a contract the drawing keeps. */
+export function earnsPlanStar(estimateOk: boolean, contractScore: number | null | undefined): boolean {
+  return estimateOk && contractScore != null && contractScore >= PLAN_STAR_MIN_CONTRACT;
+}
 export const FOLLOW_UPS_PER_MISSION = 3;
 const GRADE_RANK: Record<IncidentGrade, number> = { S: 4, A: 3, B: 2, C: 1, D: 0 };
 const VERDICT_RANK: Record<Verdict, number> = { PASS: 2, PARTIAL: 1, FAIL: 0 };

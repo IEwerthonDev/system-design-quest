@@ -45,11 +45,11 @@ describe('the single briefing step and the live contract (F1, F3)', () => {
     expect(getSession()?.phase).toBe('briefing');
   });
 
-  it('skipping warns that it weighs on the score, then goes to the canvas', () => {
+  it('skipping says planning is a bonus (AD-114), then goes to the canvas', () => {
     mountPhaseNavigation(container, { problemId: 'rate-limiter', mode: 'study', missionClock: manualClock() });
     q(container, 'brief-step-skip')!.click();
     expect(q(container, 'brief-step-warn')!.hidden).toBe(false);
-    expect(q(container, 'brief-step-warn')!.textContent).toContain('25 pontos');
+    expect(q(container, 'brief-step-warn')!.textContent).toContain('estrela de planejamento');
     expect(getSession()?.phase).toBe('briefing');
     q(container, 'brief-step-skip-confirm')!.click();
     expect(getSession()?.phase).toBe('canvas');

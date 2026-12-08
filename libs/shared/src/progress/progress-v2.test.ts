@@ -93,8 +93,8 @@ describe('v2 XP lines (§3.1)', () => {
     expect(out.breakdown).toEqual([{ key: 'star', amount: 15, detail: 'b1' }]);
     s = out.state;
     expect(star('url-shortener', 'b1').xpGained).toBe(0);
-    for (const id of ['b2', 'b3', 'b4']) s = star('url-shortener', id).state;
-    expect(s.quests['url-shortener']!.stars).toHaveLength(3);
+    for (const id of ['b2', 'b3', 'plan', 'b5']) s = star('url-shortener', id).state;
+    expect(s.quests['url-shortener']!.stars).toHaveLength(4);
     expect(s.achievements.constellation).toBe(NOW);
     out = applyProgressEvent(s, { kind: 'followUp', problemId: 'delivery-app', followUpId: 'q1', at: NOW });
     expect(out.breakdown[0]).toEqual({ key: 'followUp', amount: 35, detail: 'q1' });
@@ -103,7 +103,7 @@ describe('v2 XP lines (§3.1)', () => {
     expect(out.breakdown).toEqual([{ key: 'estimate', amount: 5 }]);
     s = out.state;
     expect(applyProgressEvent(s, { kind: 'estimate', problemId: 'chat-system', at: NOW }).xpGained).toBe(0);
-    expect(totalXp(s)).toBe(45 + 35 + 5 + ACHIEVEMENT_XP.constellation);
+    expect(totalXp(s)).toBe(60 + 35 + 5 + ACHIEVEMENT_XP.constellation);
   });
 
   it('bonus XP stays apart from the seal: a better seal later still pays its full improvement', () => {
@@ -121,14 +121,14 @@ describe('v2 XP lines (§3.1)', () => {
     expect(applyProgressEvent(s, { kind: 'followUp', problemId: 'nope', followUpId: 'x', at: NOW }).state).toBe(s);
   });
 
-  it('a level-3 hint blocks unaided; full_sky and interviewer need all 15', () => {
+  it('a level-3 hint blocks unaided; full_sky and interviewer need all 20 (AD-114: + the planning star)', () => {
     let s = emptyProgress();
     for (const id of V2_MISSION_IDS) s.quests[id] = q(id, 'PASS', 90, 90);
     s.quests['news-feed']!.hintL3 = true;
     s = applyProgressEvent(s, { kind: 'compared', at: NOW }).state;
     expect(s.achievements.unaided).toBeUndefined();
     let t = emptyProgress();
-    for (const id of V2_MISSION_IDS) t.quests[id] = q(id, 'PASS', 90, 90, { stars: ['a', 'b', 'c'], followUps: ['1', '2', '3'] });
+    for (const id of V2_MISSION_IDS) t.quests[id] = q(id, 'PASS', 90, 90, { stars: ['a', 'b', 'c', 'plan'], followUps: ['1', '2', '3'] });
     t = applyProgressEvent(t, { kind: 'hint', problemId: 'url-shortener', level: 1, at: NOW }).state;
     expect(t.achievements).toMatchObject({ unaided: NOW, full_sky: NOW, interviewer: NOW, constellation: NOW });
     t = applyProgressEvent(t, { kind: 'hint', problemId: 'url-shortener', level: 3, at: NOW }).state;
@@ -214,7 +214,7 @@ describe('merge and sync of the new fields', () => {
     const s = profile([q('url-shortener', 'PASS', 90, 90, { stars: ['a', 'b'], followUps: ['1'], estimateOk: true, hintL3: true })], ['constellation']);
     expect(sanitizeProgress(s)).toEqual(s);
     const bad = (extra: Record<string, unknown>) => sanitizeProgress({ ...s, quests: { 'url-shortener': { ...s.quests['url-shortener'], ...extra } } });
-    expect(bad({ stars: ['a', 'b', 'c', 'd'] })).toBeNull();
+    expect(bad({ stars: ['a', 'b', 'c', 'plan', 'e'] })).toBeNull();
     expect(bad({ followUps: [1] })).toBeNull();
     expect(bad({ estimateOk: 'yes' })).toBeNull();
   });

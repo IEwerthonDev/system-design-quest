@@ -1,0 +1,36 @@
+/* Game feel (AD-114): the mission opens in the drawing, planning is a bonus star, the horde bar in the dock. */
+export const GAMEFEEL_UI_PT_BR: Record<string, string> = {
+  'hud.holds': 'segura {pct} %',
+  'hud.holdsAll': 'segura a horda inteira',
+  'hud.holdsAria': 'O desenho segura {held}, {pct} % da horda',
+  'plan.star.title': 'Planejamento: contas certas e requisitos cumpridos',
+  'plan.card.title': 'Bônus: planejar antes',
+  'plan.card.body': 'Contas de guardanapo e requisitos, como na entrevista. Cumpridos, valem 1 estrela e podem subir a nota. Nada se perde se você pular.',
+  'plan.card.cta': 'Planejar agora',
+  'plan.card.again': 'Rever planejamento',
+  'plan.card.done': 'Contas feitas',
+  'combat.title': 'O sistema está caindo',
+  'combat.body': 'A horda chegou e o desenho segura só {pct} % dela. Conserte com a horda rolando: as metas na esquerda mostram por onde começar.',
+  'combat.bodyEmpty': 'Monte o caminho do pedido e solte a horda pra ver quanto ele aguenta. As metas na esquerda mostram por onde começar.',
+  'combat.bodyPhone': 'A horda chegou e o desenho segura só {pct} % dela. Conserte com a horda rolando: a aba Missão mostra por onde começar.',
+  'combat.bodyEmptyPhone': 'Monte o caminho do pedido e solte a horda pra ver quanto ele aguenta. A aba Missão mostra por onde começar.',
+  'combat.close': 'Bora',
+};
+
+export const GAMEFEEL_UI_EN: Record<string, string> = {
+  'hud.holds': 'holds {pct}%',
+  'hud.holdsAll': 'holds the whole horde',
+  'hud.holdsAria': 'The drawing holds {held}, {pct}% of the horde',
+  'plan.star.title': 'Planning: sums right and requirements kept',
+  'plan.card.title': 'Bonus: plan first',
+  'plan.card.body': 'Napkin sums and requirements, like in the interview. Kept, they earn 1 star and can raise the score. Skipping costs nothing.',
+  'plan.card.cta': 'Plan now',
+  'plan.card.again': 'Review the plan',
+  'plan.card.done': 'Sums done',
+  'combat.title': 'The system is going down',
+  'combat.body': 'The horde is here and the drawing holds only {pct}% of it. Fix it while the horde runs: the goals on the left show where to start.',
+  'combat.bodyEmpty': 'Build the request path and release the horde to see how much it holds. The goals on the left show where to start.',
+  'combat.bodyPhone': 'The horde is here and the drawing holds only {pct}% of it. Fix it while the horde runs: the Mission tab shows where to start.',
+  'combat.bodyEmptyPhone': 'Build the request path and release the horde to see how much it holds. The Mission tab shows where to start.',
+  'combat.close': "Let's go",
+};

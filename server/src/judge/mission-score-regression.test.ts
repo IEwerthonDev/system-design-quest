@@ -66,10 +66,12 @@ describe.each(MISSIONS.map((m) => m.id))('score regression (C5): %s', (id) => {
     expect(sealed(id, input(id, 'bad', 'pt-BR'), ai)).toBe(false);
   });
 
-  it('skipping the requirements keeps even the great reference from passing on the structural path', () => {
-    const result = judgeStructuralOnly(input(id, 'great', 'pt-BR', false));
-    expect(result.verdict).not.toBe('PASS');
-    expect(result.contract?.skipped.length).toBeGreaterThan(0);
+  it('AD-114: in practice skipping the requirements costs nothing; in an interview it keeps the great reference from passing', () => {
+    const practice = judgeStructuralOnly(input(id, 'great', 'pt-BR', false));
+    expect(practice.score).toBeGreaterThanOrEqual(judgeStructuralOnly({ ...input(id, 'great', 'pt-BR', false), mode: 'interview' }).score);
+    expect(practice.contract?.skipped.length).toBeGreaterThan(0);
+    const interview = judgeStructuralOnly({ ...input(id, 'great', 'pt-BR', false), mode: 'interview' });
+    expect(interview.verdict).not.toBe('PASS');
   });
 
   it('overengineering the great reference never scores higher than the reference', async () => {

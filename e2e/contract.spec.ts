@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { MISSION_FIXTURES, getMission } from '../libs/shared/src/missions/fichas';
-import { PRINTS, routeStructuralJudge, unlockF2 } from './contract-support';
+import { openPlanning, PRINTS, routeStructuralJudge, unlockF2 } from './contract-support';
 
 const GREAT = MISSION_FIXTURES['rate-limiter/great']!;
 const OK = MISSION_FIXTURES['rate-limiter/ok']!;
@@ -12,14 +12,12 @@ test.describe('contrato de requisitos (F1·F2·F3·C4) no desktop', () => {
     await routeStructuralJudge(page);
     await page.goto('/play');
     await page.getByTestId('problem-study-rate-limiter').click();
+    await openPlanning(page);
 
     const step = page.getByTestId('brief-step');
     await expect(step).toBeVisible();
-    await expect(page.getByTestId('brief-step-count')).toHaveText('Passo 1 de 3');
-    await page.screenshot({ path: `${PRINTS}/desktop-01-passo-unico-pedido.png` });
-
-    await page.getByTestId('briefing-start').click();
     await expect(page.getByTestId('brief-step-count')).toHaveText('Passo 2 de 3');
+    await page.screenshot({ path: `${PRINTS}/desktop-01-passo-unico-contas.png` });
     for (const [id, v] of [['peak', '20.000'], ['replicas', '10'], ['memory', '500']] as const) {
       await page.getByTestId(`estimate-input-${id}`).fill(v);
       await page.getByTestId(`estimate-check-${id}`).click();
@@ -71,21 +69,22 @@ test.describe('contrato de requisitos (F1·F2·F3·C4) no desktop', () => {
     await page.screenshot({ path: `${PRINTS}/desktop-06-resultado-prometido-x-entregue.png` });
   });
 
-  test('pular avisa que pesa na nota e o resultado mostra o que ficou sem promessa', async ({ page }) => {
+  test('pular avisa que planejar é bônus e o resultado mostra o que ficou sem promessa (AD-114)', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await unlockF2(page);
     await routeStructuralJudge(page);
     await page.goto('/play');
     await page.getByTestId('problem-study-rate-limiter').click();
+    await openPlanning(page);
     await page.getByTestId('brief-step-skip').click();
-    await expect(page.getByTestId('brief-step-warn')).toContainText('25 pontos');
+    await expect(page.getByTestId('brief-step-warn')).toContainText('estrela de planejamento');
     await page.screenshot({ path: `${PRINTS}/desktop-07-pular-avisa.png` });
     await page.getByTestId('brief-step-skip-confirm').click();
     await expect(page.getByTestId('canvas-hud')).toBeVisible();
     await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), GREAT);
     await page.evaluate(() => (document.querySelector('[data-testid=submit-button]') as HTMLButtonElement).click());
     await expect(page.getByTestId('result-contract-summary')).toContainText('Contrato 0/100');
-    await expect(page.getByTestId('result-seal')).toHaveAttribute('data-sealed', 'false');
-    await expect(page.getByTestId('result-seal')).toContainText('o contrato custou');
+    await expect(page.getByTestId('result-seal')).toHaveAttribute('data-sealed', 'true');
+    await expect(page.getByTestId('result-star-plan')).toHaveAttribute('data-done', 'false');
   });
 });

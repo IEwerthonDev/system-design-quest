@@ -47,12 +47,13 @@ const SIGNED = getProblem(URL_SHORTENER_ID)!.suggestedRequirements!;
 function makeInput(
   graph: JudgeInput['graph'],
   requirements: JudgeInput['requirements'] = SIGNED,
+  mode: JudgeInput['mode'] = 'study',
 ): JudgeInput {
   return {
     problemId: URL_SHORTENER_ID,
     requirements,
     graph,
-    mode: 'study',
+    mode,
   };
 }
 
@@ -407,7 +408,7 @@ describe('judgeSubmission with malformed LLM JSON shape', () => {
       },
     };
 
-    const result = await judgeSubmission(makeInput(getGoldenGraph('good'), { functional: [], nonFunctional: [] }), client);
+    const result = await judgeSubmission(makeInput(getGoldenGraph('good'), { functional: [], nonFunctional: [] }, 'interview'), client);
 
     expect(result.score).toBeLessThanOrEqual(70);
     expect(result.requirementCoverage).toEqual([]);
@@ -504,23 +505,31 @@ describe('judgeStructuralOnly', () => {
     expect(result.requirementCoverage.map((item) => item.status)).toEqual(['covered', 'missing']);
   });
 
-  it('requirements weigh on the score on both paths (C5): skipping or promising out of scope costs', async () => {
+  it('in an interview requirements weigh on the score on both paths (C5, AD-114): skipping or promising out of scope costs', async () => {
     const graph = getGoldenGraph('good');
     const decoy = getMission(URL_SHORTENER_ID)!.contract.decoys[0]!;
     const withDecoy = { ...SIGNED, [decoy.type]: [...SIGNED[decoy.type], decoy.text['pt-BR']] };
 
-    const signed = judgeStructuralOnly(makeInput(graph));
-    const skipped = judgeStructuralOnly(makeInput(graph, { functional: [], nonFunctional: [] }));
-    const decoyed = judgeStructuralOnly(makeInput(graph, withDecoy));
+    const signed = judgeStructuralOnly(makeInput(graph, SIGNED, 'interview'));
+    const skipped = judgeStructuralOnly(makeInput(graph, { functional: [], nonFunctional: [] }, 'interview'));
+    const decoyed = judgeStructuralOnly(makeInput(graph, withDecoy, 'interview'));
     expect(signed.score).toBeGreaterThan(decoyed.score);
     expect(decoyed.score).toBeGreaterThan(skipped.score);
     expect(skipped.contract?.skipped.length).toBe(signed.contract?.suggestedTotal);
     expect(decoyed.contract?.clauses.find((c) => c.source === 'decoy')?.explanation).toBe(decoy.why['pt-BR']);
 
     const client = createPassStubClient();
-    const llmSigned = await judgeSubmission(makeInput(graph), client);
-    const llmSkipped = await judgeSubmission(makeInput(graph, { functional: [], nonFunctional: [] }), client);
+    const llmSigned = await judgeSubmission(makeInput(graph, SIGNED, 'interview'), client);
+    const llmSkipped = await judgeSubmission(makeInput(graph, { functional: [], nonFunctional: [] }, 'interview'), client);
     expect(llmSigned.score).toBeGreaterThan(llmSkipped.score);
+  });
+
+  it('in practice the contract is a bonus (AD-114): skipping never scores below the design alone', () => {
+    const graph = getGoldenGraph('good');
+    const signed = judgeStructuralOnly(makeInput(graph));
+    const skipped = judgeStructuralOnly(makeInput(graph, { functional: [], nonFunctional: [] }));
+    expect(signed.score).toBeGreaterThanOrEqual(skipped.score);
+    expect(skipped.score).toBeGreaterThan(judgeStructuralOnly(makeInput(graph, { functional: [], nonFunctional: [] }, 'interview')).score);
   });
 });
 

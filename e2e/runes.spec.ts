@@ -17,10 +17,7 @@ async function openMission(page: Page) {
   });
   await page.goto('/play');
   await page.getByTestId('problem-study-rate-limiter').click();
-  await page.getByTestId('briefing-start').click();
-  if (await page.getByTestId('estimate-skip').isVisible()) await page.getByTestId('estimate-skip').click();
-  await page.getByTestId('requirements-advance').click();
-  if (await page.getByTestId('requirements-advance').isVisible()) await page.getByTestId('requirements-advance').click();
+  // AD-114: practice opens straight on the canvas
   await expect(page.getByTestId('canvas-hud')).toBeVisible();
 }
 
@@ -111,7 +108,8 @@ test.describe('runas', () => {
   test('achado de SPOF no banco aponta pra ficha do banco', async ({ page }) => {
     await openMission(page);
     await seed(page);
-    await page.getByTestId('canvas-tab-findings').click();
+    // AD-114: the right panel starts closed in practice; the rail opens it on the tab
+    await page.getByTestId('canvas-rail-findings').click();
     const link = page.locator('[data-testid="finding-rune-SPOF"] a').first();
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('href', /\/runas\/(sql_db|app_server)$/);

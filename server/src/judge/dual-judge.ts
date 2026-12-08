@@ -341,6 +341,7 @@ export function buildStructuralOnlyResult(
     contract: contract?.score ?? null,
     llm: null,
     budgetPenalty: report.budget?.penalty ?? 0,
+    contractWeighting: input.mode === 'interview' ? 'weighted' : 'bonus',
   });
   const verdict = applyVerdictRules(score, criticalIssues);
   const note = llmConfigNote(locale);
@@ -439,6 +440,7 @@ export function mergeWithStructuralHardGate(
     contract: contract?.score ?? null,
     llm: llmConsensus.score,
     budgetPenalty: report.budget?.penalty ?? 0,
+    contractWeighting: input.mode === 'interview' ? 'weighted' : 'bonus',
   });
   const verdict = applyVerdictRules(score, criticalIssues);
 

@@ -35,7 +35,7 @@ describe('English UI has no Portuguese leftovers', () => {
     expect(text('phase-back')).toBe('Home');
     expect(text('requirements-advance')).toBe('Go to canvas');
     expect(text('requirements-add-functional')).toBe('Add');
-    expect(text('submit-button')).toBe('Submit');
+    expect(text('submit-button')).toBe('Finish mission');
     expect(container.querySelector('.sdq-requirements__title')?.textContent).toBe('Requirements gathering');
     expect(container.textContent).not.toMatch(/Começar|Início|Submeter|Configurações|Adicionar|Levantamento/);
   });

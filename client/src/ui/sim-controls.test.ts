@@ -108,7 +108,7 @@ describe('HUD da simulação (CANVAS-V2 §1.4)', () => {
     start.click();
     expect(ticking()).toBe(false);
     expect(host.querySelector('[data-testid="sim-clock"]')!.textContent).toContain('parado');
-    expect(start.textContent).toBe('Simular');
+    expect(start.textContent).toBe('Soltar a horda');
   });
 
   it('formata o relógio em minutos e segundos', () => {

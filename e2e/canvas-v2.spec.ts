@@ -12,10 +12,7 @@ async function openMission(page: Page, width = 1440, height = 900) {
   });
   await page.goto('/play');
   await page.getByTestId('problem-study-rate-limiter').click();
-  await page.getByTestId('briefing-start').click();
-  if (await page.getByTestId('estimate-skip').isVisible()) await page.getByTestId('estimate-skip').click();
-  await page.getByTestId('requirements-advance').click();
-  if (await page.getByTestId('requirements-advance').isVisible()) await page.getByTestId('requirements-advance').click();
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
   await expect(page.getByTestId('canvas-hud')).toBeVisible();
 }
 
@@ -210,6 +207,8 @@ test.describe('canvas v2: cartão do nó e painel direito', () => {
   test('abas: Inspetor · Achados · Métricas · Mentor; Desastre troca pra Falhas; Carga completa só sob pedido', async ({ page }) => {
     await openMission(page);
     await seed(page);
+    // AD-114: the right panel starts closed in practice; the rail opens it.
+    await page.getByTestId('canvas-rail-inspector').click();
     expect(await visibleTabs(page)).toEqual(['inspector', 'findings', 'metrics', 'mentor']);
     await expect(page.getByTestId('inspector-empty')).toBeVisible();
     await page.getByTestId('blueprint-canvas').click({ position: { x: 20, y: 20 } });
