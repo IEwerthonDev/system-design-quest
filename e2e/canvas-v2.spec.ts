@@ -57,6 +57,78 @@ test.describe('canvas v2: mundo em cima, mão embaixo', () => {
     await expect(page.getByTestId('palette-suggested').locator('[data-component-type="rate_limiter"]')).toBeVisible();
   });
 
+  test('AD-116: a missão abre runas novas, as próximas ficam trancadas com a missão que as abre', async ({ page }) => {
+    await openMission(page);
+    const unlock = page.getByTestId('rune-unlock');
+    await expect(unlock).toContainText('Runas novas!');
+    await expect(unlock.locator('[data-rune="rate_limiter"]')).toBeVisible();
+    await page.getByTestId('rune-unlock-close').click();
+    await expect(unlock).toHaveCount(0);
+    await expect(page.locator('.sdq-palette__browse [data-component-type="rate_limiter"] .sdq-palette__new').first()).toHaveText('nova');
+    await page.getByTestId('palette-search').fill('pub/sub');
+    const locked = page.locator('[data-palette-origin="search"][data-component-type="pub_sub"]').first();
+    await expect(locked).toHaveAttribute('aria-disabled', 'true');
+    await expect(locked.getByTestId('palette-locked-pub_sub')).toHaveText('Desbloqueia na missão 3');
+    const before = await nodeCount(page);
+    await locked.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('rune-locked-refused')).toContainText('desbloqueia na missão 3');
+    expect(await nodeCount(page)).toBe(before);
+  });
+
+  test('AD-116: na horda o nó sobrecarregado perde vida, solta dano flutuante e recupera com o conserto', async ({ page }) => {
+    await openMission(page);
+    await page.evaluate(() => {
+      const bp = (window as unknown as { __BLUEPRINT__: { setGraph(g: unknown): void; getGraph(): { simulation: unknown } } }).__BLUEPRINT__;
+      bp.setGraph({
+        nodes: [
+          { id: 'c', type: 'client_web', label: 'Web', position: { x: 40, y: 200 }, replicas: 1 },
+          { id: 'app', type: 'app_server', label: 'App Server', position: { x: 320, y: 200 }, replicas: 3 },
+          { id: 'db', type: 'sql_db', label: 'SQL', position: { x: 600, y: 200 }, replicas: 1 },
+        ],
+        edges: [
+          { id: 'e1', from: 'c', to: 'app', direction: 'forward' },
+          { id: 'e2', from: 'app', to: 'db', direction: 'forward' },
+        ],
+        simulation: bp.getGraph().simulation,
+      });
+    });
+    await page.getByTestId('sim-start').click();
+    const hp = page.getByTestId('node-hp-db');
+    await expect(hp).toBeVisible();
+    await expect(page.getByTestId('node-hp-c')).toBeHidden();
+    const hurt = Number(await hp.getAttribute('data-hp'));
+    expect(hurt).toBeLessThan(50);
+    await expect(hp).toHaveAttribute('data-tone', 'hot');
+    await expect(page.getByTestId('fx-float').first()).toHaveText(/^−[\d.,k]+\/s$/, { timeout: 5000 });
+    await page.evaluate(() => {
+      const bp = (window as unknown as { __BLUEPRINT__: { setGraph(g: unknown): void; getGraph(): { nodes: { id: string; replicas?: number }[] } } }).__BLUEPRINT__;
+      const g = bp.getGraph();
+      bp.setGraph({ ...g, nodes: g.nodes.map((n) => (n.id === 'db' ? { ...n, replicas: 64 } : n.id === 'app' ? { ...n, replicas: 40 } : n)) });
+    });
+    await expect.poll(async () => Number(await hp.getAttribute('data-hp'))).toBeGreaterThan(hurt);
+  });
+
+  test('AD-116: com movimento reduzido a vida aparece mas nenhum número voa', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openMission(page);
+    await page.evaluate(() => {
+      const bp = (window as unknown as { __BLUEPRINT__: { setGraph(g: unknown): void; getGraph(): { simulation: unknown } } }).__BLUEPRINT__;
+      bp.setGraph({
+        nodes: [
+          { id: 'c', type: 'client_web', label: 'Web', position: { x: 40, y: 200 }, replicas: 1 },
+          { id: 'db', type: 'sql_db', label: 'SQL', position: { x: 320, y: 200 }, replicas: 1 },
+        ],
+        edges: [{ id: 'e1', from: 'c', to: 'db', direction: 'forward' }],
+        simulation: bp.getGraph().simulation,
+      });
+    });
+    await page.getByTestId('sim-start').click();
+    await expect(page.getByTestId('node-hp-db')).toBeVisible();
+    await page.waitForTimeout(1800);
+    await expect(page.getByTestId('fx-float')).toHaveCount(0);
+  });
+
   test('Ctrl+K abre os comandos e adiciona um componente pelo nome do uso', async ({ page }) => {
     await openMission(page);
     await page.keyboard.press('Control+k');

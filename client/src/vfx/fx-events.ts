@@ -45,6 +45,8 @@ export type FxEvent =
   | { kind: 'sim.tick'; nodes: SimNodeLoad[]; edgeRps: Record<string, number> }
   | { kind: 'node.heat'; nodeId: string; label: string; level: HeatLevel; utilization: number; reason: string | null; flag?: boolean }
   | { kind: 'node.queue'; nodeId: string; depth: number }
+  /** A node turning requests away in the horde: the number floats off the card (AD-116). */
+  | { kind: 'node.damage'; nodeId: string; dropped: number }
   | { kind: 'node.down'; nodeId: string; label: string; cause: string }
   | { kind: 'node.recovered'; nodeId: string; label: string }
   | { kind: 'rogue.offer.opened'; offer: OfferKind }
@@ -79,6 +81,7 @@ export function fxKey(e: FxEvent): string {
     case 'node.summoned':
     case 'node.heat':
     case 'node.queue':
+    case 'node.damage':
     case 'node.down':
     case 'node.recovered':
       return `${e.kind}:${e.nodeId}`;

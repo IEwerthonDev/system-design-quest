@@ -1,6 +1,8 @@
 import {
   defaultConfigForType,
   getComponentMeta,
+  healthTone,
+  nodeHealth,
   type ComponentNode,
   type ComponentType,
   type PressureLevel,
@@ -152,6 +154,34 @@ function injectNodeCardStyles(): void {
     .sdq-node__metric--wide { grid-column: 1 / -1; }
     .sdq-node__metric b[data-tone="hot"] { color: var(--g-hot); }
     .sdq-node__metric b[data-tone="warn"] { color: var(--g-warn); }
+    .sdq-node__hp { position: relative; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+    .sdq-node__hp[hidden] { display: none; }
+    .sdq-node__hp-bar {
+      position: relative; height: 10px; overflow: hidden; border-radius: 2px;
+      background: var(--g-abyss); border: 1px solid var(--g-line-iron);
+    }
+    .sdq-node__hp-bar i, .sdq-node__hp-bar s { position: absolute; inset: 0 auto 0 0; display: block; width: 100%; }
+    .sdq-node__hp-bar s { background: var(--g-bone); opacity: 0.55; text-decoration: none; }
+    .sdq-node__hp-bar i {
+      background: var(--g-ok);
+      background-image: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0, 0, 0, 0.35) calc(10% - 1px) 10%);
+    }
+    .sdq-node__hp[data-tone="warn"] .sdq-node__hp-bar i { background-color: var(--g-warn); }
+    .sdq-node__hp[data-tone="hot"] .sdq-node__hp-bar i { background-color: var(--g-hot); }
+    .sdq-node__hp[data-tone="hot"] .sdq-node__hp-bar { border-color: var(--g-hot); }
+    .sdq-node__hp-num { min-width: 3ch; text-align: right; font: 700 14px/1 var(--g-font-mono); font-variant-numeric: tabular-nums; color: var(--g-ok); }
+    .sdq-node__hp[data-tone="warn"] .sdq-node__hp-num { color: var(--g-warn); }
+    .sdq-node__hp[data-tone="hot"] .sdq-node__hp-num { color: var(--g-hot); }
+    html:not([data-reduce-motion]) .sdq-node__hp-bar i { transition: width 0.3s ease-out, background-color 0.3s; }
+    html:not([data-reduce-motion]) .sdq-node__hp-bar s { transition: width 0.5s ease-in 0.45s; }
+    @keyframes sdq-node-hp-hit { 0% { filter: brightness(2.2); } 100% { filter: none; } }
+    html:not([data-reduce-motion]) .sdq-node__hp[data-hit] .sdq-node__hp-bar { animation: sdq-node-hp-hit 0.35s ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+      .sdq-node__hp-bar i, .sdq-node__hp-bar s { transition: none !important; }
+      .sdq-node__hp[data-hit] .sdq-node__hp-bar { animation: none !important; }
+    }
+    .sdq-blueprint--far .sdq-node__hp-bar { height: 22px; }
+    .sdq-blueprint--far .sdq-node__hp-num { font-size: 26px; }
     .sdq-node__load { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
     .sdq-node__ms-bar { height: 6px; border-radius: 1px; background: var(--g-stone); overflow: hidden; }
     .sdq-node__ms-bar i { display: block; height: 100%; width: 0; background: var(--g-ok); }
@@ -247,6 +277,8 @@ function injectNodeCardStyles(): void {
       .sdq-blueprint--far .sdq-node { width: 184px; max-width: 184px; }
       .sdq-node__line { font-size: 13px; }
       .sdq-blueprint--far .sdq-node__line { font-size: 18px; }
+      .sdq-node__hp-bar { height: 12px; }
+      .sdq-node:has(.sdq-node__hp:not([hidden])) .sdq-node__load { display: none; }
     }
   `;
   document.head.append(style);
@@ -320,6 +352,24 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
   typeEl.dataset.testid = 'node-rarity';
   textCol.append(nameRow, typeEl);
   head.append(socket, textCol);
+
+  const hp = document.createElement('div');
+  hp.className = 'sdq-node__hp';
+  hp.setAttribute('data-testid', `node-hp-${node.id}`);
+  hp.setAttribute('role', 'meter');
+  hp.setAttribute('aria-valuemin', '0');
+  hp.setAttribute('aria-valuemax', '100');
+  hp.hidden = true;
+  const hpBar = document.createElement('span');
+  hpBar.className = 'sdq-node__hp-bar';
+  const hpGhost = document.createElement('s');
+  const hpFill = document.createElement('i');
+  hpBar.append(hpGhost, hpFill);
+  const hpNum = document.createElement('span');
+  hpNum.className = 'sdq-node__hp-num';
+  hp.append(hpBar, hpNum);
+  let hpShown: number | null = null;
+  let hpHitTimer = 0;
 
   const tagsEl = document.createElement('div');
   tagsEl.className = 'sdq-node__tags';
@@ -422,7 +472,7 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
   tipBubble.setAttribute('role', 'status');
   tipBubble.hidden = true;
 
-  root.append(handleIn, handleOut, chaosBadge, loadLabel, head, tagsEl, metrics, line, load, loadReason, tipBubble, footer);
+  root.append(handleIn, handleOut, chaosBadge, loadLabel, hp, head, tagsEl, metrics, line, load, loadReason, tipBubble, footer);
 
   let latestNode = node;
   let lastPressure: Parameters<NodeCardHandle['setPressure']> = [null];
@@ -437,6 +487,32 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
     mOut.label.textContent = t('node.metric.out');
     mOk.label.textContent = t('node.metric.success');
     mLat.label.textContent = t('node.metric.latency');
+    if (hpShown !== null) hp.setAttribute('aria-label', tReplace('node.hp', { n: hpShown }));
+  };
+
+  const setHealth = (value: number | null): void => {
+    if (value === null) {
+      hp.hidden = true;
+      hpShown = null;
+      return;
+    }
+    const n = Math.round(value * 100);
+    if (hpShown !== null && n < hpShown) {
+      window.clearTimeout(hpHitTimer);
+      hp.removeAttribute('data-hit');
+      void hp.offsetWidth;
+      hp.setAttribute('data-hit', '');
+      hpHitTimer = window.setTimeout(() => hp.removeAttribute('data-hit'), 400);
+    }
+    hp.hidden = false;
+    hpShown = n;
+    hp.dataset.hp = String(n);
+    hp.dataset.tone = healthTone(value);
+    hpFill.style.width = `${n}%`;
+    hpGhost.style.width = `${n}%`;
+    hpNum.textContent = String(n);
+    hp.setAttribute('aria-valuenow', String(n));
+    hp.setAttribute('aria-label', tReplace('node.hp', { n }));
   };
 
   const sync = (n: ComponentNode): void => {
@@ -492,6 +568,7 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
       msBar.hidden = true;
       loadText.textContent = '';
       tagsEl.hidden = tagsEl.childElementCount === 0;
+      setHealth(null);
       return;
     }
 
@@ -522,6 +599,11 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
     tagsEl.hidden = true;
     metrics.hidden = false;
     const source = stats?.source ?? false;
+    setHealth(
+      stats && !source
+        ? nodeHealth({ utilization: stats.utilization, refused: stats.refused, failing: stats.failing, down: root.dataset.chaos === 'down' })
+        : null,
+    );
     mIn.box.hidden = source;
     mOk.box.hidden = source;
     mLat.box.hidden = source;

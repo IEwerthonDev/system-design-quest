@@ -98,11 +98,11 @@ test.describe('runas', () => {
     await page.getByTestId('palette-runes').click();
     await expect(page.getByTestId('rune-drawer').locator('.rn-card')).toHaveCount(26);
     await page.keyboard.press('Escape');
-    await page.getByTestId('palette-search').fill('pub/sub');
-    const tile = page.locator('[data-palette-origin="search"][data-component-type="pub_sub"]').first();
+    await page.getByTestId('palette-search').fill('rate limiter');
+    const tile = page.locator('[data-palette-origin="search"][data-component-type="rate_limiter"]').first();
     await tile.hover();
-    await tile.getByTestId('palette-learn-pub_sub').click();
-    await expect(page.getByTestId('rune-drawer').locator('h2.rn-sheet__name')).toHaveText('Pub/Sub');
+    await tile.getByTestId('palette-learn-rate_limiter').click();
+    await expect(page.getByTestId('rune-drawer').locator('h2.rn-sheet__name')).toHaveText('Rate Limiter');
   });
 
   test('achado de SPOF no banco aponta pra ficha do banco', async ({ page }) => {

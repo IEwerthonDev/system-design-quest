@@ -75,6 +75,8 @@ export interface MountPaletteOptions {
     isNew?(type: ComponentType): boolean;
     onRefused?(type: ComponentType): void;
     footerKey?: string;
+    /** Words under a locked tile; defaults to the Ultimato's "won during the run". */
+    lockedText?(type: ComponentType): string;
   };
 }
 
@@ -697,12 +699,14 @@ export function mountPalette(
         if (isLocked) item.setAttribute('aria-disabled', 'true');
         else item.removeAttribute('aria-disabled');
         locked.hidden = !isLocked;
-        lockText.textContent = t('rogue.locked.text');
+        const why = lock.lockedText?.(meta.type) ?? t('rogue.locked.text');
+        lockText.textContent = why;
         const isNew = !isLocked && (lock.isNew?.(meta.type) ?? false);
         fresh.hidden = !isNew;
         fresh.textContent = t('rogue.palette.new');
-        item.setAttribute('aria-label', isLocked ? tReplace('rogue.locked.aria', { name: meta.label }) : tReplace('palette.addAria', { name: meta.label }));
-        item.title = isLocked ? `${meta.label}: ${t('rogue.locked.text')}` : meta.label;
+        const lockedAria = lock.lockedText ? `${meta.label}: ${why}` : tReplace('rogue.locked.aria', { name: meta.label });
+        item.setAttribute('aria-label', isLocked ? lockedAria : tReplace('palette.addAria', { name: meta.label }));
+        item.title = isLocked ? `${meta.label}: ${why}` : meta.label;
       };
       apply();
       lockAppliers.push(apply);
@@ -831,7 +835,7 @@ export function mountPalette(
   };
 
   const rarityOfMeta = (m: (typeof allMetas)[number]): string => CATEGORY_RARITY[m.category];
-  const suggested = (options.suggested ?? []).filter((type) => metaByType.has(type)).slice(0, 4);
+  const suggested = (options.suggested ?? []).filter((type) => metaByType.has(type) && !lock?.isLocked(type)).slice(0, 4);
   if (suggested.length > 0) {
     const heading = document.createElement('h3');
     heading.className = 'sdq-palette__category';

@@ -265,6 +265,34 @@ describe('blueprint canvas', () => {
     canvas.destroy();
   });
 
+  it('barra de vida: cheia folgado, cai no gargalo, volta com o conserto e some quando a horda para (AD-116)', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = mountBlueprintCanvas(host);
+    const client = placeComponentForTest(canvas, 'client_web', { x: 0, y: 0 });
+    const app = placeComponentForTest(canvas, 'app_server', { x: 100, y: 0 });
+    const db = placeComponentForTest(canvas, 'sql_db', { x: 300, y: 0 });
+    connectForTest(canvas, client, app);
+    connectForTest(canvas, app, db, 'DB');
+    setReplicasForTest(canvas, app, 50);
+    const hpOf = (id: string) => host.querySelector<HTMLElement>(`[data-testid="node-hp-${id}"]`)!;
+
+    canvas.updateSimulation({ running: true, traffic: 5, readRatio: 90, speed: 1 });
+    expect(hpOf(client).hidden).toBe(true);
+    const hurt = Number(hpOf(db).dataset.hp);
+    expect(hpOf(db).hidden).toBe(false);
+    expect(hurt).toBeLessThan(75);
+    expect(hpOf(db).getAttribute('role')).toBe('meter');
+    expect(hpOf(db).getAttribute('aria-label')).toBe(`Vida ${hurt} %`);
+
+    setReplicasForTest(canvas, db, 64);
+    expect(Number(hpOf(db).dataset.hp)).toBeGreaterThan(hurt);
+
+    canvas.updateSimulation({ running: false });
+    expect(hpOf(db).hidden).toBe(true);
+    canvas.destroy();
+  });
+
   it('shows Gargalo / Perto do limite flags, live numbers and the load bar while running', () => {
     const host = document.createElement('div');
     document.body.append(host);

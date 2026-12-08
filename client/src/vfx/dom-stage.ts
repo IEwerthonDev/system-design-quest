@@ -707,9 +707,12 @@ export function createDomStage(options: DomStageOptions): DomStage {
       }
       case 'float-text': {
         const el = div('sdq-fx-float');
+        el.setAttribute('data-testid', 'fx-float');
         el.textContent = m.text;
         el.style.cssText = `left:${m.at.x}px;top:${m.at.y}px;color:${TONE[m.tone]}`;
-        transient(el, screenLayer, [{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'translateY(14px)', opacity: 1, offset: 0.2 }, { transform: 'translateY(36px)', opacity: 0 }], { duration: 1100, easing: EASE_OUT });
+        const path = m.rise ? [0, -8, -42] : [8, 14, 36];
+        const x = m.rise ? 'translateX(-50%) ' : '';
+        transient(el, screenLayer, [{ transform: `${x}translateY(${path[0]}px)`, opacity: 0 }, { transform: `${x}translateY(${path[1]}px)`, opacity: 1, offset: 0.2 }, { transform: `${x}translateY(${path[2]}px)`, opacity: 0 }], { duration: 1100, easing: EASE_OUT });
         return;
       }
       case 'stamp': {

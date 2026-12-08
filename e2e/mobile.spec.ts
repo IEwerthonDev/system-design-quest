@@ -76,6 +76,47 @@ async function audit(page: Page) {
 }
 
 test.describe('mobile canvas (MOBILE.md §6)', () => {
+  test('AD-116: Diagnóstico do dia em pé enquadra o desenho todo acima do cartão', async ({ page }) => {
+    test.skip(band(page) !== 'portrait', 'o cartão cobre o pé do canvas só em pé');
+    await openMission(page);
+    await page.goto('/play');
+    await page.getByTestId('library-diagnosis-cta').click();
+    const card = page.getByTestId('diagnosis-check');
+    await expect(card).toBeVisible();
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const top = document.querySelector('[data-testid="diagnosis-check"]')!.getBoundingClientRect().top;
+          const nodes = [...document.querySelectorAll('.sdq-node')].map((n) => n.getBoundingClientRect());
+          return nodes.length > 0 && nodes.every((r) => r.bottom <= top && r.top >= 0);
+        }),
+      )
+      .toBe(true);
+  });
+
+  test('AD-116: barra de vida legível no cartão durante a horda', async ({ page }) => {
+    await openMission(page);
+    await page.evaluate(() => {
+      const bp = (window as unknown as { __BLUEPRINT__: { setGraph(g: unknown): void; getGraph(): { simulation: unknown } } }).__BLUEPRINT__;
+      bp.setGraph({
+        nodes: [
+          { id: 'c', type: 'client_web', label: 'Web', position: { x: 40, y: 0 }, replicas: 1 },
+          { id: 'db', type: 'sql_db', label: 'SQL', position: { x: 40, y: 300 }, replicas: 1 },
+        ],
+        edges: [{ id: 'e1', from: 'c', to: 'db', direction: 'forward' }],
+        simulation: bp.getGraph().simulation,
+      });
+    });
+    await page.getByTestId('sim-start').click();
+    const hp = page.getByTestId('node-hp-db');
+    await expect(hp).toBeVisible();
+    await expect(hp).toHaveAttribute('data-tone', 'hot');
+    const bar = await hp.locator('.sdq-node__hp-bar').boundingBox();
+    const card = await page.getByTestId('blueprint-node-db').boundingBox();
+    expect(bar!.height).toBeGreaterThanOrEqual(4);
+    expect(bar!.width).toBeGreaterThan(card!.width * 0.5);
+  });
+
   test('no horizontal scroll, every control ≥ 44px and no interface text under 12px', async ({ page }) => {
     await openMission(page);
     await seed(page);

@@ -119,6 +119,10 @@ export interface EffectsDirector {
 }
 
 export const MAX_BIG_RECIPES = 4;
+/** A node losing requests shows the loss again this often while the horde runs. */
+export const DAMAGE_EVERY_MS = 1400;
+/** At most this many nodes float damage at once (the ones losing the most). */
+const DAMAGE_NODES = 3;
 const BATCH_MIN = 3;
 const BATCH_STAGGER_MS = 40;
 const BATCH_MAX_MS = 400;
@@ -154,6 +158,7 @@ export function createEffectsDirector(options: DirectorOptions): EffectsDirector
   const flows: Record<'sim' | 'wave', { edgeRps: Record<string, number> | number; refused: Record<string, number> } | null> = { sim: null, wave: null };
   let surge = 1;
   const heat = new Map<string, { level: HeatLevel; utilization: number; ember: number; smoke: number; tremor: number }>();
+  const wounds = new Map<string, { dropped: number; clock: number }>();
   let flowClock = 0;
 
   const budget = (): QualityBudget => QUALITY_BUDGET[quality];
@@ -165,7 +170,8 @@ export function createEffectsDirector(options: DirectorOptions): EffectsDirector
   const publish = (): void => options.onState?.(state());
 
   const flowing = (): boolean => !reduced() && (flows.sim !== null || flows.wave !== null);
-  const busy = (): boolean => runs.length > 0 || pool.alive > 0 || summons.length > 0 || flowing() || (!reduced() && [...heat.values()].some((h) => h.level !== 'cool'));
+  const busy = (): boolean =>
+    runs.length > 0 || pool.alive > 0 || summons.length > 0 || flowing() || (!reduced() && (wounds.size > 0 || [...heat.values()].some((h) => h.level !== 'cool')));
 
   const wake = (): void => {
     if (destroyed || paused || handle !== null || !frame || !busy()) return;
@@ -314,6 +320,7 @@ export function createEffectsDirector(options: DirectorOptions): EffectsDirector
     last = fxKey(event);
     count += 1;
     options.sound?.(event);
+    if (event.kind === 'node.queue') trackWound(event.nodeId, event.depth);
     if (event.kind === 'node.summoned') {
       summons.push(event);
       if (paused) flushSummons();
@@ -382,6 +389,27 @@ export function createEffectsDirector(options: DirectorOptions): EffectsDirector
     sprites.data[o + 8] = 0;
   };
 
+  function trackWound(nodeId: string, dropped: number): void {
+    if (dropped <= 0) {
+      wounds.delete(nodeId);
+      return;
+    }
+    const known = wounds.get(nodeId);
+    wounds.set(nodeId, { dropped, clock: known?.clock ?? 0 });
+    if (!known && !reduced()) emit({ kind: 'node.damage', nodeId, dropped });
+  }
+
+  const woundAmbient = (dtMs: number): void => {
+    if (wounds.size === 0 || !simRunning) return;
+    const worst = [...wounds.entries()].sort((a, z) => z[1].dropped - a[1].dropped).slice(0, DAMAGE_NODES);
+    for (const [id, w] of worst) {
+      w.clock += dtMs;
+      if (w.clock < DAMAGE_EVERY_MS) continue;
+      w.clock = 0;
+      emit({ kind: 'node.damage', nodeId: id, dropped: w.dropped });
+    }
+  };
+
   const heatAmbient = (dtMs: number): void => {
     if (heat.size === 0) return;
     const b = budget();
@@ -439,6 +467,7 @@ export function createEffectsDirector(options: DirectorOptions): EffectsDirector
     if (!still) {
       if (flowing()) packets(dtMs / 1000);
       heatAmbient(dtMs);
+      woundAmbient(dtMs);
     }
     pool.update(dtMs / 1000);
     pool.write(sprites);

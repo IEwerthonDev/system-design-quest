@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createEffectsDirector, MAX_BIG_RECIPES, type DirectorOptions, type FxTestState } from './effects-director';
+import { createEffectsDirector, DAMAGE_EVERY_MS, MAX_BIG_RECIPES, type DirectorOptions, type FxTestState } from './effects-director';
 import { createFakeStage, fakeEdge, fakeNode, type FakeStage } from './fake-stage';
 import type { FxEvent } from './fx-events';
 import { QUALITY_BUDGET } from './quality';
@@ -369,6 +369,48 @@ describe('heat warnings do not outlive the heat', () => {
     director.emit(heat(40, 'cool'));
     advance(200);
     expect(stage.retracted).toContain(warning);
+  });
+
+  describe('dano flutuante na horda (AD-116)', () => {
+    const drop = (droppedRps: number): FxEvent => ({
+      kind: 'sim.tick',
+      edgeRps: { e1: 2000, e2: 1000 },
+      nodes: [{ id: 'sql', label: 'SQL', utilization: 1.5, droppedRps, refused: droppedRps / 1500, reason: null, down: false }],
+    });
+    const floats = (stage: FakeStage) => stage.motions.filter((m) => m.name === 'float-text');
+
+    it('o nó que recusa pedidos solta o número na hora e de novo enquanto a horda roda', () => {
+      const { stage, director, advance } = setup();
+      director.emit(drop(500));
+      advance(16);
+      expect(floats(stage)).toHaveLength(1);
+      expect(floats(stage)[0]).toMatchObject({ text: '−500/s', tone: 'hot', rise: true });
+      advance(DAMAGE_EVERY_MS + 32);
+      expect(floats(stage)).toHaveLength(2);
+    });
+
+    it('para quando o nó é consertado ou a horda para', () => {
+      const { stage, director, advance } = setup();
+      director.emit(drop(500));
+      director.emit(drop(0));
+      advance(DAMAGE_EVERY_MS * 3);
+      expect(floats(stage)).toHaveLength(1);
+      director.emit(drop(800));
+      director.emit({ kind: 'sim.stopped' });
+      advance(DAMAGE_EVERY_MS * 3);
+      expect(floats(stage)).toHaveLength(2);
+    });
+
+    it('com movimento reduzido ou efeitos desligados não há número voando, só a marca no cartão', () => {
+      for (const over of [{}, { quality: 'off' as const }]) {
+        const { stage, director, advance, setReduced } = setup(over);
+        if (!('quality' in over)) setReduced(true);
+        director.emit(drop(500));
+        advance(DAMAGE_EVERY_MS * 3);
+        expect(floats(stage)).toHaveLength(0);
+        expect(stage.marks.get('sql:queue')).toMatchObject({ kind: 'queue', depth: 500 });
+      }
+    });
   });
 });
 

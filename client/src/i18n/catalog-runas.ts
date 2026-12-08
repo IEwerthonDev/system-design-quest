@@ -61,6 +61,13 @@ export const RUNES_UI_PT_BR: Record<string, string> = {
   'runes.landing': 'O que são as runas?',
   'runes.footer': 'Runas',
   'runes.nav': 'Runas',
+  'runes.unlock.at': 'Desbloqueia na missão {n}',
+  'runes.unlock.refused': '{name} desbloqueia na missão {n}. Por enquanto, resolva com as runas que já abriram.',
+  'runes.unlock.footer': 'Cada missão abre runas novas. As trancadas mostram em qual missão abrem.',
+  'runes.unlock.one': 'Runa nova!',
+  'runes.unlock.many': 'Runas novas!',
+  'runes.unlock.text': 'Já estão no Grimório, marcadas como novas.',
+  'runes.unlock.open': 'Ver no Grimório',
 };
 
 export const RUNES_UI_EN: Record<string, string> = {
@@ -125,4 +132,11 @@ export const RUNES_UI_EN: Record<string, string> = {
   'runes.landing': 'What are the runes?',
   'runes.footer': 'Runes',
   'runes.nav': 'Runes',
+  'runes.unlock.at': 'Unlocks in mission {n}',
+  'runes.unlock.refused': '{name} unlocks in mission {n}. For now, solve it with the runes you already have.',
+  'runes.unlock.footer': 'Each mission opens new runes. Locked ones show the mission that opens them.',
+  'runes.unlock.one': 'New rune!',
+  'runes.unlock.many': 'New runes!',
+  'runes.unlock.text': 'They are in the Grimoire now, marked as new.',
+  'runes.unlock.open': 'See in the Grimoire',
 };

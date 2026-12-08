@@ -580,6 +580,19 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   zoomIn.addEventListener('click', () => zoomBy(0.1));
   zoomOut.addEventListener('click', () => zoomBy(-0.1));
 
+  /** Cards that float over the canvas (`data-canvas-occluder`) shrink the area Enquadrar fits the drawing into. */
+  const fitInsets = (rect: DOMRect): { top: number; bottom: number } => {
+    let top = 0;
+    let bottom = 0;
+    const middle = rect.top + rect.height / 2;
+    for (const el of document.querySelectorAll<HTMLElement>('[data-canvas-occluder]')) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0 || r.right <= rect.left || r.left >= rect.right || r.bottom <= rect.top || r.top >= rect.bottom) continue;
+      if (r.top + r.height / 2 >= middle) bottom = Math.max(bottom, rect.bottom - r.top + 8);
+      else top = Math.max(top, r.bottom - rect.top + 8);
+    }
+    return top + bottom > rect.height * 0.6 ? { top: 0, bottom: 0 } : { top, bottom };
+  };
   const fitToView = (): void => {
     const boxes = [...cards.values()].map((c) => cardBox(c.root));
     const rect = root.getBoundingClientRect();
@@ -587,7 +600,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       return;
     }
     const narrow = rect.width < 600;
-    const next = fitTransform(boxes, { width: rect.width, height: rect.height }, narrow ? { margin: 12, minScale: 0.3 } : {});
+    const insets = fitInsets(rect);
+    const next = fitTransform(boxes, { width: rect.width, height: rect.height }, { ...(narrow ? { margin: 12, minScale: 0.3 } : {}), insets });
     scale = next.scale;
     panX = next.panX;
     panY = next.panY;

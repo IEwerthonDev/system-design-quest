@@ -57,6 +57,7 @@ import {
 import { mountBriefingPanel } from '../ui/briefing-panel';
 import { mountEstimatePanel } from '../ui/estimate-panel';
 import { showAppNotice } from '../ui/app-notice';
+import { missionPaletteLock, missionRunes, showRuneUnlock } from '../ui/mission-runes';
 import { setCanvasInteractive } from '../ui/canvas-interactivity';
 import { sessionsErrorMessage } from '../ui/sessions-dashboard';
 import { bindGlossaryShortcut, openGlossaryPanel } from '../ui/glossary';
@@ -604,6 +605,7 @@ export function mountPhaseNavigation(
     const r = card.getBoundingClientRect();
     return { clientX: r.right + 140, clientY: r.top + r.height / 2 };
   };
+  const runeLock = mission ? missionRunes(mission.id, loadProgressState(options.storage)) : null;
   const palette = mountPalette(shell, {
     tier: 2,
     dropTarget: options.canvas ?? undefined,
@@ -620,7 +622,9 @@ export function mountPhaseNavigation(
             footerKey: 'rogue.palette.hint',
           },
         }
-      : {}),
+      : runeLock
+        ? { lock: missionPaletteLock(runeLock, (type) => showRogueNotice(runeLock.refusal(type), 'rune-locked-refused')) }
+        : {}),
   });
   /* Ultimato (RG-02, RG-05): no locked type reaches the canvas by any path; the Juramento guards deletes. */
   const showRogueNotice = (message: string, testId: string): void => {
@@ -629,11 +633,16 @@ export function mountPhaseNavigation(
   };
   const onLockedDrop = (event: Event): void => {
     const type = (event as CustomEvent<{ type?: ComponentType }>).detail?.type;
-    if (!rogue || !type || !rogue.isLocked(type)) return;
-    event.stopImmediatePropagation();
-    showRogueNotice(lockedRefusal(type), 'rogue-locked-refused');
+    if (!type) return;
+    if (rogue?.isLocked(type)) {
+      event.stopImmediatePropagation();
+      showRogueNotice(lockedRefusal(type), 'rogue-locked-refused');
+    } else if (runeLock?.isLocked(type)) {
+      event.stopImmediatePropagation();
+      showRogueNotice(runeLock.refusal(type), 'rune-locked-refused');
+    }
   };
-  if (rogue) document.addEventListener(PALETTE_DROP_EVENT, onLockedDrop, true);
+  if (rogue || runeLock) document.addEventListener(PALETTE_DROP_EVENT, onLockedDrop, true);
   const unsubscribeRogueLocks = rogue?.subscribe(() => palette.refreshLocks()) ?? null;
 
   const sessionTitle = (): string => {
@@ -2147,6 +2156,8 @@ export function mountPhaseNavigation(
 
   let missionResultFor: unknown = null;
 
+  let runeUnlock: HTMLElement | null = null;
+  let runeUnlockShown = false;
   const sync = (): void => {
     const session = getSession();
     const phase = session?.phase ?? 'briefing';
@@ -2155,6 +2166,13 @@ export function mountPhaseNavigation(
     if (phase !== 'canvas' && combatIntro) {
       combatIntro.remove();
       combatIntro = null;
+    }
+    if (phase !== 'canvas') {
+      runeUnlock?.remove();
+      runeUnlock = null;
+    } else if (runeLock && !runeUnlockShown) {
+      runeUnlockShown = true;
+      runeUnlock = showRuneUnlock(shell, runeLock.fresh, { storage: options.storage, onOpen: onAddHere });
     }
 
     if (phase !== lastTrackedPhase) {
@@ -2369,10 +2387,8 @@ export function mountPhaseNavigation(
     root: shell,
     sync,
     destroy: () => {
-      if (rogue) {
-        document.removeEventListener(PALETTE_DROP_EVENT, onLockedDrop, true);
-        blueprint?.setDeleteGuard?.(null);
-      }
+      document.removeEventListener(PALETTE_DROP_EVENT, onLockedDrop, true);
+      if (rogue) blueprint?.setDeleteGuard?.(null);
       unsubscribeRogueLocks?.();
       vfx?.destroy();
       rogueChrome?.destroy();

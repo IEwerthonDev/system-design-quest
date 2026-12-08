@@ -79,9 +79,15 @@ export interface ViewTransform {
 export function fitTransform(
   boxes: readonly Box[],
   viewport: { width: number; height: number },
-  options: { margin?: number; minScale?: number; maxScale?: number } = {},
+  options: { margin?: number; minScale?: number; maxScale?: number; insets?: { top?: number; bottom?: number } } = {},
 ): ViewTransform {
   const margin = options.margin ?? 48;
+  const top = Math.max(0, options.insets?.top ?? 0);
+  const bottom = Math.max(0, options.insets?.bottom ?? 0);
+  if (top + bottom > 0 && viewport.height - top - bottom > 0) {
+    const inner = fitTransform(boxes, { width: viewport.width, height: viewport.height - top - bottom }, { ...options, insets: undefined });
+    return { ...inner, panY: inner.panY + Math.round(top) };
+  }
   const minScale = options.minScale ?? 0.4;
   const maxScale = options.maxScale ?? 1;
   if (boxes.length === 0 || viewport.width <= 0 || viewport.height <= 0) {

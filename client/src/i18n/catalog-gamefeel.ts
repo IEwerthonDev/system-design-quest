@@ -15,6 +15,8 @@ export const GAMEFEEL_UI_PT_BR: Record<string, string> = {
   'combat.bodyPhone': 'A horda chegou e o desenho segura só {pct} % dela. Conserte com a horda rolando: a aba Missão mostra por onde começar.',
   'combat.bodyEmptyPhone': 'Monte o caminho do pedido e solte a horda pra ver quanto ele aguenta. A aba Missão mostra por onde começar.',
   'combat.close': 'Bora',
+  'node.hp': 'Vida {n} %',
+  'vfx.damage': '−{n}/s',
 };
 
 export const GAMEFEEL_UI_EN: Record<string, string> = {
@@ -33,4 +35,6 @@ export const GAMEFEEL_UI_EN: Record<string, string> = {
   'combat.bodyPhone': 'The horde is here and the drawing holds only {pct}% of it. Fix it while the horde runs: the Mission tab shows where to start.',
   'combat.bodyEmptyPhone': 'Build the request path and release the horde to see how much it holds. The Mission tab shows where to start.',
   'combat.close': "Let's go",
+  'node.hp': 'Health {n}%',
+  'vfx.damage': '−{n}/s',
 };

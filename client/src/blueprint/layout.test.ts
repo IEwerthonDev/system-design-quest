@@ -52,6 +52,15 @@ describe('fitTransform ("ajustar à tela")', () => {
       expect(bottom).toBeLessThanOrEqual(view.height);
     }
   });
+
+  it('deixa o desenho todo acima de um cartão que cobre o pé do canvas', () => {
+    const boxes = [box(0, 0), box(0, 300), box(0, 600), box(0, 900)];
+    const view = { width: 390, height: 600 };
+    const t = fitTransform(boxes, view, { margin: 12, minScale: 0.3, insets: { bottom: 220 } });
+    const lowest = Math.max(...boxes.map((b) => (b.y + b.h) * t.scale + t.panY));
+    expect(lowest).toBeLessThanOrEqual(view.height - 220);
+    expect(Math.min(...boxes.map((b) => b.y * t.scale + t.panY))).toBeGreaterThanOrEqual(0);
+  });
 });
 
 describe('edgeAnchors (edges never loop behind a card)', () => {

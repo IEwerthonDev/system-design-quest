@@ -1,5 +1,6 @@
 import { t, tReplace } from '../i18n/t';
 import { boonLabel } from '../ui/rogue-format';
+import { formatCount } from '../blueprint/node-summary';
 import type { Recipe, RecipeCtx } from './effects-director';
 import { along } from './effects-director';
 import type { FxEvent, FxKind, FxPoint, FxRarity } from './fx-events';
@@ -220,6 +221,23 @@ export const RECIPES: RecipeMap = {
     },
     reduced(ctx, e) {
       ctx.stage.setMark(e.nodeId, 'queue', e.depth > 0 ? { kind: 'queue', depth: e.depth } : null, false);
+    },
+  },
+
+  'node.damage': {
+    priority: 1,
+    cost: 'B',
+    play(ctx, e) {
+      const node = ctx.stage.node(e.nodeId);
+      if (!node) return;
+      const x = node.box.x + node.box.w * (0.3 + ctx.random() * 0.4);
+      const at = ctx.stage.toScreen({ x, y: node.box.y });
+      ctx.stage.motion({ name: 'float-text', at, text: tReplace('vfx.damage', { n: formatCount(e.dropped) }), tone: 'hot', rise: true });
+      ctx.burst(ctx.quality === 'low' ? 3 : 6, { x, y: node.box.y + 4, gy: 120, drag: 1.6, color: FX_COLOR.hot, sizeEnd: 2 }, { speed: [40, 110], ttl: [0.3, 0.55], size: [5, 8], angle: -Math.PI / 2, spread: 0.9 });
+      ctx.until(1100);
+    },
+    reduced() {
+      /* the queue mark and the health bar on the card already carry the loss */
     },
   },
 

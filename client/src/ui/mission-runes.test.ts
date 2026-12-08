@@ -1,0 +1,110 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { emptyProgress, type ProgressState } from '@sdq/shared';
+import { setLocale } from '../i18n/locale';
+import { missionPaletteLock, missionRunes, showRuneUnlock } from './mission-runes';
+import { mountPalette, type PaletteHandle } from './palette';
+
+const sealedThrough = (...ids: string[]): ProgressState => {
+  const p = emptyProgress();
+  for (const id of ids) p.quests[id] = { problemId: id, bestScore: 90, bestVerdict: 'PASS', bestXp: 90, updatedAt: '2026-12-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], sealed: true };
+  return p;
+};
+
+describe('Grimório das missões (AD-116)', () => {
+  beforeEach(() => setLocale('pt-BR'));
+
+  it('fora da trilha não trava nada', () => {
+    expect(missionRunes('sandbox', emptyProgress())).toBeNull();
+  });
+
+  it('trava as runas das próximas missões e diz em qual missão abrem', () => {
+    const runes = missionRunes('url-shortener', emptyProgress())!;
+    expect(runes.isLocked('load_balancer')).toBe(false);
+    expect(runes.isLocked('pub_sub')).toBe(true);
+    expect(runes.lockedText('pub_sub')).toBe('Desbloqueia na missão 3');
+    expect(runes.refusal('rate_limiter')).toContain('Rate Limiter desbloqueia na missão 2');
+    expect(runes.fresh).toEqual([]);
+  });
+
+  it('a missão que traz runas as marca como novas até ser selada', () => {
+    const first = missionRunes('chat-system', sealedThrough('url-shortener', 'rate-limiter'))!;
+    expect(first.fresh).toEqual(['websocket_gateway', 'pub_sub', 'kafka', 'notification']);
+    const again = missionRunes('chat-system', sealedThrough('url-shortener', 'rate-limiter', 'chat-system'))!;
+    expect(again.fresh).toEqual([]);
+  });
+
+  it('runas ganhas ficam abertas ao rejogar uma missão anterior', () => {
+    const replay = missionRunes('url-shortener', sealedThrough('url-shortener', 'rate-limiter', 'chat-system'))!;
+    expect(replay.isLocked('websocket_gateway')).toBe(false);
+    expect(replay.isLocked('microservice')).toBe(true);
+  });
+
+  describe('no Grimório', () => {
+    let container: HTMLDivElement;
+    let handle: PaletteHandle;
+    const refused = vi.fn();
+    const tile = (type: string): HTMLElement => container.querySelector<HTMLElement>(`.sdq-palette__browse [data-component-type="${type}"]`)!;
+
+    beforeEach(() => {
+      refused.mockReset();
+      container = document.createElement('div');
+      document.body.append(container);
+      const runes = missionRunes('rate-limiter', sealedThrough('url-shortener'))!;
+      handle = mountPalette(container, { tier: 2, suggested: ['rate_limiter', 'kafka'], lock: missionPaletteLock(runes, refused) });
+    });
+
+    afterEach(() => {
+      handle.destroy();
+      container.remove();
+    });
+
+    it('a runa trancada fica visível, com cadeado e a missão que a abre', () => {
+      const kafka = tile('kafka');
+      expect(kafka.getAttribute('aria-disabled')).toBe('true');
+      expect(kafka.getAttribute('aria-label')).toBe('Event Log: Desbloqueia na missão 3');
+      expect(container.querySelector('[data-testid="palette-locked-kafka"]')!.textContent).toBe('Desbloqueia na missão 3');
+      expect(tile('rate_limiter').hasAttribute('aria-disabled')).toBe(false);
+      expect(tile('rate_limiter').querySelector<HTMLElement>('.sdq-palette__new')!.hidden).toBe(false);
+      expect(tile('app_server').querySelector<HTMLElement>('.sdq-palette__new')!.hidden).toBe(true);
+    });
+
+    it('Sugeridos não oferece runa trancada e o teclado recusa com o motivo', () => {
+      const suggested = container.querySelector('[data-testid="palette-suggested"]')!;
+      expect(suggested.querySelector('[data-component-type="kafka"]')).toBeNull();
+      expect(suggested.querySelector('[data-component-type="rate_limiter"]')).not.toBeNull();
+      tile('kafka').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      expect(refused).toHaveBeenCalledWith('kafka');
+    });
+  });
+
+  it('"Runa nova!" lista as runas da missão e some sozinha', () => {
+    vi.useFakeTimers();
+    const host = document.createElement('div');
+    document.body.append(host);
+    const card = showRuneUnlock(host, ['serverless', 'monitoring'], { timeoutMs: 1000 })!;
+    expect(card.querySelector('h2')!.textContent).toBe('Runas novas!');
+    expect([...card.querySelectorAll('[data-rune]')].map((el) => el.getAttribute('data-rune'))).toEqual(['serverless', 'monitoring']);
+    vi.advanceTimersByTime(1100);
+    expect(card.isConnected).toBe(false);
+    expect(showRuneUnlock(host, [])).toBeNull();
+    host.remove();
+    vi.useRealTimers();
+  });
+
+  it('"Ver no Grimório" abre o Grimório e qualquer toque fora fecha o cartão', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const onOpen = vi.fn();
+    const card = showRuneUnlock(host, ['serverless'], { onOpen })!;
+    expect(card.querySelector('h2')!.textContent).toBe('Runa nova!');
+    card.querySelector<HTMLButtonElement>('[data-testid="rune-unlock-open"]')!.click();
+    expect(onOpen).toHaveBeenCalledOnce();
+    expect(card.isConnected).toBe(false);
+    const again = showRuneUnlock(host, ['serverless'])!;
+    again.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(again.isConnected).toBe(true);
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(again.isConnected).toBe(false);
+    host.remove();
+  });
+});

@@ -99,6 +99,7 @@ export function mountDiagnosisCheck(host: HTMLElement, options: DiagnosisCheckOp
 
   const root = document.createElement('section');
   root.className = 'sdq-diag';
+  root.setAttribute('data-canvas-occluder', '');
   root.setAttribute('data-testid', 'diagnosis-check');
   root.setAttribute('aria-labelledby', 'sdq-diag-title');
   root.dataset.state = 'open';

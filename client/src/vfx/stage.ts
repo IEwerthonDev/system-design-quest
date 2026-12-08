@@ -64,7 +64,7 @@ export type StageMotion =
   | { name: 'chip-pulse'; anchor: StageAnchor; id?: string }
   | { name: 'vignette'; tone: 'dark' | 'hot'; ms: number }
   | { name: 'sweep'; ms: number }
-  | { name: 'float-text'; at: FxPoint; text: string; tone: 'hot' | 'gold' | 'arcane' }
+  | { name: 'float-text'; at: FxPoint; text: string; tone: 'hot' | 'gold' | 'arcane'; rise?: boolean }
   | { name: 'stamp'; anchor: StageAnchor }
   | { name: 'seal-break'; anchor: StageAnchor }
   | { name: 'glow'; anchor: StageAnchor };
