@@ -21,9 +21,9 @@ export interface StatusQueueOptions {
 export function createStatusQueue(
   line: StatusLine,
   options: StatusQueueOptions,
-): { announce(text: string, tone: StatusTone): void; retract(text: string): void; destroy(): void } {
+): { announce(text: string, tone: StatusTone, topic?: string): void; retract(text: string): void; destroy(): void } {
   const max = options.max ?? 3;
-  const waiting: [string, StatusTone][] = [];
+  const waiting: [string, StatusTone, string | undefined][] = [];
   let shownAt = -Infinity;
   let showing = false;
   let currentText: string | null = null;
@@ -55,14 +55,16 @@ export function createStatusQueue(
   };
 
   return {
-    announce(text, tone) {
+    /** A line with a topic replaces the waiting lines of that topic: only the latest news of the wave waits its turn. */
+    announce(text, tone, topic) {
       const since = options.now() - shownAt;
       if (!showing || since >= options.minMs) {
         waiting.length = 0;
         show(text, tone);
         return;
       }
-      waiting.push([text, tone]);
+      if (topic !== undefined) for (let i = waiting.length - 1; i >= 0; i--) if (waiting[i]![2] === topic) waiting.splice(i, 1);
+      waiting.push([text, tone, topic]);
       if (waiting.length > max) waiting.shift();
       arm(options.minMs - since, next);
     },

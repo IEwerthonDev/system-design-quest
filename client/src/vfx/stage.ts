@@ -83,7 +83,7 @@ export interface FxStage {
   setMark(nodeId: string, kind: MarkKind, mark: NodeMark | null, animate: boolean): void;
   setBoardMark(kind: BoardMark['kind'], id: string, mark: BoardMark | null, animate: boolean): void;
   /** The status line (`role="status"`): the same information the effect shows, in words. */
-  announce(text: string, tone: 'info' | 'good' | 'bad'): void;
+  announce(text: string, tone: 'info' | 'good' | 'bad', topic?: string): void;
   /** Takes back a line that is no longer true (it leaves the status line and its queue). */
   retract(text: string): void;
   motion(motion: StageMotion): void;

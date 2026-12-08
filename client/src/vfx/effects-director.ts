@@ -63,7 +63,8 @@ export interface RecipeCtx {
   until(ms: number): void;
   spawn(spec: ParticleSpec): void;
   burst(n: number, base: Omit<ParticleSpec, 'vx' | 'vy' | 'ttl' | 'size'>, o: BurstOptions): void;
-  say(text: string, tone?: 'info' | 'good' | 'bad'): void;
+  /** `topic`: a newer line of the same topic replaces this one while it still waits on the status line. */
+  say(text: string, tone?: 'info' | 'good' | 'bad', topic?: string): void;
   /** Takes back a line said earlier that is no longer true. */
   unsay(text: string): void;
   /** Follow-up event (a wave beat heating a node). */
@@ -232,9 +233,9 @@ export function createEffectsDirector(options: DirectorOptions): EffectsDirector
           spawn({ ...base, x: base.x + (random() * 2 - 1) * j, y: base.y + (random() * 2 - 1) * j, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ttl: o.ttl[0] + random() * (o.ttl[1] - o.ttl[0]), size: o.size[0] + random() * (o.size[1] - o.size[0]) });
         }
       },
-      say: (text, tone = 'info') => {
+      say: (text, tone = 'info', topic) => {
         announced = text;
-        stage.announce(text, tone);
+        stage.announce(text, tone, topic);
       },
       unsay: (text) => stage.retract(text),
       emit: (event) => emit(event),

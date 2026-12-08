@@ -23,6 +23,9 @@ export const FX_COLOR = {
 /** The relic flies after the wave result had its moment on the status line. */
 const RELIC_DELAY_MS = 700;
 
+/** Wave news (arrival, strikes, peaks, result) goes stale fast: the newest replaces the one still waiting. */
+const WAVE_TOPIC = 'wave';
+
 const RARITY_COLOR: Record<FxRarity, Rgb> = { normal: FX_COLOR.normal, magic: FX_COLOR.magic, rare: FX_COLOR.rare, unique: FX_COLOR.gold };
 
 /** Boon rarities (comum, rara, lendária) and curse rarities share the card colours. */
@@ -519,11 +522,11 @@ export const RECIPES: RecipeMap = {
         ctx.ambient.setFlow('wave', null);
       });
       ctx.until(e.durationMs);
-      ctx.say(tReplace('vfx.wave.started', { n: e.round, rps: e.rps }));
+      ctx.say(tReplace('vfx.wave.started', { n: e.round, rps: e.rps }), 'info', WAVE_TOPIC);
     },
     reduced(ctx, e) {
       for (const node of ctx.stage.nodes()) ctx.stage.setMark(node.id, 'wound', null, false);
-      ctx.say(tReplace('vfx.wave.started', { n: e.round, rps: e.rps }));
+      ctx.say(tReplace('vfx.wave.started', { n: e.round, rps: e.rps }), 'info', WAVE_TOPIC);
     },
   },
 
@@ -562,10 +565,10 @@ export const RECIPES: RecipeMap = {
         if (node) ctx.burst(ctx.quality === 'low' ? 8 : 16, { x: center(node).x, y: center(node).y, gy: -30, drag: 1.5, color: FX_COLOR.hot, sizeEnd: 2 }, { speed: [40, 140], ttl: [0.4, 0.8], size: [6, 10], jitter: node.box.w * 0.4 });
       }
       ctx.until(700);
-      ctx.say(tReplace('vfx.wave.strike', { name: e.name }), 'bad');
+      ctx.say(tReplace('vfx.wave.strike', { name: e.name }), 'bad', WAVE_TOPIC);
     },
     reduced(ctx, e) {
-      ctx.say(tReplace('vfx.wave.strike', { name: e.name }), 'bad');
+      ctx.say(tReplace('vfx.wave.strike', { name: e.name }), 'bad', WAVE_TOPIC);
     },
   },
 
@@ -577,10 +580,10 @@ export const RECIPES: RecipeMap = {
       ctx.at(600, () => ctx.ambient.setSurge(1));
       ctx.final(() => ctx.ambient.setSurge(1));
       ctx.until(700);
-      ctx.say(tReplace('vfx.wave.peak', { text: e.text }));
+      ctx.say(tReplace('vfx.wave.peak', { text: e.text }), 'info', WAVE_TOPIC);
     },
     reduced(ctx, e) {
-      ctx.say(tReplace('vfx.wave.peak', { text: e.text }));
+      ctx.say(tReplace('vfx.wave.peak', { text: e.text }), 'info', WAVE_TOPIC);
     },
   },
 
@@ -613,7 +616,7 @@ export const RECIPES: RecipeMap = {
         }
       });
       ctx.until(1800);
-      ctx.say(tReplace('vfx.wave.cleared', { n: e.round, points: e.points }), 'good');
+      ctx.say(tReplace('vfx.wave.cleared', { n: e.round, points: e.points }), 'good', WAVE_TOPIC);
     },
     reduced(ctx, e) {
       ctx.cut('rogue.wave.started');
@@ -621,7 +624,7 @@ export const RECIPES: RecipeMap = {
         ctx.stage.setMark(node.id, 'heat', null, false);
         ctx.stage.setMark(node.id, 'wound', null, false);
       }
-      ctx.say(tReplace('vfx.wave.cleared', { n: e.round, points: e.points }), 'good');
+      ctx.say(tReplace('vfx.wave.cleared', { n: e.round, points: e.points }), 'good', WAVE_TOPIC);
     },
   },
 
@@ -650,13 +653,13 @@ export const RECIPES: RecipeMap = {
         if (!settled) settle(false);
       });
       ctx.until(900);
-      ctx.say(woundWords(e), 'bad');
+      ctx.say(woundWords(e), 'bad', WAVE_TOPIC);
     },
     reduced(ctx, e) {
       ctx.cut('rogue.wave.started');
       for (const node of ctx.stage.nodes()) ctx.stage.setMark(node.id, 'heat', null, false);
       if (e.culprit) ctx.stage.setMark(e.culprit, 'wound', { kind: 'wound', pct: e.pct }, false);
-      ctx.say(woundWords(e), 'bad');
+      ctx.say(woundWords(e), 'bad', WAVE_TOPIC);
     },
   },
 

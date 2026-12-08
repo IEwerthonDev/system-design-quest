@@ -825,8 +825,8 @@ export function createDomStage(options: DomStageOptions): DomStage {
       else boardMarks.delete(key);
       renderBoard();
     },
-    announce(text, tone) {
-      statusQueue.announce(text, tone);
+    announce(text, tone, topic) {
+      statusQueue.announce(text, tone, topic);
     },
     retract(text) {
       statusQueue.retract(text);

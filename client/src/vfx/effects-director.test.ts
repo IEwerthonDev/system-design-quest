@@ -329,6 +329,19 @@ describe('EffectsDirector', () => {
     expect(heard).toEqual(['rogue.curse.applied', 'rogue.boon.applied']);
   });
 
+  it('as falas da onda levam o tópico da onda, com ou sem movimento; maldição e relíquia não', () => {
+    for (const reduced of [false, true]) {
+      const { stage, director, setReduced } = setup();
+      setReduced(reduced);
+      director.emit({ kind: 'rogue.wave.peak', round: 2, text: 'pico +40%' });
+      director.emit({ kind: 'rogue.wave.cleared', round: 2, points: 220 });
+      director.emit(curse);
+      director.setPaused(true);
+      director.emit({ kind: 'rogue.relic.gained', relicId: 'circuit_breaker', name: 'Disjuntor' });
+      expect(stage.said.map((s) => s.topic ?? null)).toEqual(['wave', 'wave', null, null]);
+    }
+  });
+
   it('relíquia: o orbe sai depois do resultado da onda, e o nome é dito quando chega, mesmo se a receita for cortada', () => {
     const { stage, director, advance } = setup();
     director.emit({ kind: 'rogue.relic.gained', relicId: 'circuit_breaker', name: 'Disjuntor' });

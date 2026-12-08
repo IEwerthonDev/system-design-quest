@@ -76,6 +76,18 @@ describe('status-queue', () => {
     expect(h.shown).toEqual(['Atenção: App Server no limite.', 'A']);
   });
 
+  it('notícia da onda que ainda espera dá lugar à mais nova: o resultado não atrasa a maldição e a relíquia', () => {
+    const h = harness();
+    h.q.announce('Onda 2 chegando.', 'info', 'wave');
+    h.q.announce('Pico de tráfego.', 'info', 'wave');
+    h.q.announce('Onda 2 limpa.', 'good', 'wave');
+    h.q.announce('Maldição marcou SQL.', 'bad');
+    h.advance(2000);
+    expect(h.shown.at(-1)).toBe('Onda 2 limpa.');
+    h.advance(2000);
+    expect(h.shown).toEqual(['Onda 2 chegando.', 'Onda 2 limpa.', 'Maldição marcou SQL.']);
+  });
+
   it('fila curta: com muita coisa de uma vez, as mais antigas da espera saem', () => {
     const h = harness();
     for (const x of ['A', 'B', 'C', 'D', 'E']) h.q.announce(x, 'info');
