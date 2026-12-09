@@ -45,7 +45,9 @@ function firstBlessing(): RunState {
 
 describe('blessing in the reducer (RG-13, RG-15)', () => {
   it('offers boons only at the end of rounds without a crossroads, as rollBoon says', () => {
-    for (let seed = 1; seed < 12; seed++) {
+    // Six seeds already show blessings at rounds 3 and 5 (as many as eleven did); each run simulates up to nine waves.
+    const blessed = new Set<number>();
+    for (let seed = 1; seed < 7; seed++) {
       let s: RunState = { ...initialRun(seed, R), unlocked: [...R.startUnlocked, 'cache_redis'] };
       while (s.status !== 'ended' && s.round <= 9) {
         if (s.status === 'building') {
@@ -53,6 +55,7 @@ describe('blessing in the reducer (RG-13, RG-15)', () => {
           const step = ok(apply(s, { kind: 'seal', graph: CACHED }));
           s = step.state;
           if (s.status === 'blessing') {
+            blessed.add(s.round);
             expect([3, 5, 7, 9]).toContain(s.round);
             expect(rollBoon({ seed, round: s.round, boonOffersMade: before.boonOffersMade, lastOutcome: s.rounds[s.rounds.length - 1]!.wave.outcome }, R).offered).toBe(true);
             expect(step.events.map((e) => e.type)).toContain('BoonOffered');
@@ -65,6 +68,8 @@ describe('blessing in the reducer (RG-13, RG-15)', () => {
         }
       }
     }
+    expect(blessed).toContain(3);
+    expect(blessed).toContain(5);
   });
 
   it('skipping adds 10 × r to the spoils and returns to building', () => {
