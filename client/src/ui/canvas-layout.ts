@@ -1139,8 +1139,8 @@ function injectStyles(): void {
       .sdq-cv-rhand .sdq-sim-controls__top, .sdq-cv-rhand .sdq-sim-controls__meters { display: contents; }
       .sdq-cv-rhand .sdq-sim-controls__field, .sdq-cv-rhand .sdq-sim-controls__clock, .sdq-cv-rhand .sdq-sim-controls__speed { display: none; }
       .sdq-cv-rhand .sdq-sim-controls__start {
-        min-height: 52px; padding: 0; display: grid; place-items: center; align-content: center; gap: 2px;
-        font: 700 12px/1 var(--g-font-body); border-radius: var(--g-r-ctl);
+        min-height: 52px; min-width: 0; padding: 4px 2px; display: grid; place-items: center; align-content: center; gap: 2px;
+        font: 700 12px/1.15 var(--g-font-body); border-radius: var(--g-r-ctl); white-space: normal; text-align: center;
       }
       .sdq-cv-rhand .sdq-sim-controls__start svg { width: 22px; height: 22px; }
       .sdq-cv-rhand .sdq-sim-controls__rps {
