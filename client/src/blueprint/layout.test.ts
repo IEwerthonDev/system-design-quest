@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NODE_BOX, ROW_GAP, boxesIntersect, edgeAnchors, findFreePosition, fitTransform, traySide, withOverhang, type Box } from './layout';
+import { NODE_BOX, ROW_GAP, boxesIntersect, edgeAnchors, findFreePosition, fitTransform, refitScreenBox, traySide, withOverhang, type Box } from './layout';
 
 const box = (x: number, y: number): Box => ({ x, y, w: NODE_BOX.w, h: NODE_BOX.h });
 
@@ -93,6 +93,36 @@ describe('fitTransform ("ajustar à tela")', () => {
     const t = fitTransform([grown], view, { margin: 12 });
     expect((grown.x + grown.w) * t.scale + t.panX).toBeLessThanOrEqual(view.width);
     expect(withOverhang(card, onScreen, [{ left: 0, top: 0, right: 0, bottom: 0 }], 0.5)).toEqual(card);
+  });
+});
+
+describe('refitScreenBox (marcadores de tamanho fixo na tela)', () => {
+  const free = { left: 12, top: 12, right: 378, bottom: 500 };
+  it('já dentro: não mexe', () => {
+    expect(refitScreenBox({ left: 20, top: 20, right: 300, bottom: 400 }, free, { scale: 0.5, panX: 0, panY: 0 })).toBeNull();
+  });
+  it('vazando à esquerda mas cabendo: só desloca e centra', () => {
+    const next = refitScreenBox({ left: -40, top: 20, right: 300, bottom: 400 }, free, { scale: 0.5, panX: 10, panY: 0 })!;
+    expect(next.scale).toBe(0.5);
+    const left = -40 + (next.panX - 10);
+    expect(left).toBeGreaterThanOrEqual(free.left);
+    expect(left + 340).toBeLessThanOrEqual(free.right);
+  });
+  it('mais largo que a área livre: reduz o zoom e cabe (parte que escala com o zoom)', () => {
+    const view = { scale: 0.2, panX: 86, panY: 4 };
+    const union = { left: -20, top: 4, right: 411, bottom: 514 };
+    const next = refitScreenBox(union, free, view)!;
+    expect(next.scale).toBeLessThan(0.2);
+    const k = next.scale / view.scale;
+    const left = next.panX + (union.left - view.panX) * k;
+    const right = next.panX + (union.right - view.panX) * k;
+    expect(left).toBeGreaterThanOrEqual(free.left);
+    expect(right).toBeLessThanOrEqual(free.right);
+  });
+  it('mais alto que a área livre: encosta no topo da área livre', () => {
+    const next = refitScreenBox({ left: 50, top: -100, right: 100, bottom: 900 }, free, { scale: 1, panX: 0, panY: 0 }, { minScale: 1 })!;
+    expect(next.scale).toBe(1);
+    expect(-100 + next.panY).toBe(free.top);
   });
 });
 

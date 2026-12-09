@@ -43,7 +43,7 @@ import {
   type ConnectionIntentId,
 } from './connection-intents';
 import { createSvgEdgeLayer, type EdgeEndpoints } from './svg-edges';
-import { NODE_BOX, edgeAnchors, findFreePosition, fitTransform, traySide, withOverhang, type Box, type Point } from './layout';
+import { NODE_BOX, edgeAnchors, findFreePosition, fitTransform, refitScreenBox, traySide, withOverhang, type Box, type Point } from './layout';
 import { bandFor } from '../ui/breakpoints';
 import { publishFx } from '../vfx/fx-bus';
 import { motionChoice } from '../vfx/motion';
@@ -667,7 +667,38 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       panY = next.panY;
       applyTransform();
       if (markers && Math.abs(scale - before) > 0.005) continue;
-      if (root.classList.contains('sdq-blueprint--far') === wasFar) return;
+      if (root.classList.contains('sdq-blueprint--far') === wasFar) break;
+    }
+    if (markers) refitMarkers();
+  };
+  /**
+   * Os marcadores têm tamanho fixo na tela e a coluna das notas soltas fica à esquerda do desenho a uma distância
+   * em px da tela, então o ajuste em coordenadas do mundo pode errar (e o teto de zoom mínimo cortava a coluna no
+   * celular em pé). Aqui leva-se peças + marcadores para a tela com o zoom e o pan atuais e compara-se com a área
+   * livre (sem painéis, com margem), corrigindo zoom e pan até tudo caber.
+   */
+  const refitMarkers = (): void => {
+    for (let pass = 0; pass < 8; pass++) {
+      const rect = root.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const insets = fitInsets(rect);
+      const margin = rect.width - insets.left - insets.right < 600 || rect.height - insets.top - insets.bottom < 400 ? 12 : 32;
+      const free = { left: insets.left + margin, top: insets.top + margin, right: rect.width - insets.right - margin, bottom: rect.height - insets.bottom - margin };
+      /* pelo modelo (pan + zoom × mundo), não pelo getBoundingClientRect: a câmera pode estar no meio do deslize */
+      const boxes = [...[...cards.values()].map((c) => fitBox(c.root)), ...notesLayer.boxes()];
+      if (boxes.length === 0) return;
+      const union = {
+        left: panX + scale * Math.min(...boxes.map((b) => b.x)),
+        top: panY + scale * Math.min(...boxes.map((b) => b.y)),
+        right: panX + scale * Math.max(...boxes.map((b) => b.x + b.w)),
+        bottom: panY + scale * Math.max(...boxes.map((b) => b.y + b.h)),
+      };
+      const next = refitScreenBox(union, free, { scale, panX, panY });
+      if (!next) return;
+      scale = next.scale;
+      panX = next.panX;
+      panY = next.panY;
+      applyTransform();
     }
   };
   const fitBtn = document.createElement('button');

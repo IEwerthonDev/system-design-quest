@@ -149,6 +149,46 @@ export function fitTransform(
   return { scale, panX: Math.round(panX), panY: Math.round(panY) };
 }
 
+export interface ScreenRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * Correção do Enquadrar quando parte do conteúdo tem tamanho fixo na tela (marcadores de nota, 46 px em qualquer
+ * zoom): mede-se na tela a caixa de tudo (`union`) e a área livre (`free`, já sem painéis e com a margem). Se não
+ * cabe, reduz o zoom na proporção (os pixels fixos não encolhem, por isso quem chama repete até caber); se cabe,
+ * só desloca para centrar. Devolve `null` quando já está dentro e centrado o bastante.
+ */
+export function refitScreenBox(
+  union: ScreenRect,
+  free: ScreenRect,
+  view: ViewTransform,
+  options: { minScale?: number } = {},
+): ViewTransform | null {
+  const uw = union.right - union.left;
+  const uh = union.bottom - union.top;
+  const fw = free.right - free.left;
+  const fh = free.bottom - free.top;
+  if (uw <= 0 || uh <= 0 || fw <= 0 || fh <= 0) return null;
+  const inside = union.left >= free.left - 0.5 && union.right <= free.right + 0.5 && union.top >= free.top - 0.5 && union.bottom <= free.bottom + 0.5;
+  if (inside) return null;
+  const ratio = Math.min(1, fw / uw, fh / uh);
+  const minScale = options.minScale ?? 0.05;
+  const scale = ratio < 1 ? Math.max(minScale, Math.floor(view.scale * ratio * 0.98 * 1000) / 1000) : view.scale;
+  /* o zoom muda em volta da origem do mundo: a caixa nova (aprox.) escala em torno do pan atual */
+  const k = scale / view.scale;
+  const left = view.panX + (union.left - view.panX) * k;
+  const top = view.panY + (union.top - view.panY) * k;
+  const w = uw * k;
+  const h = uh * k;
+  const panX = view.panX + (free.left + (fw - w) / 2 - left);
+  const panY = view.panY + (h > fh ? free.top - top : free.top + (fh - h) / 2 - top);
+  return { scale, panX: Math.round(panX), panY: Math.round(panY) };
+}
+
 export type AnchorSide = 'left' | 'right' | 'top' | 'bottom';
 
 export interface EdgeAnchors {
