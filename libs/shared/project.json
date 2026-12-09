@@ -24,7 +24,8 @@
       "options": {
         "configFile": "libs/shared/vitest.config.ts",
         "reportsDirectory": "../../coverage/libs/shared"
-      }
+      },
+      "inputs": ["default", "^production", "{workspaceRoot}/eslint.config.mjs"]
     },
     "typecheck": {
       "executor": "nx:run-commands",

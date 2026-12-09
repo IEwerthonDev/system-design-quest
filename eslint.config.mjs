@@ -1,9 +1,66 @@
 import nx from '@nx/eslint-plugin';
 
+/**
+ * libs/shared é puro e determinístico (AD-001/AD-020): nada de browser, relógio, sorteio
+ * nem node. Tempo e semente entram por parâmetro. Testes e fixtures ficam de fora.
+ */
+const SHARED_PURE_FILES = ['libs/shared/src/**/*.ts'];
+const SHARED_PURE_IGNORES = [
+  'libs/shared/src/**/*.test.ts',
+  'libs/shared/src/**/fixtures/**',
+  'libs/shared/src/**/*fixture*.ts',
+];
+
+const sharedPurity = {
+  files: SHARED_PURE_FILES,
+  ignores: SHARED_PURE_IGNORES,
+  rules: {
+    'no-restricted-globals': [
+      'error',
+      ...['window', 'document', 'localStorage', 'sessionStorage', 'setTimeout', 'setInterval', 'fetch'].map((name) => ({
+        name,
+        message: `libs/shared é puro: \`${name}\` é do client/server. Receba o valor por parâmetro.`,
+      })),
+    ],
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+        message: 'libs/shared é determinístico: injete `now` em vez de Date.now().',
+      },
+      {
+        selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+        message: 'libs/shared é determinístico: `new Date()` sem argumento lê o relógio; injete `now`.',
+      },
+      {
+        selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']",
+        message: 'libs/shared é determinístico: use o RNG com semente em vez de Math.random().',
+      },
+      {
+        selector: "CallExpression[callee.object.name='performance'][callee.property.name='now']",
+        message: 'libs/shared é determinístico: injete o relógio em vez de performance.now().',
+      },
+    ],
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          { group: ['node:*'], message: 'libs/shared roda no browser: nada de módulos do node.' },
+          {
+            regex: '(^|/)(client|server)(/|$)',
+            message: 'libs/shared não depende de client/ nem de server/.',
+          },
+        ],
+      },
+    ],
+  },
+};
+
 export default [
   ...nx.configs['flat/base'],
   ...nx.configs['flat/typescript'],
   {
     ignores: ['**/dist', '**/node_modules', '**/.nx', '**/vitest.config.*.timestamp*'],
   },
+  sharedPurity,
 ];
