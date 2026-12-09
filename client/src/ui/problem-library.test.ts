@@ -594,4 +594,75 @@ describe('problem library UI', () => {
       .click();
     expect(onSelect).toHaveBeenCalledWith({ problemId: 'url-shortener', mode: 'study' });
   });
+
+  describe('AD-120: the home shows the horde, with the way in on top of it', () => {
+    const mountArena = (extra: Partial<Parameters<typeof mountProblemLibrary>[1]> = {}) => {
+      const onSelect = vi.fn();
+      mountProblemLibrary(container, { onSelect, skipAuthUi: true, arenaStill: true, ultimatumEnabled: true, now: () => new Date('2026-12-05T12:00:00Z'), ...extra }, storage);
+      return onSelect;
+    };
+    const play = () => q<HTMLButtonElement>('[data-testid="library-arena-play"]')!;
+
+    it('the arena comes right after the header and carries the title and the board totals, second to the scene', () => {
+      recordCompletion('url-shortener', 'PASS', 88, storage);
+      mountArena();
+      const arena = q('[data-testid="library-arena"]')!;
+      expect(q('.sdq-library__header')!.nextElementSibling).toBe(arena);
+      expect(arena.querySelector('.sdq-library__title')!.textContent).toBe('Quadro de missões');
+      expect(arena.querySelector('[data-testid="library-total-progress"]')!.textContent).toBe('1 de 5 seladas · 0 de 20 estrelas');
+      expect(arena.querySelector('[data-testid="library-arena-scene"]')!.getAttribute('aria-hidden')).toBe('true');
+      expect(arena.querySelector('[data-testid="library-arena-scene"]')!.getAttribute('data-origin')).toBe('sealed');
+      expect(q('[data-testid="library-arena-caption"]')!.textContent).toContain('Vitrine da missão selada · Encurtador de links');
+      expect(q('[data-testid="library-arena-summary"]')!.textContent).toMatch(/^Vitrine da missão selada de Encurtador de links: no pico de [\d.]+ RPS, .+\.$/);
+      expect(q('[data-testid="library-arena-actions"]')!.getAttribute('aria-label')).toBe('Jogar');
+    });
+
+    it('first visit: the tutorial is the way in; the diagnosis is still locked, the Ultimato is there', () => {
+      const onSelect = mountArena();
+      expect(play().dataset.action).toBe('tutorial');
+      expect(play().textContent).toBe('Começar pelo tutorialEncurtador de links');
+      expect(play().className).toContain('sdq-btn--primary');
+      expect(q('[data-testid="library-arena-diagnosis"]')).toBeNull();
+      play().click();
+      expect(onSelect).toHaveBeenLastCalledWith({ problemId: 'url-shortener', mode: 'study', guided: true });
+      q<HTMLButtonElement>('[data-testid="library-arena-ultimatum"]')!.click();
+      expect(onSelect).toHaveBeenLastCalledWith({ problemId: '__sandbox__', mode: 'rogue', rogue: { kind: 'daily', date: '2026-12-05' } });
+    });
+
+    it('after a seal: next mission and the daily diagnosis, the same ones the cards below open', () => {
+      recordCompletion('url-shortener', 'PASS', 88, storage);
+      const onSelect = mountArena();
+      expect(play().getAttribute('aria-label')).toBe('Próxima missão · API que aguenta picos');
+      play().click();
+      expect(onSelect).toHaveBeenLastCalledWith({ problemId: 'rate-limiter', mode: 'study' });
+      q<HTMLButtonElement>('[data-testid="library-arena-diagnosis"]')!.click();
+      const fromArena = onSelect.mock.calls.at(-1)![0];
+      q<HTMLButtonElement>('[data-testid="library-diagnosis-cta"]')!.click();
+      expect(fromArena).toEqual(onSelect.mock.calls.at(-1)![0]);
+      expect(fromArena.diagnosis).toMatchObject({ date: '2026-12-05' });
+    });
+
+    it('a drawing left half-way: "Continuar missão" resumes it and the scene shows the player’s own drawing', async () => {
+      const { MISSION_FIXTURES } = await import('@sdq/shared');
+      const onResumeDraft = vi.fn();
+      mountArena({ getLocalDraft: () => ({ problemId: 'url-shortener', mode: 'study', graph: MISSION_FIXTURES['url-shortener/bad'] }), onResumeDraft });
+      expect(play().dataset.action).toBe('resume');
+      expect(play().getAttribute('aria-label')).toBe('Continuar missão · Encurtador de links');
+      expect(q('[data-testid="library-arena-scene"]')!.getAttribute('data-origin')).toBe('draft');
+      play().click();
+      expect(onResumeDraft).toHaveBeenCalledTimes(1);
+    });
+
+    it('everything sealed: review the track; English follows the language switch', () => {
+      for (const id of TRACK) recordCompletion(id, 'PASS', 90, storage);
+      mountArena({ ultimatumEnabled: false });
+      expect(play().dataset.action).toBe('review');
+      expect(q('[data-testid="library-arena-ultimatum"]')).toBeNull();
+      q<HTMLButtonElement>('[data-testid="locale-en"]')!.click();
+      expect(play().textContent).toBe('Review the missions');
+      expect(q('[data-testid="library-arena-diagnosis"]')!.textContent).toBe('Daily diagnosis');
+      expect(q('.sdq-arena__hook')!.textContent).toBe('The horde is already at the gate. See what gives way and step in to hold it.');
+      expect(q('[data-testid="library-arena-caption"]')!.textContent).toContain('Sealed mission showcase · Food delivery app');
+    });
+  });
 });

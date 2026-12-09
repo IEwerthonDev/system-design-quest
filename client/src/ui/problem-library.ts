@@ -1,5 +1,6 @@
 import {
   diagnosisStreak,
+  emptyProgress,
   formatUsd,
   levelOf,
   questXpPreview,
@@ -9,7 +10,9 @@ import {
   SANDBOX_PROBLEM_ID,
   parseSeed,
   utcDay,
+  showcaseSource,
   type ArchitectureGraph,
+  type ShowcaseSource,
   type ProgressState,
 } from '@sdq/shared';
 import type { DesignSessionRecord } from '@sdq/shared';
@@ -30,6 +33,8 @@ import { landingPath } from '../routing/routes';
 import { ULTIMATUM_ENABLED } from '../landing/facts';
 import { savedRunSummary, type RogueStart } from '../rogue/rogue-controller';
 import { randomSeed } from '../rogue/rogue-start';
+import { mountHordeArena } from '../home/horde-arena';
+import { arenaActions, type ArenaAction } from '../home/arena-actions';
 import {
   boardSummary,
   kindWithArticle,
@@ -58,6 +63,8 @@ export interface LibrarySelection {
 export interface LocalDraftSummary {
   problemId: string;
   mode: GameMode;
+  /** The unfinished drawing, shown in the home arena when it is a track mission's. */
+  graph?: ArchitectureGraph;
 }
 
 export interface ProblemLibraryCallbacks {
@@ -83,6 +90,8 @@ export interface ProblemLibraryCallbacks {
   now?: () => Date;
   /** VITE_ULTIMATUM_ENABLED by default; off shows "Em breve". */
   ultimatumEnabled?: boolean;
+  /** Tests: the home arena shows its still peak at once, with no animation frames. */
+  arenaStill?: boolean;
 }
 
 export interface ProblemLibraryPanel {
@@ -342,6 +351,17 @@ export function mountProblemLibrary(
   const tl = (key: string): string => t(key, currentLocale, storage);
   const fmt = (n: number): string => new Intl.NumberFormat(currentLocale === 'en' ? 'en-US' : 'pt-BR').format(n);
   const progress = (): ProgressState => loadProgressState(storage);
+  function progressOrEmpty(): ProgressState {
+    try {
+      return progress();
+    } catch {
+      return emptyProgress();
+    }
+  }
+  function arenaDraft(): { problemId: string; graph: ArchitectureGraph } | null {
+    const draft = callbacks.onResumeDraft ? (callbacks.getLocalDraft?.() ?? null) : null;
+    return draft?.graph ? { problemId: draft.problemId, graph: draft.graph } : null;
+  }
 
   const panel = document.createElement('div');
   panel.className = 'sdq-library';
@@ -470,6 +490,29 @@ export function mountProblemLibrary(
   const subtitle = document.createElement('p');
   subtitle.className = 'sdq-library__subtitle';
 
+  const arenaSection = document.createElement('section');
+  arenaSection.className = 'sdq-arena';
+  arenaSection.setAttribute('data-testid', 'library-arena');
+  const arenaCopy = document.createElement('div');
+  arenaCopy.className = 'sdq-arena__copy';
+  const hook = document.createElement('p');
+  hook.className = 'sdq-arena__hook';
+  const arenaCtas = document.createElement('div');
+  arenaCtas.className = 'sdq-arena__ctas';
+  arenaCtas.setAttribute('role', 'group');
+  arenaCtas.setAttribute('data-testid', 'library-arena-actions');
+  arenaCopy.append(titlebar, hook, subtitle, arenaCtas);
+  const arenaKeyOf = (source: ShowcaseSource): string => `${source.origin}:${source.missionId}:${source.origin === 'draft' ? JSON.stringify(source.graph) : ''}`;
+  const firstSource = showcaseSource(progressOrEmpty(), arenaDraft());
+  let arenaKey = arenaKeyOf(firstSource);
+  const arena = mountHordeArena({
+    source: firstSource,
+    locale: () => currentLocale,
+    storage,
+    ...(callbacks.arenaStill ? { still: true } : {}),
+  });
+  arenaSection.append(arenaCopy, arena.scene, arena.caption, arena.summary);
+
   const edgeBanner = document.createElement('div');
   edgeBanner.className = 'sdq-library__edge-banner';
   edgeBanner.setAttribute('data-testid', 'library-edge-banner');
@@ -562,7 +605,7 @@ export function mountProblemLibrary(
   repoLink.target = '_blank';
   footer.append(introLink, repoLink);
 
-  inner.append(header, titlebar, subtitle, edgeBanner, draftRow, modes, trail, side, footer);
+  inner.append(header, arenaSection, edgeBanner, draftRow, modes, trail, side, footer);
   scroll.append(inner);
   panel.append(scroll);
   container.append(panel);
@@ -778,14 +821,7 @@ export function mountProblemLibrary(
       record.textContent = `${done}${count}`;
       box.append(record);
     }
-    const cta = actionButton('library-diagnosis-cta', tl('board.diagnosis.cta'), () =>
-      select({
-        problemId: SANDBOX_PROBLEM_ID,
-        mode: 'sandbox',
-        graph: today.graph,
-        diagnosis: today,
-      }),
-    );
+    const cta = actionButton('library-diagnosis-cta', tl('board.diagnosis.cta'), () => select(diagnosisSelection(today)));
     diagnosisBox.replaceChildren(h, box, cta);
   };
 
@@ -927,6 +963,90 @@ export function mountProblemLibrary(
     ultimatumBox.replaceChildren(h, blurb, meta, acts, seedBox);
   };
 
+  const diagnosisSelection = (today: DailyDiagnosis): LibrarySelection => ({
+    problemId: SANDBOX_PROBLEM_ID,
+    mode: 'sandbox',
+    graph: today.graph,
+    diagnosis: today,
+  });
+
+  const renderArena = (state: ProgressState, stations: readonly StationView[], firstVisit: boolean): void => {
+    const draft = callbacks.onResumeDraft ? (callbacks.getLocalDraft?.() ?? null) : null;
+    const draftProblem = draft ? getProblem(draft.problemId) : undefined;
+    const draftKind = draft && draftProblem ? (stations.find((s) => s.id === draft.problemId)?.kind ?? localizeProblem(draftProblem, currentLocale).title) : null;
+    const current = stations.find((s) => s.current) ?? null;
+    const today = dailyDiagnosis(state, callbacks.now?.() ?? new Date());
+    const saved = ultimatumEnabled ? savedRunSummary(storage) : null;
+    const { primary, secondary } = arenaActions({
+      draftKind,
+      current: current ? { id: current.id, kind: current.kind, tutorial: current.problem.isTutorial === true } : null,
+      firstVisit,
+      diagnosisOpen: today.open,
+      ultimatum: ultimatumEnabled ? { round: saved && !saved.ended ? saved.round : null } : null,
+    });
+    const run = (action: ArenaAction): void => {
+      switch (action.id) {
+        case 'resume':
+          callbacks.onResumeDraft?.();
+          return;
+        case 'tutorial':
+          select({ problemId: action.missionId, mode: 'study', guided: true });
+          return;
+        case 'next':
+          select({ problemId: action.missionId, mode: 'study' });
+          return;
+        case 'review':
+          showTrail();
+          return;
+        case 'diagnosis':
+          select(diagnosisSelection(today));
+          return;
+        case 'ultimatum':
+          select({
+            problemId: SANDBOX_PROBLEM_ID,
+            mode: 'rogue',
+            rogue: action.round !== null ? { kind: 'resume' } : { kind: 'daily', date: utcDay((callbacks.now ?? (() => new Date()))()) },
+          });
+          return;
+      }
+    };
+    const primaryLabel = tl(primary.id === 'resume' ? 'home.cta.resume' : primary.id === 'tutorial' ? 'home.cta.tutorial' : primary.id === 'next' ? 'home.cta.next' : 'home.cta.review');
+    const primaryKind = primary.id === 'resume' || primary.id === 'next' ? primary.kind : primary.id === 'tutorial' ? (current?.kind ?? '') : '';
+    const play = actionButton('library-arena-play', '', () => run(primary), { primary: true, ...(primaryKind ? { aria: `${primaryLabel} · ${primaryKind}` } : {}) });
+    play.classList.add('sdq-arena__play');
+    play.dataset.action = primary.id;
+    const strong = document.createElement('span');
+    strong.textContent = primaryLabel;
+    play.append(strong);
+    if (primaryKind) {
+      const small = document.createElement('small');
+      small.textContent = primaryKind;
+      play.append(small);
+    }
+    if (primary.id === 'resume') play.disabled = false;
+    const extra = secondary.map((action) =>
+      action.id === 'diagnosis'
+        ? actionButton('library-arena-diagnosis', tl('home.cta.diagnosis'), () => run(action), { icon: svgIcon('', 'M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13ZM15.5 15.5 21 21') })
+        : actionButton(
+            'library-arena-ultimatum',
+            action.id === 'ultimatum' && action.round !== null ? tl('home.cta.ultimatumResume').replace('{n}', String(action.round)) : tl('home.cta.ultimatum'),
+            () => run(action),
+            { icon: uiIcon('flame') },
+          ),
+    );
+    arenaCtas.setAttribute('aria-label', tl('home.arena.actions'));
+    arenaCtas.replaceChildren(play, ...extra);
+    hook.textContent = tl('home.arena.hook');
+
+    const source = showcaseSource(state, arenaDraft());
+    const key = arenaKeyOf(source);
+    if (key !== arenaKey) {
+      arenaKey = key;
+      arena.setSource(source);
+    }
+    arena.refreshLocale();
+  };
+
   const renderDraft = (): void => {
     const draft = callbacks.getLocalDraft?.() ?? null;
     const problem = draft ? getProblem(draft.problemId) : undefined;
@@ -969,6 +1089,7 @@ export function mountProblemLibrary(
     renderDiagnosis(state);
     renderMissionsMode(stations, firstVisit);
     renderUltimatum();
+    renderArena(state, stations, firstVisit);
     sandboxBtn.disabled = edgeFlags.maintenance;
     incidentBtn.disabled = edgeFlags.maintenance;
   };

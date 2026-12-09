@@ -33,3 +33,19 @@ export {
   type BossPhase,
   type BossStatus,
 } from './boss';
+export {
+  isShowcaseGraph,
+  showcaseFrame,
+  showcasePeak,
+  showcaseSource,
+  showcaseTimeline,
+  surgeMultiplier,
+  SHOWCASE_LOOP_SECONDS,
+  SHOWCASE_MAX_NODES,
+  type ShowcaseDraft,
+  type ShowcaseEdge,
+  type ShowcaseFrame,
+  type ShowcaseNode,
+  type ShowcaseOrigin,
+  type ShowcaseSource,
+} from './horde-showcase';
