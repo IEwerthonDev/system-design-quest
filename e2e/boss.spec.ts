@@ -22,6 +22,37 @@ test.describe('chefe Black Friday (D1)', () => {
     await expect(page.getByTestId('boss-bar')).toBeHidden();
   });
 
+  test('os avisos da luta na linha de status nunca cobrem um cartão do desenho (desktop 1440×900)', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openBossMission(page, { reduceMotion: true });
+    await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), MISSION_FIXTURES['delivery-app/great']!);
+    await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.mission != null)).toBe(true);
+    await page.evaluate(() => {
+      const w = window as unknown as { __statusHits: string[]; __statusSeen: string[] };
+      w.__statusHits = [];
+      w.__statusSeen = [];
+      window.setInterval(() => {
+        const status = document.querySelector<HTMLElement>('[data-testid="fx-status"][data-on]');
+        if (!status) return;
+        const s = status.getBoundingClientRect();
+        w.__statusSeen.push(status.innerText);
+        for (const card of document.querySelectorAll<HTMLElement>('.sdq-node[data-node-id]')) {
+          const r = card.getBoundingClientRect();
+          if (s.left < r.right - 1 && r.left < s.right - 1 && s.top < r.bottom - 1 && r.top < s.bottom - 1) w.__statusHits.push(`${status.innerText.slice(0, 40)} × ${card.dataset.nodeId}`);
+        }
+      }, 50);
+    });
+    await releaseHorde(page, 2);
+    await page.getByTestId('boss-intro-go').click();
+    await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.boss?.status), { timeout: 30_000 }).toBe('won');
+    const { hits, seen } = await page.evaluate(() => {
+      const w = window as unknown as { __statusHits: string[]; __statusSeen: string[] };
+      return { hits: [...new Set(w.__statusHits)], seen: [...new Set(w.__statusSeen)] };
+    });
+    expect(seen.some((t) => /Fúria do carrinho/.test(t))).toBe(true);
+    expect(hits).toEqual([]);
+  });
+
   test('com movimento reduzido o desenho ruim cede na segunda fase e o chefe diz quem cedeu', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openBossMission(page, { reduceMotion: true });

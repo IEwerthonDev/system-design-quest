@@ -178,7 +178,8 @@ export function createDomStage(options: DomStageOptions): DomStage {
     status.style.removeProperty('max-width');
     status.style.removeProperty('right');
     const occluders = [...document.querySelectorAll<HTMLElement>('[data-canvas-occluder]')].filter((el) => el !== status).map((el) => el.getBoundingClientRect());
-    const place = occluders.length > 0 ? placeStatus(root.getBoundingClientRect(), status.getBoundingClientRect(), occluders) : null;
+    const cards = [...world.querySelectorAll<HTMLElement>('.sdq-node[data-node-id]')].map((el) => el.getBoundingClientRect());
+    const place = placeStatus(root.getBoundingClientRect(), status.getBoundingClientRect(), occluders, undefined, cards);
     if (place?.maxWidth != null) {
       status.style.right = 'auto';
       status.style.maxWidth = `${place.maxWidth}px`;
