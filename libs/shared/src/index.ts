@@ -280,6 +280,8 @@ export {
 export type { IncidentGrade, QuestXpInput, TitleKey, XpLine, XpLineKey } from './progress/xp';
 export { SEAL_MIN_SCORE, goalShare, goalsComplete, isQuestSealed, isSealed, sealGap } from './progress/seal';
 export type { GoalTally, SealCheck, SealGap } from './progress/seal';
+export { SUBMISSION_XP_PARTS, submissionXp } from './progress/submission-xp';
+export type { SubmissionXp, SubmissionXpPart } from './progress/submission-xp';
 export { victorySpoils } from './progress/victory-loot';
 export type { VictoryGauge, VictoryInput, VictoryLoot, VictoryLootKind, VictorySpoils, VictoryStar } from './progress/victory-loot';
 export {
