@@ -13,6 +13,7 @@ import { CATEGORY_RARITY } from '../theme/tokens';
 import { runeIcon, uiIcon } from '../theme/runes';
 import { cardTags, formatCount, nodeTypeLine } from './node-summary';
 import { MQ } from '../ui/breakpoints';
+import { nextLabelFit, splitLabel, type LabelFit } from './label-parts';
 
 export interface NodeCardCallbacks {
   onSelect(id: string): void;
@@ -53,7 +54,65 @@ export interface NodeCardHandle {
   ): void;
   setChaos(state: NodeChaosState | null): void;
   sync(node: ComponentNode): void;
+  /** Medição do nome (AD-128); use `fitNodeLabels` para medir vários cartões de uma vez. */
+  labelFit: LabelFitHooks;
   destroy(): void;
+}
+
+/** Ganchos de medição do nome: leituras e escritas separadas para medir N cartões com 3 layouts, não 3×N. */
+export interface LabelFitHooks {
+  /** Leitura: chave do que muda a medida (texto, camada de zoom, largura, idioma); null se o cartão não está na tela. */
+  key(): string | null;
+  /** Última chave medida. */
+  measured: string | null;
+  apply(fit: LabelFit): void;
+  /** Leitura: o nome passa de 2 linhas ou da largura no degrau atual. */
+  overflows(): boolean;
+  /** Leitura: o subtítulo ganhou reticências. */
+  subCut(): boolean;
+  /** Escrita: subtítulo um degrau menor (antes das reticências). */
+  applySub(small: boolean): void;
+  /** Escrita final: marca o cartão para a dica com o nome inteiro. */
+  setCut(cut: boolean): void;
+}
+
+/**
+ * Encolhe antes de cortar (AD-128): mede os nomes só quando texto, zoom (perto/longe), largura ou idioma mudam —
+ * nunca a cada quadro de pan/zoom. Fases de leitura e escrita em lote; no máximo dois degraus, sem laço.
+ * Devolve true se algum cartão foi medido (a altura pode ter mudado: redesenhe as arestas).
+ */
+export function fitNodeLabels(cards: Iterable<NodeCardHandle>, options: { force?: boolean } = {}): boolean {
+  const todo: Array<{ fit: LabelFitHooks; key: string; step: LabelFit; subCut: boolean; subSmall: boolean }> = [];
+  for (const card of cards) {
+    const key = card.labelFit.key();
+    if (key === null || (!options.force && key === card.labelFit.measured)) continue;
+    todo.push({ fit: card.labelFit, key, step: 'base', subCut: false, subSmall: false });
+  }
+  if (todo.length === 0) return false;
+  for (const item of todo) {
+    item.fit.apply('base');
+    item.fit.applySub(false);
+  }
+  for (const item of todo) {
+    item.step = nextLabelFit('base', item.fit.overflows());
+    item.subCut = item.fit.subCut();
+  }
+  const smaller = todo.filter((item) => item.step !== 'base' || item.subCut);
+  for (const item of smaller) {
+    if (item.step !== 'base') item.fit.apply(item.step);
+    item.subSmall = item.subCut;
+    if (item.subSmall) item.fit.applySub(true);
+  }
+  for (const item of smaller) {
+    if (item.step !== 'base') item.step = nextLabelFit(item.step, item.fit.overflows());
+    if (item.subSmall) item.subCut = item.fit.subCut();
+  }
+  for (const item of todo) {
+    if (item.step === 'clip') item.fit.apply('clip');
+    item.fit.setCut(item.step === 'clip' || item.subCut);
+    item.fit.measured = item.key;
+  }
+  return true;
 }
 
 function injectNodeCardStyles(): void {
@@ -126,10 +185,29 @@ function injectNodeCardStyles(): void {
     .sdq-node__socket svg { width: 26px; height: 26px; }
     .sdq-node__text { min-width: 0; display: grid; gap: 2px; }
     .sdq-node__name { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+    /* AD-128: nome em até 2 linhas equilibradas; hifeniza pelo lang; quebra no meio da palavra só se nada mais couber. */
     .sdq-node__label {
       min-width: 0; font: 700 18px/1.15 var(--g-font-body); color: var(--g-bone);
+      white-space: normal; text-wrap: balance; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: anywhere;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+    }
+    .sdq-node__label[data-fit="small"], .sdq-node__label[data-fit="clip"] { font-size: 15px; }
+    .sdq-node__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .sdq-node__sub {
+      min-width: 0; margin-top: -1px; font: 500 13px/1.25 var(--g-font-body); color: var(--g-dust);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    .sdq-node__sub[hidden] { display: none; }
+    .sdq-node__sub[data-fit="small"] { font-size: 12px; letter-spacing: -0.01em; }
+    .sdq-node__full {
+      display: none; position: absolute; left: 0; bottom: calc(100% + 20px); z-index: 6;
+      width: max-content; max-width: 300px; padding: 6px 9px; box-sizing: border-box;
+      background: var(--g-crypt); color: var(--g-bone); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl);
+      box-shadow: var(--g-float); font: 600 14px/1.3 var(--g-font-body); white-space: normal; overflow-wrap: anywhere;
+      pointer-events: none;
+    }
+    @media (hover: hover) { .sdq-node[data-name-cut]:hover .sdq-node__full { display: block; } }
+    .sdq-node[data-name-cut]:focus-within .sdq-node__full { display: block; }
     .sdq-node__reps {
       flex: none; font: 600 14px var(--g-font-mono); color: var(--g-ash);
       padding: 0 4px; border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl);
@@ -238,10 +316,11 @@ function injectNodeCardStyles(): void {
     .sdq-blueprint--far .sdq-node__tip-bubble,
     .sdq-blueprint--far .sdq-node__load-reason { display: none !important; }
     .sdq-blueprint--far .sdq-node { width: 188px; max-width: 188px; }
-    .sdq-blueprint--far .sdq-node__label {
-      font-size: 22px; line-height: 1.1; white-space: normal;
-      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-    }
+    .sdq-blueprint--far .sdq-node__label { font-size: 22px; line-height: 1.1; }
+    .sdq-blueprint--far .sdq-node__label[data-fit="small"], .sdq-blueprint--far .sdq-node__label[data-fit="clip"] { font-size: 18px; }
+    .sdq-blueprint--far .sdq-node__sub { font-size: 16px; }
+    .sdq-blueprint--far .sdq-node__sub[data-fit="small"] { font-size: 13px; }
+    .sdq-blueprint--far .sdq-node__full { font-size: 24px; max-width: 420px; bottom: calc(100% + 28px); }
     .sdq-blueprint--far .sdq-node__head { grid-template-columns: 44px minmax(0, 1fr); }
     .sdq-blueprint--far .sdq-node__socket { width: 44px; height: 44px; }
     .sdq-blueprint--far .sdq-node__socket svg { width: 30px; height: 30px; }
@@ -268,6 +347,9 @@ function injectNodeCardStyles(): void {
       .sdq-node__socket { width: 30px; height: 30px; }
       .sdq-node__socket svg { width: 20px; height: 20px; }
       .sdq-node__label { font-size: 15px; }
+      .sdq-node__label[data-fit="small"], .sdq-node__label[data-fit="clip"] { font-size: 13px; }
+      .sdq-node__sub { font-size: 12px; }
+      .sdq-node[data-name-cut] .sdq-node__full { display: none !important; }
       .sdq-node__type { font-size: 13px; }
       .sdq-node__tag { font-size: 12px; }
       .sdq-node__tag:nth-child(n + 2) { display: none; }
@@ -360,14 +442,26 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
   const labelEl = document.createElement('div');
   labelEl.className = 'sdq-node__label';
   labelEl.dataset.testid = 'node-label';
+  labelEl.dataset.fit = 'base';
   const repsBadge = document.createElement('span');
   repsBadge.className = 'sdq-node__reps';
   repsBadge.setAttribute('data-testid', `node-reps-${node.id}`);
   nameRow.append(labelEl, repsBadge);
+  /* complemento entre parênteses: visível embaixo; o leitor de tela ouve o nome inteiro pelo trecho oculto no nome */
+  const subEl = document.createElement('div');
+  subEl.className = 'sdq-node__sub';
+  subEl.dataset.testid = 'node-label-sub';
+  subEl.setAttribute('aria-hidden', 'true');
+  subEl.hidden = true;
+  const fullName = document.createElement('div');
+  fullName.className = 'sdq-node__full';
+  fullName.dataset.testid = `node-fullname-${node.id}`;
+  fullName.setAttribute('role', 'tooltip');
+  fullName.setAttribute('aria-hidden', 'true');
   const typeEl = document.createElement('div');
   typeEl.className = 'sdq-node__type';
   typeEl.dataset.testid = 'node-rarity';
-  textCol.append(nameRow, typeEl);
+  textCol.append(nameRow, subEl, typeEl);
   head.append(socket, textCol);
 
   const hp = document.createElement('div');
@@ -498,9 +592,36 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
   tipBubble.setAttribute('role', 'status');
   tipBubble.hidden = true;
 
-  root.append(handleIn, handleOut, chaosBadge, loadLabel, hp, head, tagsEl, metrics, line, load, loadReason, tipBubble, footer);
+  root.append(handleIn, handleOut, chaosBadge, loadLabel, hp, head, tagsEl, metrics, line, load, loadReason, tipBubble, fullName, footer);
 
   let latestNode = node;
+  let labelShown = '';
+  const labelFit: LabelFitHooks = {
+    measured: null,
+    key() {
+      if (!root.isConnected) return null;
+      const width = root.offsetWidth;
+      if (width === 0) return null;
+      const far = root.closest('.sdq-blueprint--far') !== null;
+      return `${labelShown}|${far ? 'far' : 'near'}|${width}`;
+    },
+    apply(fit) {
+      labelEl.dataset.fit = fit;
+    },
+    applySub(small) {
+      subEl.dataset.fit = small ? 'small' : 'base';
+    },
+    overflows() {
+      return labelEl.scrollHeight > labelEl.clientHeight + 1 || labelEl.scrollWidth > labelEl.clientWidth + 1;
+    },
+    subCut() {
+      return !subEl.hidden && subEl.scrollWidth > subEl.clientWidth + 1;
+    },
+    setCut(cut) {
+      if (cut) root.dataset.nameCut = '';
+      else delete root.dataset.nameCut;
+    },
+  };
   let lastPressure: Parameters<NodeCardHandle['setPressure']> = [null];
 
   const applyChromeLabels = (): void => {
@@ -547,7 +668,26 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
     const reps = n.replicas ?? 1;
     root.style.left = `${n.position.x}px`;
     root.style.top = `${n.position.y}px`;
-    labelEl.textContent = n.label;
+    const { main, sub } = splitLabel(n.label);
+    const shown = `${main}\u0000${sub}\u0000${getLocale()}`;
+    if (shown !== labelShown) {
+      labelShown = shown;
+      labelEl.lang = getLocale() === 'en' ? 'en' : 'pt-BR';
+      labelEl.replaceChildren(document.createTextNode(main));
+      if (sub) {
+        const sr = document.createElement('span');
+        sr.className = 'sdq-node__sr';
+        sr.textContent = ` (${sub})`;
+        labelEl.append(sr);
+      }
+      subEl.textContent = sub;
+      subEl.lang = labelEl.lang;
+      subEl.hidden = sub === '';
+      fullName.textContent = n.label.trim();
+      root.dataset.label = n.label;
+      labelFit.measured = null;
+      if (root.isConnected) fitNodeLabels([handle]);
+    }
     labelEl.title = n.label;
     repsBadge.textContent = `×${formatCount(reps)}`;
     repsBadge.setAttribute('aria-label', tReplace('node.replicasAria', { n: reps }));
@@ -573,8 +713,6 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
       tipBubble.hidden = true;
     }
   };
-  sync(node);
-
   const setPressure: NodeCardHandle['setPressure'] = (level, latencyMs = null, reason = null, stats = null) => {
     lastPressure = [level, latencyMs, reason, stats];
     root.classList.remove('sdq-node--pressure-warn', 'sdq-node--pressure-hot');
@@ -708,8 +846,9 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
     tipBubble.textContent = t('chaos.replicaTip');
   });
 
-  return {
+  const handle: NodeCardHandle = {
     root,
+    labelFit,
     setSelected(selected) {
       root.classList.toggle('sdq-node--selected', selected);
       root.setAttribute('aria-selected', String(selected));
@@ -741,6 +880,8 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
       root.remove();
     },
   };
+  sync(node);
+  return handle;
 }
 
 export function buildNewNode(

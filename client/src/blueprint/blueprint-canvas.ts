@@ -32,7 +32,7 @@ import { PALETTE_DROP_EVENT, type PaletteDropDetail } from '../ui/palette';
 import { getGameState } from '../test-hook';
 import { getSession, setGraph as setSessionGraph, setNotes as setSessionNotes } from '../session/session-store';
 import { createNotesLayer } from './notes-layer';
-import { buildNewNode, createNodeCard, type NodeCardHandle } from './node-card';
+import { buildNewNode, createNodeCard, fitNodeLabels, type NodeCardHandle } from './node-card';
 import { mountConfigPopover } from './config-popover';
 import { mountConnectionIntentPopover } from './connection-intent-popover';
 import {
@@ -1017,7 +1017,15 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     card.root.style.top = `${p.y}px`;
   };
 
-  farChange.current = () => renderEdges();
+  farChange.current = () => {
+    fitNodeLabels(cards.values());
+    renderEdges();
+  };
+  /* as fontes do Grimório chegam depois do primeiro desenho: mede os nomes de novo com a métrica certa (AD-128) */
+  const onFontsDone = (): void => {
+    if (fitNodeLabels(cards.values(), { force: true })) renderEdges();
+  };
+  document.fonts?.addEventListener?.('loadingdone', onFontsDone);
 
   /* ── notas do canvas (AD-126): fora do grafo, entram no desfazer junto com ele ── */
   let notesToSession = true;
@@ -1148,8 +1156,9 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     }
     cards.clear();
     for (const node of graph.nodes) {
-      addCard(node);
+      addCard(node, false);
     }
+    fitNodeLabels(cards.values());
     applyPressures();
     renderEdges();
   };
@@ -1244,7 +1253,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     });
   };
 
-  const addCard = (node: ComponentNode): void => {
+  const addCard = (node: ComponentNode, fit = true): void => {
     const card = createNodeCard(node, {
       onSelect: (id) => {
         if (linkingFrom && linkingFrom !== id) {
@@ -1305,6 +1314,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     world.append(card.root);
     cards.set(node.id, card);
     placeCard(node.id, node);
+    if (fit) fitNodeLabels([card]);
   };
 
   const canConnect = (from: string, to: string): boolean => {
@@ -1772,6 +1782,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     }
     lastSize = { w, h };
     applyTransform();
+    if (fitNodeLabels(cards.values())) renderEdges();
     if (selectedOutOfView() && selectedNodeId) revealNode(selectedNodeId);
   };
   vertical = wantVertical();
@@ -2069,6 +2080,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       viewListeners.clear();
       selectionListeners.clear();
       window.removeEventListener(LOCALE_CHANGE_EVENT, labelZoomBar);
+      document.fonts?.removeEventListener?.('loadingdone', onFontsDone);
       window.removeEventListener(LOCALE_CHANGE_EVENT, labelLinkHint);
       window.removeEventListener('popstate', onLinkPop);
       if (linkHistoryEntry && (window.history.state as { sdqLinking?: boolean } | null)?.sdqLinking) window.history.back();

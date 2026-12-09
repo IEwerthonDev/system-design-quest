@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cardLine, cardLineParts } from './node-card';
+import type { ComponentNode } from '@sdq/shared';
+import { cardLine, cardLineParts, createNodeCard, fitNodeLabels } from './node-card';
 
 describe('linha compacta do cartão no toque', () => {
   it('vazão e latência em pedaços separados, latência sem rótulo para caber no cartão', () => {
@@ -14,5 +15,37 @@ describe('linha compacta do cartão no toque', () => {
 
   it('a frase inteira (dica do cartão) mantém o rótulo da latência', () => {
     expect(cardLine({ inRps: 12800, outRps: 12800 }, 612)).toBe('12.800/s · lat. 612 ms');
+  });
+});
+
+describe('nome no cartão (AD-128)', () => {
+  const cb = { onSelect: () => undefined, onDragStart: () => undefined, onOutHandleDown: () => undefined, onReplicasChange: () => undefined };
+
+  it('parênteses no fim viram subtítulo; leitor de tela e dica recebem o nome inteiro; o nó não muda', () => {
+    const node: ComponentNode = { id: 'im', type: 'app_server', label: 'Instance Manager (por gateway)', position: { x: 0, y: 0 } };
+    const card = createNodeCard(node, cb);
+    const label = card.root.querySelector<HTMLElement>('.sdq-node__label')!;
+    const sub = card.root.querySelector<HTMLElement>('.sdq-node__sub')!;
+    expect(label.firstChild?.textContent).toBe('Instance Manager');
+    expect(label.textContent).toBe('Instance Manager (por gateway)');
+    expect(sub.hidden).toBe(false);
+    expect(sub.textContent).toBe('por gateway');
+    expect(sub.getAttribute('aria-hidden')).toBe('true');
+    expect(card.root.querySelector('[role="tooltip"]')?.textContent).toBe('Instance Manager (por gateway)');
+    expect(node.label).toBe('Instance Manager (por gateway)');
+    card.sync({ ...node, label: 'Fila de login' });
+    expect(label.textContent).toBe('Fila de login');
+    expect(sub.hidden).toBe(true);
+  });
+
+  it('mede só quando a chave muda (texto, zoom, largura) e nunca fora da tela', () => {
+    const card = createNodeCard({ id: 'a', type: 'app_server', label: 'API', position: { x: 0, y: 0 } }, cb);
+    expect(fitNodeLabels([card])).toBe(false);
+    document.body.append(card.root);
+    Object.defineProperty(card.root, 'offsetWidth', { configurable: true, get: () => 212 });
+    expect(fitNodeLabels([card])).toBe(true);
+    expect(fitNodeLabels([card])).toBe(false);
+    expect(fitNodeLabels([card], { force: true })).toBe(true);
+    card.destroy();
   });
 });
