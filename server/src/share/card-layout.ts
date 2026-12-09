@@ -6,6 +6,7 @@ import {
   getComponentMeta,
   getProblem,
   localizeProblem,
+  percentText,
   SANDBOX_PROBLEM_ID,
   type ComponentType,
   type ShareLang,
@@ -208,7 +209,7 @@ export function layoutShareCard(design: SharedDesign, host: string): ShareCardLa
     [c.load, `${formatCompactNumber(stats.loadRps, lang)} req/s`, CARD_COLORS.bone],
     [c.served, `${formatCompactNumber(stats.servedRps, lang)} req/s`, CARD_COLORS.bone],
     [c.latency, `${stats.p95LatencyMs} ms`, CARD_COLORS.bone],
-    [c.availability, `${stats.availabilityPct.toString().replace('.', lang === 'en' ? '.' : ',')}%`, availabilityColor(stats.availabilityPct)],
+    [c.availability, percentText(stats.availabilityPct.toString().replace('.', lang === 'en' ? '.' : ','), lang), availabilityColor(stats.availabilityPct)],
   ];
   const tileW = inner / tiles.length;
   tiles.forEach(([label, value, fill], i) => {

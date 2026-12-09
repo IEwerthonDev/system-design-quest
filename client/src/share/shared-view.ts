@@ -1,4 +1,4 @@
-import { SANDBOX_PROBLEM_ID, formatCompactNumber, getProblem, localizeProblem } from '@sdq/shared';
+import { SANDBOX_PROBLEM_ID, formatCompactNumber, getProblem, localizeProblem, percentText } from '@sdq/shared';
 import type { BlueprintCanvas } from '../blueprint/blueprint-canvas';
 import { getLocale } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
@@ -122,7 +122,7 @@ export function mountSharedView(container: HTMLElement, options: SharedViewOptio
     [t('shareLink.stat.load'), `${formatCompactNumber(stats.loadRps, lang)} req/s`],
     [t('shareLink.stat.served'), `${formatCompactNumber(stats.servedRps, lang)} req/s`],
     [t('shareLink.stat.latency'), `${stats.p95LatencyMs} ms`],
-    [t('shareLink.stat.availability'), `${stats.availabilityPct.toLocaleString(lang)}%`],
+    [t('shareLink.stat.availability'), percentText(stats.availabilityPct.toLocaleString(lang), lang)],
   ];
   for (const [label, value] of rows) {
     const row = document.createElement('div');
