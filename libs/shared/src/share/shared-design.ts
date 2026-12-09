@@ -25,8 +25,12 @@ export interface SharedDesign {
   problemId: string;
   graph: ArchitectureGraph;
   title?: string;
+  /** Idioma de quem publicou: o da prévia (imagem e metas). */
+  lang?: ShareLang;
   notes?: unknown;
 }
+
+export type ShareLang = 'pt-BR' | 'en';
 
 export type SharePublishParse = { ok: true; design: SharedDesign } | { ok: false; error: string };
 
@@ -75,7 +79,8 @@ export function isShareableProblemId(problemId: unknown): problemId is string {
 function cleanTitle(raw: unknown): { ok: true; title?: string } | { ok: false } {
   if (raw == null) return { ok: true };
   if (typeof raw !== 'string') return { ok: false };
-  const title = raw.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const visible = Array.from(raw, (ch) => (ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127 ? ' ' : ch)).join('');
+  const title = visible.replace(/\s+/g, ' ').trim();
   if (title.length > SHARE_TITLE_MAX_CHARS) return { ok: false };
   return title ? { ok: true, title } : { ok: true };
 }
@@ -91,6 +96,10 @@ export function parseSharePublish(body: unknown): SharePublishParse {
   if (!title.ok) return { ok: false, error: `title must be a string up to ${SHARE_TITLE_MAX_CHARS} characters` };
   const design: SharedDesign = { v: 1, problemId: raw.problemId, graph: normalizeGraph(raw.graph) };
   if (title.title) design.title = title.title;
+  if (raw.lang != null) {
+    if (raw.lang !== 'pt-BR' && raw.lang !== 'en') return { ok: false, error: 'lang must be pt-BR or en' };
+    design.lang = raw.lang;
+  }
   if (raw.notes !== undefined && raw.notes !== null) {
     let encoded: string | undefined;
     try {

@@ -39,6 +39,7 @@
     "vitest": "^3.0.0"
   },
   "dependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/kv": "^3.0.0",
     "@vercel/node": "^5.9.0",

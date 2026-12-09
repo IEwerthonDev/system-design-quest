@@ -389,6 +389,6 @@ export {
   makeShareSlug,
   parseSharePublish,
 } from './share/shared-design';
-export type { SharedDesign, SharePublishParse } from './share/shared-design';
+export type { ShareLang, SharedDesign, SharePublishParse } from './share/shared-design';
 export { computeShareStats, formatCompactNumber } from './share/share-stats';
 export type { ShareStats } from './share/share-stats';

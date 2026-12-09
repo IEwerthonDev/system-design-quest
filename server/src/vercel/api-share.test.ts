@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { createRateLimiter } from '../platform/rate-limit';
+import { SHARE_PUBLISHES_PER_DAY } from '../platform/policies';
+import { InMemoryShareStore, KvShareStore, type ShareKvClient } from '../share/store';
+import { createShareRoute } from './api-share';
+
+interface FakeRes {
+  statusCode: number;
+  headers: Record<string, string>;
+  body: unknown;
+}
+
+type Route = ReturnType<typeof createShareRoute>;
+
+function call(route: Route, req: { method: string; headers?: Record<string, string>; body?: unknown; query?: Record<string, string> }): Promise<FakeRes> {
+  const out: FakeRes = { statusCode: 200, headers: {}, body: undefined };
+  let sent = false;
+  const res = {
+    setHeader(k: string, v: string) {
+      out.headers[k.toLowerCase()] = String(v);
+      return res;
+    },
+    status(code: number) {
+      out.statusCode = code;
+      return res;
+    },
+    json(body: unknown) {
+      out.body = body;
+      sent = true;
+      return res;
+    },
+    send(body: unknown) {
+      out.body = body;
+      sent = true;
+      return res;
+    },
+    get headersSent() {
+      return sent;
+    },
+  } as unknown as VercelResponse;
+  const headers = { host: 'systems-grimoire.vercel.app', 'x-real-ip': '10.0.0.1', ...req.headers };
+  return route({ query: {}, ...req, headers } as unknown as VercelRequest, res).then(() => out);
+}
+
+const design = {
+  v: 1,
+  problemId: 'url-shortener',
+  title: 'Meu <encurtador>',
+  graph: {
+    nodes: [
+      { id: 'c', type: 'client_web', label: 'Usuários', position: { x: 0, y: 0 } },
+      { id: 'a', type: 'app_server', label: 'API', position: { x: 300, y: 0 } },
+    ],
+    edges: [{ id: 'e1', from: 'c', to: 'a', direction: 'forward' }],
+  },
+};
+
+function setup() {
+  const store = new InMemoryShareStore();
+  let n = 0;
+  const route = createShareRoute({ env: {}, store, limiter: createRateLimiter({ kv: null }), randomByte: () => (n++ * 7) % 248 });
+  return { route, store };
+}
+
+describe('api/share', () => {
+  it('publishes, returns the short link and gives the same slug for the same drawing', async () => {
+    const { route, store } = setup();
+    const first = await call(route, { method: 'POST', body: design });
+    expect(first.statusCode).toBe(201);
+    const { slug, url } = first.body as { slug: string; url: string };
+    expect(slug).toMatch(/^[0-9A-Za-z]{8}$/);
+    expect(url).toBe(`https://systems-grimoire.vercel.app/d/${slug}`);
+    expect(store.designs.get(slug)?.title).toBe('Meu <encurtador>');
+    const again = await call(route, { method: 'POST', body: design });
+    expect((again.body as { slug: string }).slug).toBe(slug);
+    expect(store.designs.size).toBe(1);
+  });
+
+  it('refuses an invalid drawing with 400 and an oversized body with 413', async () => {
+    const { route } = setup();
+    expect((await call(route, { method: 'POST', body: { ...design, problemId: 'nope' } })).statusCode).toBe(400);
+    expect((await call(route, { method: 'POST', body: design, headers: { 'content-length': String(70 * 1024) } })).statusCode).toBe(413);
+  });
+
+  it(`allows ${SHARE_PUBLISHES_PER_DAY} publishes per IP and day`, async () => {
+    const store = new InMemoryShareStore();
+    let now = 0;
+    const route = createShareRoute({ env: {}, store, limiter: createRateLimiter({ kv: null, now: () => now }) });
+    const statuses: number[] = [];
+    for (let i = 0; i < SHARE_PUBLISHES_PER_DAY + 1; i += 1) {
+      now += 61_000;
+      statuses.push((await call(route, { method: 'POST', body: { ...design, title: `v${i}` } })).statusCode);
+    }
+    expect(statuses.slice(0, SHARE_PUBLISHES_PER_DAY).every((s) => s === 201)).toBe(true);
+    expect(statuses.at(-1)).toBe(429);
+    expect((await call(route, { method: 'POST', body: design, headers: { 'x-real-ip': '10.0.0.2' } })).statusCode).toBe(201);
+  });
+
+  it('serves the design as JSON with long cache and 404 for unknown slugs', async () => {
+    const { route } = setup();
+    const { slug } = (await call(route, { method: 'POST', body: design })).body as { slug: string };
+    const got = await call(route, { method: 'GET', query: { slug } });
+    expect(got.statusCode).toBe(200);
+    expect(got.headers['cache-control']).toContain('immutable');
+    const body = got.body as { design: { problemId: string }; stats: { nodes: number } };
+    expect(body.design.problemId).toBe('url-shortener');
+    expect(body.stats.nodes).toBe(2);
+    const missing = await call(route, { method: 'GET', query: { slug: 'zzzzzzzz' } });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.headers['cache-control']).toBe('no-store');
+    expect((await call(route, { method: 'GET', query: { slug: '../../x' } })).statusCode).toBe(404);
+  });
+
+  it('serves /d/<slug> as HTML with the Open Graph and Twitter metas and a friendly 404', async () => {
+    const { route } = setup();
+    const { slug } = (await call(route, { method: 'POST', body: design })).body as { slug: string };
+    const page = await call(route, { method: 'GET', query: { slug, view: 'page' } });
+    expect(page.statusCode).toBe(200);
+    expect(page.headers['content-type']).toContain('text/html');
+    const html = String(page.body);
+    const meta = (key: string) => new RegExp(`<meta (?:property|name)="${key.replace(/:/g, ':')}" content="([^"]*)">`).exec(html)?.[1];
+    expect(html).toContain('<title>Meu &lt;encurtador&gt; · Systems Grimoire</title>');
+    expect(meta('og:title')).toBe('Meu &lt;encurtador&gt; · Systems Grimoire');
+    expect(meta('og:description')).toContain('2 peças · 1 conexão');
+    expect(meta('og:image')).toBe(`https://systems-grimoire.vercel.app/d/${slug}/og.png`);
+    expect(meta('og:image:width')).toBe('1200');
+    expect(meta('og:image:height')).toBe('630');
+    expect(meta('og:url')).toBe(`https://systems-grimoire.vercel.app/d/${slug}`);
+    expect(meta('og:type')).toBe('website');
+    expect(meta('twitter:card')).toBe('summary_large_image');
+    expect(meta('twitter:image')).toBe(meta('og:image'));
+    expect(meta('twitter:title')).toBe(meta('og:title'));
+    expect(meta('twitter:description')).toBe(meta('og:description'));
+    expect(meta('sg-open')).toBe(`/play?d=${slug}`);
+    expect(html).toContain('<script src="/share-open.js"></script>');
+    expect(html).not.toMatch(/<script>(?!<\/script>)/);
+    const missing = await call(route, { method: 'GET', query: { slug: 'zzzzzzzz', view: 'page' }, headers: { 'accept-language': 'en-US' } });
+    expect(missing.statusCode).toBe(404);
+    expect(String(missing.body)).toContain('Design not found');
+  });
+
+  it('serves the 1200×630 PNG preview with an immutable cache', async () => {
+    const { route } = setup();
+    const { slug } = (await call(route, { method: 'POST', body: design })).body as { slug: string };
+    const img = await call(route, { method: 'GET', query: { slug, view: 'image' } });
+    expect(img.statusCode).toBe(200);
+    expect(img.headers['content-type']).toBe('image/png');
+    expect(img.headers['cache-control']).toContain('immutable');
+    const png = img.body as Buffer;
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
+  });
+
+  it('without KV answers 503, not a crash', async () => {
+    const route = createShareRoute({ env: {}, limiter: createRateLimiter({ kv: null }) });
+    expect((await call(route, { method: 'GET', query: { slug: 'abcdefgh' } })).statusCode).toBe(503);
+  });
+});
+
+describe('KvShareStore', () => {
+  it('writes with NX and no TTL, and ignores garbage read back', async () => {
+    const data = new Map<string, unknown>();
+    const calls: Array<{ key: string; opts?: unknown }> = [];
+    const kv: ShareKvClient = {
+      async get<T>(key: string) {
+        return (data.get(key) ?? null) as T | null;
+      },
+      async set(key, value, opts) {
+        calls.push({ key, opts });
+        if (opts?.nx && data.has(key)) return null;
+        data.set(key, value);
+        return 'OK';
+      },
+    };
+    const store = new KvShareStore(kv);
+    const d = { v: 1 as const, problemId: 'url-shortener', graph: { nodes: [], edges: [] } };
+    expect(await store.create('abcdefgh', d)).toBe(true);
+    expect(await store.create('abcdefgh', d)).toBe(false);
+    expect(calls[0]).toEqual({ key: 'share:d:abcdefgh', opts: { nx: true } });
+    expect(await store.get('abcdefgh')).toEqual(d);
+    data.set('share:d:broken00', { v: 1, problemId: 'url-shortener', graph: 'x' });
+    expect(await store.get('broken00')).toBeNull();
+  });
+});

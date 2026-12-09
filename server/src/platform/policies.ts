@@ -4,6 +4,10 @@ import type { RateWindow } from './rate-limit';
 const KB = 1024;
 const minute = (max: number, global = false): RateWindow => ({ windowSec: 60, max, global });
 const hour = (max: number, global = true): RateWindow => ({ windowSec: 3600, max, global });
+const day = (max: number): RateWindow => ({ windowSec: 86_400, max, global: true });
+
+/** Links curtos publicados por IP e dia (AD-125). */
+export const SHARE_PUBLISHES_PER_DAY = 20;
 
 /** Envios de corrida do Ultimato por usuário e hora (AD-058). */
 export const ROGUE_SUBMITS_PER_HOUR = 10;
@@ -50,6 +54,13 @@ export const API_POLICIES = {
   },
   rogueSubmit: { ...aiRoute('rogue', 1024 * KB), userLimits: [minute(4), hour(ROGUE_SUBMITS_PER_HOUR)] },
   rogueRead: readRoute('rogue-read'),
+  sharePublish: {
+    name: 'share',
+    methods: ['POST'],
+    maxBodyBytes: 64 * KB,
+    ipLimits: [minute(5), day(SHARE_PUBLISHES_PER_DAY)],
+  },
+  shareRead: { ...readRoute('share-read', 300), ipLimits: [minute(120)] },
   cron: {
     name: 'cron',
     methods: ['GET', 'POST'],

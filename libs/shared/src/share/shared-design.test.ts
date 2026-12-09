@@ -49,6 +49,8 @@ describe('parseSharePublish', () => {
     expect(parseSharePublish(body({ graph: { nodes: many, edges: [] } })).ok).toBe(false);
     expect(parseSharePublish(body({ title: 'x'.repeat(SHARE_TITLE_MAX_CHARS + 1) })).ok).toBe(false);
     expect(parseSharePublish(body({ title: 42 })).ok).toBe(false);
+    expect(parseSharePublish(body({ lang: 'fr' })).ok).toBe(false);
+    expect(parseSharePublish(body({ lang: 'en' })).ok).toBe(true);
     const fat = Array.from({ length: SHARE_MAX_NODES }, (_, i) => ({ id: `n${i}`, type: 'app_server', label: 'L'.repeat(200), position: { x: i, y: 0 } }));
     const parsed = parseSharePublish(body({ graph: { nodes: fat, edges: [] } }));
     expect(parsed.ok).toBe(false);
