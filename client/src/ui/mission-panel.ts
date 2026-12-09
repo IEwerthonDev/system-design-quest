@@ -316,7 +316,7 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
     list.className = 'sdq-goals__list';
     list.setAttribute('data-testid', 'mission-steps');
     current = null;
-    mission.steps.forEach((step, i) => {
+    for (const [i, step] of mission.steps.entries()) {
       const st = ev.steps.find((s) => s.id === step.id);
       const isCurrent = step.id === ev.currentStepId;
       const state = st?.done ? 'done' : isCurrent ? 'current' : 'next';
@@ -390,7 +390,7 @@ export function mountMissionPanel(options: MissionPanelOptions): MissionPanel {
         }
       }
       list.append(li);
-    });
+    }
     parts.push(list);
 
     const bonusWrap = document.createElement('div');

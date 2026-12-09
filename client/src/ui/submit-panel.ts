@@ -169,7 +169,7 @@ export function mountSubmitPanel(
   const runJudging = async (
     submitFn: (
       graph: ArchitectureGraph,
-      onProgress: (step: Parameters<typeof defaultSubmitForJudging>[1]) => void,
+      onProgress: Parameters<typeof defaultSubmitForJudging>[1],
     ) => Promise<JudgeResult>,
   ): Promise<LocalSubmitResult> => {
     const graph = callbacks.getGraph();

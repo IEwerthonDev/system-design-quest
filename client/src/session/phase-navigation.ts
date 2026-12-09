@@ -542,7 +542,7 @@ export function mountPhaseNavigation(
     getRequirements(),
   );
 
-  const requirementsCard = requirementsPanel.root.querySelector('.sdq-requirements__card');
+  const requirementsCard = requirementsPanel.root.querySelector<HTMLElement>('.sdq-requirements__card');
   if (requirementsCard) {
     mountSuggestionCards(requirementsCard, {
       problemId,

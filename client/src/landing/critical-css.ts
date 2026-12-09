@@ -46,7 +46,7 @@ export function extractCriticalCss(css: string, root: ParentNode): string {
   const keyframes: AtRule[] = [];
 
   const prune = (container: Container<ChildNode>): void => {
-    for (const node of [...container.nodes]) {
+    for (const node of [...(container.nodes ?? [])]) {
       if (node.type === 'comment') node.remove();
       else if (node.type === 'rule') {
         if (node.selectors.some((sel) => matches(root, sel))) animationNames(node).forEach((n) => used.add(n));

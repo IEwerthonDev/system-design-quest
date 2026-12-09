@@ -67,6 +67,7 @@ export type UiGlyph =
   | 'sage'
   | 'scales'
   | 'seal'
+  | 'scroll'
   | 'spiral';
 
 /** Same drawing as `uiIcon`/`runeIcon`, as an SVG string (prerendered pages, no DOM). */

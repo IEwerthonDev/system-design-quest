@@ -177,7 +177,9 @@ export function mountBossHud(host: HTMLElement, options: BossHudOptions): BossHu
   host.append(bar, intro, end);
 
   let introTimer: number | null = null;
-  const syncRoot = (): void => document.documentElement.classList.toggle('sdq-boss-on', !bar.hidden);
+  const syncRoot = (): void => {
+    document.documentElement.classList.toggle('sdq-boss-on', !bar.hidden);
+  };
   const hideIntro = (): void => {
     if (introTimer != null) window.clearTimeout(introTimer);
     introTimer = null;
