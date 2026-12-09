@@ -12,6 +12,7 @@ import {
   resolveStretch,
   type ActiveCurse,
   type CurseInstance,
+  type ResolvedStretch,
   type SloSpec,
   type StretchInput,
 } from './effects';
@@ -186,6 +187,9 @@ interface Prepared {
   extra: ReturnType<NonNullable<WaveHooks['stretch']>> | Record<string, never>;
   costUsd: number;
   loaded: Map<number, ArchitectureGraph>;
+  /** Stretches already simulated, by what changes them (load, third for progressive curses, strikes acting). */
+  simulated: Map<string, { stretch: ResolvedStretch; evaluation: SimulationEvaluation }>;
+  progressive: boolean;
 }
 
 interface WaveContext {
@@ -236,6 +240,8 @@ function prepareWave(timeline: readonly WaveTimelineEntry[], state: WaveState, r
       extra: hooks.stretch ? hooks.stretch(g0, base) : {},
       costUsd: Object.values(costMap).reduce((sum, v) => sum + v, 0),
       loaded: new Map([[1, g0]]),
+      simulated: new Map(),
+      progressive: placed.some((c) => c.def.timing === 'progressive'),
     };
   });
   return { rps, slo, curses, relics, seconds, entries, rules };
@@ -251,18 +257,27 @@ function entryAt(ctx: WaveContext, t: number): number {
 function stretchAt(ctx: WaveContext, k: number, t: number) {
   const e = ctx.entries[k]!;
   const third = (t < ctx.seconds / 3 ? 0 : t < (2 * ctx.seconds) / 3 ? 1 : 2) as 0 | 1 | 2;
+  const striking = e.timed.filter((x) => x.start <= t && t < x.end);
   const active: CurseInstance[] = [
     ...e.steady.map((c) => ({ ...c, third })),
-    ...e.timed.filter((x) => x.start <= t && t < x.end).map((x) => ({ ...x.curse, scale: x.curse.scale * x.scale })),
+    ...striking.map((x) => ({ ...x.curse, scale: x.curse.scale * x.scale })),
   ];
   const mul = loadAt(t, ctx.rules);
-  let g = e.loaded.get(mul);
-  if (!g) {
-    g = waveGraph(e.graph, Math.round(ctx.rps * mul), ctx.slo, ctx.rules);
-    e.loaded.set(mul, g);
+  // Only the load, the third (read by progressive curses alone) and the strikes acting change a stretch:
+  // the wave returns to ×1 three times, and those stretches are the same simulation.
+  const key = `${mul}|${e.progressive ? third : '-'}|${striking.map((x) => e.timed.indexOf(x)).join(',')}`;
+  let sim = e.simulated.get(key);
+  if (!sim) {
+    let g = e.loaded.get(mul);
+    if (!g) {
+      g = waveGraph(e.graph, Math.round(ctx.rps * mul), ctx.slo, ctx.rules);
+      e.loaded.set(mul, g);
+    }
+    const stretch = resolveStretch(g, { curses: active, relics: ctx.relics, ...e.extra });
+    sim = { stretch, evaluation: evaluateSimulation(stretch.graph, stretch.chaos) };
+    e.simulated.set(key, sim);
   }
-  const stretch = resolveStretch(g, { curses: active, relics: ctx.relics, ...e.extra });
-  return { active, mul, stretch, evaluation: evaluateSimulation(stretch.graph, stretch.chaos) };
+  return { active, mul, ...sim };
 }
 
 /** 60 simulated seconds at the round's load with every active curse, relic and hook (design §4). */
