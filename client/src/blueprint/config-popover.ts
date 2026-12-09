@@ -1,5 +1,6 @@
 import {
   getComponentMeta,
+  SHARE_MAX_LABEL_LENGTH,
   type AccessPattern,
   type ApiGatewayConfig,
   type AuthConfig,
@@ -45,6 +46,7 @@ import {
   VCPU_SIZES,
   type CacheWorkload,
 } from '@sdq/shared';
+import { isLongLabel } from './label-parts';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
 
@@ -1018,6 +1020,56 @@ function renderConfigFields(
 export interface ConfigEditorCallbacks {
   onConfigChange(config: ComponentConfig): void;
   onNotesChange(notes: string): void;
+  /** Renomear a peça; sem ele o campo Nome não aparece. */
+  onLabelChange?(label: string): void;
+}
+
+/** Campo Nome do Inspetor com a dica de nome longo (AD-128): avisa a partir de 32 caracteres, nunca bloqueia. */
+function appendLabelField(root: HTMLElement, node: ComponentNode, onLabelChange: (label: string) => void): void {
+  const title = document.createElement('label');
+  title.className = 'sdq-config-popover__notes-title';
+  title.textContent = t('config.label');
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.id = `sdq-inspector-label-${node.id}`;
+  input.setAttribute('data-testid', 'config-label');
+  input.maxLength = SHARE_MAX_LABEL_LENGTH;
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.value = node.label;
+  title.htmlFor = input.id;
+  const hint = document.createElement('p');
+  hint.className = 'sdq-config-popover__hint';
+  hint.id = `sdq-inspector-label-hint-${node.id}`;
+  hint.setAttribute('data-testid', 'config-label-hint');
+  hint.setAttribute('aria-live', 'polite');
+  hint.textContent = t('config.labelLongHint');
+  input.setAttribute('aria-describedby', hint.id);
+  let saved = node.label;
+  const syncHint = (): void => {
+    hint.hidden = !isLongLabel(input.value);
+  };
+  syncHint();
+  input.addEventListener('input', syncHint);
+  const commit = (): void => {
+    const next = input.value.trim();
+    if (next === '') {
+      input.value = saved;
+      syncHint();
+      return;
+    }
+    if (next === saved) return;
+    saved = next;
+    onLabelChange(next);
+  };
+  input.addEventListener('change', commit);
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      commit();
+    }
+  });
+  root.append(title, input, hint);
 }
 
 /** The popover's fields without the floating shell: the Inspector shows them in place (CANVAS-V2 §1.3). */
@@ -1027,6 +1079,7 @@ export function createConfigEditor(node: ComponentNode, callbacks: ConfigEditorC
   root.className = 'sdq-config-popover sdq-config-popover--inline';
   root.setAttribute('data-testid', 'inspector-config');
   renderConfigFields(root, node, true, () => undefined, (config) => callbacks.onConfigChange(config));
+  if (callbacks.onLabelChange) appendLabelField(root, node, callbacks.onLabelChange);
   const notesTitle = document.createElement('label');
   notesTitle.className = 'sdq-config-popover__notes-title';
   notesTitle.textContent = t('config.notes');

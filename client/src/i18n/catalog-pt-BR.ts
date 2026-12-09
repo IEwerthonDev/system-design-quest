@@ -144,6 +144,8 @@ export const CATALOG_PT_BR: UiCatalog = {
   'config.close': 'Fechar',
   'config.notes': 'Notas de implementação',
   'config.notesHint': 'Os juízes de IA leem estas notas ao avaliar seu design.',
+  'config.label': 'Nome da peça',
+  'config.labelLongHint': 'Nomes com mais de ~32 caracteres podem aparecer cortados no desenho.',
   'config.notesPlaceholder':
     'ex.: cache-aside; TTL 5m; eviction LRU; invalidar na escrita',
   'config.hitRate': 'Hit rate',

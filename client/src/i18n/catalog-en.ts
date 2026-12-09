@@ -395,6 +395,8 @@ export type UiStringKey =
   | 'config.close'
   | 'config.notes'
   | 'config.notesHint'
+  | 'config.label'
+  | 'config.labelLongHint'
   | 'config.notesPlaceholder'
   | 'config.hitRate'
   | 'config.hitRate.result'
@@ -995,6 +997,8 @@ export const CATALOG_EN: UiCatalog = {
   'config.close': 'Close',
   'config.notes': 'Implementation notes',
   'config.notesHint': 'The AI judges read these notes when scoring your design.',
+  'config.label': 'Piece name',
+  'config.labelLongHint': 'Names longer than ~32 characters may show cut off in the drawing.',
   'config.notesPlaceholder':
     'e.g. cache-aside; 5m TTL; LRU eviction; invalidate on write',
   'config.hitRate': 'Hit rate',

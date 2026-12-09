@@ -1507,6 +1507,7 @@ export function mountPhaseNavigation(
           onDelete: (id) => blueprint.deleteNode?.(id),
           onConfigChange: blueprint.setNodeConfig ? (id, config) => blueprint.setNodeConfig!(id, config) : undefined,
           onNotesChange: (id, notes) => blueprint.setNodeNotes?.(id, notes),
+          onLabelChange: blueprint.setNodeLabel ? (id, label) => blueprint.setNodeLabel!(id, label) : undefined,
           getOverview: () => {
             const g = getGraph();
             const headroom = g.nodes.length > 0 && g.edges.length > 0 ? statusHeadroom(g, mission) : null;

@@ -94,6 +94,8 @@ export interface BlueprintCanvas {
   setConfigHandler?(handler: ((id: string) => void) | null): void;
   setNodeConfig?(id: string, config: ComponentConfig): void;
   setNodeNotes?(id: string, notes: string): void;
+  /** Renomeia a peça; só o texto do grafo muda (o cartão separa nome e complemento na hora de desenhar). */
+  setNodeLabel?(id: string, label: string): void;
   selectNode?(id: string | null, opts?: { center?: boolean }): void;
   /**
    * Touch: slide so the node sits in the middle of what a sheet or drawer leaves free
@@ -1994,6 +1996,10 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     openNodeConfig: (id) => openNodeDetails(id),
     setNodeConfig(id, config) {
       if (!locked) updateNode(id, (n) => ({ ...n, config }));
+    },
+    setNodeLabel(id, label) {
+      const next = label.trim();
+      if (!locked && next) updateNode(id, (n) => ({ ...n, label: next }));
     },
     setNodeNotes(id, notes) {
       updateNode(id, (n) => ({ ...n, implementationNotes: notes }));
