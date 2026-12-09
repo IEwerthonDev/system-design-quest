@@ -69,7 +69,7 @@ describe('requirement suggestion cards', () => {
 
   it('adds three FR suggestions to the requirements list and allows editing', () => {
     const requirementsPanel = mountRequirementsPanel(container, { onAdvance: () => undefined });
-    const card = requirementsPanel.root.querySelector('.sdq-requirements__card')!;
+    const card = requirementsPanel.root.querySelector<HTMLElement>('.sdq-requirements__card')!;
 
     mountSuggestionCards(card, {
       problemId: URL_SHORTENER_ID,
@@ -97,7 +97,7 @@ describe('requirement suggestion cards', () => {
 
   it('adds NFR suggestions to the non-functional list', () => {
     const requirementsPanel = mountRequirementsPanel(container, { onAdvance: () => undefined });
-    const card = requirementsPanel.root.querySelector('.sdq-requirements__card')!;
+    const card = requirementsPanel.root.querySelector<HTMLElement>('.sdq-requirements__card')!;
 
     mountSuggestionCards(card, {
       problemId: URL_SHORTENER_ID,

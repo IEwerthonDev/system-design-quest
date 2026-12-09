@@ -254,7 +254,7 @@ describe('blueprint canvas', () => {
     connectForTest(canvas, app, cache, 'CACHE');
     connectForTest(canvas, cache, db, 'DB');
     connectForTest(canvas, app, db, 'DB');
-    setNodeConfigForTest(canvas, cache, { kind: 'cache', maxMemoryGb: 1, ttlSeconds: 3 });
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 0, eviction: 'lru', maxMemoryGb: 1, ttlSeconds: 3 });
     setReplicasForTest(canvas, app, 50);
     canvas.updateSimulation({ running: true, traffic: 5, readRatio: 90, speed: 2 });
     expect(canvas.getGraph().simulation?.running).toBe(true);
@@ -305,7 +305,7 @@ describe('blueprint canvas', () => {
     connectForTest(canvas, app, cache, 'CACHE');
     connectForTest(canvas, cache, db, 'DB');
     connectForTest(canvas, app, db, 'DB');
-    setNodeConfigForTest(canvas, cache, { kind: 'cache', maxMemoryGb: 1, ttlSeconds: 3 });
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 0, eviction: 'lru', maxMemoryGb: 1, ttlSeconds: 3 });
     setReplicasForTest(canvas, app, 50);
 
     canvas.updateSimulation({ running: true, traffic: 5, readRatio: 90, speed: 1 });
@@ -337,7 +337,7 @@ describe('blueprint canvas', () => {
     expect(gs.latencyMs?.[db]).toBeGreaterThan(20);
     expect(gs.pressureReasons?.[db]).toContain('o cache guarda poucas chaves');
 
-    setNodeConfigForTest(canvas, cache, { kind: 'cache', maxMemoryGb: 4, ttlSeconds: 3600 });
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 0, eviction: 'lru', maxMemoryGb: 4, ttlSeconds: 3600 });
     canvas.updateSimulation({ running: true, traffic: 3, readRatio: 90, speed: 1 });
     const warnCard = host.querySelector(`[data-testid="blueprint-node-${db}"]`) as HTMLElement;
     const warnLabel = warnCard.querySelector('[data-testid="load-label"]') as HTMLElement;
@@ -358,7 +358,7 @@ describe('blueprint canvas', () => {
     expect(warnState.latencyMs?.[db]).toBeLessThan(hotMs);
     expect(warnBar.dataset.latency).toBe(String(warnState.latencyMs?.[db] ?? ''));
 
-    setNodeConfigForTest(canvas, cache, { kind: 'cache', maxMemoryGb: 64, ttlSeconds: 86400 });
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 0, eviction: 'lru', maxMemoryGb: 64, ttlSeconds: 86400 });
     canvas.updateSimulation({ running: true, traffic: 1, readRatio: 90, speed: 1 });
     const okCard = host.querySelector(`[data-testid="blueprint-node-${cache}"]`) as HTMLElement;
     const okLabel = okCard.querySelector('[data-testid="load-label"]') as HTMLElement | null;
@@ -722,7 +722,7 @@ describe('config popover mount', () => {
         label: 'CDN',
         replicas: 1,
         position: { x: 0, y: 0 },
-        config: { kind: 'cdn', hitRate: 99, ttlSeconds: 3600 },
+        config: { kind: 'cdn', hitRate: 99, ttlSeconds: 3600, edgeRegions: 8 },
       },
       anchor,
     );
@@ -749,7 +749,7 @@ describe('config popover mount', () => {
         label: 'CDN',
         replicas: 1,
         position: { x: 0, y: 0 },
-        config: { kind: 'cdn', hitRate: 99, ttlSeconds: 3600 },
+        config: { kind: 'cdn', hitRate: 99, ttlSeconds: 3600, edgeRegions: 8 },
       },
       anchor,
     );
@@ -757,7 +757,7 @@ describe('config popover mount', () => {
     expect(ttl).toBeTruthy();
     ttl.value = '120';
     ttl.dispatchEvent(new Event('input', { bubbles: true }));
-    expect(changes.at(-1)).toEqual({ kind: 'cdn', hitRate: 79.2, ttlSeconds: 120 });
+    expect(changes.at(-1)).toEqual({ kind: 'cdn', hitRate: 79.2, ttlSeconds: 120, edgeRegions: 8 });
     expect(popover.root.querySelector('[data-testid="config-hit-rate"]')!.textContent).toBe('79.2%');
     popover.destroy();
   });
@@ -781,7 +781,7 @@ describe('config popover mount', () => {
         label: 'MQ',
         replicas: 1,
         position: { x: 0, y: 0 },
-        config: { kind: 'mq', durability: 'disk', partitionCount: 3 },
+        config: { kind: 'mq', durability: 'disk', partitionCount: 3, delivery: 'at_least_once' },
       },
       anchor,
     );
@@ -800,14 +800,14 @@ describe('config popover mount', () => {
         label: 'WS',
         replicas: 1,
         position: { x: 0, y: 0 },
-        config: { kind: 'ws', fanOutLimit: 10_000 },
+        config: { kind: 'ws', fanOutLimit: 10_000, stickySessions: true },
       },
       anchor,
     );
     const fan = popover.root.querySelector('[data-testid="config-ws-fanout"]') as HTMLInputElement;
     fan.value = '500';
     fan.dispatchEvent(new Event('input', { bubbles: true }));
-    expect(changes.at(-1)).toEqual({ kind: 'ws', fanOutLimit: 500 });
+    expect(changes.at(-1)).toEqual({ kind: 'ws', fanOutLimit: 500, stickySessions: true });
 
     popover.open(
       {
@@ -816,7 +816,7 @@ describe('config popover mount', () => {
         label: 'LB',
         replicas: 1,
         position: { x: 0, y: 0 },
-        config: { kind: 'lb', algorithm: 'round_robin' },
+        config: { kind: 'lb', algorithm: 'round_robin', healthCheck: true },
       },
       anchor,
     );
@@ -825,7 +825,7 @@ describe('config popover mount', () => {
     ) as HTMLSelectElement;
     algo.value = 'least_conn';
     algo.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(changes.at(-1)).toEqual({ kind: 'lb', algorithm: 'least_conn' });
+    expect(changes.at(-1)).toEqual({ kind: 'lb', algorithm: 'least_conn', healthCheck: true });
     popover.destroy();
   });
 
@@ -843,14 +843,14 @@ describe('config popover mount', () => {
     ) as HTMLElement;
     out.dispatchEvent(createPointerEvent('pointerdown', { clientX: 100, clientY: 60 }));
     window.dispatchEvent(createPointerEvent('pointerup', { clientX: 100, clientY: 60 }));
-    expect(window.__GAME_STATE__.canvasInteraction.linkingFromId).toBe(a);
+    expect(window.__GAME_STATE__.canvasInteraction?.linkingFromId).toBe(a);
     expect(host.querySelector('[data-testid="edge-preview"]')).toBeTruthy();
 
     const target = host.querySelector(`[data-testid="blueprint-node-${b}"]`) as HTMLElement;
     target.dispatchEvent(createPointerEvent('pointerdown', { clientX: 280, clientY: 60 }));
     expect(canvas.getGraph().edges).toHaveLength(1);
     expect(canvas.getGraph().edges[0]).toMatchObject({ from: a, to: b });
-    expect(window.__GAME_STATE__.canvasInteraction.linkingFromId).toBeNull();
+    expect(window.__GAME_STATE__.canvasInteraction?.linkingFromId).toBeNull();
     canvas.destroy();
   });
 
@@ -944,7 +944,7 @@ describe('config popover mount', () => {
     const target = host.querySelector(`[data-testid="blueprint-node-${b}"]`) as HTMLElement;
     target.dispatchEvent(createPointerEvent('pointerdown', { clientX: 280, clientY: 50 }));
     expect(canvas.getGraph().edges).toHaveLength(0);
-    expect(window.__GAME_STATE__.canvasInteraction.linkingFromId).toBe(a);
+    expect(window.__GAME_STATE__.canvasInteraction?.linkingFromId).toBe(a);
     canvas.destroy();
   });
 

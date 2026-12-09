@@ -21,6 +21,7 @@ const judged = (verdict: JudgeResult['verdict'], score: number): JudgeResult => 
   improvements: [],
   requirementCoverage: [],
   judgeDebate: { rigorous: '', pragmatic: '', consensus: '' },
+  scaleNarrative: '',
 });
 
 describe('interviewer questions and stars after the seal (M-16)', () => {

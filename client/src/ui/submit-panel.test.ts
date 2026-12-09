@@ -42,6 +42,7 @@ const sampleJudgeResult: JudgeResult = {
     pragmatic: 'Aprovado.',
     consensus: 'PASS 85/100.',
   },
+  scaleNarrative: '',
 };
 
 describe('submit panel', () => {

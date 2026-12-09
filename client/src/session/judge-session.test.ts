@@ -37,6 +37,7 @@ const sampleJudgeResult: JudgeResult = {
     pragmatic: 'Acceptable prototype, add cache before peak traffic.',
     consensus: 'Score 75/100 — add cache to reach production readiness.',
   },
+  scaleNarrative: '',
 };
 
 describe('session judge result state', () => {

@@ -51,7 +51,7 @@ describe('atalhos do canvas (CANVAS-V2 §3)', () => {
     press('1');
     press('2');
     press('3');
-    expect(h.setMode.mock.calls.map((c) => c[0])).toEqual(['design', 'disaster', 'diagram']);
+    expect(vi.mocked(h.setMode).mock.calls.map((c) => c[0])).toEqual(['design', 'disaster', 'diagram']);
     expect(press('/').defaultPrevented).toBe(true);
     expect(h.focusSearch).toHaveBeenCalledTimes(1);
     press('k', { ctrlKey: true });

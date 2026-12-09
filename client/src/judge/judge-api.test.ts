@@ -43,6 +43,7 @@ const sampleResult: JudgeResult = {
     pragmatic: 'Good enough.',
     consensus: 'PASS.',
   },
+  scaleNarrative: '',
 };
 
 describe('judge API client', () => {

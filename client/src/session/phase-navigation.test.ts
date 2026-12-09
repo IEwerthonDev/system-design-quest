@@ -63,6 +63,7 @@ const sampleJudgeResult: JudgeResult = {
     pragmatic: 'Protótipo ok.',
     consensus: 'Score 75/100.',
   },
+  scaleNarrative: '',
 };
 
 const sampleGraph: ArchitectureGraph = {
@@ -632,6 +633,7 @@ describe('phase navigation', () => {
           pragmatic: 'Not viable for production traffic.',
           consensus: 'FAIL 32/100 — add an application layer.',
         },
+        scaleNarrative: '',
       };
 
       const fetchMock = vi.fn().mockResolvedValue(

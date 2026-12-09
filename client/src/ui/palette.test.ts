@@ -6,6 +6,7 @@ import {
   mountPalette,
   PALETTE_DROP_EVENT,
   PALETTE_MIME_TYPE,
+  type PaletteDropDetail,
 } from './palette';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 
@@ -136,7 +137,7 @@ describe('component palette', () => {
     );
 
     expect(handler).toHaveBeenCalledTimes(1);
-    const event = handler.mock.calls[0]?.[0] as CustomEvent<{ type: ComponentType }>;
+    const event = handler.mock.calls[0]?.[0] as CustomEvent<PaletteDropDetail>;
     expect(event.detail.type).toBe('app_server');
     expect(event.detail.clientX).toBe(120);
     expect(event.detail.clientY).toBe(80);

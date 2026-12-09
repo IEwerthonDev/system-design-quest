@@ -84,10 +84,10 @@ describe('own-model mentor', () => {
   });
 
   it('hands the vault a prompt with the design and the simulated numbers, never a key', async () => {
-    const ask = vi.fn(async () => '{"title":"Gargalo","body":"O App..."}');
+    const ask = vi.fn<(prompt: string) => Promise<string>>(async () => '{"title":"Gargalo","body":"O App..."}');
     const result = await askOwnModel({ action: 'bottlenecks', graph, locale: 'pt-BR' }, ask, 'Mentor');
     expect(result.title).toBe('Gargalo');
-    const prompt = ask.mock.calls[0]![0] as string;
+    const prompt = ask.mock.calls[0]![0];
     expect(prompt).toContain('utilizationPct');
     expect(prompt).toContain('"type":"app_server"');
   });

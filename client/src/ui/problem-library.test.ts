@@ -431,7 +431,7 @@ describe('problem library UI', () => {
     );
 
     await vi.waitFor(() => {
-      expect(container.querySelector('[data-testid="continue-session"]')?.hidden).toBe(false);
+      expect(container.querySelector<HTMLElement>('[data-testid="continue-session"]')?.hidden).toBe(false);
     });
     expect(listSessionsFn).toHaveBeenCalledWith(
       { nickname: 'alice', status: 'in_progress' },
@@ -458,7 +458,7 @@ describe('problem library UI', () => {
     );
 
     await vi.waitFor(() => {
-      expect(container.querySelector('[data-testid="continue-session"]')?.hidden).toBe(true);
+      expect(container.querySelector<HTMLElement>('[data-testid="continue-session"]')?.hidden).toBe(true);
     });
     expect(listSessionsFn).not.toHaveBeenCalled();
   });
@@ -512,7 +512,7 @@ describe('problem library UI', () => {
     await vi.waitFor(() => {
       expect(listSessionsFn).toHaveBeenCalled();
     });
-    expect(container.querySelector('[data-testid="continue-session"]')?.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>('[data-testid="continue-session"]')?.hidden).toBe(true);
   });
 
   it('shows maintenance banner and blocks new session start', () => {

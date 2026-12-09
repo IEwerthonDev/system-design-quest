@@ -3,9 +3,9 @@ import { setLocale } from '../i18n/locale';
 import { mountSessionHeader } from './session-header';
 import { mountSimControls } from './sim-controls';
 import { DEFAULT_SIMULATION } from '@sdq/shared';
-import { capacityText, mountCanvasLayout, CANVAS_LAYOUT_CLASS, CANVAS_LEFT_OPEN_CLASS, CANVAS_PANEL_CLOSED_CLASS } from './canvas-layout';
+import { capacityText, mountCanvasLayout, CANVAS_LAYOUT_CLASS, CANVAS_LEFT_OPEN_CLASS, CANVAS_PANEL_CLOSED_CLASS, type CanvasTabId } from './canvas-layout';
 
-function setup(ids: readonly string[] = ['findings', 'metrics', 'mentor', 'workload', 'chaos']) {
+function setup(ids: readonly CanvasTabId[] = ['findings', 'metrics', 'mentor', 'workload', 'chaos']) {
   const shell = document.createElement('div');
   document.body.append(shell);
   const header = mountSessionHeader(shell, 'Encurtador de URL');
@@ -16,7 +16,7 @@ function setup(ids: readonly string[] = ['findings', 'metrics', 'mentor', 'workl
     return root;
   };
   const tabs = ids.map((id) => ({
-    id: id as 'findings',
+    id,
     labelKey: `panel.${id}`,
     root: mk(id),
     open: () => opened.push(id),

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { BUDGET_REFERENCE_GRAPHS, evaluateCostBudget, formatUsd, getProblem, type Problem } from '@sdq/shared';
+import { BUDGET_REFERENCE_GRAPHS, evaluateCostBudget, formatUsd, getProblem, type CostBudgetReport, type Problem } from '@sdq/shared';
 import { mountBudgetPurse, purseScale, purseState } from './budget-purse';
 
 describe('budget purse (F1 AC7)', () => {
@@ -30,12 +30,13 @@ describe('budget purse (F1 AC7)', () => {
   });
 
   it('colour state follows the ratio: ok < 85% ≤ warn ≤ 100% < hot', () => {
-    expect(purseState({ ratio: 0.5, capacityOk: true })).toBe('ok');
-    expect(purseState({ ratio: 0.85, capacityOk: true })).toBe('warn');
-    expect(purseState({ ratio: 1, capacityOk: true })).toBe('warn');
-    expect(purseState({ ratio: 1.01, capacityOk: true })).toBe('hot');
-    // capacity is not a cost: it lives in the canvas status line, never in the purse colour
     expect(purseState({ ratio: 0.5 })).toBe('ok');
+    expect(purseState({ ratio: 0.85 })).toBe('warn');
+    expect(purseState({ ratio: 1 })).toBe('warn');
+    expect(purseState({ ratio: 1.01 })).toBe('hot');
+    // capacity is not a cost: it lives in the canvas status line, never in the purse colour
+    const overCapacity: Pick<CostBudgetReport, 'ratio' | 'capacityOk'> = { ratio: 0.5, capacityOk: false };
+    expect(purseState(overCapacity)).toBe('ok');
   });
 
   it('marks an over-cap design as hot and keeps the cap tick on the bar', () => {

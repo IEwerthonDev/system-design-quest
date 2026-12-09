@@ -36,6 +36,7 @@ const sampleMetrics: LiveMetrics = {
   servedRps: 1200,
   monthlyCostUsd: 919,
   maxQueueLagSeconds: 0,
+  headroom: null,
 };
 
 describe('chaos lab UI panels', () => {

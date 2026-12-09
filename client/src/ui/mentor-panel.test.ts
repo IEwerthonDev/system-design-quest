@@ -6,7 +6,7 @@ import type { VaultClient, VaultState } from '../mentor/byok/vault-client';
 function fakeVault(reply = '{"title":"Sua IA","body":"Olhe o Postgres."}') {
   let state: VaultState = { active: false, locked: false, provider: null, model: null };
   const listeners: Array<(s: VaultState) => void> = [];
-  const ask = vi.fn(async () => reply);
+  const ask = vi.fn<VaultClient['ask']>(async () => reply);
   const client: VaultClient = {
     frame: document.createElement('iframe'),
     state: () => state,

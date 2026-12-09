@@ -89,6 +89,12 @@ describe('__GAME_STATE__ test hook', () => {
       slo: [],
       tipEn: 'ok',
       tipPt: 'ok',
+      readLatency: { p50: 35, p95: 35, p99: 35 },
+      writeLatency: { p50: 35, p95: 35, p99: 35 },
+      servedRps: 1000,
+      monthlyCostUsd: 0,
+      maxQueueLagSeconds: 0,
+      headroom: null,
     });
     expect(getGameState().liveMetrics?.totalRps).toBe(1000);
   });
