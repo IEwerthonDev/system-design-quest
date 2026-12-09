@@ -1,4 +1,5 @@
 import { copy, type CopyKey, type LandingLocale } from './copy';
+import { clearOfText } from './stage-fit';
 import { evaluateStage, rpsToSlider, sliderToRps, STAGE_EDGES, STAGE_MAX_RPS, STAGE_MIN_RPS, type StageState } from './stage-graph';
 
 /**
@@ -126,6 +127,16 @@ export function mountHordeStage(root: HTMLElement, options: HordeStageOptions): 
       s = Math.min(1, (W * 0.53) / P.w[0], (H - 230) / P.w[1]);
       tx = W - P.w[0] * s - Math.max(48, (W - 1320) / 2);
       ty = Math.max(64, H * 0.5 - 280 * s);
+    }
+    if (!tall && getComputedStyle(field).position === 'absolute') {
+      const f = field.getBoundingClientRect();
+      const range = document.createRange();
+      const text = [...root.querySelectorAll<HTMLElement>('.lp-hero__text > *')].map((el) => {
+        range.selectNodeContents(el);
+        const r = range.getBoundingClientRect();
+        return { x: r.left - f.left, y: r.top - f.top, w: r.width, h: r.height };
+      });
+      ({ s, tx, ty } = clearOfText({ s, tx, ty }, [P.w[0], P.w[1]], ['web', 'lb', 'app', 'redis', 'db', 'mq'].map(box), text));
     }
     geom = { s: Math.max(0.1, s), tx, ty };
     world.style.transform = `translate(${tx}px, ${ty}px) scale(${geom.s})`;
