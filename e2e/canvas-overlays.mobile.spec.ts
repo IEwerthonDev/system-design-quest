@@ -125,3 +125,35 @@ test('Diagnóstico do dia não cobre o dock: "Soltar a horda" recebe o toque, ab
     )
     .toBe(true);
 });
+
+test('losangos de entrada e saída ficam no meio da borda, em qualquer tamanho de conector', async ({ page }) => {
+  await openRateLimiter(page);
+  await page.getByTestId('problem-study-rate-limiter').click();
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
+  for (const id of ['combat-intro-close', 'rune-unlock-close']) await page.getByTestId(id).click({ timeout: 2000 }).catch(() => undefined);
+  await page.evaluate(() => {
+    const bp = (window as unknown as { __BLUEPRINT__: { setGraph(g: unknown): void; getGraph(): { simulation: unknown } } }).__BLUEPRINT__;
+    bp.setGraph({
+      nodes: [
+        { id: 'c', type: 'client_web', label: 'Web', position: { x: 0, y: 0 }, replicas: 1 },
+        { id: 'app', type: 'app_server', label: 'App', position: { x: 0, y: 300 }, replicas: 1 },
+      ],
+      edges: [{ id: 'e1', from: 'c', to: 'app', direction: 'forward' }],
+      simulation: bp.getGraph().simulation,
+    });
+  });
+  await expect(page.locator('[data-node-id="app"]')).toBeVisible();
+  const off = await page.evaluate(() => {
+    const vertical = !!document.querySelector('.sdq-blueprint--v');
+    return [...document.querySelectorAll('.sdq-node[data-node-id]')].flatMap((card) => {
+      const c = card.getBoundingClientRect();
+      return [...card.querySelectorAll('.sdq-node__handle')].map((h) => {
+        const r = h.getBoundingClientRect();
+        const along = vertical ? r.left + r.width / 2 - (c.left + c.right) / 2 : r.top + r.height / 2 - (c.top + c.bottom) / 2;
+        return Math.abs(along);
+      });
+    });
+  });
+  expect(off.length).toBeGreaterThan(0);
+  for (const d of off) expect(d).toBeLessThanOrEqual(1);
+});

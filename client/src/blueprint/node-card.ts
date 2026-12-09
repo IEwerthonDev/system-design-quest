@@ -254,8 +254,8 @@ function injectNodeCardStyles(): void {
     .sdq-node__line[data-tone="hot"] { color: var(--g-hot); }
     .sdq-node__line[data-tone="warn"] { color: var(--g-warn); }
     /* Portrait touch: the flow runs top to bottom, so the ports sit on top and bottom. */
-    .sdq-blueprint--v .sdq-node__handle--in { left: calc(50% - 5px); top: -14px; transform: rotate(45deg); }
-    .sdq-blueprint--v .sdq-node__handle--out { right: auto; left: calc(50% - 5px); top: auto; bottom: -14px; transform: rotate(45deg); }
+    .sdq-blueprint--v .sdq-node .sdq-node__handle--in { left: 50%; right: auto; top: -14px; transform: translateX(-50%) rotate(45deg); }
+    .sdq-blueprint--v .sdq-node .sdq-node__handle--out { left: 50%; right: auto; top: auto; bottom: -14px; transform: translateX(-50%) rotate(45deg); }
     .sdq-blueprint--v .sdq-node__flag:not(.sdq-node__flag--chaos) { left: calc(50% + 20px); right: auto; max-width: none; }
     /* Touch: compact card, one line of numbers while simulating (the four figures live in the sheet),
        no stepper on the card (it is in the sheet) and the bottleneck flag under the card, so it never
