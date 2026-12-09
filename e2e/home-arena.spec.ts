@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { arenaNames, FEED_PROGRESS } from './arena-names';
 
 /**
  * AD-120: the home (Quadro de missões) shows the horde marching on a drawing instead of a static header, with the way
@@ -101,4 +102,13 @@ test.describe('Home: a horda no lugar do painel (AD-120)', () => {
     await expect(page.getByTestId('library-arena-diagnosis')).toHaveText('Daily diagnosis');
     await expect(page.getByTestId('library-arena-caption')).toContainText('Sealed mission showcase · URL shortener');
   });
+});
+
+test('nomes dos cartões da arena legíveis: ao menos 11 px na tela e nomes padrão inteiros', async ({ page }) => {
+  await openBoard(page, FEED_PROGRESS);
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__?.arena?.missionId)).toBe('news-feed');
+  const names = await arenaNames(page);
+  expect(names.length).toBeGreaterThanOrEqual(7);
+  for (const n of names) expect(n.px, n.name).toBeGreaterThanOrEqual(11);
+  expect(names.filter((n) => n.cut).map((n) => n.name)).toEqual([]);
 });

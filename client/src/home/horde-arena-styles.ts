@@ -58,7 +58,10 @@ export function injectArenaStyles(): void {
     .sdq-arena__card[data-tone="hot"] { border-color: var(--g-hot); background: var(--g-hot-night); box-shadow: 0 0 22px color-mix(in srgb, var(--g-hot) 55%, transparent); }
     .sdq-arena__rune { grid-row: 1 / -1; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--g-abyss); color: var(--rc); border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); }
     .sdq-arena__rune-icon { width: 16px; height: 16px; }
-    .sdq-arena__name { font: 600 13px/1.15 var(--g-font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--rc); }
+    .sdq-arena__name {
+      font: 600 var(--arena-name, 13px)/1.1 var(--g-font-body); color: var(--rc); min-width: 0; overflow: hidden; overflow-wrap: normal; hyphens: none;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    }
     .sdq-arena__hp { position: relative; height: 6px; border-radius: 3px; background: var(--g-abyss); border: 1px solid var(--g-line-iron); overflow: hidden; }
     .sdq-arena__hp i { position: absolute; inset: 0 auto 0 0; width: 100%; background: var(--g-ok); }
     .sdq-arena__card[data-tone="warn"] .sdq-arena__hp i { background: var(--g-warn); }
@@ -83,7 +86,7 @@ export function injectArenaStyles(): void {
       .sdq-arena__copy .sdq-library__subtitle { display: none; }
       .sdq-arena__ctas .sdq-btn { flex: 1 1 auto; justify-content: center; }
       .sdq-arena__play { flex: 1 1 100% !important; }
-      .sdq-arena__scene { height: 300px; }
+      .sdq-arena__scene { height: 380px; }
       .sdq-arena__caption { padding: 0 14px 12px; }
     }
     @media (orientation: landscape) and (max-height: 500px) {

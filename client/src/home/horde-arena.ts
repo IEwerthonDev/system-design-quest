@@ -15,7 +15,7 @@ import { t } from '../i18n/t';
 import { CATEGORY_RARITY } from '../theme/tokens';
 import { runeIcon } from '../theme/runes';
 import { fxQualityChoice, isReducedMotion, MOTION_CHANGE_EVENT } from '../vfx/motion';
-import { ARENA_CARD, ARENA_CARD_COMPACT, layoutArena, type ArenaFlow, type ArenaLayout } from './arena-layout';
+import { ARENA_CARD, ARENA_CARD_COMPACT, layoutArena, type ArenaCardSize, type ArenaFlow, type ArenaLayout } from './arena-layout';
 import { injectArenaStyles } from './horde-arena-styles';
 
 export type ArenaState = 'loading' | 'live' | 'still' | 'paused';
@@ -96,6 +96,51 @@ interface Grunt {
   lane: number;
   sp: number;
   target: number;
+}
+
+const NAME_PX = 13;
+const NAME_MAX_PX = 15;
+/** A card name never reads smaller than this on screen, whatever the scene's zoom. */
+const NAME_MIN_SCREEN_PX = 11.5;
+
+type Point = { x: number; y: number };
+
+/** An edge inside one band, leaving the card on the side the band runs to. */
+function laneEdge(a: Point, b: Point, wide: boolean, C: ArenaCardSize, dir: 1 | -1): number[] {
+  if (!wide) {
+    const ax = a.x + C.w / 2;
+    const ay = dir === 1 ? a.y + C.h : a.y;
+    const bx = b.x + C.w / 2;
+    const by = dir === 1 ? b.y : b.y + C.h;
+    const back = dir === 1 ? by <= ay : by >= ay;
+    const k = (back ? 60 : Math.abs(by - ay) * 0.5) * dir;
+    return [ax, ay, ax, ay + k, bx, by - k, bx, by];
+  }
+  const ax = dir === 1 ? a.x + C.w : a.x;
+  const ay = a.y + C.h / 2;
+  const bx = dir === 1 ? b.x : b.x + C.w;
+  const by = b.y + C.h / 2;
+  const back = dir === 1 ? bx <= ax : bx >= ax;
+  const k = (back ? 60 : Math.abs(bx - ax) * 0.5) * dir;
+  return [ax, ay, ax + k, ay, bx - k, by, bx, by];
+}
+
+/** From one band to the next one: straight across the gap between them. */
+function bandTurn(a: Point, b: Point, wide: boolean, C: ArenaCardSize): number[] {
+  if (wide) {
+    const ax = a.x + C.w / 2;
+    const ay = a.y + C.h;
+    const bx = b.x + C.w / 2;
+    const by = b.y;
+    const k = Math.max(20, (by - ay) * 0.5);
+    return [ax, ay, ax, ay + k, bx, by - k, bx, by];
+  }
+  const ax = a.x + C.w;
+  const ay = a.y + C.h / 2;
+  const bx = b.x;
+  const by = b.y + C.h / 2;
+  const k = Math.max(20, (bx - ax) * 0.5);
+  return [ax, ay, ax + k, ay, bx - k, by, bx, by];
 }
 
 /**
@@ -212,8 +257,12 @@ export function mountHordeArena(options: HordeArenaOptions): HordeArena {
       const availH = H - pad * 2 - (flow === 'tall' ? entry : 0);
       const fit = (l: ArenaLayout): number => Math.max(0.3, Math.min(1.15, availW / l.width, availH / l.height));
       let best = layoutArena(nodes, source.graph.edges, flow, ARENA_CARD);
+      for (let bands = 2; bands <= 3 && fit(best) < NAME_MIN_SCREEN_PX / NAME_MAX_PX; bands++) {
+        const snake = layoutArena(nodes, source.graph.edges, flow, ARENA_CARD, Math.ceil(best.columns / bands));
+        if (snake.columns > bands && fit(snake) > fit(best) * 1.1) best = snake;
+      }
       if (fit(best) < 0.8) {
-        const compact = layoutArena(nodes, source.graph.edges, flow, ARENA_CARD_COMPACT);
+        const compact = layoutArena(nodes, source.graph.edges, flow, ARENA_CARD_COMPACT, Math.ceil(best.columns / (Math.max(...Object.values(best.lanes).map((l) => l.band)) + 1)));
         if (fit(compact) > fit(best)) best = compact;
       }
       return { flow, entry, availW, availH, layout: best, s: fit(best) };
@@ -225,6 +274,7 @@ export function mountHordeArena(options: HordeArenaOptions): HordeArena {
     layout = chosen.layout;
     const s = chosen.s;
     world.dataset.compact = String(layout.card.w < ARENA_CARD.w);
+    world.style.setProperty('--arena-name', `${Math.min(NAME_MAX_PX, Math.max(NAME_PX, NAME_MIN_SCREEN_PX / s)).toFixed(1)}px`);
     world.style.width = `${layout.width}px`;
     world.style.height = `${layout.height}px`;
     for (const c of cards.values()) {
@@ -256,13 +306,9 @@ export function mountHordeArena(options: HordeArenaOptions): HordeArena {
       const a = layout!.cards[e.from];
       const b = layout!.cards[e.to];
       if (!a || !b) return [];
-      const ax = wide ? a.x + C.w : a.x + C.w / 2;
-      const ay = wide ? a.y + C.h / 2 : a.y + C.h;
-      const bx = wide ? b.x : b.x + C.w / 2;
-      const by = wide ? b.y + C.h / 2 : b.y;
-      const back = wide ? bx <= ax : by <= ay;
-      const k = back ? 60 : (wide ? Math.abs(bx - ax) : Math.abs(by - ay)) * 0.5;
-      const p = wide ? [ax, ay, ax + k, ay, bx - k, by, bx, by] : [ax, ay, ax, ay + k, bx, by - k, bx, by];
+      const la = layout!.lanes[e.from]!;
+      const lb = layout!.lanes[e.to]!;
+      const p = lb.band > la.band ? bandTurn(a, b, wide, C) : laneEdge(a, b, wide, C, la.band === lb.band ? la.dir : 1);
       const path = svg('path', 'sdq-arena__edge');
       path.setAttribute('d', `M ${p[0]} ${p[1]} C ${p[2]} ${p[3]}, ${p[4]} ${p[5]}, ${p[6]} ${p[7]}`);
       edgesSvg.append(path);

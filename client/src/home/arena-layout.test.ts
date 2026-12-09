@@ -47,4 +47,22 @@ describe('home arena layout (AD-120)', () => {
     expect(compact.width).toBeLessThan(layoutArena(chain, chainEdges, 'wide').width);
     expect(compact.card).toBe(ARENA_CARD_COMPACT);
   });
+
+  it('caminho longo dobra em cobra: a segunda faixa volta no sentido contrário, começando embaixo do fim da primeira', () => {
+    const ids = ['web', 'lb', 'app', 'q', 'worker', 'db', 'cache'];
+    const nodes = ids.map((id, i) => ({ id, source: i === 0 }));
+    const edges = ids.slice(1).map((to, i) => ({ from: ids[i]!, to }));
+    const one = layoutArena(nodes, edges, 'wide');
+    const snake = layoutArena(nodes, edges, 'wide', ARENA_CARD, 4);
+    expect(one.columns).toBe(7);
+    expect(snake.width).toBeLessThan(one.width);
+    expect(snake.lanes.app).toEqual({ band: 0, dir: 1 });
+    expect(snake.lanes.worker).toEqual({ band: 1, dir: -1 });
+    expect(snake.cards.worker!.x).toBe(snake.cards.q!.x);
+    expect(snake.cards.worker!.y).toBeGreaterThan(snake.cards.q!.y + ARENA_CARD.h);
+    expect(snake.cards.cache!.x).toBeLessThan(snake.cards.db!.x);
+    const tall = layoutArena(nodes, edges, 'tall', ARENA_CARD, 4);
+    expect(tall.cards.worker!.y).toBe(tall.cards.q!.y);
+    expect(tall.cards.worker!.x).toBeGreaterThan(tall.cards.q!.x);
+  });
 });

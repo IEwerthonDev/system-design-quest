@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { arenaNames, FEED_PROGRESS } from './arena-names';
 
 /**
  * AD-120 on the six sizes of MOBILE.md §6: the home arena fits, the way in is in the first screen, nothing scrolls
@@ -87,4 +88,13 @@ test.describe('Home com a horda no celular e no tablet (AD-120)', () => {
     await expect.poll(async () => (await audit(page)).outside).toBe(0);
     expect(await page.evaluate(() => (window as unknown as { __noReload?: number }).__noReload)).toBe(1);
   });
+});
+
+test('nomes dos cartões da arena legíveis: ao menos 11 px na tela e nomes padrão inteiros', async ({ page }) => {
+  await openBoard(page, FEED_PROGRESS);
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__?.arena?.missionId)).toBe('news-feed');
+  const names = await arenaNames(page);
+  expect(names.length).toBeGreaterThanOrEqual(7);
+  for (const n of names) expect(n.px, n.name).toBeGreaterThanOrEqual(11);
+  expect(names.filter((n) => n.cut).map((n) => n.name)).toEqual([]);
 });
