@@ -1,0 +1,54 @@
+name: Eval do juiz com IA
+
+# Manual (AD-131): roda o golden set do juiz com a IA real e publica só o relatório.
+# Precisa do secret LLM_API_KEY no repositório (Settings → Secrets and variables → Actions).
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Rodadas por caso
+        required: false
+        default: '3'
+      model:
+        description: Modelo (vazio = o padrão do juiz)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Golden set sem IA
+        run: npm run eval:judge -- --out eval-judge-deterministic.txt
+
+      - name: Golden set com IA
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ inputs.model || vars.LLM_MODEL }}
+          RUNS: ${{ inputs.runs }}
+        run: npm run eval:judge -- --llm --runs "$RUNS" --out eval-judge-llm.txt
+
+      - name: Relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-judge-report
+          path: |
+            eval-judge-deterministic.txt
+            eval-judge-llm.txt
+          if-no-files-found: ignore
