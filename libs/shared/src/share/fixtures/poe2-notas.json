@@ -1,0 +1,184 @@
+{
+  "poe2-hoje": [
+    {
+      "id": "h01",
+      "anchor": {
+        "kind": "free"
+      },
+      "text": "**Análise não oficial, baseada em informação pública. Não tem relação com a Grinding Gear Games.**\n\nCada nota marca a origem: [OFICIAL] = dev/post da GGG, [COMUNIDADE] = jogadores/wiki/SteamDB, [INFERÊNCIA] = estimativa minha."
+    },
+    {
+      "id": "h02",
+      "anchor": {
+        "kind": "free"
+      },
+      "text": "**Como ler:** três caminhos saindo dos jogadores: **login** (em cima), **jogo** (meio) e **trade** (embaixo).\n- Carga de hoje: ~0,2M jogadores simultâneos (PoE1 + PoE2 antes do 1.0), ~6,9k req/s de backend\n- \"req/s\" aqui é trabalho de backend (trocar de área, salvar personagem, buscar no trade), **não** os pacotes de 30 Hz do combate\n- [COMUNIDADE] PoE2 em nov/2026: ~11k na Steam, média do mês [kami-labs](https://kami-labs.fr/en/path-of-exile-2/acces-anticipe-path-of-exile-2-deux-ans-bilan/); o resto do número é [INFERÊNCIA]"
+    },
+    {
+      "id": "h03",
+      "anchor": {
+        "kind": "node",
+        "id": "gw"
+      },
+      "text": "**Um realm global + gateways por região.** [OFICIAL] Os gateways espalhados pelo mundo se conectam a um conjunto central de Master servers [fórum, 2016](https://fr.pathofexile.com/forum/view-thread/1642228).\n- São Paulo tem gateway próprio desde 2015 [fórum, São Paulo](https://www.pathofexile.com/forum/view-thread/2159027/filter-account-type/staff)\n- Toronto já faz spillover: se lotar, o excesso vai para Washington [fórum, Toronto](https://www.pathofexile.com/forum/view-thread/2898400)\n- [COMUNIDADE] cada gateway tem um host `<cidade>.login...` com porta própria [fórum, hostnames](https://www.pathofexile.com/forum/view-thread/1924267)"
+    },
+    {
+      "id": "h04",
+      "anchor": {
+        "kind": "node",
+        "id": "is"
+      },
+      "text": "**Toda área é uma instância**, inclusive cidade [OFICIAL] [fórum, 2010](https://pathofexile.com/forum/view-thread/55086).\n- Servidor autoritativo + predição/lockstep no cliente [OFICIAL] [fórum, sync](https://pathofexile.com/forum/view-thread/889669/filter-account-type/staff)\n- Tick de ~33 ms (~30 Hz) [COMUNIDADE] [fórum, tick](https://www.pathofexile.com/forum/view-thread/2936557)\n- Instância vazia some depois de ~8 min (15 em cidade) [COMUNIDADE] [fórum, expiração](https://www.pathofexile.com/forum/view-thread/3182746)\n- ~220 máquinas de 64 cores, 15 instâncias/core: [INFERÊNCIA]. O cartão fica amarelo em 76%: é a folga planejada de ~25%"
+    },
+    {
+      "id": "h05",
+      "anchor": {
+        "kind": "node",
+        "id": "im"
+      },
+      "text": "**Instance Manager por gateway** [INFERÊNCIA]: a GGG não publicou como aloca instância.\nPor que acho que é por gateway: o gateway cai quando perde o Master [fórum, 2016](https://fr.pathofexile.com/forum/view-thread/1642228), Toronto transborda para Washington [fórum, Toronto](https://www.pathofexile.com/forum/view-thread/2898400) e jogadores veem instâncias do mesmo gateway em IPs diferentes.\n- No modelo ele vê todo evento do jogo (~5,2k/s); na real só as trocas de área (~2,2k/s)"
+    },
+    {
+      "id": "h06",
+      "anchor": {
+        "kind": "node",
+        "id": "ms"
+      },
+      "text": "**Masters num lugar só = SPOF.** [OFICIAL] Em 2016: problema perto do DC dos Masters derruba **todo mundo** [fórum, 2016](https://fr.pathofexile.com/forum/view-thread/1642228). Não confirmei se ainda estão em Dallas.\n- O jogo acusa SPOF e a disponibilidade fica em **99,55%**; com Masters ativo-ativo (versão 1.0) sobe para **99,92%**\n- Mesmo ano: um build name errado apontou o symlink de deploy de **todos** os servidores para um diretório inexistente, ~27 min fora [incident report, 2016](https://www.pathofexile.com/forum/view-thread/1677287/filter-account-type/staff)"
+    },
+    {
+      "id": "h07",
+      "anchor": {
+        "kind": "node",
+        "id": "fq"
+      },
+      "text": "**Fila de login com admissão em lotes.** [OFICIAL] No EA do PoE2 (dez/2024): upgrade de banco 45 min antes, restart do realm e entrada \"em lotes\" para não sobrecarregar o backend [PC Gamer, EA](https://pcgamer.com/games/rpg/throngs-of-path-of-exile-2-players-are-stuck-at-the-login-screen-as-the-dev-completes-last-minute-server-upgrades).\n- Pediram \"way more cloud capacity\" na véspera [PC Gamer, capacidade](https://www.pcgamer.com/games/rpg/path-of-exile-2-may-have-sold-too-well-so-beware-queues-we-really-didnt-expect-to-have-more-than-a-million-people-online-at-the-same-time)\n- [COMUNIDADE] patch antes do lançamento resetava a posição na fila [MeinMMO, ticker](https://mein-mmo.de/en/path-of-exile-2-has-launched-everything-about-release-server-status-and-preload-of-the-early-access-in-the-live-ticker,1206512)"
+    },
+    {
+      "id": "h08",
+      "anchor": {
+        "kind": "node",
+        "id": "db"
+      },
+      "text": "**Character DB: o SGBD não é público.** As pistas vêm do Ultimatum (2021) [OFICIAL] [post do Ultimatum](https://devtrackers.gg/pathofexile/p/a8142b43-ultimatum-launch-server-issues-and-streamer-priority):\n- a migração de personagens que roda em background entre ligas **não rodou** → virou migração no login, 3–4 s por personagem, fila de 2 h+ [fila lenta](https://devtrackers.gg/pathofexile/p/2a8a9326-extremely-slow-queue-processing)\n- depois o realm caía a cada ~10 min; o tweet final: \"Be careful with your database page sizes\" [tweet do page size](https://dontfeedthegamers.com/?p=141447)\n- Shards e réplicas aqui são [INFERÊNCIA]"
+    },
+    {
+      "id": "h09",
+      "anchor": {
+        "kind": "node",
+        "id": "ddg"
+      },
+      "text": "**DDoS é recorrente** [OFICIAL]:\n- 2020 (Delirium): ataque derrubou ~40 servidores [Shacknews, 2020](https://shacknews.com/article/116932/path-of-exile-hits-new-high-for-concurrent-players-despite-ddos-attack)\n- 2025: a própria proteção bloqueou tráfego legítimo e fechou instâncias [fórum, 2025](https://www.pathofexile.com/forum/view-thread/3801391/filter-account-type/staff)\n- 2026 (Mirage): ataque \"persistente e direcionado\" ao backend [MMOHuts, 2026](https://mmohuts.com/news/path-of-exile-server-issues-are-being-blamed-on-ongoing-ddos-attacks)\n- 2025: gateway de Moscou escondido por falta de proteção eficaz (via imprensa) [ixbt, Moscou](https://ixbt.games/en/news/2025/08/21/razrabotciki-path-of-exile-skryli-rossiiskii-sliuz-na-alternativnom-resenii-zaderzka-uvelicitsia-vdv.html)"
+    },
+    {
+      "id": "h10",
+      "anchor": {
+        "kind": "node",
+        "id": "ts"
+      },
+      "text": "**Trade.** [OFICIAL] API com rate limit por IP/conta/cliente e headers `X-Rate-Limit-*` [developer docs](https://www.pathofexile.com/developer/docs); logado, o limite é por conta [fórum, limite do trade](https://pathofexile.com/forum/view-thread/2079853/filter-account-type/staff).\n- Busca devolve IDs e o fetch traz até 10 itens por chamada [COMUNIDADE] [poedb](https://poedb.tw/de/API%3ATrade)\n- River público com 5 min de atraso, **só PoE1** [OFICIAL] [API reference](https://www.pathofexile.com/developer/docs/reference)\n- Índice, cache e Kafka são [INFERÊNCIA]: a tecnologia não é pública"
+    },
+    {
+      "id": "h11",
+      "anchor": {
+        "kind": "free"
+      },
+      "text": "**Teste de estresse (simulação, [INFERÊNCIA]):** este mesmo desenho com a carga do pico do EA (~0,9M CCU) põe os instance servers em **341%** e a disponibilidade cai para **47%**. Com a carga do 1.0 (2M), **758%** e **25%**, mais lag crescendo na fila de login.\nPor isso o EA precisou de nuvem extra + fila. A outra versão mostra o que eu mudaria."
+    }
+  ],
+  "poe2-1.0": [
+    {
+      "id": "v01",
+      "anchor": {
+        "kind": "free"
+      },
+      "text": "**Análise não oficial, baseada em informação pública. Não tem relação com a Grinding Gear Games.**\n\nCada nota marca a origem: [OFICIAL] = dev/post da GGG, [COMUNIDADE] = jogadores/wiki/SteamDB, [INFERÊNCIA] = estimativa minha."
+    },
+    {
+      "id": "v02",
+      "anchor": {
+        "kind": "free"
+      },
+      "text": "**Premissa: 2,0M jogadores simultâneos** [INFERÊNCIA]. Por quê:\n- F2P a partir de 11/12; meta da GGG: passar de 1M **na Steam** [OFICIAL] [Inven Global](https://www.invenglobal.com/articles/28823/jonathan-rogers-poe2-full-launch-target-is-1-million-players)\n- EA pago fez 578k na Steam [COMUNIDADE] [Game World Observer](https://gameworldobserver.com/2024/12/09/path-of-exile-2-peaks-at-578k-ccu-steam-ea-launch); o 0.5 com free weekend, 420k [kami-labs](https://kami-labs.fr/en/path-of-exile-2/acces-anticipe-path-of-exile-2-deux-ans-bilan/)\n- Steam × ~1,4 (console, Epic, standalone, Coreia) + PoE1 + margem ≈ 2M\nCarga: ~1k logins/s, ~22k trocas de área/s, ~29k saves/s, ~13k leituras no trade/s (68,6k req/s)"
+    },
+    {
+      "id": "v03",
+      "anchor": {
+        "kind": "node",
+        "id": "au"
+      },
+      "text": "**Login barato separado do caro.** Auth + token de sessão (Steam/PSN/XBL/Epic) é stateless e escala na horizontal; carregar o personagem só depois da fila.\n- Cliente reconecta com backoff exponencial + jitter (evita a manada no primeiro minuto)\n- Limite por IP no login antes de tudo\n- [INFERÊNCIA], baseada no que deu errado no EA [PC Gamer, EA](https://pcgamer.com/games/rpg/throngs-of-path-of-exile-2-players-are-stuck-at-the-login-screen-as-the-dev-completes-last-minute-server-upgrades)"
+    },
+    {
+      "id": "v04",
+      "anchor": {
+        "kind": "node",
+        "id": "fq"
+      },
+      "text": "**Fila com posição persistente.** Hotfix ou reconexão não te mandam pro fim [COMUNIDADE: no EA, patch resetava] [MeinMMO, ticker](https://mein-mmo.de/en/path-of-exile-2-has-launched-everything-about-release-server-status-and-preload-of-the-early-access-in-the-live-ticker,1206512).\n- Nada de prioridade manual: no Ultimatum, streamers furaram a fila [OFICIAL] [post do Ultimatum](https://devtrackers.gg/pathofexile/p/a8142b43-ultimatum-launch-server-issues-and-streamer-priority)\n- No pico: ~1,5M tentativas na 1ª hora, 40% nos 10 primeiros min ≈ **1.000 logins/s** [INFERÊNCIA]"
+    },
+    {
+      "id": "v05",
+      "anchor": {
+        "kind": "edge",
+        "id": "tel>adm"
+      },
+      "text": "**Admissão controlada por saúde, não por número fixo.** No EA a entrada foi em lotes manuais [PC Gamer, EA](https://pcgamer.com/games/rpg/throngs-of-path-of-exile-2-players-are-stuck-at-the-login-screen-as-the-dev-completes-last-minute-server-upgrades). Aqui um token bucket abre ou fecha conforme o p99 do banco e o tempo de tick dos instance servers.\n- No modelo: capacidade de admissão de 1,6k/s para 1k/s chegando (63%)\n- [INFERÊNCIA]"
+    },
+    {
+      "id": "v06",
+      "anchor": {
+        "kind": "node",
+        "id": "is"
+      },
+      "text": "**~2,8M instâncias em memória** [INFERÊNCIA]: 1,6M vivas (1,25 jogador por instância) + 1,2M ociosas esperando expirar.\n- ~142k cores ≈ **2.200 máquinas** de 64 cores, parte em nuvem elástica\n- [OFICIAL, via imprensa] antes do EA testaram até 1,6M instâncias e queriam chegar a 2M [MeinMMO, instâncias](https://mein-mmo.de/en/path-of-exile-2-anticipates-a-player-influx-during-early-access-that-will-surpass-everything,1205359)\n- Cartão amarelo (76%) = folga planejada de ~25%; o jogo marca amarelo a partir de 70%\n- Hub lotado abre nova \"fase\" automaticamente"
+    },
+    {
+      "id": "v07",
+      "anchor": {
+        "kind": "node",
+        "id": "im"
+      },
+      "text": "**Instance Manager por gateway, com spillover** [INFERÊNCIA]. ~22k trocas de área/s no total.\n- Sem capacidade local → cria no gateway vizinho, como Toronto → Washington já faz [OFICIAL] [fórum, Toronto](https://www.pathofexile.com/forum/view-thread/2898400)\n- Emite **ticket assinado**: o instance server valida sem perguntar pro manager, e só aceita IP com ticket\n- Pool de processos quentes; limite de instâncias novas por jogador/min (Ctrl+clique)"
+    },
+    {
+      "id": "v08",
+      "anchor": {
+        "kind": "node",
+        "id": "ms"
+      },
+      "text": "**Masters ativo-ativo em 2 DCs.** Lição de 2016: Masters num lugar só derrubam todos os gateways [OFICIAL] [fórum, 2016](https://fr.pathofexile.com/forum/view-thread/1642228).\n- No jogo: some o SPOF e a disponibilidade vai de 99,55% para **99,92%**\n- Deploy canário por gateway e rollback fora do diretório do build (o symlink de 2016 derrubou tudo) [incident report, 2016](https://www.pathofexile.com/forum/view-thread/1677287/filter-account-type/staff)"
+    },
+    {
+      "id": "v09",
+      "anchor": {
+        "kind": "node",
+        "id": "db"
+      },
+      "text": "**Character DB com shard por conta** [INFERÊNCIA]: 48 shards, primário + 2 réplicas, ~29k saves/s + logins (52% de uso no modelo).\n- Lições do Ultimatum [OFICIAL] [post do Ultimatum](https://devtrackers.gg/pathofexile/p/a8142b43-ultimatum-launch-server-issues-and-streamer-priority): migração em background **obrigatória** antes da liga, com gate no deploy (vale para as ligas do EA indo para permanente); teste com dados reais, porque o \"page size\" só apareceu em produção [tweet do page size](https://dontfeedthegamers.com/?p=141447)\n- Juntar saves: no máx. 1 a cada 30 s por personagem, fora eventos críticos"
+    },
+    {
+      "id": "v10",
+      "anchor": {
+        "kind": "node",
+        "id": "cc"
+      },
+      "text": "**Cache do personagem.** O blob (~100–300 KB) carregado no login fica no realm; a instância recebe o personagem do Character service, nunca lê o banco direto.\n- 1k logins/s × ~200 KB ≈ **200 MB/s** de leitura no pico\n- Pré-aquecer com quem jogou nas últimas semanas\n- [COMUNIDADE] crash de instância faz rollback da zona inteira, sinal de save por checkpoint [Steam, rollback de zona](https://steamcommunity.com/app/2694490/discussions/0/824829463078493652/?l=koreana)"
+    },
+    {
+      "id": "v11",
+      "anchor": {
+        "kind": "node",
+        "id": "ddg"
+      },
+      "text": "**Anti-DDoS contratado antes, em todos os gateways.** Histórico [OFICIAL]: 2020 [Shacknews, 2020](https://shacknews.com/article/116932/path-of-exile-hits-new-high-for-concurrent-players-despite-ddos-attack), 2025 [fórum, 2025](https://www.pathofexile.com/forum/view-thread/3801391/filter-account-type/staff), 2026 [MMOHuts, 2026](https://mmohuts.com/news/path-of-exile-server-issues-are-being-blamed-on-ongoing-ddos-attacks).\n- IPs de instância rotativos + só aceitar tráfego com ticket\n- Login, site e trade em IPs separados\n- Ensaiar falso positivo: em 2025 a proteção fechou instâncias legítimas\n- [INFERÊNCIA] nas medidas"
+    },
+    {
+      "id": "v12",
+      "anchor": {
+        "kind": "free"
+      },
+      "text": "**Onde o modelo do jogo simplifica:**\n- simula req/s de backend; os 30 Hz por jogador viram só \"conexões\" nos instance servers (1.200 jogadores por máquina)\n- não tem DC, região nem gateway separado: \"2 DCs\" e \"×18\" são réplicas e rótulos\n- fila e admissão viram fila + worker; o login conta como escrita no banco\n- custo do jogo não é preço real\nTrade [OFICIAL]: rate limit [developer docs](https://www.pathofexile.com/developer/docs) e river com 5 min de atraso [API reference](https://www.pathofexile.com/developer/docs/reference); cache e índice por liga são [INFERÊNCIA]. O que vocês mudariam?"
+    }
+  ]
+}

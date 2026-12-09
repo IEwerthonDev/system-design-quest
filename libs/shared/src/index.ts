@@ -392,3 +392,19 @@ export {
 export type { ShareLang, SharedDesign, SharePublishParse } from './share/shared-design';
 export { computeShareStats, formatCompactNumber } from './share/share-stats';
 export type { ShareStats } from './share/share-stats';
+export {
+  CANVAS_NOTES_MAX,
+  CANVAS_NOTES_MAX_BYTES,
+  CANVAS_NOTE_MAX_CHARS,
+  NOTE_CARD,
+  cleanNoteText,
+  detachNotesFromNode,
+  layoutCanvasNotes,
+  normalizeCanvasNotes,
+  notePlainText,
+  parseCanvasNotes,
+  parseNoteInline,
+  parseNoteMarkdown,
+  safeNoteHref,
+} from './share/canvas-notes';
+export type { CanvasNote, CanvasNoteAnchor, CanvasNotesParse, NoteBlock, NoteBox, NoteInline } from './share/canvas-notes';

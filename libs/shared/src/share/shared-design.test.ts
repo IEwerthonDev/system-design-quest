@@ -57,12 +57,15 @@ describe('parseSharePublish', () => {
     if (!parsed.ok) expect(parsed.error).toContain(String(SHARE_PUBLISH_MAX_BYTES));
   });
 
-  it('keeps notes as opaque JSON under the size cap', () => {
-    const notes = [{ id: 'n1', text: 'cache aqui', x: 10, y: 20 }];
+  it('validates notes (AD-126): keeps valid ones, refuses non-lists and oversized ones', () => {
+    const notes = [{ id: 'n1', anchor: { kind: 'node', id: 'a' }, text: 'cache aqui' }];
     const parsed = parseSharePublish(body({ notes }));
     expect(parsed.ok && parsed.design.notes).toEqual(notes);
     expect(parseSharePublish(body({ notes: 'x'.repeat(SHARE_NOTES_MAX_BYTES) })).ok).toBe(false);
+    expect(parseSharePublish(body({ notes: [{ text: 'x'.repeat(1201) }] })).ok).toBe(false);
     expect(isSharedDesign(parsed.ok ? parsed.design : null)).toBe(true);
+    const empty = parseSharePublish(body({ notes: [] }));
+    expect(empty.ok && 'notes' in empty.design).toBe(false);
   });
 });
 

@@ -1,0 +1,547 @@
+{
+  "nodes": [
+    {
+      "id": "pl",
+      "type": "client_web",
+      "label": "Jogadores (PC/PS5/Xbox)",
+      "replicas": 1,
+      "position": {
+        "x": 0,
+        "y": 480
+      }
+    },
+    {
+      "id": "dns",
+      "type": "dns",
+      "label": "Geo-DNS (<gw>.login)",
+      "replicas": 1,
+      "position": {
+        "x": 300,
+        "y": 0
+      }
+    },
+    {
+      "id": "ddl",
+      "type": "rate_limiter",
+      "label": "Anti-DDoS do login (por IP)",
+      "replicas": 4,
+      "position": {
+        "x": 600,
+        "y": 0
+      },
+      "config": {
+        "kind": "rate_limiter",
+        "algorithm": "token_bucket",
+        "limitPerSec": 5,
+        "scope": "ip"
+      }
+    },
+    {
+      "id": "au",
+      "type": "auth_service",
+      "label": "Login (Steam/PSN/XBL/Epic)",
+      "replicas": 6,
+      "position": {
+        "x": 900,
+        "y": 0
+      },
+      "config": {
+        "kind": "auth",
+        "tokenTtlSec": 3600,
+        "mfa": false,
+        "sessionStore": "redis"
+      }
+    },
+    {
+      "id": "fq",
+      "type": "message_queue",
+      "label": "Fila de login (posição fixa)",
+      "replicas": 2,
+      "position": {
+        "x": 1200,
+        "y": 0
+      },
+      "config": {
+        "kind": "mq",
+        "durability": "disk",
+        "partitionCount": 12,
+        "delivery": "at_least_once"
+      }
+    },
+    {
+      "id": "adm",
+      "type": "worker",
+      "label": "Admissão por saúde",
+      "replicas": 4,
+      "position": {
+        "x": 1500,
+        "y": 0
+      },
+      "config": {
+        "kind": "worker",
+        "concurrency": 16,
+        "dlq": true
+      }
+    },
+    {
+      "id": "ddg",
+      "type": "waf",
+      "label": "Anti-DDoS (scrubbing)",
+      "replicas": 4,
+      "position": {
+        "x": 300,
+        "y": 480
+      }
+    },
+    {
+      "id": "gw",
+      "type": "load_balancer",
+      "label": "Gateways ×18 (ex.: São Paulo)",
+      "replicas": 18,
+      "position": {
+        "x": 600,
+        "y": 480
+      },
+      "config": {
+        "kind": "lb",
+        "algorithm": "least_conn",
+        "healthCheck": true
+      }
+    },
+    {
+      "id": "is",
+      "type": "websocket_gateway",
+      "label": "Instance servers (~2.200)",
+      "replicas": 2200,
+      "position": {
+        "x": 900,
+        "y": 480
+      },
+      "config": {
+        "kind": "ws",
+        "fanOutLimit": 24,
+        "stickySessions": true,
+        "connectionsPerReplica": 1200,
+        "reconnectBackoff": true
+      }
+    },
+    {
+      "id": "im",
+      "type": "microservice",
+      "label": "Instance Manager (por gateway)",
+      "replicas": 36,
+      "position": {
+        "x": 1200,
+        "y": 720
+      },
+      "config": {
+        "kind": "compute",
+        "stateless": true,
+        "vcpu": 4,
+        "maxRpsPerReplica": 0
+      }
+    },
+    {
+      "id": "ms",
+      "type": "app_server",
+      "label": "Masters ativo-ativo",
+      "replicas": 8,
+      "position": {
+        "x": 1200,
+        "y": 240
+      },
+      "config": {
+        "kind": "compute",
+        "stateless": false,
+        "vcpu": 64,
+        "maxRpsPerReplica": 0
+      }
+    },
+    {
+      "id": "cs",
+      "type": "microservice",
+      "label": "Character service",
+      "replicas": 8,
+      "position": {
+        "x": 1800,
+        "y": 240
+      },
+      "config": {
+        "kind": "compute",
+        "stateless": true,
+        "vcpu": 16,
+        "maxRpsPerReplica": 0
+      }
+    },
+    {
+      "id": "cc",
+      "type": "cache_redis",
+      "label": "Cache de personagem",
+      "replicas": 8,
+      "position": {
+        "x": 2100,
+        "y": 240
+      },
+      "config": {
+        "kind": "cache",
+        "hitRate": 0,
+        "eviction": "lru",
+        "maxMemoryGb": 512,
+        "ttlSeconds": 1800
+      }
+    },
+    {
+      "id": "db",
+      "type": "sql_db",
+      "label": "Character DB (shard por conta)",
+      "replicas": 2,
+      "position": {
+        "x": 2400,
+        "y": 240
+      },
+      "config": {
+        "kind": "sql_db",
+        "shardCount": 48,
+        "partitioningStrategy": "hash",
+        "keySkew": 0,
+        "accessPattern": "read_write",
+        "topologyRole": "primary",
+        "replicationFactor": 3,
+        "consistency": "strong"
+      }
+    },
+    {
+      "id": "tel",
+      "type": "monitoring",
+      "label": "Telemetria",
+      "replicas": 2,
+      "position": {
+        "x": 1800,
+        "y": -240
+      }
+    },
+    {
+      "id": "cdn",
+      "type": "cdn",
+      "label": "CDN do site/trade",
+      "replicas": 1,
+      "position": {
+        "x": 300,
+        "y": 960
+      },
+      "config": {
+        "kind": "cdn",
+        "hitRate": 0,
+        "ttlSeconds": 2,
+        "edgeRegions": 30
+      }
+    },
+    {
+      "id": "rlt",
+      "type": "rate_limiter",
+      "label": "Rate limit (IP/conta)",
+      "replicas": 2,
+      "position": {
+        "x": 600,
+        "y": 960
+      },
+      "config": {
+        "kind": "rate_limiter",
+        "algorithm": "sliding_window",
+        "limitPerSec": 1,
+        "scope": "user"
+      }
+    },
+    {
+      "id": "ta",
+      "type": "microservice",
+      "label": "Trade API",
+      "replicas": 8,
+      "position": {
+        "x": 900,
+        "y": 960
+      },
+      "config": {
+        "kind": "compute",
+        "stateless": true,
+        "vcpu": 8,
+        "maxRpsPerReplica": 0
+      }
+    },
+    {
+      "id": "ct",
+      "type": "cache_redis",
+      "label": "Cache de buscas",
+      "replicas": 2,
+      "position": {
+        "x": 1200,
+        "y": 960
+      },
+      "config": {
+        "kind": "cache",
+        "hitRate": 0,
+        "eviction": "lru",
+        "maxMemoryGb": 64,
+        "ttlSeconds": 10
+      }
+    },
+    {
+      "id": "ts",
+      "type": "search_engine",
+      "label": "Trade search",
+      "replicas": 2,
+      "position": {
+        "x": 1500,
+        "y": 960
+      },
+      "config": {
+        "kind": "search",
+        "shardCount": 8,
+        "replicaCount": 2,
+        "refreshIntervalSec": 5
+      }
+    },
+    {
+      "id": "ev",
+      "type": "kafka",
+      "label": "Eventos de stash",
+      "replicas": 3,
+      "position": {
+        "x": 1200,
+        "y": 1200
+      },
+      "config": {
+        "kind": "kafka",
+        "durability": "disk",
+        "partitionCount": 48,
+        "retentionHours": 72,
+        "replicationFactor": 3
+      }
+    },
+    {
+      "id": "ix",
+      "type": "worker",
+      "label": "Indexador de trade",
+      "replicas": 8,
+      "position": {
+        "x": 1500,
+        "y": 1200
+      },
+      "config": {
+        "kind": "worker",
+        "concurrency": 32,
+        "dlq": true
+      }
+    },
+    {
+      "id": "rv",
+      "type": "worker",
+      "label": "River (atraso 5 min)",
+      "replicas": 4,
+      "position": {
+        "x": 1500,
+        "y": 1440
+      },
+      "config": {
+        "kind": "worker",
+        "concurrency": 64,
+        "dlq": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "pl>dns",
+      "from": "pl",
+      "to": "dns",
+      "direction": "forward"
+    },
+    {
+      "id": "dns>ddl",
+      "from": "dns",
+      "to": "ddl",
+      "direction": "forward"
+    },
+    {
+      "id": "ddl>au",
+      "from": "ddl",
+      "to": "au",
+      "direction": "forward"
+    },
+    {
+      "id": "au>fq",
+      "from": "au",
+      "to": "fq",
+      "direction": "forward"
+    },
+    {
+      "id": "fq>adm",
+      "from": "fq",
+      "to": "adm",
+      "direction": "forward"
+    },
+    {
+      "id": "adm>cs",
+      "from": "adm",
+      "to": "cs",
+      "direction": "forward"
+    },
+    {
+      "id": "pl>ddg",
+      "from": "pl",
+      "to": "ddg",
+      "direction": "forward"
+    },
+    {
+      "id": "ddg>gw",
+      "from": "ddg",
+      "to": "gw",
+      "direction": "forward"
+    },
+    {
+      "id": "gw>is",
+      "from": "gw",
+      "to": "is",
+      "direction": "forward"
+    },
+    {
+      "id": "is>im",
+      "from": "is",
+      "to": "im",
+      "direction": "forward"
+    },
+    {
+      "id": "is>ms",
+      "from": "is",
+      "to": "ms",
+      "direction": "forward"
+    },
+    {
+      "id": "ms>cs",
+      "from": "ms",
+      "to": "cs",
+      "direction": "forward"
+    },
+    {
+      "id": "cs>cc",
+      "from": "cs",
+      "to": "cc",
+      "direction": "forward"
+    },
+    {
+      "id": "cc>db",
+      "from": "cc",
+      "to": "db",
+      "direction": "forward"
+    },
+    {
+      "id": "is>tel",
+      "from": "is",
+      "to": "tel",
+      "direction": "forward"
+    },
+    {
+      "id": "db>tel",
+      "from": "db",
+      "to": "tel",
+      "direction": "forward"
+    },
+    {
+      "id": "pl>cdn",
+      "from": "pl",
+      "to": "cdn",
+      "direction": "forward"
+    },
+    {
+      "id": "cdn>rlt",
+      "from": "cdn",
+      "to": "rlt",
+      "direction": "forward"
+    },
+    {
+      "id": "rlt>ta",
+      "from": "rlt",
+      "to": "ta",
+      "direction": "forward"
+    },
+    {
+      "id": "ta>ct",
+      "from": "ta",
+      "to": "ct",
+      "direction": "forward"
+    },
+    {
+      "id": "ct>ts",
+      "from": "ct",
+      "to": "ts",
+      "direction": "forward"
+    },
+    {
+      "id": "ta>ev",
+      "from": "ta",
+      "to": "ev",
+      "direction": "forward"
+    },
+    {
+      "id": "ev>ix",
+      "from": "ev",
+      "to": "ix",
+      "direction": "forward"
+    },
+    {
+      "id": "ix>ts",
+      "from": "ix",
+      "to": "ts",
+      "direction": "forward"
+    },
+    {
+      "id": "ev>rv",
+      "from": "ev",
+      "to": "rv",
+      "direction": "forward"
+    },
+    {
+      "id": "tel>adm",
+      "from": "tel",
+      "to": "adm",
+      "direction": "forward"
+    }
+  ],
+  "simulation": {
+    "running": false,
+    "speed": 1,
+    "traffic": 1,
+    "readRatio": 51,
+    "rps": 68600,
+    "concurrentUsers": 2000000,
+    "avgObjectKb": 200,
+    "workingSetKeys": 10000000,
+    "targetAvailability": 99.9,
+    "flows": [
+      {
+        "id": "login",
+        "share": 0.0146,
+        "readRatio": 0,
+        "entry": [
+          "dns"
+        ]
+      },
+      {
+        "id": "jogo",
+        "share": 0.7434,
+        "readRatio": 43,
+        "entry": [
+          "waf"
+        ]
+      },
+      {
+        "id": "trade",
+        "share": 0.242,
+        "readRatio": 80,
+        "entry": [
+          "cdn"
+        ]
+      }
+    ]
+  }
+}

@@ -3,6 +3,7 @@ import { getProblem } from '../problems';
 import { isArchivedProblemId } from '../problems/archive';
 import { normalizeGraph } from '../schema/normalize-graph';
 import type { ArchitectureGraph } from '../schema/architecture-graph';
+import { CANVAS_NOTES_MAX_BYTES, parseCanvasNotes, type CanvasNote } from './canvas-notes';
 
 export const SHARE_MAX_NODES = 200;
 export const SHARE_MAX_EDGES = 600;
@@ -11,8 +12,8 @@ export const SHARE_MAX_LABEL_LENGTH = 200;
 /** Teto do corpo de `POST /api/share` (o desenho mais título e notas). */
 export const SHARE_PUBLISH_MAX_BYTES = 64 * 1024;
 export const SHARE_TITLE_MAX_CHARS = 80;
-/** As notas do canvas são guardadas como vieram (dado opaco), só com teto de tamanho. */
-export const SHARE_NOTES_MAX_BYTES = 16 * 1024;
+/** Teto das notas do canvas (AD-126): validadas por `parseCanvasNotes`. */
+export const SHARE_NOTES_MAX_BYTES = CANVAS_NOTES_MAX_BYTES;
 export const SHARE_SLUG_LENGTH = 8;
 
 const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
@@ -27,7 +28,8 @@ export interface SharedDesign {
   title?: string;
   /** Idioma de quem publicou: o da prévia (imagem e metas). */
   lang?: ShareLang;
-  notes?: unknown;
+  /** Notas do canvas (AD-126), na ordem do tour. */
+  notes?: CanvasNote[];
 }
 
 export type ShareLang = 'pt-BR' | 'en';
@@ -100,18 +102,9 @@ export function parseSharePublish(body: unknown): SharePublishParse {
     if (raw.lang !== 'pt-BR' && raw.lang !== 'en') return { ok: false, error: 'lang must be pt-BR or en' };
     design.lang = raw.lang;
   }
-  if (raw.notes !== undefined && raw.notes !== null) {
-    let encoded: string | undefined;
-    try {
-      encoded = JSON.stringify(raw.notes);
-    } catch {
-      return { ok: false, error: 'notes must be JSON' };
-    }
-    if (encoded === undefined || utf8Bytes(encoded) > SHARE_NOTES_MAX_BYTES) {
-      return { ok: false, error: `notes must be JSON up to ${SHARE_NOTES_MAX_BYTES} bytes` };
-    }
-    design.notes = JSON.parse(encoded) as unknown;
-  }
+  const notes = parseCanvasNotes(raw.notes, design.graph);
+  if (!notes.ok) return { ok: false, error: notes.error };
+  if (notes.notes.length > 0) design.notes = notes.notes;
   if (utf8Bytes(JSON.stringify(design)) > SHARE_PUBLISH_MAX_BYTES) {
     return { ok: false, error: `design over ${SHARE_PUBLISH_MAX_BYTES} bytes` };
   }
