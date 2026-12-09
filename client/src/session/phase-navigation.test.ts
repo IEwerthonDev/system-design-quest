@@ -431,26 +431,29 @@ describe('phase navigation', () => {
       ).toBe(true);
     });
 
-    it('Confirmar PUTs partial for PARTIAL and approved for PASS', async () => {
-      const upsertPartial = vi.fn().mockResolvedValue({ id: 's', status: 'partial' });
+    // One verdict per test: the two full flows in one test came within 0.5 s of the 5 s timeout on the CI runner.
+    async function confirmAfterVerdict(result: JudgeResult, saved: { id: string; status: string }) {
+      const upsert = vi.fn().mockResolvedValue(saved);
       mountPhaseNavigation(container, {
-        submitForJudging: vi.fn().mockResolvedValue(sampleJudgeResult),
-        upsertSessionFn: upsertPartial,
+        submitForJudging: vi.fn().mockResolvedValue(result),
+        upsertSessionFn: upsert,
         getNickname: () => 'tester',
       });
-
       container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-
       container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
       clickAdvanceRequirements(container);
       setGraph(sampleGraph);
       container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
       sendAnywayIfGoalsOpen(container);
       await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
-
       container.querySelector<HTMLButtonElement>('[data-testid="session-confirm-confirm"]')!.click();
+      return upsert;
+    }
+
+    it('Confirmar PUTs partial for PARTIAL', async () => {
+      const upsert = await confirmAfterVerdict(sampleJudgeResult, { id: 's', status: 'partial' });
       await vi.waitFor(() =>
-        expect(upsertPartial).toHaveBeenCalledWith(
+        expect(upsert).toHaveBeenCalledWith(
           expect.objectContaining({
             status: 'partial',
             playerNickname: 'tester',
@@ -458,29 +461,12 @@ describe('phase navigation', () => {
           }),
         ),
       );
+    });
 
-      container.remove();
-      container = document.createElement('div');
-      document.body.append(container);
-      resetSessionStore();
-
-      const passResult: JudgeResult = { ...sampleJudgeResult, verdict: 'PASS', score: 90 };
-      const upsertPass = vi.fn().mockResolvedValue({ id: 's2', status: 'approved' });
-      mountPhaseNavigation(container, {
-        submitForJudging: vi.fn().mockResolvedValue(passResult),
-        upsertSessionFn: upsertPass,
-        getNickname: () => 'tester',
-      });
-      container.querySelector<HTMLButtonElement>('[data-testid="briefing-start"]')!.click();
-      container.querySelector<HTMLButtonElement>('[data-testid="estimate-skip"]')?.click();
-      clickAdvanceRequirements(container);
-      setGraph(sampleGraph);
-      container.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')!.click();
-      sendAnywayIfGoalsOpen(container);
-      await vi.waitFor(() => expect(getSession()?.phase).toBe('result'));
-      container.querySelector<HTMLButtonElement>('[data-testid="session-confirm-confirm"]')!.click();
+    it('Confirmar PUTs approved for PASS', async () => {
+      const upsert = await confirmAfterVerdict({ ...sampleJudgeResult, verdict: 'PASS', score: 90 }, { id: 's2', status: 'approved' });
       await vi.waitFor(() =>
-        expect(upsertPass).toHaveBeenCalledWith(
+        expect(upsert).toHaveBeenCalledWith(
           expect.objectContaining({ status: 'approved', playerNickname: 'tester' }),
         ),
       );
