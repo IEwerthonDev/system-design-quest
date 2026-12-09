@@ -29,7 +29,8 @@ export function renderCardSvg(layout: ShareCardLayout, options: { textOnly?: boo
     const d = layout.drawing;
     parts.push(`<rect x="${r(d.x - 12)}" y="${r(d.y - 8)}" width="${r(d.w + 24)}" height="${r(d.h + 16)}" rx="10" fill="${CARD_COLORS.abyss}" stroke="${CARD_COLORS.lineIron}" stroke-width="1.5"/>`);
     parts.push(`<line x1="64" y1="486" x2="${width - 64}" y2="486" stroke="${CARD_COLORS.lineIron}" stroke-width="1.5"/>`);
-    const strokeW = Math.max(1.5, Math.min(4, (layout.nodes[0]?.w ?? 100) / 60));
+    /* traço e borda acompanham o tamanho da miniatura (a peça de 200 px do canvas tem borda de ~3 px) */
+    const strokeW = Math.max(2, Math.min(7, (layout.nodes[0]?.w ?? 100) / 40));
     for (const e of layout.edges) {
       parts.push(`<line x1="${r(e.x1)}" y1="${r(e.y1)}" x2="${r(e.x2)}" y2="${r(e.y2)}" stroke="${CARD_COLORS.arcane}" stroke-opacity="0.75" stroke-width="${r(strokeW)}" stroke-linecap="round"/>`);
       for (const f of [0.35, 0.65]) {
@@ -38,7 +39,7 @@ export function renderCardSvg(layout: ShareCardLayout, options: { textOnly?: boo
     }
     for (const n of layout.nodes) {
       const radius = Math.min(12, n.w / 10);
-      parts.push(`<rect x="${r(n.x)}" y="${r(n.y)}" width="${r(n.w)}" height="${r(n.h)}" rx="${r(radius)}" fill="${CARD_COLORS.stone}" stroke="${n.stroke}" stroke-width="${r(Math.max(1, Math.min(3, n.w / 60)))}"/>`);
+      parts.push(`<rect x="${r(n.x)}" y="${r(n.y)}" width="${r(n.w)}" height="${r(n.h)}" rx="${r(radius)}" fill="${CARD_COLORS.stone}" stroke="${n.stroke}" stroke-width="${r(Math.max(1.5, Math.min(6, n.w / 45)))}"/>`);
     }
   }
   for (const t of layout.texts) if (t.text) parts.push(textEl(t));

@@ -112,6 +112,24 @@ describe('api/share', () => {
     expect((await call(route, { method: 'GET', query: { slug: '../../x' } })).statusCode).toBe(404);
   });
 
+  it('round-trips the canvas notes (AD-126): POST validates them, GET gives them back in order', async () => {
+    const { route } = setup();
+    const notes = [
+      { id: 'n1', anchor: { kind: 'free' }, text: '**Aviso** primeiro' },
+      { id: 'n2', anchor: { kind: 'node', id: 'a', dx: 10, dy: -40 }, text: '- item [doc](https://example.com)' },
+      { id: 'n3', anchor: { kind: 'edge', id: 'e1' }, text: 'na conexão' },
+    ];
+    const posted = await call(route, { method: 'POST', body: { ...design, notes } });
+    expect(posted.statusCode).toBe(201);
+    const { slug } = posted.body as { slug: string };
+    const got = await call(route, { method: 'GET', query: { slug } });
+    expect((got.body as { design: { notes: unknown } }).design.notes).toEqual(notes);
+    const bad = await call(route, { method: 'POST', body: { ...design, notes: { not: 'a list' } } });
+    expect(bad.statusCode).toBe(400);
+    const tooMany = await call(route, { method: 'POST', body: { ...design, notes: Array.from({ length: 41 }, (_, i) => ({ text: `n${i}` })) } });
+    expect(tooMany.statusCode).toBe(400);
+  });
+
   it('serves /d/<slug> as HTML with the Open Graph and Twitter metas and a friendly 404', async () => {
     const { route } = setup();
     const { slug } = (await call(route, { method: 'POST', body: design })).body as { slug: string };

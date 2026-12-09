@@ -21,6 +21,8 @@ export const CARD_HEIGHT = 630;
 const NODE_W = 200;
 const NODE_H = 120;
 const MARGIN = 64;
+/** Teto do zoom da miniatura: um desenho de 1 ou 2 peças não vira um cartão gigante. */
+const MAX_THUMB_SCALE = 2;
 
 /** Tokens do grimório (docs/design/DESIGN.md §A.3). */
 export const CARD_COLORS = {
@@ -90,6 +92,7 @@ const COPY = {
     latency: 'Latência p95',
     availability: 'Disponibilidade',
     empty: 'Desenho vazio',
+    notes: (n: number) => `${n} ${n === 1 ? 'nota' : 'notas'}`,
   },
   en: {
     fallbackTitle: 'A design on Systems Grimoire',
@@ -100,6 +103,7 @@ const COPY = {
     latency: 'p95 latency',
     availability: 'Availability',
     empty: 'Empty drawing',
+    notes: (n: number) => `${n} ${n === 1 ? 'note' : 'notes'}`,
   },
 } as const;
 
@@ -154,7 +158,8 @@ function layoutDrawing(design: SharedDesign, area: Box): { nodes: CardNode[]; ed
   const minY = Math.min(...ys);
   const spanW = Math.max(...xs) - minX + NODE_W;
   const spanH = Math.max(...ys) - minY + NODE_H;
-  const scale = Math.min(area.w / spanW, area.h / spanH, 0.8);
+  /* preenche a área (com a margem da moldura) mantendo a proporção do desenho */
+  const scale = Math.min(area.w / spanW, area.h / spanH, MAX_THUMB_SCALE);
   const offX = area.x + (area.w - spanW * scale) / 2;
   const offY = area.y + (area.h - spanH * scale) / 2;
   const w = NODE_W * scale;
@@ -171,7 +176,7 @@ function layoutDrawing(design: SharedDesign, area: Box): { nodes: CardNode[]; ed
     };
     boxes.set(node.id, box);
     if (w >= 70) {
-      const size = Math.min(22, Math.round(h * 0.3));
+      const size = Math.min(30, Math.round(h * 0.22));
       const label = text(node.label?.trim() || componentDisplayName(node.type), box.x + 10, box.y + h / 2 + size * 0.35, size, 'body', CARD_COLORS.bone, w - 20);
       if (label.text) labels.push(label);
     }
@@ -197,7 +202,15 @@ export function layoutShareCard(design: SharedDesign, host: string): ShareCardLa
   const inner = CARD_WIDTH - MARGIN * 2;
   const texts: CardText[] = [
     text(shareTitle(design), MARGIN, 108, 60, 'display', CARD_COLORS.bone, inner),
-    text(`${missionTitle(design.problemId, lang)} · ${c.pieces(stats.nodes, stats.edges)}`, MARGIN, 150, 26, 'body', CARD_COLORS.ash, inner),
+    text(
+      [missionTitle(design.problemId, lang), c.pieces(stats.nodes, stats.edges), ...(design.notes?.length ? [c.notes(design.notes.length)] : [])].join(' · '),
+      MARGIN,
+      150,
+      26,
+      'body',
+      CARD_COLORS.ash,
+      inner,
+    ),
   ];
   const drawing: Box = { x: MARGIN, y: 178, w: inner, h: 290 };
   const { nodes, edges, labels } = layoutDrawing(design, drawing);

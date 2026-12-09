@@ -64,6 +64,32 @@ describe('prévia do link (layout)', () => {
     expect(shareDescription(small)).toContain('3 peças · 2 conexões');
   });
 
+  it('scales the thumbnail to fill the drawing area (≥ 80% of its width or height) and thickens strokes with it', () => {
+    const column: ArchitectureGraph = {
+      nodes: [0, 1, 2].map((i) => ({ id: `v${i}`, type: 'app_server' as const, label: `V${i}`, position: { x: 0, y: i * 180 } })),
+      edges: [],
+    };
+    const lonely: ArchitectureGraph = { nodes: [{ id: 'one', type: 'app_server', label: 'Só', position: { x: 40, y: 40 } }], edges: [] };
+    for (const graph of [small.graph, column, lonely, huge.graph]) {
+      const layout = layoutShareCard({ v: 1, problemId: SANDBOX_PROBLEM_ID, graph }, HOST);
+      const minX = Math.min(...layout.nodes.map((n) => n.x));
+      const minY = Math.min(...layout.nodes.map((n) => n.y));
+      const w = Math.max(...layout.nodes.map((n) => n.x + n.w)) - minX;
+      const h = Math.max(...layout.nodes.map((n) => n.y + n.h)) - minY;
+      expect(w >= layout.drawing.w * 0.8 || h >= layout.drawing.h * 0.8).toBe(true);
+    }
+    const svg = renderCardSvg(layoutShareCard(small, HOST));
+    const width = Number(/<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+" rx="[\d.]+" fill="#1a1522" stroke="#[0-9a-f]+" stroke-width="([\d.]+)"/.exec(svg)?.[1]);
+    expect(width).toBeGreaterThanOrEqual(3);
+  });
+
+  it('counts the canvas notes on the subtitle line when there are any', () => {
+    const note = (i: number) => ({ id: `n${i}`, anchor: { kind: 'free' as const }, text: `nota ${i}` });
+    expect(layoutShareCard({ ...small, notes: Array.from({ length: 12 }, (_, i) => note(i)) }, HOST).texts[1]!.text).toContain('· 12 notas');
+    expect(layoutShareCard({ ...small, lang: 'en', notes: [note(1)] }, HOST).texts[1]!.text).toContain('· 1 note');
+    expect(layoutShareCard(small, HOST).texts[1]!.text).not.toContain('nota');
+  });
+
   it('cuts long text with an ellipsis and swaps glyphs the fonts lack', () => {
     expect(sanitizeForFont('ok 🚀 漢', 'body')).toBe('ok ? ?');
     const cut = fitText('W'.repeat(80), 'display', 60, 400);
