@@ -9,7 +9,6 @@ import { landingLocaleOf, landingPath, PLAY_PATH } from './routing/routes';
 import { startRouter, type Router } from './routing/router';
 import { hasPriorVisit, markIntroSeen } from './storage/intro';
 import { injectWebMetrics } from './analytics/web-metrics';
-import { startFollowX } from './follow-x/follow-x-boot';
 
 type GameModule = typeof import('./game/start-game');
 
@@ -121,4 +120,9 @@ router = startRouter({
 });
 
 injectWebMetrics();
-startFollowX(storage, import.meta.env.VITE_FOLLOW_X === 'off');
+/* Convite do X (AD-127) fora do chunk de entrada: carrega depois do load, o modal só abre segundos depois. */
+const bootFollowX = (): void => {
+  void import('./follow-x/follow-x-boot').then((m) => m.startFollowX(storage, import.meta.env.VITE_FOLLOW_X === 'off'));
+};
+if (document.readyState === 'complete') bootFollowX();
+else addEventListener('load', bootFollowX, { once: true });
