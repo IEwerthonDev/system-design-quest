@@ -414,7 +414,13 @@ export function createDomStage(options: DomStageOptions): DomStage {
       const el = div('sdq-fx-queue');
       el.setAttribute('data-testid', 'fx-queue');
       const label = document.createElement('b');
-      label.textContent = tReplace('vfx.queue', { n: queue.depth.toLocaleString() });
+      const full = document.createElement('span');
+      full.className = 'sdq-fx-queue__full';
+      full.textContent = tReplace('vfx.queue', { n: queue.depth.toLocaleString() });
+      const short = document.createElement('span');
+      short.className = 'sdq-fx-queue__short';
+      short.textContent = tReplace('vfx.queueShort', { n: queue.depth.toLocaleString() });
+      label.append(full, short);
       el.append(label);
       const n = Math.min(8, Math.max(1, Math.ceil(Math.log2(queue.depth + 1) / 1.5)));
       for (let i = 0; i < n; i++) el.append(document.createElement('i'));

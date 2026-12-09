@@ -72,13 +72,19 @@ export const FX_STYLES = `
   .sdq-fx-marks[data-cursed] .sdq-fx-flag:not(.sdq-fx-flag--wound) { bottom: calc(100% + 5px + 18px * var(--fx-k)); }
   .sdq-fx-flag[data-level="warm"] { color: var(--g-warn); background: var(--g-crypt); }
   .sdq-fx-flag--wound { bottom: auto; top: calc(100% - 6px); }
-  .sdq-fx-queue { right: calc(100% + 10px); top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+  /* the drawing runs left to right and the gap before a card belongs to the card before it, so the queue waits under the card */
+  .sdq-fx-queue { left: 0; top: calc(100% + 6px); display: flex; align-items: center; gap: 3px; white-space: nowrap; }
   .sdq-fx-queue i { width: 7px; height: 7px; background: var(--g-warn); transform: rotate(45deg); opacity: 0.9; }
   .sdq-fx-queue b { margin-right: 6px; padding: 2px 5px; border-radius: 3px; background: var(--g-crypt); border: 1px solid var(--g-warn); color: var(--g-warn); font: 600 calc(12px * var(--fx-k))/1.2 var(--g-font-mono); }
-  .sdq-blueprint--far .sdq-fx-queue i { display: none; }
+  .sdq-fx-queue__short, .sdq-blueprint--far .sdq-fx-queue__full, .sdq-blueprint--far .sdq-fx-queue i { display: none; }
+  .sdq-blueprint--far .sdq-fx-queue__short { display: inline; }
+  @media ${MQ.touch} {
+    .sdq-fx-queue { top: calc(100% + 18px); }
+    .sdq-blueprint--far .sdq-fx-queue { top: calc(100% + 24px); }
+  }
   /* standing phone: the drawing runs top to bottom and the left of a card is the screen edge, so the queue waits on the right */
   @media (max-width: 900px) and (orientation: portrait) {
-    .sdq-fx-queue { right: auto; left: calc(100% + 10px); flex-direction: row-reverse; }
+    .sdq-fx-queue, .sdq-blueprint--far .sdq-fx-queue { left: calc(100% + 10px); top: 50%; transform: translateY(-50%); flex-direction: row-reverse; }
     .sdq-fx-queue b { margin-right: 0; margin-left: 6px; }
   }
   .sdq-fx-down { inset: -1px; border: 1px dashed var(--g-dust); border-radius: 5px; background: color-mix(in srgb, var(--g-abyss) 62%, transparent); }

@@ -212,3 +212,46 @@ test('Enquadrar com a linha de status na tela deixa todos os cartões fora dela'
   });
   expect(hits).toEqual([]);
 });
+
+test('selo "recusados/s" fica a pelo menos 4 px de qualquer outro cartão depois do Enquadrar', async ({ page }) => {
+  await openRateLimiter(page);
+  await page.getByTestId('problem-study-rate-limiter').click();
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
+  for (const id of ['combat-intro-close', 'rune-unlock-close']) await page.getByTestId(id).click({ timeout: 2000 }).catch(() => undefined);
+  await page.evaluate(() => {
+    const bp = (window as unknown as { __BLUEPRINT__: { setGraph(g: unknown): void; getGraph(): { simulation: unknown } } }).__BLUEPRINT__;
+    bp.setGraph({
+      nodes: [
+        { id: 'c', type: 'client_web', label: 'Web', position: { x: 0, y: 0 }, replicas: 1 },
+        { id: 'app', type: 'app_server', label: 'App', position: { x: 400, y: 0 }, replicas: 1 },
+        { id: 'app2', type: 'app_server', label: 'App 2', position: { x: 400, y: 400 }, replicas: 1 },
+        { id: 'db', type: 'sql_db', label: 'Banco', position: { x: 800, y: 0 }, replicas: 1 },
+        { id: 'db2', type: 'sql_db', label: 'Banco 2', position: { x: 800, y: 400 }, replicas: 1 },
+      ],
+      edges: [
+        { id: 'e1', from: 'c', to: 'app', direction: 'forward' },
+        { id: 'e2', from: 'c', to: 'app2', direction: 'forward' },
+        { id: 'e3', from: 'app', to: 'db', direction: 'forward' },
+        { id: 'e4', from: 'app2', to: 'db2', direction: 'forward' },
+      ],
+      simulation: bp.getGraph().simulation,
+    });
+  });
+  await page.getByTestId('sim-start').click();
+  await expect(page.locator('[data-node-id="app"] .sdq-fx-queue')).toBeVisible();
+  await page.getByTestId('canvas-fit').click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const cards = [...document.querySelectorAll<HTMLElement>('.sdq-node[data-node-id]')].map((el) => ({ id: el.dataset.nodeId!, el, r: el.getBoundingClientRect() }));
+        let min = Infinity;
+        for (const c of cards)
+          for (const q of c.el.querySelectorAll('.sdq-fx-queue b')) {
+            const b = q.getBoundingClientRect();
+            for (const o of cards) if (o.id !== c.id) min = Math.min(min, Math.max(o.r.left - b.right, b.left - o.r.right, o.r.top - b.bottom, b.top - o.r.bottom));
+          }
+        return min;
+      }),
+    )
+    .toBeGreaterThanOrEqual(4);
+});
