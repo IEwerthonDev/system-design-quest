@@ -168,4 +168,19 @@ describe('juiz com IA calibrada (AD-132)', { timeout: 20_000 }, () => {
     ]);
     expect(bodies[1]).not.toHaveProperty('temperature');
   });
+
+  it('cliente da IA: base URL e modelo vazios (variável de CI em branco) caem no padrão', async () => {
+    const urls: string[] = [];
+    const models: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: { body: string }) => {
+      urls.push(url);
+      models.push((JSON.parse(init.body) as { model: unknown }).model);
+      return new Response(JSON.stringify({ choices: [{ message: { content: '{"score": 80}' } }] }), { status: 200 });
+    }));
+    const client = createLlmClient({ apiKey: 'sk-test', baseUrl: '', model: '  ' });
+    await client.completeJson<{ score: number }>({ role: 'rigorous', graph: { nodes: [], edges: [] }, system: 's', text: 't' });
+    expect(urls[0]).toBe('https://api.openai.com/v1/chat/completions');
+    expect(models[0]).toBe('gpt-4o-mini');
+    vi.unstubAllGlobals();
+  });
 });

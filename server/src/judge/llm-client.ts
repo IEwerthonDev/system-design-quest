@@ -22,8 +22,8 @@ export const JUDGE_SEED = 7;
 
 /** OpenAI-compatible LLM adapter (used when LLM_API_KEY is configured): one call, system + user, temperature 0. */
 export function createLlmClient(config: LlmConfig): LlmClient {
-  const baseUrl = (config.baseUrl ?? 'https://api.openai.com/v1').replace(/\/$/, '');
-  const model = config.model ?? 'gpt-4o-mini';
+  const baseUrl = (config.baseUrl?.trim() || 'https://api.openai.com/v1').replace(/\/$/, '');
+  const model = config.model?.trim() || 'gpt-4o-mini';
 
   return {
     async completeJson<T>(prompt: JudgePrompt): Promise<T> {
