@@ -6,6 +6,7 @@ import { registerSessionRoutes } from './routes/sessions';
 import { registerProgressRoutes } from './routes/progress';
 import { registerRogueRoutes } from './routes/rogue';
 import { registerRetiredRoutes } from './routes/retired';
+import { registerShareRoutes } from './routes/share';
 import type { LlmClient } from './judge/mock-llm-client';
 import type { SessionStore } from './sessions/store';
 
@@ -28,6 +29,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
   await registerSessionRoutes(app, { env, store: options.sessionStore });
   await registerProgressRoutes(app, { env });
   await registerRogueRoutes(app, { env });
+  await registerShareRoutes(app, { env });
   await registerRetiredRoutes(app);
   return app;
 }
