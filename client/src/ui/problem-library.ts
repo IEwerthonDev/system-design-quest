@@ -306,7 +306,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       .sdq-library__crest { grid-template-columns: 40px minmax(96px, 128px); }
       .sdq-library__sessions { width: var(--g-touch); padding: 0; }
       .sdq-library__sessions .sdq-library__sessions-icon { display: block; }
-      .sdq-library__sessions-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .sdq-library__sessions-label { display: none; }
       .sdq-library__title { font-size: 30px; }
       .sdq-library__subtitle { margin-top: -10px; font-size: 14px; }
       .sdq-library__trail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 12px 16px; }
@@ -1102,6 +1102,7 @@ export function mountProblemLibrary(
     sessionsLabel.textContent = tl('library.sessions');
     sessionsButton.replaceChildren(uiIcon('scroll', 'sdq-library__sessions-icon'), sessionsLabel);
     sessionsButton.title = tl('library.sessions');
+    sessionsButton.setAttribute('aria-label', tl('library.sessions'));
     continueBtn.textContent = tl('continue.cta');
     side.setAttribute('aria-label', tl('board.side.label'));
     modes.setAttribute('aria-label', tl('modes.label'));

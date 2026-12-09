@@ -78,3 +78,19 @@ test.describe('Quadro de missões no celular e no tablet (MOBILE.md §4.6)', () 
     expect(after).toEqual({ kept: true, diagnosis: true });
   });
 });
+
+test('"Minhas sessões" no cabeçalho: rótulo inteiro na tela ou botão só de ícone com o nome acessível, nunca texto cortado', async ({ page }) => {
+  await openBoard(page);
+  const btn = page.getByTestId('library-open-sessions');
+  await expect(btn).toBeVisible();
+  await expect(btn).toHaveAccessibleName('Minhas sessões');
+  const m = await btn.evaluate((b) => {
+    const r = b.getBoundingClientRect();
+    const label = b.querySelector<HTMLElement>('.sdq-library__sessions-label')!;
+    const l = label.getBoundingClientRect();
+    const shown = getComputedStyle(label).display !== 'none' && l.width > 0;
+    const whole = !shown || (label.scrollWidth <= label.clientWidth + 1 && l.left >= r.left - 0.5 && l.right <= r.right + 0.5 && l.width > 20);
+    return { whole, inView: r.left >= 0 && r.right <= window.innerWidth + 0.5 };
+  });
+  expect(m).toEqual({ whole: true, inView: true });
+});
