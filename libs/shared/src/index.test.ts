@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ArchitectureGraph, ComponentType, Problem } from '@sdq/shared';
+import type { ArchitectureGraph, ComponentType, Problem, ProblemCopy } from '@sdq/shared';
 import { validateGraph } from '@sdq/shared';
 
 describe('@sdq/shared public API', () => {
@@ -16,24 +16,29 @@ describe('@sdq/shared public API', () => {
       edges: [],
     };
 
-    const problem: Problem = {
-      id: 'url-shortener',
+    const copy: ProblemCopy = {
       title: 'URL Shortener',
-      difficulty: 'easy',
       description: 'Design a URL shortener',
-      metrics: { rps: 1000 },
       constraints: ['Unique short codes'],
-      tags: ['cache'],
       suggestedRequirements: {
         functional: ['User can shorten a URL'],
         nonFunctional: ['Redirect under 100ms'],
       },
+    };
+    const problem: Problem = {
+      id: 'url-shortener',
+      company: 'Encurta',
+      difficulty: 'easy',
+      metrics: { rps: 1000 },
+      tags: ['cache'],
+      ...copy,
       estimatedMinutes: { study: 20 },
       rubric: {
         expectedComponents: ['app_server'],
         criticalPatterns: ['Cache read path'],
         commonMistakes: ['No cache'],
       },
+      copy: { en: copy, 'pt-BR': copy },
     };
 
     expect(validateGraph(graph).valid).toBe(true);

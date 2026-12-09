@@ -17,7 +17,7 @@ describe('judge prompts blueprint fields', () => {
             label: 'Cache',
             replicas: 2,
             position: { x: 0, y: 0 },
-            config: { kind: 'cache', hitRate: 10, maxMemoryGb: 64, ttlSeconds: 3600 },
+            config: { kind: 'cache', hitRate: 10, eviction: 'lru', maxMemoryGb: 64, ttlSeconds: 3600 },
             implementationNotes: 'cache-aside',
           },
         ],

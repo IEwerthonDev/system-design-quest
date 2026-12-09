@@ -151,7 +151,7 @@ describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
         type: type as ArchitectureGraph['nodes'][number]['type'],
         label: type,
         position: { x: i * 2, y: 0, z: 0 },
-        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 99, ...cacheFor(10) } } : {}),
+        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 99, eviction: 'lru' as const, ...cacheFor(10) } } : {}),
       })),
       edges: [],
     });
@@ -161,7 +161,7 @@ describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
         type: type as ArchitectureGraph['nodes'][number]['type'],
         label: type,
         position: { x: i * 2, y: 0, z: 0 },
-        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 0, ...cacheFor(95) } } : {}),
+        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 0, eviction: 'lru' as const, ...cacheFor(95) } } : {}),
       })),
       edges: [],
     });
@@ -187,7 +187,7 @@ describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
         label: type,
         position: { x: i * 40, y: 0 },
         ...(fancy ? { implementationNotes: 'Quorum everywhere, exactly-once delivery and many shards for future scale, just in case.' } : {}),
-        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 0, ...cacheFor(10) } } : {}),
+        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 0, eviction: 'lru' as const, ...cacheFor(10) } } : {}),
         ...(fancy && type === 'sql_db'
           ? { config: { kind: 'sql_db' as const, shardCount: 8, partitioningStrategy: 'hash' as const, keySkew: 0, accessPattern: 'read_write' as const, topologyRole: 'primary' as const, replicationFactor: 3, consistency: 'strong' as const } }
           : {}),

@@ -371,7 +371,7 @@ describe('evaluateSimulation', () => {
             kind: 'mq',
             durability: 'disk',
             partitionCount: 8,
-            deliveryGuarantee: 'at_least_once',
+            delivery: 'at_least_once',
           },
         },
       ],

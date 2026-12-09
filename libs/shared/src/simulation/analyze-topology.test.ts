@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ArchitectureGraph } from '../schema/architecture-graph';
 import { analyzeTopology } from './analyze-topology';
-import { evaluateSimulation } from './evaluate-simulation';
+import { evaluateSimulation, type SimulationEvaluation } from './evaluate-simulation';
 
 function readHeavyUncached(): ArchitectureGraph {
   return {
@@ -247,8 +247,9 @@ describe('analyzeTopology', () => {
       edges: [],
       simulation: { running: true, speed: 1, traffic: 5, readRatio: 50 },
     };
-    const forced = {
-      nodes: { db: 'hot' as const },
+    const forced: SimulationEvaluation = {
+      ...evaluateSimulation(graph),
+      nodes: { db: 'hot' },
       latencyMs: { db: 280 },
       reasons: {},
       hotReadPath: false,
