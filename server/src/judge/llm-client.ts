@@ -56,22 +56,26 @@ export function createLlmClient(config: LlmConfig): LlmClient {
   if (isAnthropicBaseUrl(baseUrl)) {
     return {
       async completeJson<T>(prompt: JudgePrompt): Promise<T> {
-        const response = await fetch(`${baseUrl}/messages`, {
-          method: 'POST',
-          headers: {
-            'x-api-key': config.apiKey,
-            'anthropic-version': ANTHROPIC_VERSION,
-            'Content-Type': 'application/json',
-          },
-          signal: AbortSignal.timeout(timeoutMs),
-          body: JSON.stringify({
-            model,
-            max_tokens: 2048,
-            temperature: 0,
-            ...(prompt.system ? { system: `${prompt.system}\n\nAnswer with a single JSON object and nothing else.` } : {}),
-            messages: [{ role: 'user', content: prompt.text ?? JSON.stringify(prompt) }],
-          }),
-        });
+        const send = (deterministic: boolean) =>
+          fetch(`${baseUrl}/messages`, {
+            method: 'POST',
+            headers: {
+              'x-api-key': config.apiKey,
+              'anthropic-version': ANTHROPIC_VERSION,
+              'Content-Type': 'application/json',
+            },
+            signal: AbortSignal.timeout(timeoutMs),
+            body: JSON.stringify({
+              model,
+              max_tokens: 2048,
+              // Models that no longer accept `temperature` answer 400: retry once with the model's default.
+              ...(deterministic ? { temperature: 0 } : {}),
+              ...(prompt.system ? { system: `${prompt.system}\n\nAnswer with a single JSON object and nothing else.` } : {}),
+              messages: [{ role: 'user', content: prompt.text ?? JSON.stringify(prompt) }],
+            }),
+          });
+        let response = await send(true);
+        if (response.status === 400) response = await send(false);
         if (!response.ok) throw await failure(response);
         const payload = (await response.json()) as AnthropicMessagesResponse;
         const content = payload.content?.filter((part) => part.type === 'text').map((part) => part.text ?? '').join('');

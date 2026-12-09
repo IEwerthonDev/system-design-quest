@@ -193,7 +193,7 @@ describe('juiz com IA calibrada (AD-132)', { timeout: 20_000 }, () => {
     const client = createLlmClient({ apiKey: 'sk-ant-test', baseUrl: 'https://api.anthropic.com/v1/', model: 'claude-x' });
     const out = await client.completeJson<{ score: number }>({ role: 'rigorous', graph: { nodes: [], edges: [] }, system: 'regras', text: 'dados' });
     expect(out.score).toBe(72);
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(1); // 200 de primeira: sem segunda chamada
     expect(calls[0]!.url).toBe('https://api.anthropic.com/v1/messages');
     expect(calls[0]!.headers['x-api-key']).toBe('sk-ant-test');
     expect(calls[0]!.headers['anthropic-version']).toBe(ANTHROPIC_VERSION);
@@ -201,6 +201,21 @@ describe('juiz com IA calibrada (AD-132)', { timeout: 20_000 }, () => {
     expect(calls[0]!.body).toMatchObject({ model: 'claude-x', temperature: 0, messages: [{ role: 'user', content: 'dados' }] });
     expect(String(calls[0]!.body.system)).toContain('regras');
     expect(calls[0]!.body).not.toHaveProperty('response_format');
+    vi.unstubAllGlobals();
+  });
+
+  it('cliente da IA: Anthropic que recusa temperatura (400) recebe de novo sem ela', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: { body: string }) => {
+      bodies.push(JSON.parse(init.body) as Record<string, unknown>);
+      if (bodies.length === 1) return new Response('{"error":{"message":"`temperature` is deprecated for this model."}}', { status: 400 });
+      return new Response(JSON.stringify({ content: [{ type: 'text', text: '{"score": 61}' }] }), { status: 200 });
+    }));
+    const client = createLlmClient({ apiKey: 'k', baseUrl: 'https://api.anthropic.com/v1' });
+    const out = await client.completeJson<{ score: number }>({ role: 'rigorous', graph: { nodes: [], edges: [] }, text: 't' });
+    expect(out.score).toBe(61);
+    expect(bodies[0]).toMatchObject({ temperature: 0 });
+    expect(bodies[1]).not.toHaveProperty('temperature');
     vi.unstubAllGlobals();
   });
 
