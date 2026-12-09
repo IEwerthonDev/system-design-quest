@@ -20,8 +20,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # eslint . (o mesmo do npm run gate) cobre e2e/, que não é projeto Nx
       - name: Lint
-        run: npx nx run-many -t lint
+        run: npx eslint .
 
       - name: Typecheck
         run: npx nx run-many -t typecheck

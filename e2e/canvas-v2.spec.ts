@@ -111,6 +111,7 @@ test.describe('canvas v2: mundo em cima, mão embaixo', () => {
 
   test('AD-116: com movimento reduzido a vida aparece mas nenhum número voa', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install();
     await openMission(page);
     await page.evaluate(() => {
       const bp = (window as unknown as { __BLUEPRINT__: { setGraph(g: unknown): void; getGraph(): { simulation: unknown } } }).__BLUEPRINT__;
@@ -125,7 +126,8 @@ test.describe('canvas v2: mundo em cima, mão embaixo', () => {
     });
     await page.getByTestId('sim-start').click();
     await expect(page.getByTestId('node-hp-db')).toBeVisible();
-    await page.waitForTimeout(1800);
+    // damage would float within the first ticks: run the page clock past them, no real sleep
+    await page.clock.runFor(1800);
     await expect(page.getByTestId('fx-float')).toHaveCount(0);
   });
 

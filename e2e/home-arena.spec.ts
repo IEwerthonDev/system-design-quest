@@ -85,12 +85,14 @@ test.describe('Home: a horda no lugar do painel (AD-120)', () => {
 
   test('movimento reduzido: cena parada no pico, legível, sem número voando', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install();
     await openBoard(page, SEALED_F1);
     await expect.poll(async () => (await arena(page))?.state).toBe('still');
     await expect(page.getByTestId('library-arena-node-app')).toHaveAttribute('data-tone', 'hot');
     await expect(page.getByTestId('library-arena-caption')).toContainText('App Server cedendo');
     await expect(page.getByTestId('library-arena-summary')).toContainText('no pico de');
-    await page.waitForTimeout(1600);
+    // a live arena floats damage every few seconds: run the page clock past that, no real sleep
+    await page.clock.runFor(1600);
     expect(await page.locator('.sdq-arena__float').count()).toBe(0);
   });
 

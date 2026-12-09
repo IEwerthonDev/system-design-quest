@@ -78,6 +78,20 @@ const moduleBoundaries = [
   },
 ];
 
+/** E2E espera estado, não relógio: waitForTimeout deixa o teste lento e instável. */
+const e2eNoSleep = {
+  files: ['e2e/**/*.ts'],
+  rules: {
+    'no-restricted-properties': [
+      'error',
+      {
+        property: 'waitForTimeout',
+        message: 'Espere um estado (expect.poll, waitForFunction, toBeVisible) ou use page.clock, não um tempo fixo.',
+      },
+    ],
+  },
+};
+
 export default [
   ...nx.configs['flat/base'],
   ...nx.configs['flat/typescript'],
@@ -86,4 +100,5 @@ export default [
   },
   sharedPurity,
   ...moduleBoundaries,
+  e2eNoSleep,
 ];

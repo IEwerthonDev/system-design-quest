@@ -157,16 +157,19 @@ test.describe('mobile canvas (MOBILE.md §6)', () => {
     const panel = page.getByTestId('canvas-panel');
     await expect(panel).toHaveAttribute('data-sheet-open', 'true');
     await expect(page.getByTestId('canvas-tab-inspector')).toHaveAttribute('aria-selected', 'true');
-    await page.waitForTimeout(300);
-    const node = (await page.locator('[data-node-id="app"]').boundingBox())!;
-    const sheet = (await panel.boundingBox())!;
-    const canvas = (await page.getByTestId('blueprint-canvas').boundingBox())!;
-    if (band(page) === 'portrait') {
-      expect(node.y + node.height).toBeLessThanOrEqual(sheet.y + 1);
-    } else {
-      expect(node.x + node.width).toBeLessThanOrEqual(sheet.x + 1);
-    }
-    expect(node.y).toBeGreaterThanOrEqual(canvas.y - 1);
+    // the sheet slides in and the canvas pans the card clear: wait for the settled geometry, not a fixed time
+    const portrait = band(page) === 'portrait';
+    await expect
+      .poll(async () => {
+        const node = (await page.locator('[data-node-id="app"]').boundingBox())!;
+        const sheet = (await panel.boundingBox())!;
+        const canvas = (await page.getByTestId('blueprint-canvas').boundingBox())!;
+        return {
+          clearOfSheet: portrait ? node.y + node.height <= sheet.y + 1 : node.x + node.width <= sheet.x + 1,
+          insideCanvas: node.y >= canvas.y - 1,
+        };
+      })
+      .toEqual({ clearOfSheet: true, insideCanvas: true });
   });
 
   test('Esc closes the Grimório sheet or drawer on touch', async ({ page }) => {
@@ -252,31 +255,34 @@ test.describe('mobile canvas (MOBILE.md §6)', () => {
 
     for (const size of [{ width: start.height, height: start.width }, start]) {
       await page.setViewportSize(size);
-      await page.waitForTimeout(400);
-      const after = await page.evaluate(() => ({
-        marker: (window as unknown as { __noReload?: number }).__noReload,
-        sel: (window as unknown as { __BLUEPRINT__: { getSelectedNodeId(): string | null } }).__BLUEPRINT__.getSelectedNodeId(),
-        running: window.__GAME_STATE__.graph.simulation?.running,
-        zoom: window.__GAME_STATE__.canvasView?.zoom,
-        sheet: document.querySelector<HTMLElement>('[data-testid="canvas-panel"]')!.dataset.sheetOpen,
-        tab: document.querySelector('[data-testid="canvas-tab-inspector"]')!.getAttribute('aria-selected'),
-        layout: document.documentElement.dataset.layout,
-      }));
-      expect(after).toEqual({
-        marker: 1,
-        sel: 'app',
-        running: true,
-        zoom: before.zoom,
-        sheet: 'true',
-        tab: 'true',
-        layout: size.width > size.height ? 'landscape' : 'portrait',
-      });
-      const node = (await page.locator('[data-node-id="app"]').boundingBox())!;
-      const canvas = (await page.getByTestId('blueprint-canvas').boundingBox())!;
-      expect(node.x + node.width).toBeGreaterThan(canvas.x);
-      expect(node.x).toBeLessThan(canvas.x + canvas.width);
-      expect(node.y + node.height).toBeGreaterThan(canvas.y);
-      expect(node.y).toBeLessThan(canvas.y + canvas.height);
+      // the rotation relayouts in place (no reload): wait until the new layout is applied, then compare
+      await expect
+        .poll(async () => {
+          const state = await page.evaluate(() => ({
+            marker: (window as unknown as { __noReload?: number }).__noReload,
+            sel: (window as unknown as { __BLUEPRINT__: { getSelectedNodeId(): string | null } }).__BLUEPRINT__.getSelectedNodeId(),
+            running: window.__GAME_STATE__.graph.simulation?.running,
+            zoom: window.__GAME_STATE__.canvasView?.zoom,
+            sheet: document.querySelector<HTMLElement>('[data-testid="canvas-panel"]')!.dataset.sheetOpen,
+            tab: document.querySelector('[data-testid="canvas-tab-inspector"]')!.getAttribute('aria-selected'),
+            layout: document.documentElement.dataset.layout,
+          }));
+          const node = (await page.locator('[data-node-id="app"]').boundingBox())!;
+          const canvas = (await page.getByTestId('blueprint-canvas').boundingBox())!;
+          const nodeInCanvas =
+            node.x + node.width > canvas.x && node.x < canvas.x + canvas.width && node.y + node.height > canvas.y && node.y < canvas.y + canvas.height;
+          return { ...state, nodeInCanvas };
+        })
+        .toEqual({
+          marker: 1,
+          sel: 'app',
+          running: true,
+          zoom: before.zoom,
+          sheet: 'true',
+          tab: 'true',
+          layout: size.width > size.height ? 'landscape' : 'portrait',
+          nodeInCanvas: true,
+        });
     }
   });
 });

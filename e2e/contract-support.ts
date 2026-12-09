@@ -57,17 +57,18 @@ export async function openPlanning(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
   const open = page.getByTestId('plan-bonus-open');
   const visible = (ms: number) => open.waitFor({ state: 'visible', timeout: ms }).then(() => true, () => false);
-  // on touch layouts the Missão sheet shows for a frame while the canvas settles, then closes
-  await page.waitForTimeout(600);
-  if (!(await open.isVisible())) {
-    const opener = page
-      .locator('[data-testid="tabbar-mission"]:visible, [data-testid="canvas-land-mission"]:visible, [data-testid="canvas-left-mission"]:visible')
-      .first();
-    await opener.waitFor();
-    await opener.click();
-    if (!(await visible(3000))) await page.getByTestId('mission-tab-goals').click();
-  }
-  await open.scrollIntoViewIfNeeded();
-  await open.click();
-  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('estimate');
+  // On touch layouts the Missão sheet shows for a frame while the canvas settles, then closes, so the
+  // button can vanish under the click: retry the whole open-and-click until the phase changes.
+  await expect(async () => {
+    if (!(await open.isVisible())) {
+      const opener = page
+        .locator('[data-testid="tabbar-mission"]:visible, [data-testid="canvas-land-mission"]:visible, [data-testid="canvas-left-mission"]:visible')
+        .first();
+      await opener.click({ timeout: 3000 });
+      if (!(await visible(3000))) await page.getByTestId('mission-tab-goals').click({ timeout: 3000 });
+    }
+    await open.scrollIntoViewIfNeeded({ timeout: 3000 });
+    await open.click({ timeout: 3000 });
+    await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase), { timeout: 3000 }).toBe('estimate');
+  }).toPass({ timeout: 30_000 });
 }
