@@ -250,7 +250,9 @@ function injectNodeCardStyles(): void {
     .sdq-blueprint--far .sdq-node__flag { font-size: 18px; top: -20px; }
     .sdq-node[data-tray="above"] .sdq-node__footer { top: auto; bottom: calc(100% + 9px); }
     .sdq-node[data-tray="right"] .sdq-node__footer { top: 0; left: calc(100% + 9px); right: auto; width: max-content; }
-    .sdq-node__line { display: none; margin: 0; font: 600 14px/1.2 var(--g-font-mono); color: var(--g-bone); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sdq-node__line { display: none; margin: 0; font: 600 14px/1.2 var(--g-font-mono); color: var(--g-bone); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sdq-node__line > span { flex: none; }
+    .sdq-node__lat[hidden] { display: none; }
     .sdq-node__line[data-tone="hot"] { color: var(--g-hot); }
     .sdq-node__line[data-tone="warn"] { color: var(--g-warn); }
     /* Portrait touch: the flow runs top to bottom, so the ports sit on top and bottom. */
@@ -270,7 +272,7 @@ function injectNodeCardStyles(): void {
       .sdq-node__tag { font-size: 12px; }
       .sdq-node__tag:nth-child(n + 2) { display: none; }
       .sdq-node__footer, .sdq-node__load-reason, .sdq-node__metrics, .sdq-node__load-text { display: none !important; }
-      .sdq-node__line:not([hidden]) { display: block; }
+      .sdq-node__line:not([hidden]) { display: flex; flex-wrap: wrap; }
       .sdq-node__flag { top: auto; bottom: -14px; font-size: 12px; }
       .sdq-node__flag--chaos { top: -14px; bottom: auto; }
       .sdq-node:has(.sdq-node__flag--chaos:not([hidden])) .sdq-node__flag:not(.sdq-node__flag--chaos) { bottom: -14px; }
@@ -281,6 +283,8 @@ function injectNodeCardStyles(): void {
       .sdq-blueprint--far .sdq-node { width: 184px; max-width: 184px; }
       .sdq-node__line { font-size: 13px; }
       .sdq-blueprint--far .sdq-node__line { font-size: 18px; }
+      .sdq-blueprint--far .sdq-node__lat { flex-basis: 100%; }
+      .sdq-blueprint--far .sdq-node__sep { display: none; }
       .sdq-node__hp-bar { height: 12px; }
       .sdq-node:has(.sdq-node__hp:not([hidden])) .sdq-node__load { display: none; }
     }
@@ -309,9 +313,18 @@ export function cardLine(
   latencyMs: number | null,
   source = false,
 ): string {
+  const { rps, latency } = cardLineParts(stats, latencyMs, source);
+  return latency == null ? rps : `${rps} · ${t('node.line.lat')} ${latency}`;
+}
+
+/** The card's compact line in two pieces that never split inside: throughput, then latency (its own row when they do not fit). */
+export function cardLineParts(
+  stats: Pick<NodeLiveStats, 'inRps' | 'outRps'> | null,
+  latencyMs: number | null,
+  source = false,
+): { rps: string; latency: string | null } {
   const rps = stats ? `${formatCount(source ? stats.outRps : stats.inRps)}/s` : '—';
-  if (source || latencyMs == null) return rps;
-  return `${rps} · ${t('node.line.lat')} ${latencyText(latencyMs)}`;
+  return { rps, latency: source || latencyMs == null ? null : latencyText(latencyMs) };
 }
 
 export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks): NodeCardHandle {
@@ -430,6 +443,15 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
   line.className = 'sdq-node__line';
   line.setAttribute('data-testid', `node-line-${node.id}`);
   line.hidden = true;
+  const lineRps = document.createElement('span');
+  const lineLat = document.createElement('span');
+  lineLat.className = 'sdq-node__lat';
+  const lineSep = document.createElement('span');
+  lineSep.className = 'sdq-node__sep';
+  lineSep.textContent = '\u00a0·\u00a0';
+  const lineLatText = document.createElement('span');
+  lineLat.append(lineSep, lineLatText);
+  line.append(lineRps, lineLat);
 
   const loadReason = document.createElement('p');
   loadReason.className = 'sdq-node__load-reason';
@@ -567,7 +589,7 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
       loadReason.textContent = '';
       metrics.hidden = true;
       line.hidden = true;
-      line.textContent = '';
+      line.removeAttribute('title');
       load.hidden = true;
       msBar.hidden = true;
       loadText.textContent = '';
@@ -621,7 +643,11 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
     mLat.value.dataset.tone = level === 'hot' ? 'hot' : level === 'warn' ? 'warn' : '';
 
     line.hidden = false;
-    line.textContent = cardLine(stats, latencyMs, source);
+    const parts = cardLineParts(stats, latencyMs, source);
+    lineRps.textContent = parts.rps;
+    lineLatText.textContent = parts.latency ?? '';
+    lineLat.hidden = parts.latency == null;
+    line.title = cardLine(stats, latencyMs, source);
     line.dataset.tone = level === 'hot' ? 'hot' : level === 'warn' ? 'warn' : '';
     load.hidden = source;
     msBar.hidden = source;

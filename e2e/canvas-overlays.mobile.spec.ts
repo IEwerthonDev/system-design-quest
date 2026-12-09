@@ -297,3 +297,57 @@ test('"Carga da missão" cabe onde estiver: título sem palavra quebrada, barra 
   });
   expect(m).toEqual({ inside: true, wordPerLine: false, text: true, noScroll: true });
 });
+
+test('vazão e latência no cartão cabem inteiras, perto e no zoom distante, sem reticência', async ({ page }) => {
+  await openRateLimiter(page);
+  await page.getByTestId('problem-study-rate-limiter').click();
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
+  for (const id of ['combat-intro-close', 'rune-unlock-close']) await page.getByTestId(id).click({ timeout: 2000 }).catch(() => undefined);
+  const draw = (gap: number) =>
+    page.evaluate((g) => {
+      const bp = (window as unknown as { __BLUEPRINT__: { setGraph(g: unknown): void; getGraph(): { simulation: unknown } } }).__BLUEPRINT__;
+      bp.setGraph({
+        nodes: [
+          { id: 'c', type: 'client_web', label: 'Web', position: { x: 0, y: 0 }, replicas: 1 },
+          { id: 'lb', type: 'load_balancer', label: 'LB', position: { x: g, y: 0 }, replicas: 1 },
+          { id: 'app', type: 'app_server', label: 'App', position: { x: 2 * g, y: 0 }, replicas: 1 },
+          { id: 'db', type: 'sql_db', label: 'Banco', position: { x: 3 * g, y: 0 }, replicas: 1 },
+        ],
+        edges: [
+          { id: 'e1', from: 'c', to: 'lb', direction: 'forward' },
+          { id: 'e2', from: 'lb', to: 'app', direction: 'forward' },
+          { id: 'e3', from: 'app', to: 'db', direction: 'forward' },
+        ],
+        simulation: bp.getGraph().simulation,
+      });
+    }, gap);
+  const measure = () =>
+    page.evaluate(() => {
+      const bad: string[] = [];
+      const lines = [...document.querySelectorAll<HTMLElement>('[data-testid^="node-line-"]')].filter((l) => !l.hidden && l.getBoundingClientRect().width > 0);
+      for (const line of lines) {
+        const card = line.closest<HTMLElement>('.sdq-node')!.getBoundingClientRect();
+        const s = getComputedStyle(line);
+        if (s.textOverflow === 'ellipsis' || line.scrollWidth > line.clientWidth + 1) bad.push(`${line.dataset.testid} transborda`);
+        for (const span of line.querySelectorAll<HTMLElement>(':scope > span')) {
+          if (span.hidden) continue;
+          const r = span.getBoundingClientRect();
+          if (r.left < card.left - 0.5 || r.right > card.right + 0.5) bad.push(`${line.dataset.testid} "${span.textContent}" sai do cartão`);
+        }
+      }
+      return { n: lines.length, far: !!document.querySelector('.sdq-blueprint--far'), bad };
+    });
+  await draw(260);
+  const touchLayout = await page.evaluate(() => getComputedStyle(document.querySelector('.sdq-node')!).width === '184px');
+  test.skip(!touchLayout, 'tamanho com o cartão de mesa: os números ficam na grade do cartão');
+  await page.getByTestId('sim-start').click();
+  await page.getByTestId('canvas-fit').click();
+  await expect.poll(async () => (await measure()).n).toBe(4);
+  const near = await measure();
+  expect(near.bad).toEqual([]);
+  await draw(1400);
+  await page.getByTestId('canvas-fit').click();
+  await expect(page.locator('.sdq-blueprint--far')).toHaveCount(1);
+  await expect.poll(async () => (await measure()).n).toBe(4);
+  expect((await measure()).bad).toEqual([]);
+});
