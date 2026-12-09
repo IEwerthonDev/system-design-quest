@@ -37,6 +37,10 @@ jobs:
         env:
           NX_DISABLE_DB: 'true'
 
+      # AD-061: JS de entrada da landing (/) ≤ 35 KB gzip-9, medido no dist/client do passo acima.
+      - name: Orçamento de JS da landing
+        run: node scripts/check-landing-budget.mjs
+
       - name: Restaurar placeholders de api/
         if: always()
         run: git checkout -- api && git diff --exit-code -- api

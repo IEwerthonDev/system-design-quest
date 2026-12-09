@@ -14,7 +14,8 @@
     "lint": "nx run-many -t lint",
     "typecheck": "nx run-many -t typecheck",
     "gate": "eslint . && nx run-many -t typecheck && nx run-many -t test --parallel=1",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:landing-budget": "node scripts/check-landing-budget.mjs"
   },
   "devDependencies": {
     "@nx/eslint": "^23.0.1",

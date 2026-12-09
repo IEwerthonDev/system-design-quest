@@ -492,7 +492,7 @@ Na rodada completa do e2e, 111 passaram e 37 foram pulados de propósito: os tes
 
 **Desempenho.**
 
-- `/` é a landing pré-renderizada no build, com CSS crítico inline; o jogo entra por `import('./game/start-game')` só ao ir para `/play` (`client/src/main.ts`, AD-061). A meta da AD-061 é JS da landing ≤ 35 KB gzip (não há teste automático desse número).
+- `/` é a landing pré-renderizada no build, com CSS crítico inline; o jogo entra por `import('./game/start-game')` só ao ir para `/play` (`client/src/main.ts`, AD-061). A meta da AD-061 é JS da landing ≤ 35 KB gzip: `scripts/check-landing-budget.mjs` mede o chunk de entrada (gzip 9, limite 35 840 B) e roda no CI depois do build.
 - As páginas das runas (`/runas`, `/runas/<id>` e as versões EN) são HTML gerado no build com title, canonical, hreflang, Open Graph e `sitemap.xml` (AD-100). No jogo, a ficha abre num painel carregado sob demanda.
 - Orçamento de VFX (`client/src/vfx/quality.ts`): níveis `high`/`medium`/`low`/`off` com teto de partículas (1.200/600/250/0), pacotes e DPR; `auto` escolhe pelo aparelho e desce quando o frame pesa. Um único `requestAnimationFrame` que para quando nada está vivo, pool fixo de partículas, animação só em `transform`/`opacity`.
 - Assets com hash saem `Cache-Control: immutable` por um ano.
