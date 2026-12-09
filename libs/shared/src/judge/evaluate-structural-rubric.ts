@@ -17,6 +17,7 @@ import { isCoreRealismProblem } from '../problems/structural-depth';
 import { componentDisplayName } from '../catalog/component-catalog';
 import { evaluateCostBudget, type CostBudgetReport } from './evaluate-cost-budget';
 import { analyzePaths } from '../simulation/analyze-topology';
+import { componentPurpose, findingText, ruleText } from './finding-texts';
 import { evaluateMissionGoals, scoreWithGoals, type MissionGoalsReport } from './mission-goals';
 
 export interface StructuralReport {
@@ -57,66 +58,35 @@ function presentTypes(graph: ArchitectureGraph): Set<string> {
 
 function missingComponentMessage(type: string, locale: Locale, severity: 'blocker' | 'major' = 'blocker'): FeedbackItem {
   const name = componentDisplayName(type);
+  const purpose = componentPurpose(type, locale);
   if (locale === 'en') {
     return {
       title: `Missing ${name}`,
-      explanation: `This problem expects a ${name} component in the architecture.`,
-      howToImprove: `Add a ${name} component and connect it on the request path.`,
-      whyItMatters: 'Must-have components are part of the Baseline structural gate for this problem.',
+      explanation: `This mission expects a ${name} in the design${purpose ? `: it ${purpose}` : ''}.`,
+      howToImprove: `Add a ${name} and connect it on the request path.`,
+      whyItMatters: severity === 'blocker' ? 'Without it the design does not pass.' : 'Without it the score loses points; the mission goals say whether the design still holds.',
       severity,
       relatedComponents: [type],
     };
   }
   return {
     title: `Falta ${name}`,
-    explanation: `Este problema espera um componente ${name} na arquitetura.`,
-    howToImprove: `Adicione um componente ${name} e conecte-o no caminho da requisição.`,
-    whyItMatters: 'Componentes obrigatórios fazem parte do gate estrutural Baseline deste problema.',
+    explanation: `Esta missão espera um ${name} no desenho${purpose ? `: ele ${purpose}` : ''}.`,
+    howToImprove: `Adicione um ${name} e ligue-o no caminho da requisição.`,
+    whyItMatters: severity === 'blocker' ? 'Sem ele o desenho não passa.' : 'Sem ele a nota perde pontos; as metas da missão dizem se o desenho ainda aguenta.',
     severity,
     relatedComponents: [type],
   };
 }
 
 function pathFindingItem(f: ArchitectureFinding, locale: Locale): FeedbackItem {
-  const en = locale === 'en';
-  if (f.code === 'NO_SINK') {
-    return {
-      title: en ? 'The client reaches no storage' : 'O cliente não chega a nenhum armazenamento',
-      explanation: en ? f.reasonEn : f.reasonPt,
-      howToImprove: en
-        ? 'Draw the arrows in the direction of the request: Client → entry → service → database or cache.'
-        : 'Desenhe as setas no sentido da requisição: Cliente → entrada → serviço → banco ou cache.',
-      whyItMatters: en
-        ? 'Without a path to the data, every request fails: the pieces are on the canvas but nothing flows.'
-        : 'Sem caminho até os dados, toda requisição falha: as peças estão no canvas, mas nada flui.',
-      severity: 'blocker',
-      relatedComponents: f.nodeIds,
-    };
-  }
-  if (f.code === 'WRITE_TO_READ_REPLICA') {
-    return {
-      title: en ? 'Writes sent to a read-only replica' : 'Escrita mandada para réplica só de leitura',
-      explanation: en ? f.reasonEn : f.reasonPt,
-      howToImprove: en
-        ? 'Connect the service to a primary (role primary, read_write) and keep the replica for reads only.'
-        : 'Ligue o serviço a um primário (papel primário, leitura e escrita) e deixe a réplica só para leitura.',
-      whyItMatters: en
-        ? 'A replica copies the primary; it cannot accept writes. Every new link would be lost.'
-        : 'Réplica copia o primário e não aceita escrita. Todo link novo se perderia.',
-      severity: 'blocker',
-      relatedComponents: f.nodeIds,
-    };
-  }
+  const text = findingText(f.code, locale);
   return {
-    title: en ? 'Pieces no client reaches' : 'Peças que nenhum cliente alcança',
-    explanation: en ? f.reasonEn : f.reasonPt,
-    howToImprove: en
-      ? 'Connect them on a request path, or remove them: a node with no traffic only adds cost.'
-      : 'Ligue-as num caminho da requisição ou tire-as: nó sem tráfego só soma custo.',
-    whyItMatters: en
-      ? 'The judge follows the arrows; a piece off every path does no work in this design.'
-      : 'O juiz segue as setas; peça fora de todo caminho não trabalha neste desenho.',
-    severity: 'major',
+    title: text.title,
+    explanation: locale === 'en' ? f.reasonEn : f.reasonPt,
+    howToImprove: text.fix,
+    whyItMatters: text.why,
+    severity: f.severity === 'blocker' ? 'blocker' : 'major',
     relatedComponents: f.nodeIds,
   };
 }
@@ -128,7 +98,7 @@ function presentComponentStrength(type: string, locale: Locale): FeedbackItem {
       title: `Includes ${name}`,
       explanation: `The graph includes the expected ${name} component.`,
       howToImprove: 'Keep this component on the critical path as you refine scale.',
-      whyItMatters: 'Expected components are Baseline must-haves for this problem.',
+      whyItMatters: componentPurpose(type, 'en') ? `A ${name} ${componentPurpose(type, 'en')}.` : 'This mission expects it.',
       relatedComponents: [type],
     };
   }
@@ -136,39 +106,31 @@ function presentComponentStrength(type: string, locale: Locale): FeedbackItem {
     title: `Inclui ${name}`,
     explanation: `O grafo inclui o componente esperado ${name}.`,
     howToImprove: 'Mantenha este componente no caminho crítico ao refinar escala.',
-    whyItMatters: 'Componentes esperados são must-haves Baseline deste problema.',
+    whyItMatters: componentPurpose(type, 'pt-BR') ? `Um ${name} ${componentPurpose(type, 'pt-BR')}.` : 'Esta missão pede essa peça.',
     relatedComponents: [type],
   };
 }
 
+function severityNote(severity: 'blocker' | 'major', locale: Locale): string {
+  if (locale === 'en') return severity === 'blocker' ? 'Blocks approval until fixed.' : 'Costs points until fixed.';
+  return severity === 'blocker' ? 'Bloqueia a aprovação até ser corrigido.' : 'Tira pontos da nota até ser corrigido.';
+}
+
+/** A rule of the sheet in human words (AD-133): title, why with a number, fix; never the rule id. */
 function feedbackFromMessageKey(
   messageKey: string,
   severity: 'blocker' | 'major',
   related: string[],
   locale: Locale,
 ): FeedbackItem {
-  const title =
-    locale === 'en'
-      ? messageKey.replace(/\./g, ' · ').replace(/_/g, ' ')
-      : messageKey.replace(/\./g, ' · ').replace(/_/g, ' ');
-  if (locale === 'en') {
-    return {
-      title,
-      explanation: `Structural rule "${messageKey}" was triggered for this problem.`,
-      howToImprove: 'Adjust components or scale-critical configs to satisfy the Deep rubric.',
-      whyItMatters: 'Deep anti-patterns and config rules catch designs that look complete but fail at problem scale.',
-      severity,
-      relatedComponents: related,
-    };
+  const text = ruleText(messageKey, locale);
+  if (text) {
+    return { title: text.title, explanation: text.why, howToImprove: text.fix, whyItMatters: severityNote(severity, locale), severity, relatedComponents: related };
   }
-  return {
-    title,
-    explanation: `A regra estrutural "${messageKey}" foi acionada para este problema.`,
-    howToImprove: 'Ajuste componentes ou configs críticas de escala para satisfazer a rubrica Deep.',
-    whyItMatters: 'Anti-padrões e regras de config Deep pegam designs que parecem completos mas falham na escala do problema.',
-    severity,
-    relatedComponents: related,
-  };
+  const names = related.map(componentDisplayName).join(', ');
+  return locale === 'en'
+    ? { title: `Mission rule not met${names ? `: ${names}` : ''}`, explanation: `The drawing breaks a rule of this mission about ${names || 'its pieces'}.`, howToImprove: 'Open the mission hints for this piece.', whyItMatters: severityNote(severity, locale), severity, relatedComponents: related }
+    : { title: `Regra da missão não cumprida${names ? `: ${names}` : ''}`, explanation: `O desenho quebra uma regra desta missão sobre ${names || 'as peças'}.`, howToImprove: 'Abra as dicas da missão para esta peça.', whyItMatters: severityNote(severity, locale), severity, relatedComponents: related };
 }
 
 const typeList = (set: string | readonly string[]): ComponentType[] => (typeof set === 'string' ? [set] : [...set]) as ComponentType[];
