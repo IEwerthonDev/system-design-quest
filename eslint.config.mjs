@@ -56,6 +56,28 @@ const sharedPurity = {
   },
 };
 
+/**
+ * AD-001: client e server dependem só de libs/shared; libs/shared não depende de ninguém.
+ * Os projetos têm tags scope:* nos project.json.
+ */
+const DEP_CONSTRAINTS = [
+  { sourceTag: 'scope:client', onlyDependOnLibsWithTags: ['scope:shared'] },
+  { sourceTag: 'scope:server', onlyDependOnLibsWithTags: ['scope:shared'] },
+  { sourceTag: 'scope:shared', onlyDependOnLibsWithTags: [] },
+];
+const boundaries = (allow) => ({
+  '@nx/enforce-module-boundaries': ['error', { enforceBuildableLibDependency: false, allow, depConstraints: DEP_CONSTRAINTS }],
+});
+const moduleBoundaries = [
+  { files: ['**/*.ts', '**/*.mts', '**/*.js', '**/*.mjs'], rules: boundaries([]) },
+  {
+    // As fichas de runa são pré-renderizadas pelo client/vite.config.ts, que carrega o TS sem o
+    // alias @sdq/shared: elas importam libs/shared/src pelo caminho (continua sendo shared).
+    files: ['client/src/runes/**/*.ts'],
+    rules: boundaries(['../../../libs/shared/src/**']),
+  },
+];
+
 export default [
   ...nx.configs['flat/base'],
   ...nx.configs['flat/typescript'],
@@ -63,4 +85,5 @@ export default [
     ignores: ['**/dist', '**/node_modules', '**/.nx', '**/vitest.config.*.timestamp*'],
   },
   sharedPurity,
+  ...moduleBoundaries,
 ];

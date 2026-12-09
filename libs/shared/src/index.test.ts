@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ArchitectureGraph, ComponentType, Problem, ProblemCopy } from '@sdq/shared';
-import { validateGraph } from '@sdq/shared';
+import type { ArchitectureGraph, ComponentType, Problem, ProblemCopy } from './index';
+import { validateGraph } from './index';
 
 describe('@sdq/shared public API', () => {
   it('exports ArchitectureGraph, ComponentType, and Problem types at package boundary', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getProblem, normalizeGraph, type ArchitectureGraph } from '@sdq/shared';
+import { getProblem, normalizeGraph, type ArchitectureGraph } from '../index';
 import { evaluateStructuralRubric } from './evaluate-structural-rubric';
 import { cacheFor } from '../simulation/cache-fixture';
 

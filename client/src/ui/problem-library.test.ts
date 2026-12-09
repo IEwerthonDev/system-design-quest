@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { emptyProgress, formatUsd, getProblem, listArchivedProblems, listProblems, questXp, type ProgressState } from '@sdq/shared';
+import { emptyProgress, formatUsd, getProblem, listArchivedProblems, listProblems, questXp, MISSION_FIXTURES, type ProgressState } from '@sdq/shared';
 import { mountProblemLibrary } from './problem-library';
 import { loadProgressState, resetProgress, saveProgressState } from '../storage/progress';
 
@@ -643,7 +643,6 @@ describe('problem library UI', () => {
     });
 
     it('a drawing left half-way: "Continuar missão" resumes it and the scene shows the player’s own drawing', async () => {
-      const { MISSION_FIXTURES } = await import('@sdq/shared');
       const onResumeDraft = vi.fn();
       mountArena({ getLocalDraft: () => ({ problemId: 'url-shortener', mode: 'study', graph: MISSION_FIXTURES['url-shortener/bad'] }), onResumeDraft });
       expect(play().dataset.action).toBe('resume');

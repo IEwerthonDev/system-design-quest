@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/shared/src",
   "projectType": "library",
-  "tags": [],
+  "tags": ["scope:shared"],
   "targets": {
     "build": {
       "executor": "@nx/js:tsc",
@@ -25,7 +25,7 @@
         "configFile": "libs/shared/vitest.config.ts",
         "reportsDirectory": "../../coverage/libs/shared"
       },
-      "inputs": ["default", "^production", "{workspaceRoot}/eslint.config.mjs"]
+      "inputs": ["default", "^production", "{workspaceRoot}/eslint.config.mjs", "{workspaceRoot}/client/project.json", "{workspaceRoot}/server/project.json"]
     },
     "typecheck": {
       "executor": "nx:run-commands",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyVerdictRules, getGoldenGraph, getProblem, normalizeGraph } from '@sdq/shared';
-import type { ArchitectureGraph } from '@sdq/shared';
+import { applyVerdictRules, getGoldenGraph, getProblem, normalizeGraph } from '../index';
+import type { ArchitectureGraph } from '../index';
 import { evaluateStructuralRubric } from './evaluate-structural-rubric';
 
 function graphWithTypes(...types: string[]): ArchitectureGraph {
