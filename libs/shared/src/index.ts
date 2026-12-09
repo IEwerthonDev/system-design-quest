@@ -373,3 +373,22 @@ export type {
 } from './incident/postmortem-rubric';
 export * from './missions';
 export * from './rogue';
+export {
+  SHARE_MAX_EDGES,
+  SHARE_MAX_ID_LENGTH,
+  SHARE_MAX_LABEL_LENGTH,
+  SHARE_MAX_NODES,
+  SHARE_NOTES_MAX_BYTES,
+  SHARE_PUBLISH_MAX_BYTES,
+  SHARE_SLUG_LENGTH,
+  SHARE_TITLE_MAX_CHARS,
+  isShareSlug,
+  isShareableProblemId,
+  isSharedDesign,
+  isValidSharedGraph,
+  makeShareSlug,
+  parseSharePublish,
+} from './share/shared-design';
+export type { SharedDesign, SharePublishParse } from './share/shared-design';
+export { computeShareStats, formatCompactNumber } from './share/share-stats';
+export type { ShareStats } from './share/share-stats';

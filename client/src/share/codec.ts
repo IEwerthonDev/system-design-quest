@@ -1,16 +1,11 @@
-import { TIER_2_TYPES, normalizeGraph, type ArchitectureGraph } from '@sdq/shared';
+import { SHARE_MAX_ID_LENGTH, isValidSharedGraph, normalizeGraph, type ArchitectureGraph } from '@sdq/shared';
+
+export { SHARE_MAX_EDGES, SHARE_MAX_NODES, isValidSharedGraph } from '@sdq/shared';
 
 /** Soft upper bound for the encoded hash fragment (~8KB). */
 export const SHARE_HASH_SOFT_LIMIT = 8 * 1024;
 
 export const SHARE_HASH_PREFIX = 'sdq1.';
-
-export const SHARE_MAX_NODES = 200;
-export const SHARE_MAX_EDGES = 600;
-const SHARE_MAX_ID_LENGTH = 128;
-const SHARE_MAX_LABEL_LENGTH = 200;
-
-const KNOWN_TYPES = new Set<string>(TIER_2_TYPES);
 
 export interface SharePayload {
   v: 1;
@@ -87,55 +82,6 @@ export type ShareInspection =
 
 function isShortString(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= max;
-}
-
-export function isValidSharedGraph(graph: unknown): graph is ArchitectureGraph {
-  if (!graph || typeof graph !== 'object') {
-    return false;
-  }
-  const { nodes, edges } = graph as { nodes?: unknown; edges?: unknown };
-  if (!Array.isArray(nodes) || !Array.isArray(edges)) {
-    return false;
-  }
-  if (nodes.length > SHARE_MAX_NODES || edges.length > SHARE_MAX_EDGES) {
-    return false;
-  }
-  const ids = new Set<string>();
-  for (const node of nodes) {
-    if (!node || typeof node !== 'object') {
-      return false;
-    }
-    const { id, type, label, position } = node as Record<string, unknown>;
-    if (!isShortString(id, SHARE_MAX_ID_LENGTH) || ids.has(id)) {
-      return false;
-    }
-    if (typeof type !== 'string' || !KNOWN_TYPES.has(type)) {
-      return false;
-    }
-    if (label != null && (typeof label !== 'string' || label.length > SHARE_MAX_LABEL_LENGTH)) {
-      return false;
-    }
-    if (position != null) {
-      const { x, y } = position as Record<string, unknown>;
-      if (!Number.isFinite(x) || !Number.isFinite(y)) {
-        return false;
-      }
-    }
-    ids.add(id);
-  }
-  for (const edge of edges) {
-    if (!edge || typeof edge !== 'object') {
-      return false;
-    }
-    const { id, from, to } = edge as Record<string, unknown>;
-    if (!isShortString(id, SHARE_MAX_ID_LENGTH)) {
-      return false;
-    }
-    if (typeof from !== 'string' || typeof to !== 'string' || !ids.has(from) || !ids.has(to)) {
-      return false;
-    }
-  }
-  return true;
 }
 
 /**
