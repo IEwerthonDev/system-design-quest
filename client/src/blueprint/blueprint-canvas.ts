@@ -9,7 +9,10 @@ import {
   MAX_REPLICAS,
   normalizeGraph,
   resolveChaosEffects,
+  detachNotesFromNode,
   type ArchitectureGraph,
+  type CanvasNote,
+  type CanvasNoteAnchor,
   type ChaosContext,
   type ComponentConfig,
   type ComponentNode,
@@ -27,7 +30,8 @@ import { showAppNotice } from '../ui/app-notice';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { PALETTE_DROP_EVENT, type PaletteDropDetail } from '../ui/palette';
 import { getGameState } from '../test-hook';
-import { getSession, setGraph as setSessionGraph } from '../session/session-store';
+import { getSession, setGraph as setSessionGraph, setNotes as setSessionNotes } from '../session/session-store';
+import { createNotesLayer } from './notes-layer';
 import { buildNewNode, createNodeCard, type NodeCardHandle } from './node-card';
 import { mountConfigPopover } from './config-popover';
 import { mountConnectionIntentPopover } from './connection-intent-popover';
@@ -98,6 +102,24 @@ export interface BlueprintCanvas {
   revealNode?(id: string, insets?: Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>): void;
   /** Flow direction: vertical on portrait touch (ports top/bottom), horizontal elsewhere. */
   isVertical?(): boolean;
+  /**
+   * Notas do canvas (AD-126). `persist: false` não grava na sessão (página só-leitura do link).
+   * Trocar as notas não entra no desfazer; quem monta a sessão chama resetHistory depois.
+   */
+  setNotes?(notes: readonly CanvasNote[], options?: { persist?: boolean }): void;
+  getNotes?(): CanvasNote[];
+  /** Ferramenta Nota: presa à peça/conexão selecionada, ou espera um clique no canvas para soltar. */
+  startNote?(): void;
+  /** Cria a nota já com a âncora dada (abre a edição). */
+  addNote?(anchor: CanvasNoteAnchor): string | null;
+  /** Travado: clique num marcador numerado. */
+  onNoteMarker?(listener: (noteId: string) => void): () => void;
+  /** Marcador em destaque (nota aberta no leitor). */
+  setActiveNote?(noteId: string | null): void;
+  /** Ponto do mundo que a câmera centraliza para a nota. */
+  getNoteFocusPoint?(noteId: string): { x: number; y: number } | null;
+  /** Centraliza o ponto do mundo na área livre (desconta os cartões `data-canvas-occluder`), sem mudar o zoom. */
+  revealPoint?(point: { x: number; y: number }): void;
   destroy(): void;
 }
 
@@ -400,6 +422,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     },
     onDelete: (edgeId) => {
       clearDbIntentRole(edgeId);
+      detachEdgeNotes(edgeId);
       graph = {
         ...graph,
         edges: graph.edges.filter((e) => e.id !== edgeId),
@@ -413,6 +436,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   });
 
   const activateEdge = (edgeId: string): void => {
+    notesLayer.select(null);
     selectedEdgeId = edgeId;
     selectedNodeId = null;
     for (const card of cards.values()) {
@@ -533,8 +557,12 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   const viewListeners = new Set<(zoom: number) => void>();
   /** Card size changes with semantic zoom, so edge anchors are measured again when it flips. */
   const farChange: { current: (() => void) | null } = { current: null };
+  /** Os marcadores das notas têm tamanho fixo na tela: com o zoom mudando, eles se reposicionam. */
+  const noteZoomChange: { current: ((scale: number) => void) | null } = { current: null };
   const applyTransform = (): void => {
     world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+    world.style.setProperty('--sdq-note-inv', String(1 / scale));
+    noteZoomChange.current?.(scale);
     const view = getGameState();
     view.canvasView = { ...view.canvasView, zoom: scale, panX, panY, locked };
     const far = scale < SEMANTIC_ZOOM_THRESHOLD;
@@ -619,20 +647,26 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   /** Crossing the semantic zoom threshold resizes the cards, so the fit measures them once more. */
   const fitToView = (): void => {
     root.dispatchEvent(new Event(CANVAS_BEFORE_FIT_EVENT));
-    for (let pass = 0; pass < 2; pass++) {
-      const boxes = [...cards.values()].map((c) => fitBox(c.root));
+    /* travado com notas: os marcadores dependem do zoom, então mede de novo até o zoom assentar */
+    const markers = locked && notesLayer.getNotes().length > 0;
+    for (let pass = 0; pass < (markers ? 4 : 2); pass++) {
+      const before = scale;
+      const boxes = [...[...cards.values()].map((c) => fitBox(c.root)), ...notesLayer.boxes()];
       const rect = root.getBoundingClientRect();
       if (boxes.length === 0 || rect.width === 0 || rect.height === 0) {
         return;
       }
       const insets = fitInsets(rect);
       const narrow = rect.width - insets.left - insets.right < 600 || rect.height - insets.top - insets.bottom < 400;
-      const next = fitTransform(boxes, { width: rect.width, height: rect.height }, { ...(narrow ? { margin: 12, minScale: 0.3 } : {}), insets });
+      /* travado (página do link): o desenho inteiro tem que caber, mesmo grande (AD-126) */
+      const lockedFit = locked ? { minScale: 0.2, ...(narrow ? { margin: 12 } : { margin: 32 }) } : {};
+      const next = fitTransform(boxes, { width: rect.width, height: rect.height }, { ...(narrow ? { margin: 12, minScale: 0.3 } : {}), ...lockedFit, insets });
       const wasFar = root.classList.contains('sdq-blueprint--far');
       scale = next.scale;
       panX = next.panX;
       panY = next.panY;
       applyTransform();
+      if (markers && Math.abs(scale - before) > 0.005) continue;
       if (root.classList.contains('sdq-blueprint--far') === wasFar) return;
     }
   };
@@ -645,6 +679,16 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   fitBtn.append(chromeIcon('frame'), fitLabel);
   fitBtn.addEventListener('click', fitToView);
   zoomBar.append(fitBtn);
+  const noteBtn = document.createElement('button');
+  noteBtn.type = 'button';
+  noteBtn.className = 'sdq-blueprint-note-tool';
+  noteBtn.setAttribute('data-testid', 'canvas-note-tool');
+  noteBtn.setAttribute('aria-keyshortcuts', 'N');
+  const noteLabel = document.createElement('span');
+  noteLabel.className = 'sdq-blueprint-fit__label';
+  noteBtn.append(noteLabel);
+  noteBtn.addEventListener('click', () => startNote());
+  zoomBar.append(noteBtn);
   const labelZoomBar = (): void => {
     zoomIn.setAttribute('aria-label', t('canvas.zoomIn'));
     zoomOut.setAttribute('aria-label', t('canvas.zoomOut'));
@@ -652,6 +696,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     zoomOut.title = t('canvas.zoomOut');
     fitLabel.textContent = t('canvas.fit');
     fitBtn.title = t('canvas.fitHint');
+    noteLabel.textContent = t('notes.tool');
+    noteBtn.title = t('notes.toolHint');
   };
   labelZoomBar();
   window.addEventListener(LOCALE_CHANGE_EVENT, labelZoomBar);
@@ -682,7 +728,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   let lastEdgeRps: Record<string, number> | null = null;
   let lastPressureReasons: Record<string, string> | null = null;
 
-  const history = createGraphHistory();
+  const history = createGraphHistory<CanvasSnapshot>();
+  const snapshot = (): CanvasSnapshot => ({ graph, notes: notesLayer.getNotes() });
   let historyVersion = 0;
   let wasDragging = false;
   let syncHistoryButtons = (): void => undefined;
@@ -690,7 +737,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   const persist = (options: { recordHistory?: boolean } = {}): void => {
     graph = normalizeGraph(graph);
     if (options.recordHistory) {
-      history.push(graph);
+      history.push(snapshot());
       historyVersion += 1;
     }
     if (getSession()) {
@@ -722,9 +769,11 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     persist({ recordHistory: options.recordHistory ?? true });
   };
 
-  const applyHistorySnapshot = (next: ArchitectureGraph): void => {
-    graph = normalizeGraph({ ...next, simulation: graph.simulation });
+  const applyHistorySnapshot = (next: CanvasSnapshot): void => {
+    graph = normalizeGraph({ ...next.graph, simulation: graph.simulation });
     remountCards();
+    notesLayer.setNotes(next.notes);
+    persistNotes(next.notes);
     persist({ recordHistory: false });
   };
 
@@ -918,6 +967,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     const obstacles = [...cards.values()].map((c) => cardBox(c.root));
     edgeLayer.sync(graph.edges, endpoints, sim.running, sim.speed, pairStatus, lastEdgeRps, obstacles);
     placeTray();
+    notesLayer.layout();
   };
 
   /** The selected card's tray goes where it covers no neighbour (below, above, or to the right). */
@@ -937,6 +987,129 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   };
 
   farChange.current = () => renderEdges();
+
+  /* ── notas do canvas (AD-126): fora do grafo, entram no desfazer junto com ele ── */
+  let notesToSession = true;
+  const noteMarkerListeners = new Set<(noteId: string) => void>();
+  const persistNotes = (notes: readonly CanvasNote[]): void => {
+    if (notesToSession && getSession()) setSessionNotes(notes);
+    getGameState().notes = notes.map((n) => ({ ...n, anchor: { ...n.anchor } }));
+  };
+  const nodeBoxes = (): Map<string, Box> => new Map([...cards.entries()].map(([id, c]) => [id, cardBox(c.root)]));
+  const edgeMids = (): Map<string, Point> => {
+    const out = new Map<string, Point>();
+    for (const edge of graph.edges) {
+      const a = cards.get(edge.from)?.root;
+      const b = cards.get(edge.to)?.root;
+      if (!a || !b) continue;
+      const ba = cardBox(a);
+      const bb = cardBox(b);
+      out.set(edge.id, { x: (ba.x + ba.w / 2 + bb.x + bb.w / 2) / 2, y: (ba.y + ba.h / 2 + bb.y + bb.h / 2) / 2 });
+    }
+    return out;
+  };
+  const notesLayer = createNotesLayer({
+    world,
+    nodeBoxes,
+    edgeMids,
+    toView,
+    toModel: (p) => toModel(p),
+    getScale: () => scale,
+    isLocked: () => locked,
+    onChange: (notes, { recordHistory }) => {
+      persistNotes(notes);
+      if (recordHistory) {
+        history.push(snapshot());
+        historyVersion += 1;
+        syncHistoryButtons();
+      }
+    },
+    onSelect: (id) => {
+      if (!id) return;
+      if (selectedNodeId || selectedEdgeId) {
+        selectedNodeId = null;
+        selectedEdgeId = null;
+        popover.close();
+        intentPopover.close();
+        for (const c of cards.values()) c.setSelected(false);
+        renderEdges();
+        publishInteraction();
+      }
+    },
+    onMarker: (id) => {
+      for (const listener of noteMarkerListeners) listener(id);
+    },
+  });
+  let lastNoteScale = scale;
+  noteZoomChange.current = (next) => {
+    if (!locked || Math.abs(next - lastNoteScale) < 0.001) return;
+    lastNoteScale = next;
+    notesLayer.layout();
+  };
+  /** Nota solta: espera um clique (ou toque) no canvas vazio. */
+  let notePlacing = false;
+  const noteHint = document.createElement('div');
+  noteHint.className = 'sdq-blueprint-link-hint';
+  noteHint.setAttribute('data-testid', 'note-place-hint');
+  noteHint.setAttribute('role', 'status');
+  noteHint.hidden = true;
+  const noteHintText = document.createElement('span');
+  const noteHintCancel = document.createElement('button');
+  noteHintCancel.type = 'button';
+  noteHintCancel.className = 'sdq-btn sdq-btn--primary sdq-blueprint-link-hint__cancel';
+  noteHintCancel.setAttribute('data-testid', 'note-place-cancel');
+  noteHint.append(noteHintText, noteHintCancel);
+  document.body.append(noteHint);
+  const setNotePlacing = (on: boolean): void => {
+    notePlacing = on && !locked;
+    noteHint.hidden = !notePlacing;
+    root.classList.toggle('sdq-blueprint--placing-note', notePlacing);
+    if (notePlacing) {
+      noteHintText.textContent = t(coarsePointer() ? 'notes.placeHintTouch' : 'notes.placeHint');
+      noteHintCancel.textContent = t('canvas.linkCancel');
+    }
+    const state = getGameState();
+    state.canvasView = { ...state.canvasView, notePlacing } as typeof state.canvasView;
+  };
+  noteHintCancel.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  noteHintCancel.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    setNotePlacing(false);
+  });
+  const addNote = (anchor: CanvasNoteAnchor): string | null => {
+    if (locked) return null;
+    setNotePlacing(false);
+    return notesLayer.add(anchor);
+  };
+  const startNote = (): void => {
+    if (locked) return;
+    if (notesLayer.getNotes().length >= 40) {
+      showAppNotice(document.body, t('notes.full'), { testId: 'notes-full', closeLabel: t('config.close'), timeoutMs: 6000 });
+      return;
+    }
+    if (selectedNodeId) {
+      addNote({ kind: 'node', id: selectedNodeId });
+      return;
+    }
+    if (selectedEdgeId) {
+      const edgeId = selectedEdgeId;
+      intentPopover.close();
+      addNote({ kind: 'edge', id: edgeId });
+      return;
+    }
+    setNotePlacing(!notePlacing);
+  };
+  /** Ao apagar uma conexão, a nota dela fica solta onde estava. */
+  const detachEdgeNotes = (edgeId: string): void => {
+    const edge = graph.edges.find((e) => e.id === edgeId);
+    const a = graph.nodes.find((n) => n.id === edge?.from)?.position;
+    const b = graph.nodes.find((n) => n.id === edge?.to)?.position;
+    const current = notesLayer.getNotes();
+    if (!a || !b || !current.some((n) => n.anchor.kind === 'edge' && n.anchor.id === edgeId)) return;
+    const next = detachNotesFromNode(current, '', [edgeId], { x: (a.x + b.x) / 2 + 100, y: (a.y + b.y) / 2 + 140 });
+    notesLayer.setNotes(next);
+    persistNotes(next);
+  };
 
   const remountCards = (): void => {
     for (const card of cards.values()) {
@@ -1002,6 +1175,13 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       });
       return;
     }
+    const notesBefore = notesLayer.getNotes();
+    const removedEdges = graph.edges.filter((e) => e.from === id || e.to === id).map((e) => e.id);
+    if (notesBefore.some((n) => (n.anchor.kind === 'node' && n.anchor.id === id) || (n.anchor.kind === 'edge' && removedEdges.includes(n.anchor.id)))) {
+      const next = detachNotesFromNode(notesBefore, id, removedEdges, removed.position);
+      notesLayer.setNotes(next);
+      persistNotes(next);
+    }
     graph = after;
     cards.get(id)?.destroy();
     cards.delete(id);
@@ -1040,6 +1220,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
           completeLinkTo(id);
           return;
         }
+        notesLayer.select(null);
         selectedNodeId = id;
         selectedEdgeId = null;
         intentPopover.close();
@@ -1258,7 +1439,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
         updateLinkPreview(ev.clientX, ev.clientY);
       }
       if (wasDragging) {
-        history.push(graph);
+        history.push(snapshot());
         syncHistoryButtons();
         wasDragging = false;
       }
@@ -1276,7 +1457,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       }
     }
     if (wasDragging) {
-      history.push(graph);
+      history.push(snapshot());
       syncHistoryButtons();
       wasDragging = false;
     }
@@ -1353,7 +1534,15 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     if ((ev.target as HTMLElement).closest('[data-edge-id]')) {
       return;
     }
+    if (notePlacing && (ev.button === 0 || ev.pointerType === 'touch') && !locked) {
+      ev.preventDefault();
+      const p = clientToWorld(ev.clientX, ev.clientY);
+      const at = toModel({ x: p.x - 20, y: p.y - 20 });
+      addNote({ kind: 'free', x: Math.round(at.x), y: Math.round(at.y) });
+      return;
+    }
     if (ev.button === 0 || ev.button === 1 || ev.pointerType === 'touch') {
+      notesLayer.select(null);
       ev.preventDefault();
       startPan(ev);
       popover.close();
@@ -1469,7 +1658,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       cancelPress();
       if (touches.size > 1) return;
       const target = ev.target as HTMLElement;
-      if (target.closest('button, [data-handle], .sdq-blueprint-zoom, [data-edge-id]')) return;
+      if (target.closest('button, [data-handle], .sdq-blueprint-zoom, [data-edge-id], .sdq-note, .sdq-note-marker')) return;
       const nodeId = (target.closest('.sdq-node') as HTMLElement | null)?.dataset.nodeId ?? null;
       const { clientX: x, clientY: y } = ev;
       if (!nodeId) {
@@ -1628,7 +1817,24 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       return;
     }
 
+    if (
+      (ev.key === 'n' || ev.key === 'N') &&
+      !typing &&
+      !ev.ctrlKey &&
+      !ev.metaKey &&
+      !ev.altKey &&
+      !locked &&
+      root.isConnected &&
+      !root.closest('[inert]') &&
+      getSession()?.phase === 'canvas'
+    ) {
+      ev.preventDefault();
+      startNote();
+      return;
+    }
     if (ev.key === 'Escape') {
+      setNotePlacing(false);
+      notesLayer.select(null);
       closeCtx();
       intentPopover.close();
       popover.close();
@@ -1663,6 +1869,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       if (selectedEdgeId) {
         const removedId = selectedEdgeId;
         clearDbIntentRole(removedId);
+        detachEdgeNotes(removedId);
         graph = {
           ...graph,
           edges: graph.edges.filter((e) => e.id !== removedId),
@@ -1684,7 +1891,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   window.addEventListener('blur', onBlur);
 
   persist();
-  history.push(graph);
+  history.push(snapshot());
   syncHistoryButtons();
 
   const api: BlueprintCanvas = {
@@ -1716,7 +1923,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     },
     resetHistory() {
       history.clear();
-      history.push(graph);
+      history.push(snapshot());
       syncHistoryButtons();
     },
     setShortcutsEnabled(enabled) {
@@ -1785,11 +1992,43 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       root.dataset.locked = String(next);
       if (next) {
         setLinking(null);
+        setNotePlacing(false);
         dragNodeId = null;
       }
+      notesLayer.layout();
+      noteBtn.hidden = next;
       applyTransform();
     },
     isLocked: () => locked,
+    setNotes(next, opts) {
+      notesToSession = opts?.persist !== false;
+      notesLayer.setNotes(next);
+      persistNotes(notesLayer.getNotes());
+    },
+    getNotes: () => notesLayer.getNotes(),
+    startNote,
+    addNote,
+    onNoteMarker(listener) {
+      noteMarkerListeners.add(listener);
+      return () => noteMarkerListeners.delete(listener);
+    },
+    setActiveNote: (id) => notesLayer.setActive(id),
+    getNoteFocusPoint: (id) => (notesLayer.isAutoPlaced(id) ? null : notesLayer.focusPoint(id)),
+    revealPoint(point) {
+      const rect = root.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const insets = fitInsets(rect);
+      const cx = (insets.left + rect.width - insets.right) / 2;
+      const cy = (insets.top + rect.height - insets.bottom) / 2;
+      panX = Math.round(cx - point.x * scale);
+      panY = Math.round(cy - point.y * scale);
+      if (!reducedMotion()) {
+        world.classList.add('sdq-blueprint-world--slide');
+        if (slideTimer) clearTimeout(slideTimer);
+        slideTimer = setTimeout(() => world.classList.remove('sdq-blueprint-world--slide'), 260);
+      }
+      applyTransform();
+    },
     fitToView,
     onViewChange(listener) {
       viewListeners.add(listener);
@@ -1824,6 +2063,9 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       for (const card of cards.values()) {
         card.destroy();
       }
+      notesLayer.destroy();
+      noteMarkerListeners.clear();
+      noteHint.remove();
       zoomBar.remove();
       historyBar.remove();
       linkHint.remove();
@@ -1832,6 +2074,12 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   };
   activeCanvas = api;
   return api;
+}
+
+/** O que o desfazer guarda: o desenho e as notas juntos (AD-126). */
+interface CanvasSnapshot {
+  graph: ArchitectureGraph;
+  notes: CanvasNote[];
 }
 
 interface GameStateWithPressure {

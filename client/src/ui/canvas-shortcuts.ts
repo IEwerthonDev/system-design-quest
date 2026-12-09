@@ -116,6 +116,7 @@ const SHORTCUT_ROWS: ReadonlyArray<{ labelKey: string; keys: string | (() => str
   { labelKey: 'shortcuts.simulate', keys: 'Shift+Enter' },
   { labelKey: 'shortcuts.undo', keys: 'Ctrl+Z · Ctrl+Shift+Z' },
   { labelKey: 'shortcuts.delete', keys: 'Del' },
+  { labelKey: 'notes.shortcut', keys: 'N' },
   { labelKey: 'shortcuts.panels', keys: 'Ctrl+B · ]' },
   { labelKey: 'shortcuts.help', keys: '?' },
   { labelKey: 'shortcuts.waveSpeed', keys: 'V' },

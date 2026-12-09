@@ -11,6 +11,8 @@ export interface DesignSessionRecord {
   userId?: string;
   status: DesignSessionStatus;
   graph: ArchitectureGraph;
+  /** Notas do canvas (AD-126), só no client (fork do link); o servidor não as guarda nas sessões. */
+  notes?: unknown;
   requirements?: { functional: string[]; nonFunctional: string[] };
   judgeResult?: JudgeResult | null;
   score?: number;

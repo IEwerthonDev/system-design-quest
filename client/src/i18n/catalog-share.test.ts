@@ -35,4 +35,17 @@ describe('short design link strings (AD-125)', () => {
       expect(t(key, 'pt-BR'), key).not.toBe(key);
     }
   });
+
+  it('every notes.* key the client asks for resolves in both languages (AD-126)', () => {
+    const used = new Set<string>();
+    for (const file of sources(join(__dirname, '..'))) {
+      for (const m of readFileSync(file, 'utf8').matchAll(/\b(?:t|tReplace)\(\s*'(notes\.[^']*)'/g)) used.add(m[1]!);
+      for (const m of readFileSync(file, 'utf8').matchAll(/labelKey: '(notes\.[^']*)'/g)) used.add(m[1]!);
+    }
+    expect(used.size).toBeGreaterThan(15);
+    for (const key of used) {
+      expect(t(key, 'en'), key).not.toBe(key);
+      expect(t(key, 'pt-BR'), key).not.toBe(key);
+    }
+  });
 });

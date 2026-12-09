@@ -2,30 +2,30 @@ import type { ArchitectureGraph } from '@sdq/shared';
 
 export const GRAPH_HISTORY_MAX = 50;
 
-export interface GraphHistory {
-  push(graph: ArchitectureGraph): void;
-  undo(): ArchitectureGraph | null;
-  redo(): ArchitectureGraph | null;
+export interface GraphHistory<T = ArchitectureGraph> {
+  push(graph: T): void;
+  undo(): T | null;
+  redo(): T | null;
   canUndo(): boolean;
   canRedo(): boolean;
   clear(): void;
 }
 
-function cloneGraph(graph: ArchitectureGraph): ArchitectureGraph {
+function cloneGraph<T>(graph: T): T {
   if (typeof structuredClone === 'function') {
     return structuredClone(graph);
   }
-  return JSON.parse(JSON.stringify(graph)) as ArchitectureGraph;
+  return JSON.parse(JSON.stringify(graph)) as T;
 }
 
 /**
- * Snapshot history for architecture graphs.
+ * Snapshot history for architecture graphs (the canvas keeps the graph and its notes together, AD-126).
  * `push` records a new present state (previous present becomes undoable; redo clears).
  */
-export function createGraphHistory(maxDepth: number = GRAPH_HISTORY_MAX): GraphHistory {
-  const past: ArchitectureGraph[] = [];
-  let present: ArchitectureGraph | null = null;
-  const future: ArchitectureGraph[] = [];
+export function createGraphHistory<T = ArchitectureGraph>(maxDepth: number = GRAPH_HISTORY_MAX): GraphHistory<T> {
+  const past: T[] = [];
+  let present: T | null = null;
+  const future: T[] = [];
 
   return {
     push(graph) {

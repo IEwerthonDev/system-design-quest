@@ -263,12 +263,12 @@ export interface NoteBox {
 }
 
 /** Tamanho do cartão de nota no canvas (coordenadas do mundo). */
-export const NOTE_CARD = { w: 260, h: 150, gap: 24 } as const;
+export const NOTE_CARD = { w: 260, h: 180, gap: 24 } as const;
 
 /**
  * Onde cada nota fica no mundo do canvas (canto de cima à esquerda do cartão). `nodeBoxes` e `edgeMids` vêm já
- * no sistema de coordenadas do desenho na tela. Nota presa à peça sem dx/dy fica à direita dela; nota de
- * conexão fica no ponto médio; nota solta sem x/y entra na coluna automática à esquerda do desenho,
+ * no sistema de coordenadas do desenho na tela. Nota presa à peça sem dx/dy fica em cima dela (fluxo
+ * horizontal) ou à direita (vertical); nota de conexão fica junto do ponto médio; nota solta sem x/y entra na coluna automática à esquerda do desenho,
  * empilhada na ordem da lista.
  */
 export function layoutCanvasNotes(
@@ -282,6 +282,16 @@ export function layoutCanvasNotes(
   const minY = boxes.length ? Math.min(...boxes.map((b) => b.y)) : 0;
   const colX = minX - NOTE_CARD.w - 80;
   let stack = 0;
+  /* várias notas na mesma peça/conexão (sem posição própria) empilham em vez de cair uma em cima da outra */
+  const perAnchor = new Map<string, number>();
+  const nth = (key: string): number => {
+    const k = perAnchor.get(key) ?? 0;
+    perAnchor.set(key, k + 1);
+    return k;
+  };
+  const step = NOTE_CARD.h + NOTE_CARD.gap;
+  /* fluxo horizontal: a vizinha fica à direita, então a nota da peça vai em cima; no vertical vai à direita */
+  const horizontal = toView({ x: 1, y: 0 }).x === 1;
   const out = new Map<string, { x: number; y: number; auto: boolean }>();
   for (const note of notes) {
     const a = note.anchor;
@@ -292,13 +302,20 @@ export function layoutCanvasNotes(
           const origin = toView({ x: 0, y: 0 });
           const d = toView({ x: a.dx, y: a.dy });
           out.set(note.id, { x: box.x + d.x - origin.x, y: box.y + d.y - origin.y, auto: false });
-        } else out.set(note.id, { x: box.x + box.w + 20, y: box.y - 10, auto: false });
+        } else if (horizontal) out.set(note.id, { x: box.x, y: box.y - NOTE_CARD.h - 16 - nth(`n:${a.id}`) * step, auto: false });
+        else out.set(note.id, { x: box.x + box.w + 20, y: box.y - 10 + nth(`n:${a.id}`) * step, auto: false });
         continue;
       }
     } else if (a.kind === 'edge') {
       const mid = edgeMids.get(a.id);
       if (mid) {
-        out.set(note.id, { x: mid.x - NOTE_CARD.w / 2, y: mid.y + 14, auto: false });
+        const k = nth(`e:${a.id}`);
+        out.set(
+          note.id,
+          horizontal
+            ? { x: mid.x - NOTE_CARD.w / 2, y: mid.y + 80 + k * step, auto: false }
+            : { x: mid.x + 24, y: mid.y - NOTE_CARD.h / 2 + k * step, auto: false },
+        );
         continue;
       }
     } else if (a.x !== undefined && a.y !== undefined) {

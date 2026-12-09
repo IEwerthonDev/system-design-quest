@@ -1,5 +1,6 @@
 import type {
   ArchitectureGraph,
+  CanvasNote,
   ChaosEventId,
   JudgeResult,
   LiveMetrics,
@@ -90,6 +91,10 @@ export interface GameState {
   victory?: { state: 'revealing' | 'done'; revealed: number; loot: string[]; stars: number } | null;
   /** Read-only page of a published design (`/play?d=<slug>`, AD-125), while it is open. */
   sharedView?: { slug: string; readOnly: true; nodes: number; edges: number } | null;
+  /** Notes on the canvas (AD-126), in tour order: the active session's, or the shared design's on `?d=`. */
+  notes?: CanvasNote[];
+  /** Tour of the notes on the read-only page (AD-126): `index` is 1-based, 0 while closed. */
+  tour?: { open: boolean; index: number; total: number; noteId: string | null } | null;
   /** Home arena on the quest board (AD-120). */
   arena?: { state: 'loading' | 'live' | 'still' | 'paused'; origin: 'draft' | 'sealed' | 'sample'; missionId: string; rps: number; wounded: string[] } | null;
 }

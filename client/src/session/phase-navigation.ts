@@ -136,6 +136,7 @@ import {
   getGraph,
   getJudgeResult,
   getRequirements,
+  getNotes as getSessionNotes,
   getSession,
   goBackPhase,
   hydrateFromDesignSession,
@@ -373,6 +374,7 @@ export function mountPhaseNavigation(
   }
   if (bootBlueprint) {
     bootBlueprint.setGraph(getGraph());
+    bootBlueprint.setNotes?.(getSessionNotes());
     bootBlueprint.resetHistory();
   }
 
@@ -674,7 +676,15 @@ export function mountPhaseNavigation(
   shareBtn.className = 'sdq-settings-btn--in-header sdq-phase-share';
   shareBtn.setAttribute('data-testid', 'share-design');
   shareBtn.textContent = t('share.cta');
-  wireShareButton(shareBtn, { host: shell, problemId, getGraph });
+  wireShareButton(shareBtn, {
+    host: shell,
+    problemId,
+    getGraph,
+    getNotes: () => {
+      const notes = getSessionNotes();
+      return notes.length > 0 ? notes : undefined;
+    },
+  });
   const settingsHost = document.createElement('div');
   const settingsPanel = mountSettingsPanel(shell, {
     anchor: settingsHost,

@@ -1,4 +1,4 @@
-import { getProblem, normalizeGraph, parseGameMode, type ArchitectureGraph } from '@sdq/shared';
+import { getProblem, normalizeCanvasNotes, normalizeGraph, parseGameMode, type ArchitectureGraph, type CanvasNote } from '@sdq/shared';
 import { isValidSharedGraph } from '../share/codec';
 import type { GameMode, GamePhase } from '../test-hook';
 import { getElapsedMs, type Session, type SessionRequirements } from './session-store';
@@ -18,6 +18,8 @@ export interface SessionDraft {
   phase: GamePhase;
   requirements: SessionRequirements;
   graph: ArchitectureGraph;
+  /** Notas do canvas (AD-126); rascunho antigo não tem. */
+  notes?: CanvasNote[];
   elapsedMs: number;
   savedAt: number;
 }
@@ -33,6 +35,7 @@ export function hasUnsavedWork(session: Session | null): boolean {
   }
   return (
     session.graph.nodes.length > 0 ||
+    (session.notes?.length ?? 0) > 0 ||
     session.requirements.functional.length > 0 ||
     session.requirements.nonFunctional.length > 0
   );
@@ -53,6 +56,7 @@ export function buildDraft(session: Session, now: () => number = Date.now): Sess
       nonFunctional: [...session.requirements.nonFunctional],
     },
     graph: JSON.parse(JSON.stringify(session.graph)) as ArchitectureGraph,
+    ...(session.notes?.length ? { notes: JSON.parse(JSON.stringify(session.notes)) as CanvasNote[] } : {}),
     elapsedMs: getElapsedMs(session, now),
     savedAt: now(),
   };
@@ -106,7 +110,10 @@ export function loadDraft(storage?: Storage): SessionDraft | null {
       return null;
     }
     const draft = parsed as SessionDraft;
-    return { ...draft, mode, graph: normalizeGraph(draft.graph) };
+    const graph = normalizeGraph(draft.graph);
+    const notes = normalizeCanvasNotes(draft.notes, graph);
+    const { notes: _raw, ...rest } = draft;
+    return { ...rest, mode, graph, ...(notes.length ? { notes } : {}) };
   } catch {
     clearDraft(storage);
     return null;

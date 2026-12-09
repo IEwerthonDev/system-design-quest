@@ -161,9 +161,9 @@ describe('layoutCanvasNotes', () => {
       { id: 'fx', anchor: { kind: 'free', x: 900, y: 40 }, text: '6' },
     ];
     const at = layoutCanvasNotes(notes, boxes, mids);
-    expect(at.get('n')).toEqual({ x: 620, y: 90, auto: false });
+    expect(at.get('n')).toEqual({ x: 400, y: 100 - NOTE_CARD.h - 16, auto: false });
     expect(at.get('nd')).toEqual({ x: 410, y: 50, auto: false });
-    expect(at.get('e')).toEqual({ x: 300 - NOTE_CARD.w / 2, y: 174, auto: false });
+    expect(at.get('e')).toEqual({ x: 300 - NOTE_CARD.w / 2, y: 240, auto: false });
     expect(at.get('fx')).toEqual({ x: 900, y: 40, auto: false });
     const f1 = at.get('f1')!;
     const f2 = at.get('f2')!;
@@ -171,6 +171,9 @@ describe('layoutCanvasNotes', () => {
     expect(f1.x + NOTE_CARD.w).toBeLessThan(0);
     expect(f2.x).toBe(f1.x);
     expect(f2.y - f1.y).toBe(NOTE_CARD.h + NOTE_CARD.gap);
+    /* fluxo vertical (celular em pé): a nota da peça vai à direita */
+    const swap = (p: { x: number; y: number }) => ({ x: p.y, y: p.x });
+    expect(layoutCanvasNotes([notes[1]!], boxes, mids, swap).get('n')).toEqual({ x: 620, y: 90, auto: false });
   });
 });
 

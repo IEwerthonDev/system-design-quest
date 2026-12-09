@@ -1,5 +1,5 @@
-import type { ArchitectureGraph, DesignSessionRecord, JudgeResult } from '@sdq/shared';
-import { DEFAULT_SIMULATION, getMission, parseGameMode, SANDBOX_PROBLEM_ID } from '@sdq/shared';
+import type { ArchitectureGraph, CanvasNote, DesignSessionRecord, JudgeResult } from '@sdq/shared';
+import { DEFAULT_SIMULATION, getMission, normalizeCanvasNotes, parseGameMode, SANDBOX_PROBLEM_ID } from '@sdq/shared';
 import type { GameMode, GamePhase } from '../test-hook';
 import { initGameState } from '../test-hook';
 import { generateSessionId } from './session-id';
@@ -26,6 +26,8 @@ export interface Session {
   phase: GamePhase;
   requirements: SessionRequirements;
   graph: ArchitectureGraph;
+  /** Notas do canvas (AD-126): ficam fora do grafo, a simulação e o juiz não as veem. */
+  notes: CanvasNote[];
   guidedMode: boolean;
   startedAt: number;
   submittedAt: number | null;
@@ -51,6 +53,10 @@ function cloneGraph(graph: ArchitectureGraph): ArchitectureGraph {
   };
 }
 
+function cloneNotes(notes: readonly CanvasNote[] | undefined): CanvasNote[] {
+  return (notes ?? []).map((note) => ({ ...note, anchor: { ...note.anchor } }));
+}
+
 function cloneRequirements(requirements: SessionRequirements): SessionRequirements {
   return {
     functional: [...requirements.functional],
@@ -69,6 +75,7 @@ function syncToGameState(session: Session, now: () => number = Date.now): void {
     mode: session.mode,
     phase: session.phase,
     graph: cloneGraph(session.graph),
+    notes: cloneNotes(session.notes),
     requirements: cloneRequirements(session.requirements),
     guidedMode: session.guidedMode,
     judgeResult: session.judgeResult ? cloneJudgeResult(session.judgeResult) : null,
@@ -145,6 +152,7 @@ export function createSession(
           },
         }
       : { nodes: [], edges: [] },
+    notes: [],
     guidedMode: options.guidedMode ?? false,
     startedAt: now(),
     submittedAt: null,
@@ -179,6 +187,7 @@ export function hydrateFromDesignSession(
       ? cloneRequirements(record.requirements)
       : { functional: [], nonFunctional: [] },
     graph: cloneGraph(record.graph),
+    notes: normalizeCanvasNotes(record.notes, record.graph),
     guidedMode: options.guidedMode ?? false,
     startedAt: now(),
     submittedAt: null,
@@ -195,6 +204,7 @@ export interface SessionDraftSnapshot {
   phase: GamePhase;
   requirements: SessionRequirements;
   graph: ArchitectureGraph;
+  notes?: CanvasNote[];
   elapsedMs: number;
 }
 
@@ -211,6 +221,7 @@ export function hydrateFromDraft(
     phase: draft.phase,
     requirements: cloneRequirements(draft.requirements),
     graph: cloneGraph(draft.graph),
+    notes: normalizeCanvasNotes(draft.notes, draft.graph),
     guidedMode: options.guidedMode ?? false,
     startedAt: now() - Math.max(0, draft.elapsedMs),
     submittedAt: null,
@@ -283,6 +294,19 @@ export function setGraph(graph: ArchitectureGraph): void {
   for (const listener of graphChangeListeners) {
     listener(snapshot);
   }
+}
+
+/** Notas do canvas da sessão (AD-126): vão para o rascunho local e para o link, nunca para o grafo. */
+export function setNotes(notes: readonly CanvasNote[]): void {
+  if (!activeSession) {
+    throw new Error('No active session');
+  }
+  activeSession = { ...activeSession, notes: cloneNotes(notes) };
+  syncToGameState(activeSession);
+}
+
+export function getNotes(): CanvasNote[] {
+  return cloneNotes(activeSession?.notes);
 }
 
 export function subscribeGraphChanges(listener: GraphChangeListener): () => void {

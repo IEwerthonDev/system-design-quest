@@ -12,6 +12,7 @@ import {
   utcDay,
   showcaseSource,
   type ArchitectureGraph,
+  type CanvasNote,
   type ShowcaseSource,
   type ProgressState,
 } from '@sdq/shared';
@@ -52,6 +53,8 @@ export interface LibrarySelection {
   incident?: boolean;
   /** Free lab opened on this drawing (a shared design or the daily diagnosis). */
   graph?: ArchitectureGraph;
+  /** Canvas notes that come with `graph` (a shared design's, AD-126). */
+  notes?: CanvasNote[];
   /** One-line notice shown over the lab when it opens. */
   notice?: string;
   /** Daily diagnosis to check in the lab (`graph` is its broken drawing). */
