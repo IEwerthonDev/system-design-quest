@@ -29,3 +29,14 @@ jobs:
 
       - name: Test
         run: npx nx run-many -t test --parallel=1
+
+      # api/*.js no git são placeholders de 503; o deploy os sobrescreve com os bundles.
+      # Aqui o bundle de produção precisa compilar, e os placeholders voltam ao que está versionado.
+      - name: Bundle de produção (vercel-build)
+        run: npm run vercel-build
+        env:
+          NX_DISABLE_DB: 'true'
+
+      - name: Restaurar placeholders de api/
+        if: always()
+        run: git checkout -- api && git diff --exit-code -- api

@@ -15,6 +15,26 @@ describe('funções da Vercel', () => {
     expect(functions).toContain('share.js');
   });
 
+  it('each server/src/vercel/api-<name>.ts has a versioned api/<name>.js placeholder, and the other way round', () => {
+    const entries = readdirSync(path.join(ROOT, 'server/src/vercel'))
+      .filter((f) => /^api-.+\.ts$/.test(f) && !f.endsWith('.test.ts'))
+      .map((f) => f.slice('api-'.length, -'.ts'.length))
+      .sort();
+    const placeholders = readdirSync(path.join(ROOT, 'api'))
+      .filter((f) => f.endsWith('.js') && !f.startsWith('_'))
+      .map((f) => f.slice(0, -'.js'.length))
+      .sort();
+    expect(placeholders).toEqual(entries);
+    const script = readFileSync(path.join(ROOT, 'scripts/vercel-build.sh'), 'utf8');
+    for (const name of entries) {
+      expect(script).toContain(`server/src/vercel/api-${name}.ts api/${name}.js`);
+      // o git guarda o placeholder de 503; o bundle real só nasce no deploy (npm run vercel-build)
+      const js = readFileSync(path.join(ROOT, 'api', `${name}.js`), 'utf8');
+      expect(js.length, `api/${name}.js should be the placeholder, not a bundle`).toBeLessThan(2000);
+      expect(js).toContain('statusCode = 503');
+    }
+  });
+
   it('routes /d/<slug> and its preview image to api/share', () => {
     const vercel = JSON.parse(readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')) as { rewrites: Array<{ source: string; destination: string }> };
     const index = (source: string) => vercel.rewrites.findIndex((r) => r.source === source);

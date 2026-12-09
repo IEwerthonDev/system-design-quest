@@ -31,7 +31,8 @@
       "options": {
         "configFile": "server/vitest.config.ts",
         "reportsDirectory": "../coverage/server"
-      }
+      },
+      "inputs": ["default", "^production", "{workspaceRoot}/api/*.js", "{workspaceRoot}/scripts/vercel-build.sh", "{workspaceRoot}/vercel.json"]
     },
     "typecheck": {
       "executor": "nx:run-commands",
