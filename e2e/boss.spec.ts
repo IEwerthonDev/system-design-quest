@@ -34,6 +34,9 @@ test.describe('chefe Black Friday (D1)', () => {
     expect(await page.evaluate(() => window.__GAME_STATE__.boss?.phaseIndex)).toBe(1);
     await expect(page.getByTestId('boss-end')).toHaveAttribute('data-result', 'lost');
     await expect(page.getByTestId('boss-end')).toContainText('cedeu na fase 2');
+    await expect(page.getByTestId('dock-load')).toContainText('×1,5');
+    await expect(page.getByTestId('horde-life')).not.toHaveAttribute('data-state', 'ok');
+    await expect(page.getByTestId('horde-life')).not.toContainText('inteira');
     expect(await page.evaluate(() => window.__GAME_STATE__.fx?.reduced)).toBe(true);
     expect(await page.locator('.sdq-fx-float, .sdq-fx-vignette').count()).toBe(0);
     await page.getByTestId('boss-retry').click();

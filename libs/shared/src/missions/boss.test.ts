@@ -11,6 +11,7 @@ import {
   bossOf,
   bossOpening,
   bossTotalTraffic,
+  dockMultiplier,
   heldInPhase,
   startBossFight,
   type BossEvent,
@@ -116,5 +117,17 @@ describe('Black Friday, o chefe da campanha (AD-117)', () => {
     expect(heldInPhase(bad, 1.5)).toBeLessThan(1);
     expect(heldInPhase(3, 2.5)).toBeCloseTo(1.2);
     expect(heldInPhase(null, 2)).toBeNull();
+  });
+
+  it('depois da derrota a carga da missão fica na fase em que o desenho cedeu, sem afirmar que segura a horda', () => {
+    const bad = capacityOf('bad').held!;
+    const lost = fightThrough(capacityOf('bad'));
+    const multiplier = bossMomentAt(BLACK_FRIDAY, lost.fight.t - 1).multiplier;
+    expect(multiplier).toBe(1.5);
+    expect(dockMultiplier('lost', multiplier)).toBe(1.5);
+    expect(heldInPhase(bad, dockMultiplier('lost', multiplier))).toBeLessThan(1);
+    expect(dockMultiplier('fighting', 2.5)).toBe(2.5);
+    expect(dockMultiplier('won', 2.5)).toBe(1);
+    expect(dockMultiplier('idle', 1)).toBe(1);
   });
 });

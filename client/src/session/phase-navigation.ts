@@ -25,6 +25,7 @@ import {
   normalizeGraph,
   requirementChips,
   DEFAULT_TARGET_AVAILABILITY,
+  dockMultiplier,
   pickChaosTarget,
   runResilienceProbe,
   SANDBOX_PROBLEM_ID,
@@ -1842,7 +1843,7 @@ export function mountPhaseNavigation(
         },
         missionMultiplier: () => {
           const fight = boss?.view();
-          return fight?.status === 'fighting' ? fight.multiplier : 1;
+          return fight ? dockMultiplier(fight.status, fight.multiplier) : 1;
         },
         onMore: workloadPanel
           ? () => {

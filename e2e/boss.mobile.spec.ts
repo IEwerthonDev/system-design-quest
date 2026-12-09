@@ -46,6 +46,9 @@ test('chefe no celular: entrada, barra e fim cabem e não cobrem os controles', 
   const end = await measure(page, 'boss-end');
   expectInside(end);
   expect(end.overlaps).toBe(0);
+  await expect(page.getByTestId('dock-load')).toContainText('×1,5');
+  await expect(page.getByTestId('horde-life')).not.toHaveAttribute('data-state', 'ok');
+  await expect(page.getByTestId('horde-life')).not.toContainText('inteira');
 });
 
 test('o aviso "Pode concluir a missão" não cobre a barra do chefe', async ({ page }) => {

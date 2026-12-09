@@ -23,6 +23,7 @@ export {
   bossOf,
   bossOpening,
   bossTotalTraffic,
+  dockMultiplier,
   heldInPhase,
   holdsAt,
   startBossFight,

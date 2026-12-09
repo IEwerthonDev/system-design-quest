@@ -125,6 +125,11 @@ export function heldInPhase(held: number | null, multiplier: number): number | n
   return multiplier > 0 ? held / multiplier : held;
 }
 
+/** The load the mission dock shows: the phase's during the fight and the phase it fell in after a defeat; the mission's otherwise. */
+export function dockMultiplier(status: BossStatus | 'idle', multiplier: number): number {
+  return status === 'fighting' || status === 'lost' ? multiplier : 1;
+}
+
 export function startBossFight(): BossFight {
   return { t: 0, status: 'fighting', strain: 0, breaker: null };
 }
