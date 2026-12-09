@@ -212,12 +212,12 @@ export function usefulBoons(graph: ArchitectureGraph, state: BoonOfferState, rul
       if (card) useful.push({ def: c.def, weight: c.weight, card });
       continue;
     }
-    if (isUseful(c.def, state, before, graph, stillActive, rules)) useful.push({ def: c.def, weight: c.weight, card: base });
+    if (isUseful(c.def, state, before, baseWave)) useful.push({ def: c.def, weight: c.weight, card: base });
   }
   return useful;
 }
 
-function isUseful(def: BoonDef, state: BoonOfferState, before: BoonForecast, graph: ArchitectureGraph, active: ActiveBoon[], rules: Ruleset): boolean {
+function isUseful(def: BoonDef, state: BoonOfferState, before: BoonForecast, baseWave: WaveResult): boolean {
   switch (def.useful) {
     case 'risk':
       return before.outcome === 'wounded' || state.integrity.value <= 50;
@@ -227,15 +227,11 @@ function isUseful(def: BoonDef, state: BoonOfferState, before: BoonForecast, gra
       return before.outcome === 'wounded' || before.peakPct >= 70;
     case 'purse':
       if (def.id !== 'cloud_credits') return true;
-      return nextCostShare(graph, state, active, rules) >= 0.9;
+      // The next wave without the boon is the base wave already simulated.
+      return (baseWave.capUsd > 0 ? baseWave.costUsd / baseWave.capUsd : 0) >= 0.9;
     default:
       return true;
   }
-}
-
-function nextCostShare(graph: ArchitectureGraph, state: BoonOfferState, active: ActiveBoon[], rules: Ruleset): number {
-  const w = previewNextWave(graph, state, rules, null, boonWaveHooks(active, state.round + 1, rules));
-  return w.capUsd > 0 ? w.costUsd / w.capUsd : 0;
 }
 
 function measure(
