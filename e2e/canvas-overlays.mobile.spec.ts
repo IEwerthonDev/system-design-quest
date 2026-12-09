@@ -288,7 +288,12 @@ test('"Carga da missão" cabe onde estiver: título sem palavra quebrada, barra 
     const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
     const words = label.textContent!.trim().split(/\s+/).length;
     const shown = [...btn.querySelectorAll<HTMLElement>('.sdq-load__life > span:not(.sdq-load__bar)')].filter((el) => el.getBoundingClientRect().width > 0);
-    return { inside, wordPerLine: words > 1 && lines >= words, text: shown.length > 0 && shown.every((el) => el.textContent!.trim() !== ''), noScroll: btn.scrollWidth <= btn.clientWidth + 1 };
+    const oneLine = shown.every((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size === 1;
+    });
+    return { inside, wordPerLine: words > 1 && lines >= words, text: shown.length > 0 && shown.every((el) => el.textContent!.trim() !== '') && oneLine, noScroll: btn.scrollWidth <= btn.clientWidth + 1 };
   });
   expect(m).toEqual({ inside: true, wordPerLine: false, text: true, noScroll: true });
 });

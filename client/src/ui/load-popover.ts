@@ -46,6 +46,8 @@ function injectStyles(): void {
     .sdq-load__life[data-state="ok"] { color: var(--g-ok); }
     .sdq-load__life[hidden] { display: none; }
     .sdq-load__pct { display: none; }
+    .sdq-load__life { flex-wrap: wrap; row-gap: 4px; }
+    .sdq-load__say { white-space: nowrap; }
     @media (prefers-reduced-motion: reduce) { .sdq-load__fill { transition: none; } }
     @media ${MQ.touch} { .sdq-load:not([data-mission="true"]) { display: none; } }
     @container cvdock (max-width: 760px) { .sdq-load:not([data-mission="true"]) { display: none; } }
