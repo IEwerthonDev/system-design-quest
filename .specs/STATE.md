@@ -26,7 +26,7 @@ Jogo educativo no browser para aprender System Design desenhando arquiteturas em
 | **Branch** | `main` |
 | **Bloqueios** | None |
 | **Decisões** | AD-031·032·033·034·035·036·037·038·039·**040**·**041**·**042** · AD-067 (Ultimato aberto, selo único) · AD-068·069·070 (contrato de requisitos, carga única, juiz único) · AD-071 (VFX) |
-| **Gate** | `nx run-many -t lint test --skip-nx-cache` green (shared 193 · client 464 · server 153) |
+| **Gate** | `npm run gate` (eslint + typecheck + test) green (AD-122) |
 | **Production URL** | https://systems-grimoire.vercel.app |
 | **Deploy** | Vercel Git integration: every push to `main` deploys |
 
@@ -378,3 +378,8 @@ O topo do Quadro de missões (`/play`, a home do jogo) deixa de ser título + co
 - **Cosméticos.** "segura N %" e "N %" com espaço inquebrável; cartão de fim do chefe em pé: "Concluir missão" ocupa a linha e "Lutar de novo"/"Fechar" dividem a de baixo. Arena do `/play`: caminho longo dobra em cobra (`layoutArena(..., perBand)`, faixas alternando o sentido; `lanes` diz a faixa e o sentido de cada cartão), cartão 140×56 (compacto 116×56), nome em até duas linhas sem reticências e com fonte que compensa o zoom da cena (13–15 px no mundo, mínimo 11,5 px na tela); em pé a cena tem 380 px.
 - **XP da vitória × XP do veredito (só diagnóstico, regra não mudou).** A tela de vitória mostra `totalXp(depois) − totalXp(antes)` com "antes" lido antes do envio e "depois" lido depois que o veredito grava as estrelas; a caixa de XP do veredito mostra só `xpGained` do evento `judged`. As estrelas (e seguimentos) são gravadas depois, por `renderResultMission` → `onStar`, cada uma com o próprio `+N XP` na linha da estrela e fora da caixa (que também calcula nível/total antes delas). Na D1 (difícil, `STAR_XP` 52) 3 estrelas novas = 156 = 703 − 547.
 - Testes: `boss.test` (`heldInPhase`), `mount-boss.test` (`onChange`), `component-panel.test` (dock na fase, porcentagem), `mission-runes.test` ("Bora"), `status-placement.test`, `layout.test` (desenho alto sob a barra), `arena-layout.test` (cobra); e2e `canvas-overlays.mobile` (runas e "Bora", losangos, status × Diagnóstico, Enquadrar × status, selo a ≥ 4 px, Carga da missão cabe), `boss.mobile` (dock na fase ×1,5, barra × cartões, botões do fim), `home-arena(.mobile)` (nomes ≥ 11 px e inteiros).
+
+### AD-122: Typecheck no gate e nome da D1 inteiro no tablet (emenda AD-120 e AD-121)
+- **Typecheck.** `tsc --noEmit` passa em client, server e shared (app + spec), sem `any`, `@ts-ignore` nem tsconfig afrouxado; o spec do client ganhou `vite/client` (`import.meta.env`, `?raw`). Alvo nx `typecheck` nos três projetos, `npm run typecheck`, `npm run gate` (eslint + typecheck + test) e passo Typecheck no CI.
+- **Códex do Ultimato**: o contra-ataque da maldição aparecia como "[object DocumentFragment]"; `facts` aceita `Node` e mostra o texto com as runas.
+- **Arena do `/play`**: cartão compacto com 4 px de respiro lateral (era 6), então "Pedidos e pagamentos" (D1) cabe em duas linhas a 15 px no tablet em pé (820×1180). `e2e/home-arena.mobile.spec.ts` mede nos seis tamanhos: nomes da D1 ≥ 11 px, ≤ 2 linhas e sem corte.
