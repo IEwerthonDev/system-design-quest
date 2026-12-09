@@ -60,3 +60,15 @@ test('o aviso "Pode concluir a missão" não cobre a barra do chefe', async ({ p
   const apart = toast!.y >= bar!.y + bar!.height - 1 || bar!.y >= toast!.y + toast!.height - 1 || toast!.x >= bar!.x + bar!.width - 1 || bar!.x >= toast!.x + toast!.width - 1;
   expect(apart).toBe(true);
 });
+test('"Carga da missão" mede a fase do chefe: o desenho ruim segura a ×1 inteira e não a ×1,5', async ({ page }) => {
+  await openBossMission(page, { reduceMotion: true });
+  await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), MISSION_FIXTURES['delivery-app/bad']!);
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.mission != null)).toBe(true);
+  await releaseHorde(page, 2);
+  const life = page.getByTestId('horde-life');
+  await expect(life).toHaveAttribute('data-state', 'ok');
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.boss?.multiplier), { intervals: [100], timeout: 15_000 }).toBe(1.5);
+  await expect(life).not.toHaveAttribute('data-state', 'ok');
+  await expect(life).not.toContainText('inteira');
+  await expect(page.getByTestId('dock-load')).toContainText('×1,5');
+});

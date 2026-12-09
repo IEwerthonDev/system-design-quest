@@ -23,6 +23,7 @@ export {
   bossOf,
   bossOpening,
   bossTotalTraffic,
+  heldInPhase,
   holdsAt,
   startBossFight,
   type BossEncounter,

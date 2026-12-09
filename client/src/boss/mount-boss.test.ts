@@ -3,11 +3,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setLocale } from '../i18n/locale';
 import { initGameState } from '../test-hook';
 import type { FxEvent } from '../vfx/fx-events';
+import type { BossView } from './boss-fight';
 import { mountBoss, type BossMount, type BossTimer } from './mount-boss';
 
 const mission = getMission('delivery-app')!;
 
-function setup(opts: { held?: number | null; speed?: number; still?: boolean; finish?: () => void } = {}) {
+function setup(opts: { held?: number | null; speed?: number; still?: boolean; finish?: () => void; onChange?: (view: BossView) => void } = {}) {
   let clock = 0;
   let running = false;
   let held: number | null = opts.held === undefined ? 3 : opts.held;
@@ -26,6 +27,7 @@ function setup(opts: { held?: number | null; speed?: number; still?: boolean; fi
     judge: () => ({ held, bottleneck: { id: 'app', label: 'App Server' } }),
     startHorde: () => (running = true),
     ...(opts.finish ? { finish: opts.finish } : {}),
+    ...(opts.onChange ? { onChange: opts.onChange } : {}),
     emit: (e) => void events.push(e),
     still: () => opts.still ?? false,
     setPressureSource: (s) => (source = s),
@@ -103,6 +105,17 @@ describe('luta de chefe: Black Friday (AD-117)', () => {
     expect(s.q('boss-phase')!.textContent).toContain('×1,5');
     expect(s.refreshed()).toBeGreaterThan(before);
     expect(Number(s.q('boss-hp')!.getAttribute('aria-valuenow'))).toBeLessThan(100);
+  });
+
+  it('avisa cada mudança da luta, para o dock seguir a carga da fase', () => {
+    const seen: string[] = [];
+    const s = setup({ speed: 5, onChange: (v) => seen.push(`${v.status}×${v.multiplier}`) });
+    s.release();
+    s.play(9000);
+    expect(seen[0]).toBe('fighting×1');
+    expect(seen).toContain('fighting×1.5');
+    expect(seen).toContain('fighting×2.5');
+    expect(seen.at(-1)).toMatch(/^won/);
   });
 
   it('derrubar o chefe mostra a vitória e devolve o canvas à carga da missão', () => {

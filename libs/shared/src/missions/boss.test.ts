@@ -11,6 +11,7 @@ import {
   bossOf,
   bossOpening,
   bossTotalTraffic,
+  heldInPhase,
   startBossFight,
   type BossEvent,
   type BossJudge,
@@ -107,5 +108,13 @@ describe('Black Friday, o chefe da campanha (AD-117)', () => {
     expect(fightThrough(capacityOf('bad')).events.at(-1)).toMatchObject({ kind: 'lost', phaseIndex: 1 });
     expect(fightThrough(capacityOf('ok')).fight.status).toBe('won');
     expect(fightThrough(capacityOf('great')).fight.status).toBe('won');
+  });
+
+  it('o quanto o desenho segura acompanha a fase: a referência ruim segura a fase ×1 inteira e cede na ×1,5', () => {
+    const bad = capacityOf('bad').held!;
+    expect(heldInPhase(bad, 1)).toBeGreaterThanOrEqual(1);
+    expect(heldInPhase(bad, 1.5)).toBeLessThan(1);
+    expect(heldInPhase(3, 2.5)).toBeCloseTo(1.2);
+    expect(heldInPhase(null, 2)).toBeNull();
   });
 });

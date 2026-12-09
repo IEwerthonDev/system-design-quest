@@ -119,6 +119,12 @@ export function holdsAt(judge: BossJudge, multiplier: number): boolean {
   return judge.held != null && judge.held >= multiplier;
 }
 
+/** Share of the current phase's traffic the drawing holds (1 = all of it): the capacity factor over the phase multiplier. */
+export function heldInPhase(held: number | null, multiplier: number): number | null {
+  if (held == null) return null;
+  return multiplier > 0 ? held / multiplier : held;
+}
+
 export function startBossFight(): BossFight {
   return { t: 0, status: 'fighting', strain: 0, breaker: null };
 }

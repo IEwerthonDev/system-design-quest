@@ -1,4 +1,4 @@
-import { formatMillions, type SimulationSettings } from '@sdq/shared';
+import { formatMillions, heldInPhase, type SimulationSettings } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
 import { getLocale } from '../i18n/locale';
 import { MQ } from './breakpoints';
@@ -14,6 +14,8 @@ export interface LoadPopoverOptions {
    * (1 = all of it). null while there is nothing to measure.
    */
   missionHeld?: () => number | null;
+  /** Traffic over the mission load right now (the boss phase, AD-117); 1 outside a fight. */
+  missionMultiplier?: () => number;
 }
 
 export interface LoadPopover {
@@ -48,6 +50,10 @@ function injectStyles(): void {
     @container cvdock (max-width: 760px) { .sdq-load:not([data-mission="true"]) { display: none; } }
   `;
   document.head.append(style);
+}
+
+function fmtMultiplier(multiplier: number): string {
+  return `×${new Intl.NumberFormat(getLocale() === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: 1 }).format(multiplier)}`;
 }
 
 function fmtRps(rps: number): string {
@@ -89,9 +95,10 @@ export function mountLoadPopover(host: HTMLElement, opts: LoadPopoverOptions): L
     const missionRps = opts.missionRps?.() ?? null;
     root.dataset.mission = String(missionRps != null);
     if (missionRps != null) {
+      const multiplier = opts.missionMultiplier?.() ?? 1;
       btnLabel.textContent = t('load.chip');
-      btnValue.textContent = fmtRps(missionRps);
-      const held = opts.missionHeld?.() ?? null;
+      btnValue.textContent = multiplier === 1 ? fmtRps(missionRps) : `${fmtRps(missionRps * multiplier)} · ${fmtMultiplier(multiplier)}`;
+      const held = heldInPhase(opts.missionHeld?.() ?? null, multiplier);
       let aria = tReplace('load.chipAria', { rps: btnValue.textContent });
       if (held == null) {
         life.hidden = true;
@@ -102,7 +109,7 @@ export function mountLoadPopover(host: HTMLElement, opts: LoadPopoverOptions): L
         life.dataset.state = share >= 1 ? 'ok' : share < 0.5 ? 'low' : 'mid';
         fill.style.width = `${pct}%`;
         lifeText.textContent = share >= 1 ? t('hud.holdsAll') : tReplace('hud.holds', { pct });
-        aria = `${aria}. ${share >= 1 ? t('hud.holdsAll') : tReplace('hud.holdsAria', { held: fmtRps(missionRps * share), pct })}`;
+        aria = `${aria}. ${share >= 1 ? t('hud.holdsAll') : tReplace('hud.holdsAria', { held: fmtRps(missionRps * multiplier * share), pct })}`;
       }
       btn.setAttribute('aria-label', aria);
       return;

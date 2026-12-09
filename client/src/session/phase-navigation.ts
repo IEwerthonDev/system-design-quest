@@ -1495,6 +1495,7 @@ export function mountPhaseNavigation(
           still: () => isReducedMotion(options.storage) || fxQualityChoice(options.storage) === 'off',
           setPressureSource: (source) => blueprint.setPressureSource?.(source),
           refreshPressures: () => blueprint.refreshPressures(),
+          onChange: () => syncHordeHud(),
         })
       : null;
   if (rogueChrome) {
@@ -1831,6 +1832,10 @@ export function mountPhaseNavigation(
         missionHeld: () => {
           if (!lockedMission || getGraph().nodes.length === 0) return null;
           return lastMissionSnap?.evaluation.gauges.find((g) => g.metric === 'capacityFactor')?.value ?? null;
+        },
+        missionMultiplier: () => {
+          const fight = boss?.view();
+          return fight?.status === 'fighting' ? fight.multiplier : 1;
         },
         onMore: workloadPanel
           ? () => {

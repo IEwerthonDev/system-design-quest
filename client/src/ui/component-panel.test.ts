@@ -157,5 +157,31 @@ describe('Carga button in the dock (C4)', () => {
     expect(btn.textContent).toMatch(/12[.,]800 RPS/);
     pop.destroy();
   });
-});
 
+  it('boss phase: the horde bar measures the phase load, not the mission load (AD-117)', () => {
+    document.body.innerHTML = '';
+    const host = document.createElement('div');
+    document.body.append(host);
+    let multiplier = 1;
+    const pop = mountLoadPopover(host, {
+      getSettings: () => ({ running: true, speed: 1, traffic: 1, readRatio: 80 }),
+      missionRps: () => 10_000,
+      missionHeld: () => 1.2,
+      missionMultiplier: () => multiplier,
+    });
+    const life = host.querySelector<HTMLElement>('[data-testid="horde-life"]')!;
+    const btn = host.querySelector('[data-testid="dock-load"]')!;
+    expect(life.dataset.state).toBe('ok');
+    multiplier = 1.5;
+    pop.sync();
+    expect(life.dataset.state).toBe('mid');
+    expect(life.textContent).toMatch(/80/);
+    expect(btn.textContent).toMatch(/15[.,]000 RPS/);
+    expect(btn.textContent).toContain('×1');
+    multiplier = 1;
+    pop.sync();
+    expect(life.dataset.state).toBe('ok');
+    expect(btn.textContent).toMatch(/10[.,]000 RPS/);
+    pop.destroy();
+  });
+});

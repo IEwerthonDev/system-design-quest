@@ -25,6 +25,8 @@ export interface BossMountOptions {
   still(): boolean;
   setPressureSource?(source: ((graph: ArchitectureGraph) => SimulationEvaluation | null) | null): void;
   refreshPressures?(): void;
+  /** Every change of the fight (phase, status), so the dock can follow the phase load. */
+  onChange?(view: BossView): void;
   now?(): number;
   timer?: BossTimer;
 }
@@ -121,6 +123,7 @@ export function mountBoss(options: BossMountOptions): BossMount {
     hud.render(view);
     applyPressure(view);
     publishState();
+    options.onChange?.(view);
   };
 
   function begin(): void {
