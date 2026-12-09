@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_ULTIMATUM_ENABLED?: string;
   readonly VITE_ANALYTICS_CUSTOM_EVENTS?: string;
   readonly VITE_E2E_HOOKS?: string;
+  /** `off` nos e2e antigos: o convite do X (AD-127) só abre com `sdq-follow-x-e2e=on`. */
+  readonly VITE_FOLLOW_X?: string;
 }
 
 interface ImportMeta {

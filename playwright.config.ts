@@ -28,6 +28,8 @@ export default defineConfig({
   webServer: {
     command: 'npx vite --host 127.0.0.1 --port 4200',
     cwd: 'client',
+    /* AD-127: o convite do X fica desligado nos e2e; os do convite ligam com localStorage sdq-follow-x-e2e=on */
+    env: { VITE_FOLLOW_X: 'off' },
     url: 'http://127.0.0.1:4200',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

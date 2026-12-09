@@ -96,6 +96,8 @@ export interface GameState {
   /** Tour of the notes on the read-only page (AD-126): `index` is 1-based, 0 while closed. */
   tour?: { open: boolean; index: number; total: number; noteId: string | null } | null;
   /** Home arena on the quest board (AD-120). */
+  /** Convite "me segue no X" (AD-127). */
+  followX?: { open: boolean; reason: string } | null;
   arena?: { state: 'loading' | 'live' | 'still' | 'paused'; origin: 'draft' | 'sealed' | 'sample'; missionId: string; rps: number; wounded: string[] } | null;
 }
 

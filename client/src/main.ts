@@ -9,6 +9,7 @@ import { landingLocaleOf, landingPath, PLAY_PATH } from './routing/routes';
 import { startRouter, type Router } from './routing/router';
 import { hasPriorVisit, markIntroSeen } from './storage/intro';
 import { injectWebMetrics } from './analytics/web-metrics';
+import { startFollowX } from './follow-x/follow-x-boot';
 
 type GameModule = typeof import('./game/start-game');
 
@@ -120,3 +121,4 @@ router = startRouter({
 });
 
 injectWebMetrics();
+startFollowX(storage, import.meta.env.VITE_FOLLOW_X === 'off');

@@ -85,6 +85,7 @@ function syncToGameState(session: Session, now: () => number = Date.now): void {
     ...(previous?.canvasView ? { canvasView: previous.canvasView } : {}),
     ...(previous?.mission && previous.problemId === session.problemId ? { mission: previous.mission, guidedStep: previous.guidedStep } : {}),
     ...(previous?.rogue && session.mode === 'rogue' ? { rogue: previous.rogue } : {}),
+    ...(previous?.followX ? { followX: previous.followX } : {}),
   });
   for (const listener of sessionChangeListeners) {
     listener();
