@@ -161,7 +161,7 @@ export function evaluateMissionGoals(problemId: string, graph: ArchitectureGraph
     if (status.done) continue;
     const key = mission.steps.find((s) => s.id === status.id)?.key === true;
     openStepIds.push(status.id);
-    const item = stepItem(mission, status.id, status.live, locale, key);
+    const item: FeedbackItem = { ...stepItem(mission, status.id, status.live, locale, key), code: `${key ? 'GOAL_KEY_OPEN' : 'GOAL_OPEN'}:${status.id}` };
     if (key) {
       keyOpenIds.push(status.id);
       blockers.push(item);
@@ -172,7 +172,7 @@ export function evaluateMissionGoals(problemId: string, graph: ArchitectureGraph
     }
   }
   if (!ev.objectiveDone) {
-    majors.push(objectiveItem(mission, ev, locale));
+    majors.push({ ...objectiveItem(mission, ev, locale), code: 'OBJECTIVE_OPEN' });
     codes.push('OBJECTIVE_OPEN');
   }
   if (bottleneckIds.length > 0) {
@@ -180,7 +180,7 @@ export function evaluateMissionGoals(problemId: string, graph: ArchitectureGraph
       const node = normalized.nodes.find((n) => n.id === id);
       return node?.label || node?.type || id;
     });
-    blockers.push(bottleneckItem(labels, mission.workload.totalRps, locale));
+    blockers.push({ ...bottleneckItem(labels, mission.workload.totalRps, locale), code: 'BOTTLENECK', nodeIds: bottleneckIds });
     codes.push('BOTTLENECK');
   }
 

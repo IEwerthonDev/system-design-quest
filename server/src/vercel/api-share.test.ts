@@ -3,6 +3,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createRateLimiter } from '../platform/rate-limit';
 import { SHARE_PUBLISHES_PER_DAY } from '../platform/policies';
 import { InMemoryShareStore, KvShareStore, type ShareKvClient } from '../share/store';
+import { computeShareVerdict, parseSharePublish, SANDBOX_PROBLEM_ID, SHARE_PUBLISH_MAX_BYTES } from '@sdq/shared';
 import { createShareRoute } from './api-share';
 
 interface FakeRes {
@@ -71,10 +72,10 @@ describe('api/share', () => {
     const { slug, url } = first.body as { slug: string; url: string };
     expect(slug).toMatch(/^[0-9A-Za-z]{8}$/);
     expect(url).toBe(`https://systems-grimoire.vercel.app/d/${slug}`);
-    expect(store.designs.get(slug)?.title).toBe('Meu <encurtador>');
+    expect((await store.get(slug))?.design.title).toBe('Meu <encurtador>');
     const again = await call(route, { method: 'POST', body: design });
     expect((again.body as { slug: string }).slug).toBe(slug);
-    expect(store.designs.size).toBe(1);
+    expect(store.raw.size).toBe(1);
   });
 
   it('refuses an invalid drawing with 400 and an oversized body with 413', async () => {
@@ -194,11 +195,96 @@ describe('KvShareStore', () => {
     };
     const store = new KvShareStore(kv);
     const d = { v: 1 as const, problemId: 'url-shortener', graph: { nodes: [], edges: [] } };
-    expect(await store.create('abcdefgh', d)).toBe(true);
-    expect(await store.create('abcdefgh', d)).toBe(false);
+    expect(await store.create('abcdefgh', { design: d })).toBe(true);
+    expect(await store.create('abcdefgh', { design: d })).toBe(false);
     expect(calls[0]).toEqual({ key: 'share:d:abcdefgh', opts: { nx: true } });
-    expect(await store.get('abcdefgh')).toEqual(d);
+    expect(await store.get('abcdefgh')).toEqual({ design: parseSharePublish(d).ok && (parseSharePublish(d) as { design: unknown }).design });
     data.set('share:d:broken00', { v: 1, problemId: 'url-shortener', graph: 'x' });
     expect(await store.get('broken00')).toBeNull();
+  });
+});
+
+describe('veredito do link (AD-135)', () => {
+  type Got = { verdict?: Record<string, unknown> & { findings: Array<{ code: string; severity: string; nodeIds: string[] }> } };
+  const strip = (v: Record<string, unknown> | undefined) => {
+    const { at: _at, ...rest } = v ?? {};
+    return rest;
+  };
+
+  it('missão: o servidor grava nota, selo, status e os 3 achados mais graves junto do desenho', async () => {
+    const { route, store } = setup();
+    const { slug } = (await call(route, { method: 'POST', body: design })).body as { slug: string };
+    const stored = await store.get(slug);
+    expect(stored?.verdict?.kind).toBe('mission');
+    expect(stored?.verdict?.judgeVersion).toBe(2);
+    expect(Date.parse(stored!.verdict!.at)).not.toBeNaN();
+    const got = (await call(route, { method: 'GET', query: { slug } })).body as Got;
+    const v = got.verdict!;
+    expect(v).toEqual(stored!.verdict);
+    expect(typeof v.score).toBe('number');
+    expect(['PASS', 'PARTIAL', 'FAIL']).toContain(v.status);
+    expect(typeof v.seal).toBe('boolean');
+    /* só API sem banco: não passa e tem bloqueador */
+    expect(v.status).toBe('FAIL');
+    expect(v.seal).toBe(false);
+    expect(v.findings.length).toBeGreaterThan(0);
+    expect(v.findings.length).toBeLessThanOrEqual(3);
+    const rank = v.findings.map((f) => (f.severity === 'blocker' ? 0 : 1));
+    expect(rank).toEqual([...rank].sort());
+    for (const f of v.findings) for (const id of f.nodeIds) expect(['c', 'a']).toContain(id);
+    expect(strip(v)).toEqual(strip(computeShareVerdict(design.problemId, design.graph as never, new Date()) as never));
+  });
+
+  it('o cliente nunca manda nota: veredito, nota e selo no corpo do POST são ignorados', async () => {
+    const { route, store } = setup();
+    const forged = { ...design, score: 100, seal: true, status: 'PASS', verdict: { judgeVersion: 2, kind: 'mission', score: 100, seal: true, status: 'PASS', blockers: 0, majors: 0, findings: [], at: '2026-01-01T00:00:00.000Z' } };
+    const { slug } = (await call(route, { method: 'POST', body: forged })).body as { slug: string };
+    const stored = await store.get(slug);
+    expect(stored?.verdict?.score).not.toBe(100);
+    expect(stored?.verdict?.status).toBe('FAIL');
+    expect(stored?.verdict?.at).not.toBe('2026-01-01T00:00:00.000Z');
+    expect(JSON.stringify(stored?.design)).not.toContain('"score"');
+    /* o mesmo desenho sem os campos forjados é o mesmo link: o veredito não entra na impressão digital */
+    expect(((await call(route, { method: 'POST', body: design })).body as { slug: string }).slug).toBe(slug);
+  });
+
+  it('Laboratório: sem nota, selo nem status; só a contagem do diagnóstico', async () => {
+    const { route } = setup();
+    const lab = { ...design, problemId: SANDBOX_PROBLEM_ID, graph: { ...design.graph, nodes: [...design.graph.nodes, { id: 'db', type: 'sql_db', label: 'Banco', position: { x: 600, y: 0 } }] } };
+    const { slug } = (await call(route, { method: 'POST', body: lab })).body as { slug: string };
+    const v = ((await call(route, { method: 'GET', query: { slug } })).body as Got).verdict!;
+    expect(v.kind).toBe('lab');
+    expect(v).not.toHaveProperty('score');
+    expect(v).not.toHaveProperty('seal');
+    expect(v).not.toHaveProperty('status');
+    expect(Number.isInteger(v.blockers) && Number.isInteger(v.majors)).toBe(true);
+    /* banco que nenhum cliente alcança: NO_SINK é grave, UNREACHABLE é aviso, e o achado aponta o banco */
+    expect(v.blockers).toBeGreaterThan(0);
+    expect(v.majors).toBeGreaterThan(0);
+    expect(v.findings[0]!.severity).toBe('blocker');
+    expect(v.findings.flatMap((f) => f.nodeIds)).toContain('db');
+  });
+
+  it('link publicado antes (sem veredito no KV): o GET calcula na hora e não regrava', async () => {
+    const { route, store } = setup();
+    store.raw.set('OLDlink1', { v: 1, problemId: SANDBOX_PROBLEM_ID, graph: design.graph });
+    const got = (await call(route, { method: 'GET', query: { slug: 'OLDlink1' } })).body as Got;
+    expect(got.verdict?.kind).toBe('lab');
+    expect(strip(got.verdict)).toEqual(strip(computeShareVerdict(SANDBOX_PROBLEM_ID, design.graph as never, new Date()) as never));
+    expect(store.raw.get('OLDlink1')).not.toHaveProperty('verdict');
+  });
+
+  it('veredito estragado no KV não derruba o link, e não conta no teto de 64 KB do desenho', async () => {
+    const { route, store } = setup();
+    store.raw.set('BADverd1', { v: 1, problemId: 'url-shortener', graph: design.graph, verdict: { kind: 'mission', score: 'x' } });
+    const got = await call(route, { method: 'GET', query: { slug: 'BADverd1' } });
+    expect(got.statusCode).toBe(200);
+    expect((got.body as Got).verdict?.kind).toBe('mission');
+    const title = 'x'.repeat(10);
+    const big = { v: 1, problemId: SANDBOX_PROBLEM_ID, title, graph: design.graph, notes: [{ id: 'n', anchor: { kind: 'free' }, text: 'y'.repeat(1) }] };
+    const pad = SHARE_PUBLISH_MAX_BYTES - JSON.stringify(big).length - 40;
+    const nodes = [...design.graph.nodes, { id: 'p', type: 'app_server', label: 'z'.repeat(Math.min(200, pad)), position: { x: 1, y: 1 } }];
+    store.raw.set('BIGone01', { ...big, graph: { ...design.graph, nodes }, verdict: computeShareVerdict(SANDBOX_PROBLEM_ID, design.graph as never, new Date()) });
+    expect((await call(route, { method: 'GET', query: { slug: 'BIGone01' } })).statusCode).toBe(200);
   });
 });

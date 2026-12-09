@@ -403,6 +403,8 @@ export {
 export type { ShareLang, SharedDesign, SharePublishParse } from './share/shared-design';
 export { computeShareStats, formatCompactNumber } from './share/share-stats';
 export type { ShareStats } from './share/share-stats';
+export { computeShareVerdict, parseShareVerdict, shareFindingTexts, SHARE_VERDICT_TOP } from './share/share-verdict';
+export type { ShareFindingSeverity, ShareFindingText, ShareVerdict, ShareVerdictFinding } from './share/share-verdict';
 export {
   CANVAS_NOTES_MAX,
   CANVAS_NOTES_MAX_BYTES,

@@ -1,12 +1,28 @@
 import { createHash } from 'node:crypto';
 import { createClient } from '@vercel/kv';
-import { isSharedDesign, type SharedDesign } from '@sdq/shared';
+import { parseSharePublish, parseShareVerdict, type SharedDesign, type ShareVerdict } from '@sdq/shared';
+
+/** O que o KV guarda por slug: o desenho e, desde a AD-135, o veredito calculado ao publicar. */
+export interface StoredShare {
+  design: SharedDesign;
+  verdict?: ShareVerdict;
+}
+
+/** Desenho e veredito vêm juntos no mesmo objeto do KV; o veredito é conferido à parte (não conta no teto do desenho). */
+export function readStoredShare(raw: unknown): StoredShare | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const { verdict, ...rest } = raw as Record<string, unknown>;
+  const parsed = parseSharePublish(rest);
+  if (!parsed.ok) return null;
+  const v = verdict === undefined ? null : parseShareVerdict(verdict, parsed.design.graph);
+  return v ? { design: parsed.design, verdict: v } : { design: parsed.design };
+}
 
 /** Onde os desenhos publicados ficam, sem prazo (link permanente). */
 export interface ShareStore {
-  get(slug: string): Promise<SharedDesign | null>;
+  get(slug: string): Promise<StoredShare | null>;
   /** Grava só se o slug ainda não existe; false = colisão. */
-  create(slug: string, design: SharedDesign): Promise<boolean>;
+  create(slug: string, record: StoredShare): Promise<boolean>;
   slugForContent(hash: string): Promise<string | null>;
   rememberContent(hash: string, slug: string): Promise<void>;
 }
@@ -19,17 +35,23 @@ export function contentHash(design: SharedDesign): string {
   return createHash('sha256').update(JSON.stringify(design)).digest('base64url');
 }
 
+/** Formato no KV: o desenho de sempre (links antigos continuam iguais) com `verdict` ao lado. */
+function toKvValue(record: StoredShare): Record<string, unknown> {
+  return record.verdict ? { ...record.design, verdict: record.verdict } : { ...record.design };
+}
+
 export class InMemoryShareStore implements ShareStore {
-  readonly designs = new Map<string, SharedDesign>();
+  /** O que estaria no KV (desenho com o veredito ao lado), para os testes lerem como o KV leria. */
+  readonly raw = new Map<string, unknown>();
   readonly contents = new Map<string, string>();
 
-  async get(slug: string): Promise<SharedDesign | null> {
-    return this.designs.get(slug) ?? null;
+  async get(slug: string): Promise<StoredShare | null> {
+    return readStoredShare(this.raw.get(slug));
   }
 
-  async create(slug: string, design: SharedDesign): Promise<boolean> {
-    if (this.designs.has(slug)) return false;
-    this.designs.set(slug, design);
+  async create(slug: string, record: StoredShare): Promise<boolean> {
+    if (this.raw.has(slug)) return false;
+    this.raw.set(slug, toKvValue(record));
     return true;
   }
 
@@ -51,13 +73,12 @@ export interface ShareKvClient {
 export class KvShareStore implements ShareStore {
   constructor(private readonly kv: ShareKvClient) {}
 
-  async get(slug: string): Promise<SharedDesign | null> {
-    const raw = await this.kv.get<unknown>(SHARE_KEY(slug));
-    return isSharedDesign(raw) ? raw : null;
+  async get(slug: string): Promise<StoredShare | null> {
+    return readStoredShare(await this.kv.get<unknown>(SHARE_KEY(slug)));
   }
 
-  async create(slug: string, design: SharedDesign): Promise<boolean> {
-    const set = await this.kv.set(SHARE_KEY(slug), design, { nx: true });
+  async create(slug: string, record: StoredShare): Promise<boolean> {
+    const set = await this.kv.set(SHARE_KEY(slug), toKvValue(record), { nx: true });
     return set != null;
   }
 

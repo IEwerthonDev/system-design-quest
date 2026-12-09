@@ -107,6 +107,7 @@ Próxima AD: AD-137. Registre aqui (uma linha) e, se precisar de prosa, numa se�
 - AD-126 — Notas no canvas nunca entram no grafo; simulação e juiz só veem o grafo (`share/canvas-notes.test.ts`).
 - AD-127 — Convite "me segue no X" no máximo uma vez por dia, nunca depois de seguir, nunca por cima de outro diálogo (`client/src/follow-x/follow-x.test.ts`, `e2e/follow-x.spec.ts`).
 - AD-128 — Nome da peça no cartão: até 2 linhas equilibradas (perto e longe), `(complemento)` no fim vira subtítulo só na apresentação, fonte desce um degrau antes de cortar (medida só quando texto/zoom/largura mudam), nome inteiro na dica, no Inspetor e no leitor de tela; campo Nome no Inspetor avisa a partir de 32 caracteres sem bloquear (`client/src/blueprint/label-parts.test.ts`, `e2e/node-names.spec.ts`).
+- AD-135 — Veredito do link: `POST /api/share` calcula no servidor a parte determinística do juiz v2 (sem IA, sem contrato) e grava ao lado do desenho `verdict` (`judgeVersion`, `kind`, nota/selo/status só em missão, contagem de graves e avisos, 3 achados mais graves com `code` e `nodeIds`, `at`); o Laboratório não tem nota e soma os achados graves/avisos do motor na carga do próprio desenho; o cliente nunca manda nota (campo ignorado); link sem `verdict` calcula no GET, sem regravar; o veredito não entra na impressão digital nem no teto de 64 KB (`libs/shared/src/share/share-verdict.test.ts`, `server/src/vercel/api-share.test.ts`).
 
 ## Fora do índice (superseded)
 

@@ -88,6 +88,8 @@ function pathFindingItem(f: ArchitectureFinding, locale: Locale): FeedbackItem {
     whyItMatters: text.why,
     severity: f.severity === 'blocker' ? 'blocker' : 'major',
     relatedComponents: f.nodeIds,
+    code: f.code,
+    nodeIds: f.nodeIds,
   };
 }
 
@@ -221,9 +223,10 @@ function evaluateAntiPatterns(
       continue;
     }
     codes.push(pattern.code);
-    items.push(
-      feedbackFromMessageKey(pattern.messageKey, pattern.severity, relatedForAntiPattern(pattern), locale),
-    );
+    items.push({
+      ...feedbackFromMessageKey(pattern.messageKey, pattern.severity, relatedForAntiPattern(pattern), locale),
+      code: pattern.code,
+    });
   }
   return { items, codes };
 }
@@ -304,9 +307,11 @@ function evaluateConfigRules(
       continue;
     }
     codes.push(rule.code);
-    items.push(
-      feedbackFromMessageKey(rule.messageKey, rule.severity, typeList(rule.componentType), locale),
-    );
+    items.push({
+      ...feedbackFromMessageKey(rule.messageKey, rule.severity, typeList(rule.componentType), locale),
+      code: rule.code,
+      nodeIds: nodes.filter((n) => configRuleViolated(rule, n)).map((n) => n.id),
+    });
   }
   return { items, codes };
 }
@@ -424,8 +429,9 @@ export function evaluateStructuralRubric(input: EvaluateStructuralRubricInput): 
       strengths.push(presentComponentStrength(found, locale));
     } else {
       missingCount += 1;
-      if (goals) majors.push(missingComponentMessage(options[0]!, locale, 'major'));
-      else blockers.push(missingComponentMessage(options[0]!, locale));
+      const code = `MISSING_COMPONENT:${options[0]!}`;
+      if (goals) majors.push({ ...missingComponentMessage(options[0]!, locale, 'major'), code });
+      else blockers.push({ ...missingComponentMessage(options[0]!, locale), code });
       if (!codes.includes('missing_component')) {
         codes.push('missing_component');
       }
@@ -475,10 +481,11 @@ export function evaluateStructuralRubric(input: EvaluateStructuralRubricInput): 
   const majorsBeforeBudget = majors.length - (goals ? missingCount : 0);
   const budget = evaluateCostBudget(problem, graph, locale);
   if (budget) {
-    budget.issues.forEach((item, i) => {
+    budget.issues.forEach((issue, i) => {
+      const code = budget.codes[i]!;
+      const item = { ...issue, code };
       if (item.severity === 'blocker') blockers.push(item);
       else majors.push(item);
-      const code = budget.codes[i]!;
       if (!codes.includes(code)) codes.push(code);
     });
   }

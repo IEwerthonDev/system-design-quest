@@ -33,10 +33,12 @@ export interface FeedbackItem {
   whyItMatters: string;
   severity?: 'blocker' | 'major' | 'minor';
   relatedComponents?: string[];
-  /** AI items (AD-132): ids of the components or connections the item is about. */
+  /** AI items (AD-132) and engine items with a place on the drawing (AD-135): ids of the components or connections the item is about. */
   nodeIds?: string[];
   /** AI items (AD-132): the number or engine finding the item rests on. */
   evidence?: string;
+  /** Engine items: stable key of the finding (rule, path finding, goal), the same in every locale (AD-135). */
+  code?: string;
 }
 
 export interface ReqCoverageItem {
