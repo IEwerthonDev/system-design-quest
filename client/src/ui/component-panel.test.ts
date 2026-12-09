@@ -175,7 +175,8 @@ describe('Carga button in the dock (C4)', () => {
     multiplier = 1.5;
     pop.sync();
     expect(life.dataset.state).toBe('mid');
-    expect(life.textContent).toMatch(/80/);
+    expect(life.querySelector('.sdq-load__say')!.textContent).toMatch(/^(segura 80\u00a0%|holds 80%)$/);
+    expect(life.querySelector('.sdq-load__pct')!.textContent).toMatch(/^80(\u00a0%|%)$/);
     expect(btn.textContent).toMatch(/15[.,]000 RPS/);
     expect(btn.textContent).toContain('×1');
     multiplier = 1;

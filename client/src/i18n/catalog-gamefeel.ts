@@ -1,8 +1,8 @@
 /* Game feel (AD-114): the mission opens in the drawing, planning is a bonus star, the horde bar in the dock. */
 export const GAMEFEEL_UI_PT_BR: Record<string, string> = {
-  'hud.holds': 'segura {pct} %',
+  'hud.holds': 'segura {pct}\u00a0%',
   'hud.holdsAll': 'segura a horda inteira',
-  'hud.holds.short': '{pct} %',
+  'hud.holds.short': '{pct}\u00a0%',
   'hud.holdsAria': 'O desenho segura {held}, {pct} % da horda',
   'plan.star.title': 'Planejamento: contas certas e requisitos cumpridos',
   'plan.card.title': 'Bônus: planejar antes',
@@ -11,9 +11,9 @@ export const GAMEFEEL_UI_PT_BR: Record<string, string> = {
   'plan.card.again': 'Rever planejamento',
   'plan.card.done': 'Contas feitas',
   'combat.title': 'O sistema está caindo',
-  'combat.body': 'A horda chegou e o desenho segura só {pct} % dela. Conserte com a horda rolando: as metas na esquerda mostram por onde começar.',
+  'combat.body': 'A horda chegou e o desenho segura só {pct}\u00a0% dela. Conserte com a horda rolando: as metas na esquerda mostram por onde começar.',
   'combat.bodyEmpty': 'Monte o caminho do pedido e solte a horda pra ver quanto ele aguenta. As metas na esquerda mostram por onde começar.',
-  'combat.bodyPhone': 'A horda chegou e o desenho segura só {pct} % dela. Conserte com a horda rolando: a aba Missão mostra por onde começar.',
+  'combat.bodyPhone': 'A horda chegou e o desenho segura só {pct}\u00a0% dela. Conserte com a horda rolando: a aba Missão mostra por onde começar.',
   'combat.bodyEmptyPhone': 'Monte o caminho do pedido e solte a horda pra ver quanto ele aguenta. A aba Missão mostra por onde começar.',
   'combat.close': 'Bora',
   'node.hp': 'Vida {n} %',
