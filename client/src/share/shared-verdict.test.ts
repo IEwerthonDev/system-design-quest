@@ -102,6 +102,27 @@ describe('bloco do veredito no link (AD-135)', () => {
     view.destroy();
   });
 
+  it('peça destacada já visível fora do painel: a câmera não se mexe; escondida sob o painel: leva ao meio', () => {
+    const verdict = computeShareVerdict('url-shortener', graph, at)!;
+    const { view, all, calls, q } = mount(mission, verdict);
+    const piece = document.createElement('div');
+    piece.className = 'sdq-node sdq-node--flagged';
+    document.body.append(piece);
+    const rect = (left: number, top: number, w: number, h: number) => ({ left, top, right: left + w, bottom: top + h, width: w, height: h, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    const panel = q('shared-view')!;
+    panel.getBoundingClientRect = () => rect(0, 0, 380, 600);
+    panel.getClientRects = () => [rect(0, 0, 380, 600)] as unknown as DOMRectList;
+    const target = all('shared-verdict-finding').find((el) => el instanceof HTMLButtonElement)!;
+    piece.getBoundingClientRect = () => rect(600, 200, 100, 80);
+    target.click();
+    expect(calls.some((c) => c.startsWith('reveal:'))).toBe(false);
+    target.click();
+    piece.getBoundingClientRect = () => rect(200, 200, 100, 80);
+    target.click();
+    expect(calls).toContain('reveal:42');
+    view.destroy();
+  });
+
   it('no celular começa numa linha recolhida; tocar abre e reenquadra o desenho', () => {
     setPhone(true);
     const { view, q, calls } = mount(lab, computeShareVerdict(SANDBOX_PROBLEM_ID, graph, at)!);

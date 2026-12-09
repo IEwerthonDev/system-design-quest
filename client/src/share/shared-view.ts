@@ -104,6 +104,20 @@ export interface SharedView {
   destroy(): void;
 }
 
+/** As peças destacadas estão inteiras na tela e fora dos painéis (`data-canvas-occluder`)? */
+function flaggedInView(): boolean {
+  const flagged = [...document.querySelectorAll<HTMLElement>('.sdq-node--flagged')];
+  if (flagged.length === 0) return false;
+  const panels = [...document.querySelectorAll<HTMLElement>('[data-canvas-occluder]')]
+    .filter((el) => !el.hidden && el.getClientRects().length > 0)
+    .map((el) => el.getBoundingClientRect());
+  return flagged.every((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight) return false;
+    return !panels.some((p) => r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top);
+  });
+}
+
 /** Celular (em pé ou deitado): o painel e o leitor são folhas e não cabem juntos. */
 const PHONE_QUERY = '(max-width: 599px), (max-height: 499px)';
 const isPhone = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches;
@@ -332,8 +346,10 @@ export function mountSharedView(container: HTMLElement, options: SharedViewOptio
         onFlag: (ids) => {
           flaggedIds = ids;
           const center = canvas?.setFlaggedNodes?.(ids) ?? null;
-          /* fora do celular leva as peças ao meio da área livre; no celular o desenho inteiro já está acima da folha */
-          if (center && !isPhone()) canvas?.revealPoint?.(center);
+          /* fora do celular, só mexe na câmera se a peça estiver escondida (fora da tela ou sob um painel): com o
+             desenho já enquadrado, centralizar empurrava o resto para baixo do painel; no celular o desenho inteiro
+             já está acima da folha */
+          if (center && !isPhone() && !flaggedInView()) canvas?.revealPoint?.(center);
         },
         onResize: () => {
           frame();
