@@ -67,7 +67,7 @@ tools/load/      # harness local e teste de carga
 - [Design: o grimório arcano](docs/design/DESIGN.md) e [marca](docs/design/MARCA.md)
 - [Missões v2](docs/design/MISSOES-V2.md) · [Balanceamento](docs/design/BALANCEAMENTO.md)
 - [Cofre da chave de IA](docs/SECURITY-KEY-VAULT.md)
-- [Decisões do projeto](.specs/STATE.md) · [Guia para agentes](AGENTS.md)
+- [Decisões do projeto](.specs/ADS.md) · [Guia para agentes](AGENTS.md)
 - [Termos de uso](https://systems-grimoire.vercel.app/termos) · [Privacidade](https://systems-grimoire.vercel.app/privacidade)
 
 ## Licença

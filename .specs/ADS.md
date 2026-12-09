@@ -1,0 +1,106 @@
+# Systems Grimoire — decisões ativas (ADs)
+
+Cada AD ativa é uma restrição. Uma linha por AD: a regra e onde ela é imposta. O texto completo de cada uma (e o porquê) está em [`history/STATE-ate-AD-127.md`](history/STATE-ate-AD-127.md); comentários de código que citam "STATE" apontam para lá.
+Próxima AD: AD-128. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
+
+## Arquitetura e processo
+
+- AD-001 — Monorepo Nx: `client/` e `server/` dependem só de `libs/shared/`; shared não depende de ninguém (`eslint.config.mjs` `@nx/enforce-module-boundaries` + tags `scope:*`; `libs/shared/src/lint/boundaries.lint.test.ts`).
+- AD-003 — UI em DOM vanilla, sem framework (`client/src`).
+- AD-004 — O desenho é o `ArchitectureGraph` serializável em JSON; salvar, juiz, replay e link usam ele (`libs/shared/src/schema/architecture-graph.ts`).
+- AD-010 — Testes: lógica em Vitest; canvas e telas assertam estado via `window.__GAME_STATE__` (`client/src/test-hook.ts`, `e2e/`).
+- AD-012 — `main` = produção; não há branches de feature, os commits vão direto em `main` (Vercel Git integration).
+- AD-013 — Newbie-friendly é pilar de produto, não polish (julgamento; `docs/NEWBIE-FRIENDLY.md`).
+- AD-018 — Canvas = cartões DOM + arestas SVG sobre grade blueprint, pan/zoom no mundo (`client/src/blueprint/`). Sem 3D/WebGL.
+- AD-020 — Simulação determinística no cliente; `libs/shared` sem relógio, sorteio, browser nem node (`eslint.config.mjs` regra de pureza; `libs/shared/src/lint/purity.lint.test.ts`).
+- AD-024 — Bilíngue PT-BR/EN em UI, missões e juiz; padrão `pt-BR` em `sdq-locale`; jargão fica em inglês (`client/src/i18n/locale.ts`; paridade em `client/src/i18n/t.test.ts`).
+- AD-025 — Hobby: Vite estático + funções finas `api/*.js` (auth, cron, judge, mentor, progress, rogue, sessions, share), no máximo 12; KV com fallback `localStorage` (`server/src/vercel/functions-budget.test.ts`).
+- AD-026 — Jogar como convidado é livre; gravar no servidor exige sessão Google + apelido único (`server/src/auth`).
+- AD-042 — A chave de IA do jogador fica no browser e vai direto ao provedor; o prompt do mentor mora em `libs/shared` (`libs/shared/src/mentor`).
+- AD-044 — Rota que responde 500/503 por falha de KV/auth loga uma linha JSON (`route`, `errorName`, `errorMessage`) e nada mais; 4xx não loga (`server/src/observability/route-error-log.test.ts`).
+- AD-061 — `/` é a landing pré-renderizada; JS de entrada ≤ 35 KB gzip; o jogo entra por `import()` em `/play` (`scripts/check-landing-budget.mjs` no CI; rotas em `client/src/routing/routes.test.ts`; fatos em `client/src/landing/facts.test.ts`).
+- AD-090 — Telemetria custom desligada (`VITE_ANALYTICS_CUSTOM_EVENTS`) até decisão do autor; `track()` tira dados pessoais.
+
+## Motor de simulação
+
+- AD-040 — Simulação por fluxo de requisição (tempo de serviço, filas M/M/c, cache-aside, percentis de latência e disponibilidade por caminho) (`libs/shared/src/simulation`).
+- AD-041 — Caos muda o sistema, nunca a nota: o motor deriva a disponibilidade do que o evento faz (`libs/shared/src/resilience`).
+- AD-043 — `findHeadroom` acha a carga em que o primeiro nó satura, ignorando caos (`simulation/headroom.test.ts`).
+- AD-045 — Uma fonte de carga: `rps` + `readRatio`, toda mudança passa por `applySimulationChange`; slider log 100–1M (`schema/normalize-graph.ts`, `simulation/traffic-scale.ts`).
+- AD-046 — `maxRpsPerReplica` é a capacidade literal de uma réplica (hoje derivada de vCPU, AD-080).
+- AD-063 — Regras do motor fixadas pelas missões (cache fora = miss, excedente 429 fora do SLI, fan-out, fluxos, conexões WS, write-through × write-around) (`missions/fichas/reference-designs.test.ts`).
+- AD-064 — Preços por requisição em `component-profiles.ts`; nenhum LB/Gateway/DNS/CDN acima de 50 % da conta do ótimo (`reference-designs.test.ts`).
+- AD-080 — Realismo: retry conserva requisição, Lei de Little em todo nó, hit rate e RPS/réplica são resultado, nada cria capacidade de graça; `normalizeGraph` não migra desenho antigo (`simulation/{littles-law,retry-conservation,cache-hit-rate,capacity-laws}.test.ts`).
+- AD-081 — Desastres e maldições com o mecanismo real (zona = ⌈n/3⌉, OOM em serra, corrupção só com backup/PITR, leitura velha como dano próprio) (`libs/shared/src/rogue/effects.ts`).
+- AD-082 — Bênçãos com o mecanismo real (contrapressão = 429, disjuntor só serve leitura do cache, autoscaling atrasa uma onda) (`rogue/boon-effects.ts`).
+- AD-085 — Disponibilidade de regime vem da redundância: sem réplica nunca chega a 99,9 % (`simulation/steady-state-availability.test.ts`).
+
+## Missões, juiz e progresso
+
+- AD-006 — Dois juízes de IA (rigor × pragmatismo); a nota usa o menor dos dois, combinado com a rubrica (AD-070) (`server/src/judge/dual-judge.test.ts`).
+- AD-007 — Requisitos são escolhidos pelo jogador (chips + texto livre), agora como contrato opcional depois do desenho (AD-068, AD-114).
+- AD-014 — Trilha linear F1 Encurtador → F2 API que aguenta picos → M1 Chat → M2 Feed → D1 Entregas; F1 é o tutorial guiado.
+- AD-015 — Dificuldades `easy`/`medium`/`hard`; catálogo de 5 missões (AD-062).
+- AD-016 — Veredito: PASS = nota ≥ 80 e nenhum bloqueador crítico; PARTIAL = ≥ 70 sem bloqueador; senão FAIL; canvas vazio = FAIL sem IA (`libs/shared/src/judge/apply-verdict.ts`).
+- AD-017 — Tiers de componentes 1–3 (15/25/36 tipos); não há tier GLB (`libs/shared/src/catalog/component-catalog.ts`).
+- AD-019 — O grafo julgado inclui réplicas, config tipado, notas de implementação e simulação (AD-028/029/030 ampliam os configs).
+- AD-027 — Juiz estrutural primeiro: a rubrica determinística roda antes da IA e a IA não limpa bloqueador estrutural (`server/src/judge/mission-score-regression.test.ts`).
+- AD-028 — Configs que importam para escala (cache, CDN/TTL, SQL, MQ, WS, LB) mexem na simulação e na rubrica.
+- AD-029 — `accessPattern` e `topologyRole` em SQL/NoSQL; trocar idioma atualiza o canvas.
+- AD-030 — Configs profundos por tipo; não dão ponto por existir (sem `detailBonus`, AD-070).
+- AD-031 — Carga absoluta em `SimulationSettings`; achados de topologia via `analyzeTopology` (`simulation/analyze-topology.test.ts`).
+- AD-032 — Modo Laboratório (`sandbox`, problema `__sandbox__`) sem briefing nem requisitos.
+- AD-033 — Mentor sob pedido via `POST /api/mentor` (avaliar, dica, gargalos, melhorar, faltando), mock a partir dos achados; não existe na Entrevista.
+- AD-034 — Validade de ligação (`assessConnectionPair` ok/warn/invalid; inválida é bloqueada) e achados sempre ligados.
+- AD-036 — Cobertura de requisitos vem do grafo e do motor; a IA só rebaixa, nunca inventa `covered` (`libs/shared/src/judge/requirement-coverage.test.ts`).
+- AD-037 — Caos nos modos de design: uma falha por vez, estado só em `__GAME_STATE__`; caos empilhado só no Ultimato (AD-057).
+- AD-051 — Teto de custo por missão (`costBudget`): hard = bloqueador, soft = penalidade; a IA não limpa nenhum dos dois (`judge/evaluate-cost-budget.test.ts`).
+- AD-052 — Versões do desenho em `localStorage` (≤ 12 por missão) e comparação na mesma carga (`compare/compare-designs.test.ts`).
+- AD-053 — XP e conquistas derivam dos melhores registros por funções puras; o servidor funde com max/união e nunca confia em total do cliente (`libs/shared/src/progress`).
+- AD-054 — Incidente em relógio de jogo injetado, nota S–D e postmortem por rubrica determinística; o mentor nunca muda a nota (`incident/incident.test.ts`).
+- AD-062 — 5 missões v2 com metas por predicado sobre grafo e motor (nunca IA); referências ótimo/ok/ruim fixadas (`missions/fichas/reference-designs.test.ts`).
+- AD-066 — Sem Speedrun: modo `interview` de 45 min sem ranking; `GameMode = study | interview | sandbox` (+ `rogue`); `/api/leaderboard*` responde 410.
+- AD-067 — Selo único `isSealed` (PASS, nota ≥ 80, objetivo + todas as metas no mesmo envio) para resultado, Quadro, trilha e conquistas (`progress/seal.test.ts`). Ultimato aberto desde o início.
+- AD-068 — Requisitos viram contrato com prova determinística e pegadinhas fora de escopo (`contract/requirement-contract.test.ts`).
+- AD-069 — Na missão a carga é a da ficha (`lockSimulationToMission`); só no Laboratório ela é livre (`contract/mission-load-facts.test.ts`).
+- AD-070 — Juiz com um critério só (`combineJudgeScore`); o que o jogador digita vai em bloco `PLAYER_DATA` que não dá ordens (`judge/combine-score.test.ts`, `server/src/judge/dual-judge.test.ts`).
+- AD-084 — Referências e tetos re-medidos depois do passe de realismo (`reference-designs.test.ts`).
+- AD-090 — Diagnóstico do dia confere o conserto; armadilhas das fichas têm predicado; o Arquivo saiu do Quadro.
+- AD-114 — Prática abre no canvas; planejar é bônus que só soma (`max(design, 75 % design + 25 % contrato)`); Entrevista mantém a ordem clássica.
+- AD-116 — Runas se desbloqueiam pela trilha (`missions/rune-unlocks.test.ts`); vida nos nós (`nodeHealth`); dano flutuante só com movimento.
+- AD-117 — D1 tem o chefe Black Friday, apresentação sobre o mesmo motor; nota, metas e selo não mudam (`missions/boss.test.ts`).
+- AD-119 — Selar abre a tela de vitória com espólio derivado do progresso, sem economia nova (`progress/victory-loot.test.ts`).
+- AD-120 — A home `/play` mostra a horda contra um desenho real; motor fora do quadro de animação (`missions/horde-showcase.test.ts`).
+- AD-124 — Veredito e vitória mostram o mesmo XP (`progress/submission-xp.test.ts`).
+
+## Ultimato
+
+- AD-057 — Caos empilhado só no Ultimato; domínio em `libs/shared/src/rogue`.
+- AD-058 — Ranking por replay: o servidor reexecuta o log e ignora `score` do cliente; 401/413/422/429/503 (`server/src/rogue/http.test.ts`, `rogue/replay.test.ts`).
+- AD-059 — Bênçãos: só no fim das rodadas 3/5/7/9, ganho medido na próxima onda (`rogue/boon-offer.ts`).
+- AD-065 — Telas do Ultimato nunca tocam o reducer; só `client/src/rogue/rogue-controller.ts`; tudo atrás de `VITE_ULTIMATUM_ENABLED`.
+- AD-083 — Ruleset `v3` é o único (o `v2` saiu na AD-110 sem compat); depois do lançamento, mudança que mexe em onda exige ruleset novo (`libs/shared/src/rogue/rules.ts`).
+- AD-110 — Onda ao vivo: consertos no segundo de jogo entram no log; velocidade e pausa nunca entram (`libs/shared/src/rogue/live-wave.test.ts`).
+- AD-111 — Botão único de tempo (Iniciar onda / Acelerar / Velocidade normal) e pausa separada; atalhos V e P.
+- AD-112 — Editar durante a onda; posição, nome e notas não contam como conserto.
+- AD-113 — Balanceamento da onda medido pelos bots (`scripts/rogue-sim.ts` → `docs/design/ROGUE-BALANCE.md`).
+
+## Interface, efeitos e telas
+
+- AD-047 — Tokens `--g-*` do Grimório, fontes Google, uma cor por categoria derivada de `CATEGORY_RARITY`.
+- AD-048 — Canvas em slots: nada persistente flutua sobre o desenho (sem pilha de FABs); painéis em abas.
+- AD-049 — Entrada: landing só sem `sdq-intro-seen`; números da landing vêm do motor, nunca digitados.
+- AD-050 — Resultado é tela cheia com salvar embutido, não modal.
+- AD-055 — Zoom semântico abaixo de 60 %; aba Componente só com seleção.
+- AD-056 — Canvas v2 "mundo em cima, mão embaixo" (`docs/design/CANVAS-V2.md`).
+- AD-060 — Celular: em pé mão embaixo, deitado mão nas laterais; 0 rolagem horizontal, 0 alvo < 44 px, 0 texto < 12 px; girar sem recarregar (`e2e/mobile.spec.ts`).
+- AD-071 — Código de jogo nunca desenha efeito: publica no fx-bus e o `EffectsDirector` toca; mesma informação com movimento reduzido (`client/src/vfx/effects-director.test.ts`).
+- AD-100 — Uma ficha de runa por tipo, PT e EN com a mesma estrutura, números vindos do motor; o glossário não é redefinido (`client/src/runes/sheets.test.ts`, `client/src/runes/terms.test.ts`).
+- AD-115, AD-118, AD-121, AD-122, AD-123 — Acertos de celular/produção; os limites viram e2e (`e2e/canvas-overlays.mobile.spec.ts`, `boss.mobile`, `home-arena.mobile`, `victory.mobile`) e `percentText` junta número e % (`libs/shared/src/i18n/percent.test.ts`). AD-122 também criou `npm run gate` com typecheck.
+- AD-125 — Link curto `/d/<slug>` com prévia PNG; `parseSharePublish` valida tudo; desenho ≤ 64 KB (`share/shared-design.test.ts`, `server/src/vercel/api-share.test.ts`).
+- AD-126 — Notas no canvas nunca entram no grafo; simulação e juiz só veem o grafo (`share/canvas-notes.test.ts`).
+- AD-127 — Convite "me segue no X" no máximo uma vez por dia, nunca depois de seguir, nunca por cima de outro diálogo (`client/src/follow-x/follow-x.test.ts`, `e2e/follow-x.spec.ts`).
+
+## Fora do índice (superseded)
+
+AD-002, AD-008, AD-009 → AD-018 · AD-005 → AD-066 · AD-011 → AD-024 · AD-021 → AD-026 · AD-022 → AD-025 · AD-023, AD-035, AD-038, AD-039 → AD-048 e AD-060 (FABs, gaveta e Quick Chaos fixo saíram do canvas) · tiers de tráfego 1–5 da AD-040 → AD-045 · ruleset `v2` da AD-057/AD-083 → `v3` da AD-110. Números AD-072..079, AD-086..089, AD-091..099, AD-101..109 não foram usados.

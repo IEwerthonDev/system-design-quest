@@ -2,7 +2,7 @@
 
 Repositório: https://github.com/IEwerthonDev/systems-grimoire · Produção: https://systems-grimoire.vercel.app
 
-Este documento descreve o projeto como ele está no código hoje. Cada afirmação aponta para o arquivo onde dá para conferir. As decisões de arquitetura têm número (`AD-NNN`) e moram em [`.specs/STATE.md`](../.specs/STATE.md); quando uma escolha tem AD, ela aparece citada.
+Este documento descreve o projeto como ele está no código hoje. Cada afirmação aponta para o arquivo onde dá para conferir. As decisões de arquitetura têm número (`AD-NNN`) e têm índice das ativas em [`.specs/ADS.md`](../.specs/ADS.md) e texto completo em [`.specs/history/STATE-ate-AD-127.md`](../.specs/history/STATE-ate-AD-127.md); quando uma escolha tem AD, ela aparece citada.
 
 Sumário
 
@@ -245,7 +245,7 @@ Versões de `package.json` (faixa declarada) e, entre parênteses, a instalada p
 ├── scripts/                 # vercel-build.sh, rogue-sim.ts (bots de balanceamento)
 ├── tools/load/              # harness e teste de carga local
 ├── docs/                    # design, missões, balanceamento, lançamento, segurança
-└── .specs/                  # specs por feature e STATE.md (decisões)
+└── .specs/                  # specs por feature, ADS.md (índice de decisões) e STATE.md
 ```
 
 ### 4.1 As três camadas
@@ -456,7 +456,7 @@ Balanceamento: `scripts/rogue-sim.ts` roda bots (`idle`, `greedy`, `cache-first`
 
 ## 9. Qualidade e boas práticas
 
-**Spec-driven.** Cada feature passa por `spec.md` → `design.md` (quando grande) → `tasks.md` em `.specs/features/<feature>/` (29 pastas hoje), com verificação por um agente diferente do autor (`AGENTS.md`). Decisões que viram restrição entram como `AD-NNN` em `.specs/STATE.md` (83 números distintos citados), com status (`active`, `superseded by`, emendas). Uma AD nova diz qual antiga ela emenda ou substitui.
+**Spec-driven.** Cada feature passa por `spec.md` → `design.md` (quando grande) → `tasks.md` em `.specs/features/<feature>/` (29 pastas hoje; histórico, as ADs mais novas não têm pasta). Decisões que viram restrição entram como `AD-NNN` no índice `.specs/ADS.md` (uma linha com a regra e onde ela é imposta); o texto das AD-001 a AD-127 está em `.specs/history/STATE-ate-AD-127.md` (83 números distintos citados), com status (`active`, `superseded by`, emendas). Uma AD nova diz qual antiga ela emenda ou substitui.
 
 **Commits atômicos.** Um commit por tarefa, mensagem em PT-BR, `main` = produção, trabalho em `feature/<slug>` (AD-012).
 
@@ -547,7 +547,7 @@ Detalhados em `docs/LANCAMENTO.md` §1 (conferidos em 5/12/2026): 1 milhão de i
 
 ## 11. Decisões e trade-offs
 
-As que mais ensinam, em uma linha cada. O texto completo está em `.specs/STATE.md`.
+As que mais ensinam, em uma linha cada. O texto completo está em `.specs/history/STATE-ate-AD-127.md`; o índice das ativas, em `.specs/ADS.md`.
 
 | AD | Decisão | Trade-off |
 |---|---|---|
@@ -609,4 +609,4 @@ Mais 2.800 linhas de CSS em `client/src`.
 | Conquistas | 23 | `ACHIEVEMENT_IDS` |
 | Eventos de caos | 18 (7 no Caos rápido) | `listChaosEvents()`, `QUICK_CHAOS_IDS` |
 | Funções serverless | 7 | `api/` |
-| Decisões registradas | 83 números de AD | `.specs/STATE.md` |
+| Decisões registradas | 83 números de AD | `.specs/ADS.md` (índice) e `.specs/history/STATE-ate-AD-127.md` |
