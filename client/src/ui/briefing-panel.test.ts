@@ -29,7 +29,7 @@ describe('briefing panel', () => {
     expect(container.querySelector('[data-testid="briefing-budget"]')?.textContent).toContain('$1.700/mês');
     expect(container.querySelector('[data-testid="briefing-budget-rule"]')?.textContent).toContain('2.200 RPS');
     expect(container.querySelector('[data-testid="briefing-budget-rule"]')?.textContent).toContain('reprovado');
-    panel.render(localizeProblem(URL_SHORTENER, 'pt-BR'));
+    panel.render(localizeProblem({ ...URL_SHORTENER, costBudget: undefined }, 'pt-BR'));
     expect(container.querySelector('[data-testid="briefing-budget"]')).toBeNull();
     expect(container.querySelector<HTMLElement>('[data-testid="briefing-reward"]')!.hidden).toBe(true);
   });

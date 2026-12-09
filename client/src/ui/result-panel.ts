@@ -117,6 +117,7 @@ function injectResultStyles(root: HTMLElement): void {
     .sdq-result__badge--fail, .sdq-result__header[data-verdict="FAIL"] { color: var(--g-hot); }
     [data-testid="result-score"] { font: 600 40px/1 var(--g-font-mono); color: var(--g-bone); }
     .sdq-result__score-label { font-size: 18px; color: var(--g-dust); margin-left: 2px; }
+    .sdq-result__judge-version { font: 400 12px/1.2 var(--g-font-mono); color: var(--g-dust); }
     .sdq-result__summary { margin: 0; font-size: 17px; line-height: 1.5; }
     .sdq-result__quote-by { margin: -10px 0 0; color: var(--g-dust); font-size: 13px; }
     .sdq-result__nav {
@@ -430,7 +431,10 @@ export function mountResultPanel(
   badge.setAttribute('data-testid', 'result-verdict-badge');
   const score = document.createElement('div');
   score.setAttribute('data-testid', 'result-score');
-  verdictBox.append(badge, score);
+  const judgeVersion = document.createElement('span');
+  judgeVersion.className = 'sdq-result__judge-version';
+  judgeVersion.setAttribute('data-testid', 'result-judge-version');
+  verdictBox.append(badge, score, judgeVersion);
   header.append(seal, verdictBox);
 
   const summary = document.createElement('p');
@@ -606,6 +610,10 @@ export function mountResultPanel(
     scoreLabel.className = 'sdq-result__score-label';
     scoreLabel.textContent = '/100';
     score.replaceChildren(scoreValue, scoreLabel);
+    // AD-129: which criterion gave this score; results saved before v2 have no version and keep their score.
+    const version = currentResult.judgeVersion;
+    judgeVersion.textContent = version ? tReplace('result.judgeVersion', { n: version }) : t('result.judgeVersionLegacy');
+    judgeVersion.dataset.version = String(version ?? 1);
     summary.textContent = getCollapsedSummary(currentResult);
     const nextStepLabel = document.createElement('span');
     nextStepLabel.className = 'sdq-result__next-step-label';

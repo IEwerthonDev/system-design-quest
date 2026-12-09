@@ -123,6 +123,7 @@ export const M1_PROBLEM: ProblemDefinition = {
     structuralDepth: 'deep',
     antiPatterns: [
       { code: 'no-persistent-connection', requiredAnyOf: ['websocket_gateway'], severity: 'major', messageKey: 'chat.no_persistent_connection' },
+      { code: 'pubsub-off-route', requiredPath: { from: 'pub_sub', to: 'websocket_gateway' }, severity: 'major', messageKey: 'chat.pubsub_off_route' },
       { code: 'history-in-sql', forbiddenType: 'sql_db', unlessAnyOf: ['nosql_db'], severity: 'major', messageKey: 'chat.history_in_sql' },
     ],
     configRules: [{ code: 'history-unpartitioned', componentType: 'nosql_db', minShardCount: 2, severity: 'major', messageKey: 'chat.history_unpartitioned' }],

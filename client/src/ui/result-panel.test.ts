@@ -65,6 +65,18 @@ describe('result panel', () => {
     document.getElementById('sdq-result-styles')?.remove();
   });
 
+  it('shows the judge version discreetly; results without one are v1 (AD-129)', () => {
+    mountResultPanel(container, { ...sampleResult, judgeVersion: 2 }, {});
+    const tag = container.querySelector<HTMLElement>('[data-testid="result-judge-version"]')!;
+    expect(tag.dataset.version).toBe('2');
+    expect(tag.textContent).toMatch(/v2/);
+    container.replaceChildren();
+    mountResultPanel(container, sampleResult, {});
+    const legacy = container.querySelector<HTMLElement>('[data-testid="result-judge-version"]')!;
+    expect(legacy.dataset.version).toBe('1');
+    expect(legacy.textContent).toMatch(/v1/);
+  });
+
   it('leaves the budget slot empty on quests without a cap', () => {
     mountResultPanel(container, sampleResult, {});
     expect(container.querySelector('[data-testid="result-budget"]')!.childElementCount).toBe(0);

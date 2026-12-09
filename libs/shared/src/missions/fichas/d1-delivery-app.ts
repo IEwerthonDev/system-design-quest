@@ -168,10 +168,10 @@ export const D1_PROBLEM: ProblemDefinition = {
     ],
     structuralDepth: 'deep',
     antiPatterns: [
-      { code: 'positions-in-sql', forbiddenType: 'sql_db', unlessAnyOf: ['cache_redis'], severity: 'blocker', messageKey: 'delivery.positions_in_sql' },
+      { code: 'positions-in-sql', forbiddenPath: { from: CLIENT, to: 'sql_db', flow: 'position' }, severity: 'blocker', messageKey: 'delivery.positions_in_sql' },
       { code: 'no-persistent-connection', requiredAnyOf: ['websocket_gateway'], severity: 'major', messageKey: 'delivery.no_persistent_connection' },
     ],
-    configRules: [{ code: 'payments-durable-queue', componentType: 'message_queue', requireMqDurability: 'disk', severity: 'major', messageKey: 'delivery.durable_queue' }],
+    configRules: [{ code: 'payments-durable-queue', componentType: ['message_queue', 'kafka'], requireMqDurability: 'disk', severity: 'major', messageKey: 'delivery.durable_queue' }],
     scaleChecklist: {
       en: ['~25,000 positions/s against ~1,800 order events/s: two flows with different rules.', '25,000 writes/s would need ~20 SQL primaries; one in-memory geo index holds it.'],
       'pt-BR': ['~25.000 posições/s contra ~1.800 eventos de pedido/s: dois fluxos com regras diferentes.', '25.000 escritas/s pediriam ~20 primários SQL; um índice geográfico em memória segura.'],

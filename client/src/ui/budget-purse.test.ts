@@ -12,7 +12,7 @@ describe('budget purse (F1 AC7)', () => {
 
   it('stays hidden when the quest has no cap', () => {
     const purse = mountBudgetPurse(host);
-    purse.update(evaluateCostBudget(getProblem('url-shortener')!, BUDGET_REFERENCE_GRAPHS['pastebin']!, 'pt-BR'), 'pt-BR');
+    purse.update(evaluateCostBudget({ ...getProblem('url-shortener')!, costBudget: undefined }, BUDGET_REFERENCE_GRAPHS['pastebin']!, 'pt-BR'), 'pt-BR');
     expect(purse.root.hidden).toBe(true);
   });
 

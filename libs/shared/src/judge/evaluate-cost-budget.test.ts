@@ -22,7 +22,8 @@ function referenceCost(problem: Problem, graph: ArchitectureGraph): number {
 
 describe('evaluateCostBudget (AD-051)', () => {
   it('returns null for quests without a cap', () => {
-    expect(evaluateCostBudget(getProblem('url-shortener')!, reference, 'pt-BR')).toBeNull();
+    const noCap = { ...getProblem('url-shortener')!, costBudget: undefined };
+    expect(evaluateCostBudget(noCap, reference, 'pt-BR')).toBeNull();
   });
 
   it('AC1: cost under the cap with capacity → no issue, status under or near', () => {

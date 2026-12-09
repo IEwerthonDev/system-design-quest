@@ -125,7 +125,8 @@ export const F2_PROBLEM: ProblemDefinition = {
     ],
     structuralDepth: 'deep',
     antiPatterns: [
-      { code: 'limiter-without-counter', forbiddenType: 'rate_limiter', unlessAnyOf: ['cache_redis'], severity: 'major', messageKey: 'rate_limiter.no_shared_counter' },
+      { code: 'limiter-without-counter', requiredPath: { from: 'rate_limiter', to: 'cache_redis', direct: true }, severity: 'major', messageKey: 'rate_limiter.no_shared_counter' },
+      { code: 'limiter-off-path', requiredPath: { from: ['client_web', 'client_mobile'], to: 'app_server', through: 'rate_limiter' }, severity: 'blocker', messageKey: 'rate_limiter.limiter_off_path' },
     ],
     scaleChecklist: {
       en: ['5,000 req/s at base, 20,000 at the ×4 peak: the excess from abusive keys is shed with 429.', '~500 MB of counters (10 million keys × 50 B): memory is easy, one shared number is the hard part.'],

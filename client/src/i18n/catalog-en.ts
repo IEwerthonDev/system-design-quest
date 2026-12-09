@@ -749,6 +749,8 @@ export type UiStringKey =
   | 'result.nav.library'
   | 'result.nav.sessions'
   | 'result.saved'
+  | 'result.judgeVersion'
+  | 'result.judgeVersionLegacy'
   | 'result.tab.summary'
   | 'result.tab.critical'
   | 'result.tab.improvements'
@@ -1355,6 +1357,8 @@ export const CATALOG_EN: UiCatalog = {
   'result.nav.library': "Quest board",
   'result.nav.sessions': "My sessions",
   'result.saved': "Saved to your sessions.",
+  'result.judgeVersion': 'Judge v{n}',
+  'result.judgeVersionLegacy': 'Judge v1 (earlier criterion)',
   'result.tab.summary': "Summary",
   'result.tab.critical': "Critical",
   'result.tab.improvements': "Improvements",

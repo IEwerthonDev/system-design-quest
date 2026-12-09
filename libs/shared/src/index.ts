@@ -186,6 +186,16 @@ export {
 export { applyVerdictRules, isBlocker } from './judge/apply-verdict';
 export { evaluateStructuralRubric } from './judge/evaluate-structural-rubric';
 export {
+  evaluateMissionGoals,
+  GOAL_SHARE,
+  GOAL_WEIGHTS,
+  JUDGE_VERSION,
+  OPEN_OBJECTIVE_CEILING,
+  OPEN_STEP_CEILING,
+  scoreWithGoals,
+  type MissionGoalsReport,
+} from './judge/mission-goals';
+export {
   BUDGET_MAX_PENALTY,
   BUDGET_NEAR_RATIO,
   evaluateCostBudget,

@@ -455,6 +455,8 @@ describe('judgeStructuralOnly', () => {
         scaleChecklistLines: ['line'],
         codes: [],
         budget: null,
+        goals: null,
+        checklistScore: 40,
       },
       input,
     );
@@ -496,7 +498,8 @@ describe('judgeStructuralOnly', () => {
       problemId: URL_SHORTENER_ID,
       requirements: {
         functional: ['Usuário pode encurtar uma URL longa'],
-        nonFunctional: ['Disponibilidade de 99,9% para operações de leitura'],
+        // AD-129: the good graph now holds 99.9 % for real; five nines it does not.
+        nonFunctional: ['Disponibilidade de 99,999%'],
       },
       graph: getGoldenGraph('good'),
       mode: 'study',
@@ -571,7 +574,7 @@ describe('judgeSubmission', () => {
     const result = await judgeSubmission(
       makeInput(getGoldenGraph('good'), {
         functional: ['Gerar link curto'],
-        nonFunctional: ['Alta disponibilidade'],
+        nonFunctional: ['Disponibilidade de 99,999%'],
       }),
       client,
     );
@@ -583,7 +586,7 @@ describe('judgeSubmission', () => {
         status: 'covered',
       }),
       expect.objectContaining({
-        requirement: 'Alta disponibilidade',
+        requirement: 'Disponibilidade de 99,999%',
         type: 'nonFunctional',
         status: 'missing',
       }),
@@ -665,7 +668,8 @@ describe('cost budget in the dual judge (AD-051, C5)', () => {
   });
 
   it('AC6: quests without a cap carry no budget field', () => {
-    const result = judgeStructuralOnly(makeInput(getGoldenGraph('good')));
+    // AD-130: F1 has a soft cap now; an archived quest without one still carries no budget field.
+    const result = judgeStructuralOnly({ ...makeInput(getGoldenGraph('good')), problemId: 'zoom-conference' });
     expect('budget' in result).toBe(false);
   });
 });

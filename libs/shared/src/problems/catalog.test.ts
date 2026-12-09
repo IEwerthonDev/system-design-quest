@@ -78,8 +78,17 @@ describe('catálogo v2: cinco missões (M-07)', () => {
       const r = problem.rubric;
       const types = [
         ...r.expectedComponents.flatMap((e) => e.split('|')),
-        ...(r.antiPatterns ?? []).flatMap((a) => [...(a.requiredAnyOf ?? []), ...(a.unlessAnyOf ?? []), ...(a.forbiddenType ? [a.forbiddenType] : [])]),
-        ...(r.configRules ?? []).map((c) => c.componentType),
+        ...(r.antiPatterns ?? []).flatMap((a) => {
+          const path = a.requiredPath ?? a.forbiddenPath;
+          const list = (s?: string | readonly string[]) => (s == null ? [] : typeof s === 'string' ? [s] : [...s]);
+          return [
+            ...(a.requiredAnyOf ?? []),
+            ...(a.unlessAnyOf ?? []),
+            ...(a.forbiddenType ? [a.forbiddenType] : []),
+            ...(path ? [...list(path.from), ...list(path.to), ...list(path.through)] : []),
+          ];
+        }),
+        ...(r.configRules ?? []).flatMap((c) => (typeof c.componentType === 'string' ? [c.componentType] : [...c.componentType])),
       ];
       expect(types.filter((t) => !known.has(t)), problem.id).toEqual([]);
     }

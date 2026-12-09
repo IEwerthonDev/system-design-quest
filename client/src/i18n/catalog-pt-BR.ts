@@ -502,6 +502,8 @@ export const CATALOG_PT_BR: UiCatalog = {
   'result.nav.library': "Quadro de missões",
   'result.nav.sessions': "Minhas sessões",
   'result.saved': "Salvo nas suas sessões.",
+  'result.judgeVersion': 'Juiz v{n}',
+  'result.judgeVersionLegacy': 'Juiz v1 (critério anterior)',
   'result.tab.summary': "Resumo",
   'result.tab.critical': "Críticos",
   'result.tab.improvements': "Melhorias",

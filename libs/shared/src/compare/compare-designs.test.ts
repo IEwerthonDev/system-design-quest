@@ -51,7 +51,7 @@ describe('compareDesigns (F2)', () => {
 
   it('resolves the workload: budget load, else the quest mix at the current traffic, else the slider', () => {
     expect(resolveCompareWorkload(getProblem('pastebin')!, undefined)).toEqual(getProblem('pastebin')!.costBudget!.workload);
-    const mix = resolveCompareWorkload(shortener, { running: false, speed: 1, traffic: 3, readRatio: 50 });
+    const mix = resolveCompareWorkload({ ...shortener, costBudget: undefined }, { running: false, speed: 1, traffic: 3, readRatio: 50 });
     expect(mix.readRps + mix.writeRps).toBe(8000);
     expect(mix.readRps).toBeGreaterThan(mix.writeRps * 9);
     expect(resolveCompareWorkload(undefined, { running: false, speed: 1, traffic: 1, readRatio: 80 })).toEqual({ readRps: 400, writeRps: 100 });

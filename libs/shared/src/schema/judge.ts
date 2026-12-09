@@ -66,6 +66,11 @@ export interface JudgeResult {
   budget?: JudgeBudget;
   /** Requirements contract (F1): what the player promised × what the drawing delivers; absent in the free lab. */
   contract?: ContractReport;
+  /**
+   * Version of the judge's criterion that produced this result (AD-129). Absent = v1: results saved before
+   * v2 keep their score and are never re-judged.
+   */
+  judgeVersion?: number;
 }
 
 export interface JudgeBudget {

@@ -19,7 +19,7 @@ export interface CostBudgetReport {
   bottleneckLabel: string | null;
   status: CostBudgetStatus;
   enforcement: CostBudget['enforcement'];
-  /** Soft caps only: min(20, ceil(overPct / 2)) */
+  /** Soft caps only: min(maxPenalty ?? 20, ceil(overPct / 2)) */
   penalty: number;
   /** First issue: blocker (hard over / capacity) · major (soft over) · null */
   issue: FeedbackItem | null;
@@ -153,7 +153,8 @@ export function evaluateCostBudget(problem: Problem, graph: ArchitectureGraph, l
     }
   }
 
-  const penalty = budget.enforcement === 'soft' && status === 'over' ? Math.min(BUDGET_MAX_PENALTY, Math.ceil(overPct / 2)) : 0;
+  const maxPenalty = budget.maxPenalty ?? BUDGET_MAX_PENALTY;
+  const penalty = budget.enforcement === 'soft' && status === 'over' ? Math.min(maxPenalty, Math.ceil(overPct / 2)) : 0;
   const base = {
     costUsd,
     capUsd,

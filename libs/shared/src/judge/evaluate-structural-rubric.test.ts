@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getProblem, normalizeGraph, type ArchitectureGraph } from '../index';
+import { getProblem, MISSION_FIXTURES, normalizeGraph, type ArchitectureGraph } from '../index';
 import { evaluateStructuralRubric } from './evaluate-structural-rubric';
 import { cacheFor } from '../simulation/cache-fixture';
 
@@ -7,6 +7,7 @@ function emptyGraph(): ArchitectureGraph {
   return normalizeGraph({ nodes: [], edges: [] });
 }
 
+/** The types in a chain n0 → n1 → … (AD-130: pieces with no arrows are a finding of their own). */
 function graphWithTypes(...types: string[]): ArchitectureGraph {
   return normalizeGraph({
     nodes: types.map((type, i) => ({
@@ -15,7 +16,7 @@ function graphWithTypes(...types: string[]): ArchitectureGraph {
       label: type,
       position: { x: i * 2, y: 0, z: 0 },
     })),
-    edges: [],
+    edges: types.slice(1).map((_, i) => ({ id: `e${i}`, from: `n${i}`, to: `n${i + 1}`, direction: 'forward' as const })),
   });
 }
 
@@ -144,27 +145,14 @@ describe('evaluateStructuralRubric (Deep antiPatterns + configRules)', () => {
     expect(problem).toBeDefined();
     if (!problem) return;
 
-    const types = problem.rubric.expectedComponents.map((c) => c.split('|')[0]!);
-    const lowHit = normalizeGraph({
-      nodes: types.map((type, i) => ({
-        id: `n${i}`,
-        type: type as ArchitectureGraph['nodes'][number]['type'],
-        label: type,
-        position: { x: i * 2, y: 0, z: 0 },
-        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 99, eviction: 'lru' as const, ...cacheFor(10) } } : {}),
-      })),
-      edges: [],
-    });
-    const highHit = normalizeGraph({
-      nodes: types.map((type, i) => ({
-        id: `n${i}`,
-        type: type as ArchitectureGraph['nodes'][number]['type'],
-        label: type,
-        position: { x: i * 2, y: 0, z: 0 },
-        ...(type === 'cache_redis' ? { config: { kind: 'cache' as const, hitRate: 0, eviction: 'lru' as const, ...cacheFor(95) } } : {}),
-      })),
-      edges: [],
-    });
+    // AD-129: the drawing is connected (the great reference), only the cache size changes.
+    const withCache = (hitPct: number): ArchitectureGraph => {
+      const g = structuredClone(MISSION_FIXTURES['url-shortener/great']!);
+      g.nodes = g.nodes.map((n) => (n.type === 'cache_redis' ? { ...n, config: { kind: 'cache' as const, hitRate: 0, eviction: 'lru' as const, ...cacheFor(hitPct) } } : n));
+      return normalizeGraph(g);
+    };
+    const lowHit = withCache(10);
+    const highHit = withCache(95);
 
     const lowReport = evaluateStructuralRubric({ problem, graph: lowHit, locale: 'en' });
     const highReport = evaluateStructuralRubric({ problem, graph: highHit, locale: 'en' });

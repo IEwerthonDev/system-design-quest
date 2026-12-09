@@ -336,7 +336,8 @@ describe('phase navigation', () => {
     });
 
     it('keeps the plain cost/month on quests without a cap', () => {
-      mountPhaseNavigation(container, { problemId: 'url-shortener' });
+      // AD-130: F1 gained a soft cap; an archived quest without one keeps the plain cost.
+      mountPhaseNavigation(container, { problemId: 'zoom-conference' });
       expect(container.querySelector('[data-testid="budget-purse"]')).toBeNull();
     });
 

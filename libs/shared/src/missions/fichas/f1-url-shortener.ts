@@ -1,12 +1,17 @@
 import type { ArchitectureGraph } from '../../schema/architecture-graph';
 import type { ProblemDefinition } from '../../schema/problem';
 import type { Mission, Predicate } from '../types';
-import { cache, design, e, hints, n, sql, t } from './kit';
+import { budgetLoad, cache, design, e, hints, n, sql, t } from './kit';
 
 const CLIENT = ['client_web', 'client_mobile'] as const;
 const STORE = ['sql_db', 'nosql_db'] as const;
 
-export const F1_TARGETS = { p99: 80, availability: 99.9, cheapStarUsd: 3_800 } as const;
+/**
+ * capUsd (AD-130): soft cap ≈ 1,25× the great design ($3.617), like the other missions (M-08); up to 30
+ * points off, so brute force (37× the cost) cannot PASS while a slightly pricier design loses a few.
+ */
+export const F1_TARGETS = { p99: 80, availability: 99.9, cheapStarUsd: 3_800, capUsd: 4_500, capMaxPenalty: 30 } as const;
+const F1_WORKLOAD = { totalRps: 12_800, readRatio: 91 } as const;
 
 const hold: Predicate = {
   kind: 'all',
@@ -54,6 +59,7 @@ export const F1_FIXTURES: Record<'bad' | 'ok' | 'great', ArchitectureGraph> = {
 
 export const F1_PROBLEM: ProblemDefinition = {
   id: 'url-shortener',
+  costBudget: { monthlyUsd: F1_TARGETS.capUsd, enforcement: 'soft', workload: budgetLoad(F1_WORKLOAD), maxPenalty: F1_TARGETS.capMaxPenalty },
   company: 'Escriba do Reino',
   title: 'Encurtador de links',
   difficulty: 'easy',
@@ -178,7 +184,7 @@ export const F1_MISSION: Mission = {
       ],
     },
   ],
-  workload: { totalRps: 12_800, readRatio: 91 },
+  workload: { ...F1_WORKLOAD },
   objective: {
     text: t(
       `Aguentar 12.800 RPS (91\u00a0% leitura) com p99 ≤ ${F1_TARGETS.p99} ms e disponibilidade ≥ 99,9\u00a0%.`,

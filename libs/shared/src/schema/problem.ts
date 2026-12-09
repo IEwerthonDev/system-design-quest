@@ -7,8 +7,25 @@ export type Locale = 'en' | 'pt-BR';
 
 export type StructuralDepth = 'baseline' | 'deep';
 
+/**
+ * A path on the drawing (AD-130), checked with the mission predicates `reach`/`via`: from a type to a
+ * type, optionally through a type and on one named flow of the mission load.
+ */
+export interface StructuralPathRule {
+  from: string | readonly string[];
+  to: string | readonly string[];
+  through?: string | readonly string[];
+  flow?: string;
+  /** One arrow straight from `from` to `to` (the limiter's own counter), not any path. */
+  direct?: boolean;
+}
+
 export interface StructuralAntiPattern {
   code: string;
+  /** Fires when this path does not hold; only checked when the drawing has the from/to/through types. */
+  requiredPath?: StructuralPathRule;
+  /** Fires when this path holds (e.g. positions reaching SQL). */
+  forbiddenPath?: StructuralPathRule;
   /** If any of these types present, pattern does not fire */
   unlessAnyOf?: string[];
   /** Fire when none of requiredAnyOf are present (and graph non-empty) */
@@ -21,7 +38,8 @@ export interface StructuralAntiPattern {
 
 export interface StructuralConfigRule {
   code: string;
-  componentType: string;
+  /** One type, or several that share the rule (AD-130: durable payments in `message_queue` or `kafka`). */
+  componentType: string | readonly string[];
   minHitRate?: number;
   minShardCount?: number;
   minTtlSeconds?: number;
@@ -98,6 +116,8 @@ export interface CostBudget {
   workload: BudgetWorkload;
   /** Default true: the design must also hold the reference workload. */
   requireCapacity?: boolean;
+  /** Most points a soft cap takes (default BUDGET_MAX_PENALTY = 20); F1 uses more so brute force can't PASS (AD-130). */
+  maxPenalty?: number;
 }
 
 export interface Problem {

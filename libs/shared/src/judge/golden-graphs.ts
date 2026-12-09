@@ -1,4 +1,5 @@
 import type { ArchitectureGraph } from '../schema/architecture-graph';
+import { cache, sql } from '../missions/fichas/kit';
 
 export type GoldenGraphTier = 'good' | 'medium' | 'bad';
 
@@ -15,24 +16,30 @@ const GOLDEN_GRAPHS: Record<GoldenGraphTier, ArchitectureGraph> = {
         id: 'golden-good-lb',
         type: 'load_balancer',
         label: 'Load Balancer',
+        replicas: 2,
         position: { x: 2, y: 0, z: 0 },
       },
       {
         id: 'golden-good-app',
         type: 'app_server',
         label: 'App Server',
+        // AD-129: "good" holds the F1 mission load (12.800 RPS), sized like the great reference.
+        replicas: 9,
         position: { x: 4, y: 0, z: 0 },
       },
       {
         id: 'golden-good-cache',
         type: 'cache_redis',
         label: 'Cache',
+        replicas: 2,
+        config: cache(8),
         position: { x: 6, y: 0, z: 0 },
       },
       {
         id: 'golden-good-db',
         type: 'sql_db',
         label: 'SQL Database',
+        config: sql(2, 3),
         position: { x: 8, y: 0, z: 0 },
       },
     ],

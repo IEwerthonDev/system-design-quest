@@ -72,6 +72,8 @@ Próxima AD: AD-129. Registre aqui (uma linha) e, se precisar de prosa, numa se�
 - AD-119 — Selar abre a tela de vitória com espólio derivado do progresso, sem economia nova (`progress/victory-loot.test.ts`).
 - AD-120 — A home `/play` mostra a horda contra um desenho real; motor fora do quadro de animação (`missions/horde-showcase.test.ts`).
 - AD-124 — Veredito e vitória mostram o mesmo XP (`progress/submission-xp.test.ts`).
+- AD-129 — Juiz v2: nas 5 missões a nota estrutural é 75 % metas (passo 1, passo-chave 2, objetivo 2) + 25 % checklist de tipos; meta-chave aberta e BOTTLENECK na carga da missão são bloqueadores, meta aberta limita a 79 e objetivo aberto a 75; tipo de cartão faltando vira major. Resultado leva `judgeVersion: 2` (mostrado no veredito); notas antigas ficam como estão. Resumo nunca diz "atende" com meta aberta (`judge/mission-goals.test.ts`, `server/src/judge/judge-v2.test.ts`).
+- AD-130 — Regras novas no juiz e no motor: `UNREACHABLE` (major), `NO_SINK` e `WRITE_TO_READ_REPLICA` (bloqueadores); escrita só em réplica falha no motor e cliente sem saída dá disponibilidade 0 e folga 0; SPOF conta fator de replicação; `MISSING_MQ` só com banco pressionado; antipadrões por caminho (`requiredPath`/`forbiddenPath`, via `reach`/`via`/`edge`); durabilidade do D1 vale para `kafka`; F1 ganha teto soft de $4.500 com até 30 pontos de penalidade (`judge/judge-rules-v2.test.ts`).
 
 ## Ultimato
 

@@ -133,7 +133,10 @@ export const M2_PROBLEM: ProblemDefinition = {
       'Page-number pagination instead of a cursor',
     ],
     structuralDepth: 'deep',
-    antiPatterns: [{ code: 'sync-fan-out', requiredAnyOf: ['message_queue', 'kafka'], severity: 'major', messageKey: 'feed.sync_fan_out' }],
+    antiPatterns: [
+      { code: 'sync-fan-out', requiredAnyOf: ['message_queue', 'kafka'], severity: 'major', messageKey: 'feed.sync_fan_out' },
+      { code: 'queue-without-consumer', requiredPath: { from: ['message_queue', 'kafka'], to: 'worker' }, severity: 'blocker', messageKey: 'feed.queue_without_consumer' },
+    ],
     configRules: [{ code: 'timeline-hit-rate', componentType: 'cache_redis', minHitRate: 85, severity: 'major', messageKey: 'feed.timeline_hit_rate' }],
     scaleChecklist: {
       en: ['300,000 timeline reads/s vs 6,000 posts/s (50:1): pull multiplies the most common operation.', 'Fan-out of 100 followers = 600,000 timeline writes/s; one giant account adds 10 million.'],

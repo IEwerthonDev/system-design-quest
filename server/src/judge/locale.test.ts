@@ -74,7 +74,7 @@ describe('judge locale', () => {
     expect(result.criticalIssues.some((item) => /cache|load.?balancer|load_balancer/i.test(item.title))).toBe(
       true,
     );
-    // Structural hard-gate prepends localized blockers (e.g. "Falta …"); LLM majors use "Sem …"
-    expect(result.criticalIssues[0]?.title).toMatch(/^(Falta |Sem )/);
+    // Structural hard-gate prepends localized blockers (AD-129: open goals, "Não aguenta …"); LLM majors use "Sem …"
+    expect(result.criticalIssues[0]?.title).toMatch(/^(Falta |Sem |Não aguenta |Meta)/);
   });
 });

@@ -6,6 +6,7 @@ import {
   evaluateStructuralRubric,
   getMission,
   getProblem,
+  JUDGE_VERSION,
   type ContractReport,
   type Problem,
   type FeedbackItem,
@@ -207,24 +208,49 @@ export function buildRequirementCoverage(
   });
 }
 
-function buildSummary(verdict: Verdict, score: number, locale: Locale): string {
+/** Open goals named for the summary, so the screen never says "meets the expectations" without the seal (AD-129). */
+function openGoalNames(report: StructuralReport | undefined, problemId: string, locale: Locale): string[] {
+  const goals = report?.goals;
+  if (!goals) return [];
+  const mission = getMission(problemId);
+  const names = goals.openStepIds.map((id) => mission?.steps.find((s) => s.id === id)?.title[locale] ?? id);
+  if (!goals.objectiveDone) names.push(locale === 'en' ? 'the objective' : 'o objetivo');
+  return names;
+}
+
+export function buildSummary(verdict: Verdict, score: number, locale: Locale, openGoals: string[] = []): string {
+  const open = openGoals.join(', ');
   if (locale === 'en') {
+    if (verdict === 'PASS' && openGoals.length === 0) {
+      return `Your architecture scored ${score}/100 and meets every goal of this mission.`;
+    }
     if (verdict === 'PASS') {
-      return `Your architecture scored ${score}/100 and meets the core expectations for this problem.`;
+      return `Your architecture scored ${score}/100, but goals are still open for the seal: ${open}.`;
     }
     if (verdict === 'PARTIAL') {
-      return `Your design scored ${score}/100. It covers basics but still has gaps to close before production readiness.`;
+      return openGoals.length > 0
+        ? `Your design scored ${score}/100. It holds part of the mission; still open: ${open}.`
+        : `Your design scored ${score}/100. It covers basics but still has gaps to close before production readiness.`;
     }
-    return `Your design scored ${score}/100. Critical layering or scalability issues must be fixed before this solution is viable.`;
+    return openGoals.length > 0
+      ? `Your design scored ${score}/100 and does not pass yet. Open goals: ${open}.`
+      : `Your design scored ${score}/100. Critical layering or scalability issues must be fixed before this solution is viable.`;
   }
 
+  if (verdict === 'PASS' && openGoals.length === 0) {
+    return `Sua arquitetura fez ${score}/100 e cumpre todas as metas desta missão.`;
+  }
   if (verdict === 'PASS') {
-    return `Sua arquitetura fez ${score}/100 e atende as expectativas principais deste problema.`;
+    return `Sua arquitetura fez ${score}/100, mas ainda faltam metas para o selo: ${open}.`;
   }
   if (verdict === 'PARTIAL') {
-    return `Seu design fez ${score}/100. Cobre o básico, mas ainda há lacunas antes de estar pronto para produção.`;
+    return openGoals.length > 0
+      ? `Seu design fez ${score}/100. Aguenta parte da missão; ainda falta: ${open}.`
+      : `Seu design fez ${score}/100. Cobre o básico, mas ainda há lacunas antes de estar pronto para produção.`;
   }
-  return `Seu design fez ${score}/100. Problemas críticos de layering ou escalabilidade precisam ser corrigidos antes desta solução ser viável.`;
+  return openGoals.length > 0
+    ? `Seu design fez ${score}/100 e ainda não passa. Metas abertas: ${open}.`
+    : `Seu design fez ${score}/100. Problemas críticos de layering ou escalabilidade precisam ser corrigidos antes desta solução ser viável.`;
 }
 
 function firstIssueStep(issue: FeedbackItem): string {
@@ -350,7 +376,7 @@ export function buildStructuralOnlyResult(
   return {
     verdict,
     score,
-    summary: `${buildSummary(verdict, score, locale)} ${note}`,
+    summary: `${buildSummary(verdict, score, locale, openGoalNames(report, input.problemId, locale))} ${note}`,
     nextStep: buildNextStep(verdict, criticalIssues, locale, contract),
     strengths: report.strengths,
     criticalIssues,
@@ -365,6 +391,7 @@ export function buildStructuralOnlyResult(
     structuralCodes: report.codes,
     ...budgetField(report),
     ...(contract ? { contract } : {}),
+    judgeVersion: JUDGE_VERSION,
   };
 }
 
@@ -450,11 +477,12 @@ export function mergeWithStructuralHardGate(
     score,
     criticalIssues,
     verdict,
-    summary: buildSummary(verdict, score, locale),
+    summary: buildSummary(verdict, score, locale, openGoalNames(report, input.problemId, locale)),
     nextStep: buildNextStep(verdict, criticalIssues, locale, contract),
     scaleNarrative,
     structuralCodes: report.codes,
     ...budgetField(report),
+    judgeVersion: JUDGE_VERSION,
   };
 }
 
