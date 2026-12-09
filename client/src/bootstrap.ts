@@ -1,7 +1,7 @@
 import { mountPhaseNavigation } from './session/phase-navigation';
 import { setCanvasInteractive } from './ui/canvas-interactivity';
 import { loadPreferences, type UserPreferences } from './storage/preferences';
-import { getProblem, isArchivedProblemId, SANDBOX_PROBLEM_ID, type ArchitectureGraph, type DesignSessionStatus } from '@sdq/shared';
+import { getProblem, isArchivedProblemId, SANDBOX_PROBLEM_ID, type ArchitectureGraph, type CanvasNote, type DesignSessionStatus } from '@sdq/shared';
 import { mountProblemLibrary, type LibrarySelection } from './ui/problem-library';
 import { mountSessionsDashboard } from './ui/sessions-dashboard';
 import { clearShareHash, inspectShareHash } from './share/codec';
@@ -140,7 +140,11 @@ function startGame(
     if (selection.notice) showAppNotice(container, selection.notice, { testId: 'lab-notice', closeLabel: t('notice.close'), timeoutMs: 8000 });
   };
   if (selection.graph) {
-    const record = { ...sharedPayloadToDesignSession({ v: 1, problemId: SANDBOX_PROBLEM_ID, graph: selection.graph }), mode: 'sandbox' as const };
+    const record = {
+      ...sharedPayloadToDesignSession({ v: 1, problemId: SANDBOX_PROBLEM_ID, graph: selection.graph }),
+      mode: 'sandbox' as const,
+      ...(selection.notes?.length ? { notes: selection.notes } : {}),
+    };
     mountPhaseNavigation(container, {
       canvas: blueprintHost,
       problemId: SANDBOX_PROBLEM_ID,
@@ -182,8 +186,9 @@ function startSharedDesign(
   preferences: UserPreferences,
   problemId: string,
   graph: ArchitectureGraph,
+  notes?: CanvasNote[],
 ): void {
-  const record = sharedPayloadToDesignSession({ v: 1, problemId, graph });
+  const record = { ...sharedPayloadToDesignSession({ v: 1, problemId, graph }), ...(notes?.length ? { notes } : {}) };
   mountPhaseNavigation(container, {
     canvas: blueprintHost,
     problemId,
@@ -240,10 +245,10 @@ function showSharedDesign(
         clearAppUi(container, blueprintHost);
         leaveSharedUrl();
         if (design.problemId === SANDBOX_PROBLEM_ID) {
-          startGame(container, blueprintHost, preferences, { problemId: SANDBOX_PROBLEM_ID, mode: 'sandbox', graph: design.graph });
+          startGame(container, blueprintHost, preferences, { problemId: SANDBOX_PROBLEM_ID, mode: 'sandbox', graph: design.graph, notes: design.notes });
           return;
         }
-        startSharedDesign(container, blueprintHost, preferences, design.problemId, design.graph);
+        startSharedDesign(container, blueprintHost, preferences, design.problemId, design.graph, design.notes);
       },
       onExit: () => {
         view.destroy();

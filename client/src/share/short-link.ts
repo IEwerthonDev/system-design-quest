@@ -1,4 +1,4 @@
-import { computeShareStats, isShareSlug, isSharedDesign, type ArchitectureGraph, type SharedDesign, type ShareStats } from '@sdq/shared';
+import { computeShareStats, isShareSlug, parseSharePublish, type ArchitectureGraph, type CanvasNote, type SharedDesign, type ShareStats } from '@sdq/shared';
 import { getLocale } from '../i18n/locale';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -7,8 +7,8 @@ export interface PublishInput {
   problemId: string;
   graph: ArchitectureGraph;
   title?: string;
-  /** Notas do canvas: vão como dado opaco, o servidor só confere o tamanho. */
-  notes?: unknown;
+  /** Notas do canvas (AD-126): o servidor valida com `parseCanvasNotes`. */
+  notes?: CanvasNote[];
 }
 
 export type PublishResult = { ok: true; slug: string; url: string } | { ok: false; status: number };
@@ -50,8 +50,9 @@ export async function fetchSharedDesign(slug: string, fetchImpl: FetchLike = fet
     if (res.status === 404) return { status: 'missing' };
     if (!res.ok) return { status: 'error' };
     const data = (await res.json()) as { design?: unknown };
-    if (!isSharedDesign(data.design)) return { status: 'error' };
-    return { status: 'ok', view: { slug, design: data.design, stats: computeShareStats(data.design.graph) } };
+    const parsed = parseSharePublish(data.design);
+    if (!parsed.ok) return { status: 'error' };
+    return { status: 'ok', view: { slug, design: parsed.design, stats: computeShareStats(parsed.design.graph) } };
   } catch {
     return { status: 'error' };
   }

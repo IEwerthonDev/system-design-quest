@@ -118,6 +118,15 @@ for (const [width, height] of [
     await expect(page.getByTestId('shared-view')).toBeVisible();
     await noHorizontalScroll(page);
     const panel = (await page.getByTestId('shared-view').boundingBox())!;
+    // AD-126: o enquadramento desconta o painel (no celular em pé a folha cobria o desenho)
+    await expect
+      .poll(() =>
+        page.evaluate((p) => {
+          const rects = [...document.querySelectorAll('.sdq-node')].map((el) => el.getBoundingClientRect());
+          return rects.every((r) => r.right <= p.x || r.left >= p.x + p.width || r.bottom <= p.y || r.top >= p.y + p.height);
+        }, panel),
+      )
+      .toBe(true);
     expect(panel.x).toBeGreaterThanOrEqual(0);
     expect(panel.x + panel.width).toBeLessThanOrEqual(width);
     expect(panel.y + panel.height).toBeLessThanOrEqual(height);

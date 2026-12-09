@@ -1,4 +1,4 @@
-import type { ArchitectureGraph } from '@sdq/shared';
+import type { ArchitectureGraph, CanvasNote } from '@sdq/shared';
 import { t } from '../i18n/t';
 import { showAppNotice } from '../ui/app-notice';
 import { shareDesign } from './share-design';
@@ -10,7 +10,7 @@ export interface ShareButtonOptions {
   problemId: string;
   getGraph: () => ArchitectureGraph;
   getTitle?: () => string | undefined;
-  getNotes?: () => unknown;
+  getNotes?: () => CanvasNote[] | undefined;
   publish?: (input: Parameters<typeof publishShortLink>[0]) => Promise<PublishResult>;
   copyText?: (text: string) => Promise<void>;
 }
