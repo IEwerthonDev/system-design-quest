@@ -180,3 +180,35 @@ test('linha de status com o Diagnóstico aberto: visível inteira, dentro do can
   });
   expect(m).toEqual({ clear: true, inside: true, readable: true, onTop: true });
 });
+
+test('Enquadrar com a linha de status na tela deixa todos os cartões fora dela', async ({ page }) => {
+  await openRateLimiter(page);
+  await page.getByTestId('problem-study-rate-limiter').click();
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
+  for (const id of ['combat-intro-close', 'rune-unlock-close']) await page.getByTestId(id).click({ timeout: 2000 }).catch(() => undefined);
+  await page.evaluate(() => {
+    const bp = (window as unknown as { __BLUEPRINT__: { setGraph(g: unknown): void; getGraph(): { simulation: unknown } } }).__BLUEPRINT__;
+    const ids = ['c', 'app', 'db'];
+    const types = ['client_web', 'app_server', 'sql_db'];
+    bp.setGraph({
+      nodes: ids.map((id, i) => ({ id, type: types[i], label: id, position: { x: i * 120, y: i * 260 }, replicas: 1 })),
+      edges: ids.slice(1).map((id, i) => ({ id: `e${i}`, from: ids[i], to: id, direction: 'forward' })),
+      simulation: bp.getGraph().simulation,
+    });
+  });
+  await page.getByTestId('sim-start').click();
+  await expect(page.locator('[data-testid="fx-status"][data-on]')).toHaveCount(1, { timeout: 15_000 });
+  const hits = await page.evaluate(() => {
+    const fit = document.querySelector<HTMLButtonElement>('[data-testid="canvas-fit"]')!;
+    fit.click();
+    fit.click();
+    const s = document.querySelector('[data-testid="fx-status"]')!.getBoundingClientRect();
+    return [...document.querySelectorAll<HTMLElement>('.sdq-node[data-node-id]')]
+      .filter((n) => {
+        const r = n.getBoundingClientRect();
+        return r.left < s.right - 1 && s.left < r.right - 1 && r.top < s.bottom - 1 && s.top < r.bottom - 1;
+      })
+      .map((n) => n.dataset.nodeId);
+  });
+  expect(hits).toEqual([]);
+});

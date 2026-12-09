@@ -1,3 +1,5 @@
+import { MQ } from '../ui/breakpoints';
+
 /** Everything animated here is `transform`, `opacity` or `stroke-dashoffset` (VFX.md §1.5). No pulse is faster than 1 Hz. */
 export const FX_STYLES = `
   .sdq-fx-world { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 6; }
@@ -21,6 +23,7 @@ export const FX_STYLES = `
   .sdq-fx-status[data-tone="good"] b { color: var(--g-ok); }
   .sdq-fx-status[data-tone="bad"] b { color: var(--g-hot); }
   @media (max-width: 900px) and (orientation: portrait) { .sdq-fx-status { left: 8px; right: 8px; bottom: 76px; max-width: none; font-size: 13px; } }
+  @media ${MQ.landscape} { .sdq-fx-status { bottom: 8px; } }
 
   .sdq-fx-marks { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
   .sdq-fx-marks > * { position: absolute; }

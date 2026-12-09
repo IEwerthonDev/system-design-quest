@@ -201,9 +201,11 @@ export function createDomStage(options: DomStageOptions): DomStage {
         status.dataset.tone = tone;
         placeStatusLine();
         status.setAttribute('data-on', '');
+        status.setAttribute('data-canvas-occluder', 'soft');
       },
       hide() {
         status.removeAttribute('data-on');
+        status.removeAttribute('data-canvas-occluder');
       },
     },
     {
