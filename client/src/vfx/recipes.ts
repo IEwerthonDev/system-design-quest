@@ -1,6 +1,7 @@
 import { t, tReplace } from '../i18n/t';
 import { boonLabel } from '../ui/rogue-format';
 import { formatCount } from '../blueprint/node-summary';
+import { formatMultiplier } from '../boss/format';
 import type { Recipe, RecipeCtx } from './effects-director';
 import { along } from './effects-director';
 import type { FxEvent, FxKind, FxPoint, FxRarity } from './fx-events';
@@ -103,6 +104,25 @@ function unsayHeat(ctx: RecipeCtx, nodeId: string): void {
   if (said === undefined) return;
   heatSaid.delete(nodeId);
   ctx.unsay(said);
+}
+
+/** Boss news replaces the boss line still waiting on the status line, like the wave news. */
+const BOSS_TOPIC = 'boss';
+
+function bossPhaseWords(e: Extract<FxEvent, { kind: 'boss.phase' }>): string {
+  return tReplace('vfx.boss.phase', { n: e.index + 1, total: e.total, name: e.name, mult: formatMultiplier(e.multiplier) });
+}
+
+function bossWarningWords(e: Extract<FxEvent, { kind: 'boss.warning' }>): string {
+  return tReplace('vfx.boss.warning', { name: e.name, s: e.inSec, mult: formatMultiplier(e.multiplier) });
+}
+
+function bossStrainWords(e: Extract<FxEvent, { kind: 'boss.strain' }>): string {
+  return tReplace(e.label ? 'vfx.boss.strain' : 'vfx.boss.strainNoLabel', { label: e.label ?? '', s: e.seconds, of: e.of });
+}
+
+function bossPrevailedWords(e: Extract<FxEvent, { kind: 'boss.prevailed' }>): string {
+  return e.label ? tReplace('vfx.boss.prevailedBy', { name: e.name, phase: e.phase, label: e.label }) : tReplace('vfx.boss.prevailed', { name: e.name, phase: e.phase });
 }
 
 export const RECIPES: RecipeMap = {
@@ -715,6 +735,123 @@ export const RECIPES: RecipeMap = {
     reduced(ctx, e) {
       ctx.stage.setBoardMark('ended', 'run', { kind: 'ended', result: 'victory' }, false);
       ctx.say(tReplace('vfx.run.victory', { score: e.score }), 'good');
+    },
+  },
+
+  'boss.entered': {
+    priority: 5,
+    cost: 'A',
+    play(ctx, e) {
+      const view = ctx.stage.viewport();
+      ctx.stage.motion({ name: 'vignette', tone: 'dark', ms: 1200 });
+      ctx.ambient.setSurge(3);
+      for (let i = 1; i <= 10; i++) ctx.at(i * 180, () => ctx.ambient.setSurge(3 - (2 * i) / 10));
+      ctx.final(() => ctx.ambient.setSurge(1));
+      const mid = { x: view.x + view.w / 2, y: view.y + view.h / 2 };
+      ctx.at(200, () => ctx.stage.motion({ name: 'ring', at: mid, world: false, radius: Math.min(view.w, view.h) * 0.45, tone: 'hot', ms: 900 }));
+      const embers = ctx.quality === 'low' ? 30 : ctx.quality === 'medium' ? 60 : 90;
+      for (let i = 0; i < embers; i++) {
+        ctx.at(ctx.random() * 900, () => {
+          const y = view.y + view.h + 10;
+          ctx.spawn({ x: view.x + ctx.random() * view.w, y, vy: -(90 + ctx.random() * 140), wobble: 24, drag: 0.4, ttl: 1.6, size: 6 + ctx.random() * 6, sizeEnd: 2, color: ctx.random() < 0.5 ? FX_COLOR.curse : FX_COLOR.hot, alpha: 0.8, screen: true });
+        });
+      }
+      ctx.until(1800);
+      ctx.say(tReplace('vfx.boss.entered', { name: e.name, epithet: e.epithet }), 'bad', BOSS_TOPIC);
+    },
+    reduced(ctx, e) {
+      ctx.say(tReplace('vfx.boss.entered', { name: e.name, epithet: e.epithet }), 'bad', BOSS_TOPIC);
+    },
+  },
+
+  'boss.phase': {
+    priority: 3,
+    cost: 'B',
+    play(ctx, e) {
+      if (e.index > 0) {
+        ctx.stage.motion({ name: 'vignette', tone: 'hot', ms: 600 });
+        ctx.ambient.setSurge(1 + e.multiplier);
+        ctx.at(700, () => ctx.ambient.setSurge(1));
+        ctx.final(() => ctx.ambient.setSurge(1));
+        ctx.until(700);
+      }
+      ctx.say(bossPhaseWords(e), 'info', BOSS_TOPIC);
+    },
+    reduced(ctx, e) {
+      ctx.say(bossPhaseWords(e), 'info', BOSS_TOPIC);
+    },
+  },
+
+  'boss.warning': {
+    priority: 3,
+    cost: 'B',
+    play(ctx, e) {
+      ctx.stage.motion({ name: 'vignette', tone: 'hot', ms: 400 });
+      ctx.until(400);
+      ctx.say(bossWarningWords(e), 'bad', BOSS_TOPIC);
+    },
+    reduced(ctx, e) {
+      ctx.say(bossWarningWords(e), 'bad', BOSS_TOPIC);
+    },
+  },
+
+  'boss.strain': {
+    priority: 3,
+    cost: 'B',
+    play(ctx, e) {
+      if (e.nodeId) ctx.stage.motion({ name: 'tremor', nodeId: e.nodeId });
+      ctx.until(400);
+      ctx.say(bossStrainWords(e), 'bad', BOSS_TOPIC);
+    },
+    reduced(ctx, e) {
+      ctx.say(bossStrainWords(e), 'bad', BOSS_TOPIC);
+    },
+  },
+
+  'boss.steady': {
+    priority: 2,
+    cost: 'B',
+    play(ctx) {
+      ctx.say(t('vfx.boss.steady'), 'good', BOSS_TOPIC);
+    },
+    reduced(ctx) {
+      ctx.say(t('vfx.boss.steady'), 'good', BOSS_TOPIC);
+    },
+  },
+
+  'boss.slain': {
+    priority: 6,
+    cost: 'A',
+    play(ctx, e) {
+      const view = ctx.stage.viewport();
+      const top = { x: view.x + view.w / 2, y: view.y + 40 };
+      ctx.stage.motion({ name: 'sweep', ms: 900 });
+      ctx.at(150, () => ctx.spawn({ x: top.x, y: top.y, ttl: 0.3, size: 380, sizeEnd: 480, color: FX_COLOR.gold, alpha: 0.4, screen: true }));
+      ctx.at(250, () => ctx.burst(ctx.quality === 'low' ? 30 : 70, { x: top.x, y: top.y, gy: 140, drag: 1.1, color: FX_COLOR.rare, sizeEnd: 2, screen: true }, { speed: [120, 420], ttl: [0.9, 1.6], size: [6, 12] }));
+      for (const node of ctx.stage.nodes()) {
+        ctx.at(400, () => ctx.burst(ctx.quality === 'low' ? 3 : 6, { x: center(node).x, y: node.box.y + node.box.h * 0.4, gy: -50, drag: 0.9, wobble: 20, color: FX_COLOR.rare, sizeEnd: 2 }, { speed: [10, 60], ttl: [0.9, 1.4], size: [6, 10], angle: -Math.PI / 2, spread: 0.8, jitter: node.box.w * 0.4 }));
+      }
+      ctx.until(2000);
+      ctx.say(tReplace('vfx.boss.slain', { name: e.name }), 'good', BOSS_TOPIC);
+    },
+    reduced(ctx, e) {
+      ctx.say(tReplace('vfx.boss.slain', { name: e.name }), 'good', BOSS_TOPIC);
+    },
+  },
+
+  'boss.prevailed': {
+    priority: 6,
+    cost: 'A',
+    play(ctx, e) {
+      ctx.stage.motion({ name: 'vignette', tone: 'hot', ms: 1000 });
+      if (e.nodeId) ctx.at(200, () => ctx.stage.motion({ name: 'strike', nodeId: e.nodeId! }));
+      const ash = ctx.quality === 'low' ? 24 : 50;
+      for (let i = 0; i < ash; i++) ctx.at(300 + ctx.random() * 1400, () => ctx.spawn({ x: ctx.random() * window.innerWidth, y: -10, vy: 40 + ctx.random() * 50, wobble: 26, ttl: 2.2, size: 6 + ctx.random() * 6, color: FX_COLOR.dust, alpha: 0.5, matter: true, screen: true }));
+      ctx.until(2000);
+      ctx.say(bossPrevailedWords(e), 'bad', BOSS_TOPIC);
+    },
+    reduced(ctx, e) {
+      ctx.say(bossPrevailedWords(e), 'bad', BOSS_TOPIC);
     },
   },
 

@@ -14,3 +14,22 @@ export { headroomAtMissionLoad, isLockedToMission, lockSimulationToMission, stat
 export { adjacency, hasDirectEdge, nodesOfType, reaches, typesOf } from './graph-queries';
 export { getMission, MISSION_FIXTURES, MISSION_PROBLEM_COPY_EN, MISSIONS, missionIds } from './fichas';
 export { MISSION_RUNES, missionNumber, newRunesOf, runeUnlockMission, unlockedRunes } from './rune-unlocks';
+export {
+  advanceBossFight,
+  BLACK_FRIDAY,
+  bossDuration,
+  bossHealth,
+  bossMomentAt,
+  bossOf,
+  bossOpening,
+  bossTotalTraffic,
+  holdsAt,
+  startBossFight,
+  type BossEncounter,
+  type BossEvent,
+  type BossFight,
+  type BossJudge,
+  type BossMoment,
+  type BossPhase,
+  type BossStatus,
+} from './boss';

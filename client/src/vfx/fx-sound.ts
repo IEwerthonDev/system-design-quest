@@ -62,6 +62,23 @@ function phrase(e: FxEvent): Tone[] | null {
         { freq: 110, dur: 2, gain: 0.06 },
         { freq: 116, dur: 2, gain: 0.05 },
       ];
+    case 'boss.entered':
+      return [
+        { freq: 55, dur: 0.6, gain: 0.1 },
+        { freq: 82, at: 0.2, dur: 0.8, gain: 0.07 },
+        { freq: 55, at: 0.9, dur: 0.5, gain: 0.1 },
+      ];
+    case 'boss.warning':
+      return [
+        { freq: 880, dur: 0.08, gain: 0.03, type: 'square' },
+        { freq: 880, at: 0.2, dur: 0.08, gain: 0.03, type: 'square' },
+      ];
+    case 'boss.phase':
+      return e.index > 0 ? [{ freq: 70, dur: 0.4, gain: 0.09 }] : null;
+    case 'boss.slain':
+      return arpeggio([392, 523, 659, 784, 1047], 0.1, 0.35, 0.06);
+    case 'boss.prevailed':
+      return arpeggio([196, 147, 110, 73], 0.14, 0.4, 0.06);
     case 'node.down':
       return arpeggio([220, 150, 80], 0.1, 0.22, 0.06);
     case 'progress.levelup':

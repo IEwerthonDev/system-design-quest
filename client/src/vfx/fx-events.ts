@@ -67,6 +67,13 @@ export type FxEvent =
   | { kind: 'rogue.wave.wounded'; round: number; damage: number; causes: WoundCause[]; absorbed: number; culprit: string | null; culpritLabel: string | null; pct: number }
   | { kind: 'rogue.run.broken'; score: number }
   | { kind: 'rogue.run.victory'; score: number }
+  | { kind: 'boss.entered'; name: string; epithet: string }
+  | { kind: 'boss.phase'; index: number; total: number; name: string; multiplier: number }
+  | { kind: 'boss.warning'; index: number; name: string; multiplier: number; inSec: number }
+  | { kind: 'boss.strain'; seconds: number; of: number; nodeId: string | null; label: string | null }
+  | { kind: 'boss.steady' }
+  | { kind: 'boss.slain'; name: string }
+  | { kind: 'boss.prevailed'; name: string; phase: string; nodeId: string | null; label: string | null }
   | { kind: 'mission.goal.met'; index: number; total: number; title: string }
   | { kind: 'mission.objective.met' }
   | { kind: 'progress.xp'; gained: number; total: number }
@@ -108,6 +115,9 @@ export function fxKey(e: FxEvent): string {
     case 'rogue.wave.wounded':
       return `${e.kind}:${e.round}`;
     case 'mission.goal.met':
+      return `${e.kind}:${e.index}`;
+    case 'boss.phase':
+    case 'boss.warning':
       return `${e.kind}:${e.index}`;
     case 'progress.achievement':
       return `${e.kind}:${e.id}`;

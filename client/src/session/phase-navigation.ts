@@ -153,6 +153,10 @@ import { mountRogueChrome, type RogueChrome, type RogueTimer } from '../rogue/ro
 import type { RogueScreens } from '../ui/rogue-screens';
 import type { RogueWaveOptions } from '../ui/rogue-wave';
 import { mountVfx } from '../vfx/mount-vfx';
+import { publishFx } from '../vfx/fx-bus';
+import { fxQualityChoice, isReducedMotion } from '../vfx/motion';
+import { mountBoss } from '../boss/mount-boss';
+import { bossOf } from '@sdq/shared';
 
 export interface PhaseLayerVisibility {
   briefing: boolean;
@@ -1467,6 +1471,26 @@ export function mountPhaseNavigation(
   /* test doubles of the canvas have no DOM root: no stage to draw on, no effects */
   if (rogueChrome) options.onRogueChrome?.(rogueChrome);
   const vfx = blueprint?.root instanceof HTMLElement ? mountVfx({ canvas: blueprint, rogue, storage: options.storage }) : null;
+  const bossEncounter = lockedMission ? bossOf(lockedMission.id) : null;
+  const boss =
+    bossEncounter && lockedMission && blueprint?.root instanceof HTMLElement
+      ? mountBoss({
+          host: shell,
+          encounter: bossEncounter,
+          workload: lockedMission.workload,
+          isRunning: () => getGraph().simulation?.running ?? false,
+          speed: () => getGraph().simulation?.speed ?? 1,
+          judge: () => ({
+            held: lastMissionSnap?.evaluation.gauges.find((g) => g.metric === 'capacityFactor')?.value ?? null,
+            bottleneck: lastMissionSnap?.bottleneck ?? { id: null, label: null },
+          }),
+          startHorde: () => applySimPartial({ running: true }),
+          emit: publishFx,
+          still: () => isReducedMotion(options.storage) || fxQualityChoice(options.storage) === 'off',
+          setPressureSource: (source) => blueprint.setPressureSource?.(source),
+          refreshPressures: () => blueprint.refreshPressures(),
+        })
+      : null;
   if (rogueChrome) {
     panelTabs.push({ id: 'rogue', labelKey: 'rogue.tab', root: rogueChrome.panel.root });
     panelTabs.push({ id: 'codex', labelKey: 'rogueCodex.tab', root: rogueChrome.codex.root });
@@ -2390,6 +2414,7 @@ export function mountPhaseNavigation(
       document.removeEventListener(PALETTE_DROP_EVENT, onLockedDrop, true);
       if (rogue) blueprint?.setDeleteGuard?.(null);
       unsubscribeRogueLocks?.();
+      boss?.destroy();
       vfx?.destroy();
       rogueChrome?.destroy();
       draftAutosave.dispose();

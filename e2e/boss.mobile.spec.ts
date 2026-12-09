@@ -1,0 +1,62 @@
+import { expect, test, type Page } from '@playwright/test';
+import { MISSION_FIXTURES } from '../libs/shared/src/missions/fichas';
+import { openBossMission, releaseHorde } from './boss-support';
+
+/** AD-117 nos seis tamanhos de MOBILE.md §6: barra, entrada e fim do chefe cabem na tela e não cobrem os controles. */
+async function measure(page: Page, testId: string) {
+  return page.evaluate((id) => {
+    const box = (el: Element | null) => {
+      if (!el) return null;
+      const s = getComputedStyle(el);
+      if (s.display === 'none' || s.visibility === 'hidden') return null;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 ? { x: r.x, y: r.y, w: r.width, h: r.height } : null;
+    };
+    const target = box(document.querySelector(`[data-testid="${id}"]`));
+    const chrome = ['.sdq-session-header', '.sdq-cv-tabbar', '.sdq-cv-dock', '.sdq-cv-hand', '.sdq-cv-lrail', '.sdq-cv-hud'].map((sel) => box(document.querySelector(sel))).filter(Boolean) as { x: number; y: number; w: number; h: number }[];
+    const overlaps = target ? chrome.filter((c) => target.x < c.x + c.w - 1 && c.x < target.x + target.w - 1 && target.y < c.y + c.h - 1 && c.y < target.y + target.h - 1).length : -1;
+    const buttons = [...document.querySelectorAll(`[data-testid="${id}"] button`)].map((b) => b.getBoundingClientRect().height);
+    return { target, overlaps, buttons, vw: window.innerWidth, vh: window.innerHeight, scrollX: document.documentElement.scrollWidth > window.innerWidth + 1 };
+  }, testId);
+}
+
+function expectInside(m: Awaited<ReturnType<typeof measure>>) {
+  expect(m.target).not.toBeNull();
+  const t = m.target!;
+  expect(t.x).toBeGreaterThanOrEqual(0);
+  expect(t.y).toBeGreaterThanOrEqual(0);
+  expect(t.x + t.w).toBeLessThanOrEqual(m.vw + 1);
+  expect(t.y + t.h).toBeLessThanOrEqual(m.vh + 1);
+  expect(m.scrollX).toBe(false);
+  for (const h of m.buttons) expect(h).toBeGreaterThanOrEqual(44);
+}
+
+test('chefe no celular: entrada, barra e fim cabem e não cobrem os controles', async ({ page }) => {
+  await openBossMission(page, { reduceMotion: true });
+  await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), MISSION_FIXTURES['delivery-app/bad']!);
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.mission != null)).toBe(true);
+  await releaseHorde(page, 2);
+  const intro = await measure(page, 'boss-intro');
+  expectInside(intro);
+  await page.getByTestId('boss-intro-go').click();
+  const bar = await measure(page, 'boss-bar');
+  expectInside(bar);
+  expect(bar.overlaps).toBe(0);
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.boss?.status), { timeout: 20_000 }).toBe('lost');
+  const end = await measure(page, 'boss-end');
+  expectInside(end);
+  expect(end.overlaps).toBe(0);
+});
+
+test('o aviso "Pode concluir a missão" não cobre a barra do chefe', async ({ page }) => {
+  await openBossMission(page, { reduceMotion: true });
+  await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), MISSION_FIXTURES['delivery-app/great']!);
+  await expect(page.getByTestId('goal-toast')).toBeVisible({ timeout: 10_000 });
+  await releaseHorde(page, 1);
+  await page.getByTestId('boss-intro-go').click();
+  const [bar, toast] = await Promise.all([page.getByTestId('boss-bar').boundingBox(), page.getByTestId('goal-toast').boundingBox()]);
+  expect(bar).not.toBeNull();
+  expect(toast).not.toBeNull();
+  const apart = toast!.y >= bar!.y + bar!.height - 1 || bar!.y >= toast!.y + toast!.height - 1 || toast!.x >= bar!.x + bar!.width - 1 || bar!.x >= toast!.x + toast!.width - 1;
+  expect(apart).toBe(true);
+});
