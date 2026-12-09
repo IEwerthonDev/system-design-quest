@@ -586,6 +586,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   /**
    * Cards that float over the canvas (`data-canvas-occluder`) shrink the area Enquadrar fits the drawing into:
    * each one takes the top, the bottom or the side it is nearest to, whichever leaves the larger free area.
+   * Passing lines (`data-canvas-occluder="soft"`, the status line) claim their room last, so they never cost a card its room.
    */
   const fitInsets = (rect: DOMRect): { top: number; bottom: number; left: number; right: number } => {
     const out = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -594,8 +595,9 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       const h = rect.height - i.top - i.bottom;
       return w < rect.width * 0.4 || h < rect.height * 0.4 ? -1 : w * h;
     };
-    for (const el of document.querySelectorAll<HTMLElement>('[data-canvas-occluder]')) {
-      const r = el.getBoundingClientRect();
+    const all = [...document.querySelectorAll<HTMLElement>('[data-canvas-occluder]')];
+    const rects = [...all.filter((el) => el.dataset.canvasOccluder !== 'soft'), ...all.filter((el) => el.dataset.canvasOccluder === 'soft')].map((el) => el.getBoundingClientRect());
+    for (const r of rects) {
       if (r.width === 0 || r.height === 0 || r.right <= rect.left || r.left >= rect.right || r.bottom <= rect.top || r.top >= rect.bottom) continue;
       const vertical = r.top + r.height / 2 >= rect.top + rect.height / 2
         ? { ...out, bottom: Math.max(out.bottom, rect.bottom - r.top + 8) }
@@ -612,19 +614,24 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     const parts = [...card.querySelectorAll<HTMLElement>(OVERHANG)].map((el) => el.getBoundingClientRect());
     return withOverhang(cardBox(card), card.getBoundingClientRect(), parts, scale);
   };
+  /** Crossing the semantic zoom threshold resizes the cards, so the fit measures them once more. */
   const fitToView = (): void => {
-    const boxes = [...cards.values()].map((c) => fitBox(c.root));
-    const rect = root.getBoundingClientRect();
-    if (boxes.length === 0 || rect.width === 0 || rect.height === 0) {
-      return;
+    for (let pass = 0; pass < 2; pass++) {
+      const boxes = [...cards.values()].map((c) => fitBox(c.root));
+      const rect = root.getBoundingClientRect();
+      if (boxes.length === 0 || rect.width === 0 || rect.height === 0) {
+        return;
+      }
+      const insets = fitInsets(rect);
+      const narrow = rect.width - insets.left - insets.right < 600 || rect.height - insets.top - insets.bottom < 400;
+      const next = fitTransform(boxes, { width: rect.width, height: rect.height }, { ...(narrow ? { margin: 12, minScale: 0.3 } : {}), insets });
+      const wasFar = root.classList.contains('sdq-blueprint--far');
+      scale = next.scale;
+      panX = next.panX;
+      panY = next.panY;
+      applyTransform();
+      if (root.classList.contains('sdq-blueprint--far') === wasFar) return;
     }
-    const insets = fitInsets(rect);
-    const narrow = rect.width - insets.left - insets.right < 600;
-    const next = fitTransform(boxes, { width: rect.width, height: rect.height }, { ...(narrow ? { margin: 12, minScale: 0.3 } : {}), insets });
-    scale = next.scale;
-    panX = next.panX;
-    panY = next.panY;
-    applyTransform();
   };
   const fitBtn = document.createElement('button');
   fitBtn.type = 'button';

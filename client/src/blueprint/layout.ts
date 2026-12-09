@@ -109,11 +109,14 @@ export interface FitInsets {
   right?: number;
 }
 
-/** Pan/zoom so every box fits the viewport with a margin ("ajustar à tela"). */
+/**
+ * Pan/zoom so every box fits the viewport with a margin ("ajustar à tela"). A drawing too tall even at minScale is
+ * centred, unless a card covers the top (`insets.top`): then it starts right under it, so its first row is never hidden.
+ */
 export function fitTransform(
   boxes: readonly Box[],
   viewport: { width: number; height: number },
-  options: { margin?: number; minScale?: number; maxScale?: number; insets?: FitInsets } = {},
+  options: { margin?: number; minScale?: number; maxScale?: number; insets?: FitInsets; anchorTop?: boolean } = {},
 ): ViewTransform {
   const margin = options.margin ?? 48;
   const top = Math.max(0, options.insets?.top ?? 0);
@@ -121,7 +124,7 @@ export function fitTransform(
   const left = Math.max(0, options.insets?.left ?? 0);
   const right = Math.max(0, options.insets?.right ?? 0);
   if (top + bottom + left + right > 0 && viewport.height - top - bottom > 0 && viewport.width - left - right > 0) {
-    const inner = fitTransform(boxes, { width: viewport.width - left - right, height: viewport.height - top - bottom }, { ...options, insets: undefined });
+    const inner = fitTransform(boxes, { width: viewport.width - left - right, height: viewport.height - top - bottom }, { ...options, insets: undefined, anchorTop: top > 0 });
     return { ...inner, panX: inner.panX + Math.round(left), panY: inner.panY + Math.round(top) };
   }
   const minScale = options.minScale ?? 0.4;
@@ -141,7 +144,8 @@ export function fitTransform(
   );
   const scale = Math.round(Math.min(maxScale, Math.max(minScale, raw)) * 100) / 100;
   const panX = (viewport.width - contentW * scale) / 2 - minX * scale;
-  const panY = (viewport.height - contentH * scale) / 2 - minY * scale;
+  const tooTall = contentH * scale > viewport.height - margin * 2;
+  const panY = options.anchorTop && tooTall ? margin - minY * scale : (viewport.height - contentH * scale) / 2 - minY * scale;
   return { scale, panX: Math.round(panX), panY: Math.round(panY) };
 }
 

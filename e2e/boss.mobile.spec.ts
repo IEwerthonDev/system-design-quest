@@ -60,6 +60,7 @@ test('o aviso "Pode concluir a missão" não cobre a barra do chefe', async ({ p
   const apart = toast!.y >= bar!.y + bar!.height - 1 || bar!.y >= toast!.y + toast!.height - 1 || toast!.x >= bar!.x + bar!.width - 1 || bar!.x >= toast!.x + toast!.width - 1;
   expect(apart).toBe(true);
 });
+
 test('"Carga da missão" mede a fase do chefe: o desenho ruim segura a ×1 inteira e não a ×1,5', async ({ page }) => {
   await openBossMission(page, { reduceMotion: true });
   await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), MISSION_FIXTURES['delivery-app/bad']!);
@@ -71,4 +72,26 @@ test('"Carga da missão" mede a fase do chefe: o desenho ruim segura a ×1 intei
   await expect(life).not.toHaveAttribute('data-state', 'ok');
   await expect(life).not.toContainText('inteira');
   await expect(page.getByTestId('dock-load')).toContainText('×1,5');
+});
+
+test('a barra do chefe não cobre cartões: a luta começa enquadrada abaixo dela e o Enquadrar a respeita', async ({ page }) => {
+  await openBossMission(page, { reduceMotion: true });
+  await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), MISSION_FIXTURES['delivery-app/great']!);
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.mission != null)).toBe(true);
+  await releaseHorde(page, 1);
+  await page.getByTestId('boss-intro-go').click();
+  await expect(page.getByTestId('boss-bar')).toBeVisible();
+  const covered = () =>
+    page.evaluate(() => {
+      const b = document.querySelector('[data-testid="boss-bar"]')!.getBoundingClientRect();
+      return [...document.querySelectorAll<HTMLElement>('.sdq-node[data-node-id]')]
+        .filter((n) => {
+          const r = n.getBoundingClientRect();
+          return r.left < b.right - 1 && b.left < r.right - 1 && r.top < b.bottom - 1 && b.top < r.bottom - 1;
+        })
+        .map((n) => n.dataset.nodeId);
+    });
+  await expect.poll(covered).toEqual([]);
+  await page.evaluate(() => document.querySelector<HTMLButtonElement>('[data-testid="canvas-fit"]')!.click());
+  await expect.poll(covered).toEqual([]);
 });

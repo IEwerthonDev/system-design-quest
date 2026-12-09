@@ -70,6 +70,18 @@ describe('fitTransform ("ajustar à tela")', () => {
     expect(Math.min(...boxes.map((b) => b.x * t.scale + t.panX))).toBeGreaterThanOrEqual(0);
   });
 
+  it('desenho alto demais até no zoom mínimo começa logo abaixo da barra do chefe; sem nada em cima, fica centrado', () => {
+    const boxes = Array.from({ length: 6 }, (_, i) => box(0, i * 600));
+    const view = { width: 360, height: 500 };
+    const t = fitTransform(boxes, view, { margin: 12, minScale: 0.3, insets: { top: 90 } });
+    expect(t.scale).toBe(0.3);
+    expect(Math.min(...boxes.map((b) => b.y * t.scale + t.panY))).toBe(90 + 12);
+    const free = fitTransform(boxes, view, { margin: 12, minScale: 0.3 });
+    const top = Math.min(...boxes.map((b) => b.y * free.scale + free.panY));
+    const bottom = Math.max(...boxes.map((b) => (b.y + b.h) * free.scale + free.panY));
+    expect(Math.round(top + bottom)).toBe(view.height);
+  });
+
   it('conta o selo "recusados/s" que passa da borda do cartão', () => {
     const card = { x: 100, y: 50, w: 184, h: 70 };
     const onScreen = { left: 50, top: 25, right: 142, bottom: 60 };

@@ -113,6 +113,7 @@ export function mountBossHud(host: HTMLElement, options: BossHudOptions): BossHu
   const phaseName = (i: number): string => encounter.phases[i]!.name[getLocale()];
 
   const bar = el('section', 'sdq-boss-bar', 'boss-bar');
+  bar.setAttribute('data-canvas-occluder', '');
   bar.hidden = true;
   const head = el('div', 'sdq-boss-bar__head');
   const badge = el('span', 'sdq-boss-bar__badge');

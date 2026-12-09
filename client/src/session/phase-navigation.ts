@@ -1477,6 +1477,7 @@ export function mountPhaseNavigation(
   if (rogueChrome) options.onRogueChrome?.(rogueChrome);
   const vfx = blueprint?.root instanceof HTMLElement ? mountVfx({ canvas: blueprint, rogue, storage: options.storage }) : null;
   const bossEncounter = lockedMission ? bossOf(lockedMission.id) : null;
+  let bossFighting = false;
   const boss =
     bossEncounter && lockedMission && blueprint?.root instanceof HTMLElement
       ? mountBoss({
@@ -1495,7 +1496,13 @@ export function mountPhaseNavigation(
           still: () => isReducedMotion(options.storage) || fxQualityChoice(options.storage) === 'off',
           setPressureSource: (source) => blueprint.setPressureSource?.(source),
           refreshPressures: () => blueprint.refreshPressures(),
-          onChange: () => syncHordeHud(),
+          onChange: (view) => {
+            syncHordeHud();
+            const fighting = view.status === 'fighting';
+            /* the boss bar takes the top of the canvas: frame below it, again once the dock has settled */
+            if (fighting && !bossFighting) for (const ms of [0, 450]) window.setTimeout(() => shell.isConnected && blueprint.fitToView(), ms);
+            bossFighting = fighting;
+          },
         })
       : null;
   if (rogueChrome) {
