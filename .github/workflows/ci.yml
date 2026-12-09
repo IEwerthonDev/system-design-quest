@@ -27,4 +27,4 @@ jobs:
         run: npx nx run-many -t typecheck
 
       - name: Test
-        run: npx nx run-many -t test
+        run: npx nx run-many -t test --parallel=1
