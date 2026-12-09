@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { MISSION_FIXTURES } from '../libs/shared/src/missions/fichas';
 import { openBossMission, releaseHorde } from './boss-support';
 import { PRINTS } from './contract-support';
-import { openF1, routePassJudge, sealF1 } from './victory-support';
+import { closeVictory, openF1, routePassJudge, sealF1 } from './victory-support';
 
 /** AD-119: sealing a mission ends in a game victory screen with loot. */
 test.describe('tela de vitória', () => {
@@ -80,5 +80,30 @@ test.describe('tela de vitória', () => {
     await expect(page.getByTestId('boss-intro')).toBeHidden();
     await expect(page.getByTestId('victory-next')).toHaveCount(0);
     await page.screenshot({ path: `${PRINTS}/desktop-vitoria-03-chefe.png` });
+  });
+  test('D1 great: a caixa de XP do veredito mostra o mesmo XP e a mesma quebra da vitória, estrelas incluídas', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await routePassJudge(page);
+    await openBossMission(page, { reduceMotion: true });
+    await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), MISSION_FIXTURES['delivery-app/great']!);
+    await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.mission?.currentStepId)).toBeNull();
+    await page.evaluate(() => (document.querySelector('[data-testid=submit-button]') as HTMLButtonElement).click());
+    await expect(page.getByTestId('victory-screen')).toBeVisible();
+    const lootXp = page.getByTestId('victory-loot-xp');
+    const victoryXp = Number(await lootXp.getAttribute('data-xp'));
+    const victoryParts = (await lootXp.locator('small').textContent())!.trim();
+    expect(victoryParts).toMatch(/\+\d+ missão/);
+    expect(victoryParts).toMatch(/\+\d+ estrelas/);
+    await expect(lootXp).toContainText(`+${victoryXp.toLocaleString('pt-BR')} XP`);
+    await closeVictory(page);
+    const gained = page.getByTestId('result-xp-gained');
+    await expect(gained).toHaveAttribute('data-xp', String(victoryXp));
+    await expect(gained).toHaveText(`+${victoryXp.toLocaleString('pt-BR')} XP`);
+    await expect(page.getByTestId('result-xp-parts')).toHaveText(victoryParts);
+    const record = await page.evaluate(() => {
+      const p = JSON.parse(localStorage.getItem('sdq-progress') ?? '{}');
+      return p.quests['delivery-app'];
+    });
+    expect(record.stars.length).toBeGreaterThan(0);
   });
 });

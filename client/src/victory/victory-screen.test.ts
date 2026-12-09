@@ -17,7 +17,7 @@ const SPOILS: VictorySpoils = {
   loot: [
     { kind: 'seal', missionId: 'url-shortener', first: true },
     { kind: 'gauge', metric: 'p99', value: 120, target: 200, cmp: 'lte' },
-    { kind: 'xp', amount: 140 },
+    { kind: 'xp', amount: 140, parts: { mission: 110, stars: 30, followUps: 0, estimate: 0, achievements: 0, other: 0 } },
     { kind: 'mission', missionId: 'rate-limiter' },
     { kind: 'runes', missionId: 'rate-limiter', runes: ['api_gateway', 'rate_limiter'] },
   ],
@@ -101,6 +101,7 @@ describe('tela de vitória (AD-119)', () => {
     expect(text('gauge')).toContain('p99: 120 ms');
     expect(text('gauge')).toContain('Meta ≤ 200 ms');
     expect(text('xp')).toContain('+140 XP');
+    expect(text('xp')).toContain('+110 missão · +30 estrelas');
     expect(text('mission')).toContain('Missão aberta:');
     expect(text('runes')).toContain('Runas novas: 2');
     expect(text('runes')).toContain('No Grimório da missão 2');

@@ -1,4 +1,4 @@
-import { levelOf, BASE_XP, type AchievementId, type Problem, type ProgressOutcome, type XpLine } from '@sdq/shared';
+import { levelOf, BASE_XP, SUBMISSION_XP_PARTS, ACHIEVEMENT_XP, type AchievementId, type Locale, type Problem, type ProgressOutcome, type SubmissionXp, type XpLine } from '@sdq/shared';
 import { publishFx } from '../vfx/fx-bus';
 import { t } from '../i18n/t';
 import { getLocale } from '../i18n/locale';
@@ -19,6 +19,7 @@ function injectStyles(): void {
     .sdq-xp__lines li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--g-ash); }
     .sdq-xp__lines b { font: 600 13px var(--g-font-mono); color: var(--g-bone); white-space: nowrap; }
     .sdq-xp__lines b[data-negative="true"] { color: var(--g-dust); }
+    .sdq-xp__parts { margin: -4px 0 0; font: 500 14px var(--g-font-mono); color: var(--g-bone); overflow-wrap: anywhere; }
     .sdq-xp__note { margin: 0; font-size: 14px; color: var(--g-ash); }
     .sdq-xp__bar { position: relative; height: 8px; border-radius: 4px; background: var(--g-stone-hi); overflow: hidden; }
     .sdq-xp__fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--g-arcane); }
@@ -54,6 +55,10 @@ export interface XpBoxContext {
   score?: number;
   /** Ultimato run whose rounds the `rogue` line describes. */
   rogue?: { cleanRounds: number; woundedRounds: number };
+  /** Everything the submission earned (judged, stars, follow-ups, achievements): the same number the victory screen shows. */
+  submission?: SubmissionXp;
+  /** Re-render of a box already on screen: no effects or sounds again. */
+  quiet?: boolean;
 }
 
 export function xpLineLabel(line: XpLine, ctx: XpBoxContext): string {
@@ -82,8 +87,26 @@ export function xpLineLabel(line: XpLine, ctx: XpBoxContext): string {
   }
 }
 
-function fmt(n: number): string {
-  return new Intl.NumberFormat(getLocale() === 'en' ? 'en-US' : 'pt-BR').format(n);
+function fmt(n: number, loc: Locale = getLocale()): string {
+  return new Intl.NumberFormat(loc === 'en' ? 'en-US' : 'pt-BR').format(n);
+}
+
+/** "+547 missão · +156 estrelas · +25 conquistas": the parts of a submission's XP above zero, in a fixed order. */
+export function xpPartsText(parts: SubmissionXp['parts'], loc: Locale = getLocale()): string {
+  return SUBMISSION_XP_PARTS.filter((k) => parts[k] > 0)
+    .map((k) => `+${fmt(parts[k], loc)} ${t(`xp.part.${k}`, loc)}`)
+    .join(' · ');
+}
+
+function submissionLines(outcome: Pick<ProgressOutcome, 'breakdown' | 'unlocked'>, sub: SubmissionXp): XpLine[] {
+  const lines = [...outcome.breakdown];
+  if (sub.parts.stars > 0) lines.push({ key: 'star', amount: sub.parts.stars });
+  if (sub.parts.followUps > 0) lines.push({ key: 'followUp', amount: sub.parts.followUps });
+  if (sub.parts.estimate > 0) lines.push({ key: 'estimate', amount: sub.parts.estimate });
+  for (const id of sub.achievements) {
+    if (!outcome.unlocked.includes(id)) lines.push({ key: 'achievement', amount: ACHIEVEMENT_XP[id], detail: id });
+  }
+  return lines;
 }
 
 /** XP box of the verdict screen (DESIGN §B.5): gain with the math, level bar, unlocked achievements. */
@@ -94,6 +117,10 @@ export function renderXpBox(
   ctx: XpBoxContext = {},
 ): HTMLElement {
   injectStyles();
+  const sub = ctx.submission;
+  const gained = sub ? sub.total : outcome.xpGained;
+  const unlocked = sub ? sub.achievements : outcome.unlocked;
+  const breakdown = sub ? submissionLines(outcome, sub) : outcome.breakdown;
   const box = document.createElement('div');
   box.className = 'sdq-xp';
   box.setAttribute('data-testid', 'result-xp-box');
@@ -102,8 +129,9 @@ export function renderXpBox(
   const gain = document.createElement('span');
   gain.className = 'sdq-xp__gain';
   gain.setAttribute('data-testid', 'result-xp-gained');
-  gain.textContent = t('xp.gained').replace('{n}', fmt(outcome.xpGained));
-  gain.dataset.zero = String(outcome.xpGained === 0);
+  gain.textContent = t('xp.gained').replace('{n}', fmt(gained));
+  gain.dataset.zero = String(gained === 0);
+  gain.dataset.xp = String(gained);
   const more = document.createElement('span');
   more.className = 'sdq-xp__more';
   more.textContent = t('xp.details');
@@ -111,7 +139,7 @@ export function renderXpBox(
   const lines = document.createElement('ul');
   lines.className = 'sdq-xp__lines';
   lines.setAttribute('data-testid', 'result-xp-lines');
-  for (const line of outcome.breakdown) {
+  for (const line of breakdown) {
     const li = document.createElement('li');
     const label = document.createElement('span');
     label.textContent = xpLineLabel(line, ctx);
@@ -123,7 +151,15 @@ export function renderXpBox(
   }
   details.append(summary, lines);
   box.append(details);
-  if (outcome.xpGained === 0 && outcome.breakdown.length > 0) {
+  const partsText = sub ? xpPartsText(sub.parts) : '';
+  if (partsText) {
+    const parts = document.createElement('p');
+    parts.className = 'sdq-xp__parts';
+    parts.setAttribute('data-testid', 'result-xp-parts');
+    parts.textContent = partsText;
+    box.append(parts);
+  }
+  if (gained === 0 && breakdown.length > 0) {
     const note = document.createElement('p');
     note.className = 'sdq-xp__note';
     note.textContent = t('xp.none');
@@ -132,7 +168,7 @@ export function renderXpBox(
 
   const level = levelOf(totalXp);
   const span = Math.max(1, level.next - level.floor);
-  const before = Math.max(level.floor, totalXp - outcome.xpGained);
+  const before = Math.max(level.floor, sub ? sub.totalBefore : totalXp - gained);
   const bar = document.createElement('div');
   bar.className = 'sdq-xp__bar';
   bar.setAttribute('role', 'progressbar');
@@ -158,12 +194,12 @@ export function renderXpBox(
   levelRow.append(lvl, nums);
   box.append(bar, levelRow);
 
-  if (outcome.unlocked.length > 0) {
+  if (unlocked.length > 0) {
     const list = document.createElement('div');
     list.setAttribute('data-testid', 'result-achievements');
     list.style.display = 'grid';
     list.style.gap = '10px';
-    for (const id of outcome.unlocked) {
+    for (const id of unlocked) {
       const card = document.createElement('div');
       card.className = 'sdq-xp__ach';
       card.dataset.achievement = id;
@@ -177,8 +213,9 @@ export function renderXpBox(
     box.append(list);
   }
   host.replaceChildren(box);
-  publishFx({ kind: 'progress.xp', gained: outcome.xpGained, total: totalXp });
-  for (const id of outcome.unlocked) publishFx({ kind: 'progress.achievement', id, name: achievementName(id) });
+  if (ctx.quiet) return box;
+  publishFx({ kind: 'progress.xp', gained, total: totalXp });
+  for (const id of unlocked) publishFx({ kind: 'progress.achievement', id, name: achievementName(id) });
   return box;
 }
 

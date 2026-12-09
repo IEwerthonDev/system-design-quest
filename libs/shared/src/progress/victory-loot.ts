@@ -5,14 +5,15 @@ import { MISSION_RUNES, unlockedRunes } from '../missions/rune-unlocks';
 import { isV2MissionId } from '../problems/archive';
 import { isQuestSealed } from './seal';
 import { levelOf, type TitleKey } from './xp';
-import { ACHIEVEMENT_IDS, missionTrack, totalXp, type AchievementId, type ProgressState } from './progress';
+import { submissionXp, type SubmissionXp } from './submission-xp';
+import { ACHIEVEMENT_IDS, missionTrack, type AchievementId, type ProgressState } from './progress';
 
 export type VictoryLoot =
   | { kind: 'seal'; missionId: MissionId; first: boolean }
   | { kind: 'boss'; bossId: string; missionId: MissionId }
   | { kind: 'record'; score: number; previous: number }
   | { kind: 'gauge'; metric: MetricKey; value: number; target: number; cmp: Cmp }
-  | { kind: 'xp'; amount: number }
+  | { kind: 'xp'; amount: number; parts: SubmissionXp['parts'] }
   | { kind: 'level'; level: number; title: TitleKey }
   | { kind: 'achievement'; id: AchievementId }
   | { kind: 'mission'; missionId: MissionId }
@@ -75,11 +76,10 @@ export function victorySpoils(input: VictoryInput): VictorySpoils | null {
   if (prev && prev.bestScore > 0 && input.score > prev.bestScore) loot.push({ kind: 'record', score: input.score, previous: prev.bestScore });
   for (const g of input.gauges) if (g.ok && g.value != null) loot.push({ kind: 'gauge', metric: g.metric, value: g.value, target: g.target, cmp: g.cmp });
 
-  const xpBefore = totalXp(before);
-  const xpAfter = totalXp(after);
-  if (xpAfter > xpBefore) loot.push({ kind: 'xp', amount: xpAfter - xpBefore });
-  const level = levelOf(xpAfter);
-  if (level.level > levelOf(xpBefore).level) loot.push({ kind: 'level', level: level.level, title: level.title });
+  const xp = submissionXp(before, after);
+  if (xp.total > 0) loot.push({ kind: 'xp', amount: xp.total, parts: xp.parts });
+  const level = levelOf(xp.totalAfter);
+  if (level.level > levelOf(xp.totalBefore).level) loot.push({ kind: 'level', level: level.level, title: level.title });
   for (const id of ACHIEVEMENT_IDS) if (after.achievements[id] && !before.achievements[id]) loot.push({ kind: 'achievement', id });
 
   const wasOpen = new Set(missionTrack(before).filter((m) => m.open).map((m) => m.id));

@@ -1,7 +1,7 @@
 import { bossOf, componentDisplayName, formatMetric, getMission, missionNumber, type Cmp, type Locale, type VictoryLoot } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
 import { gaugeLabel } from '../ui/mission-panel';
-import { achievementName } from '../ui/xp-box';
+import { achievementName, xpPartsText } from '../ui/xp-box';
 import type { FxRarity } from '../vfx/fx-events';
 
 export interface LootView {
@@ -46,7 +46,7 @@ export function lootView(item: VictoryLoot, index: number, loc: Locale): LootVie
         rarity: 'magic',
       };
     case 'xp':
-      return { id, title: tReplace('victory.loot.xp', { n: fmt(item.amount, loc) }, loc), detail: t('victory.loot.xp.detail', loc), rarity: 'magic' };
+      return { id, title: tReplace('victory.loot.xp', { n: fmt(item.amount, loc) }, loc), detail: xpPartsText(item.parts, loc), rarity: 'magic' };
     case 'level':
       return { id, title: tReplace('victory.loot.level', { n: item.level, title: t(`level.title.${item.title}`, loc) }, loc), detail: t('victory.loot.level.detail', loc), rarity: 'rare' };
     case 'achievement':

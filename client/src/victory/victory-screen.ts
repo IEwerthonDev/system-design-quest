@@ -263,6 +263,7 @@ export function mountVictoryScreen(host: HTMLElement, options: VictoryScreenOpti
     li.dataset.rarity = view.rarity;
     li.dataset.shown = 'false';
     li.dataset.victoryItem = view.id;
+    if (item.kind === 'xp') li.dataset.xp = String(item.amount);
     const icon = el('span', 'sdq-victory__icon');
     icon.append(item.kind === 'runes' && item.runes[0] ? runeIcon(item.runes[0]) : uiIcon(ICON[item.kind]));
     const name = el('b', '');

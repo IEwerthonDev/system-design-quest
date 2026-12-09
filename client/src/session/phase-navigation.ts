@@ -12,9 +12,10 @@ import {
   summarizeIncident,
   type IncidentState,
   questXpPreview,
-  totalXp,
+  submissionXp,
   type ProgressEvent,
   type ProgressOutcome,
+  type SubmissionXp,
   evaluateSimulation,
   getChaosEvent,
   getMission,
@@ -337,7 +338,7 @@ export function mountPhaseNavigation(
   let latestFindings: ArchitectureFinding[] = [];
   const canvasLayoutRef: { current: CanvasLayout | null } = { current: null };
   let budgetPurse: BudgetPurse | null = null;
-  let lastProgress: { result: unknown; outcome: ProgressOutcome; total: number; levelUp: boolean } | null = null;
+  let lastProgress: { result: unknown; outcome: ProgressOutcome; before: ProgressState; submission: SubmissionXp | null; levelUp: boolean } | null = null;
   let victoryPending = false;
   let victory: VictoryScreen | null = null;
   const recordProgress = (event: ProgressEvent): ProgressOutcome | null => {
@@ -2213,6 +2214,23 @@ export function mountPhaseNavigation(
         }
       : () => undefined;
   };
+  const settleSubmissionXp = (result: unknown): SubmissionXp | null => {
+    if (!lastProgress || lastProgress.result !== result) return null;
+    if (!lastProgress.submission) {
+      const submission = submissionXp(lastProgress.before, loadProgressState(options.storage));
+      lastProgress.submission = submission;
+      lastProgress.levelUp = levelOf(submission.totalAfter).level > levelOf(submission.totalBefore).level;
+    }
+    return lastProgress.submission;
+  };
+
+  const refreshXpBox = (result: JudgeResult): void => {
+    if (!lastProgress || lastProgress.result !== result || !resultPanel) return;
+    const submission = submissionXp(lastProgress.before, loadProgressState(options.storage));
+    lastProgress.submission = submission;
+    renderXpBox(resultPanel.xpSlot, lastProgress.outcome, submission.totalAfter, { problem, score: result.score, submission, quiet: true });
+  };
+
   const showVictory = (
     sealedMission: NonNullable<typeof mission>,
     result: JudgeResult,
@@ -2349,6 +2367,7 @@ export function mountPhaseNavigation(
       victoryPending = false;
       if (!isSandbox && lastProgress?.result !== judgeResult) {
         const active = getSession();
+        const before = loadProgressState(options.storage);
         const outcome = recordProgress({
           kind: 'judged',
           problem,
@@ -2360,11 +2379,7 @@ export function mountPhaseNavigation(
           goals: mission ? submissionGoals(mission, getGraph()) : null,
           at: new Date(now()).toISOString(),
         });
-        if (outcome) {
-          const total = totalXp(outcome.state);
-          const levelUp = outcome.xpGained > 0 && levelOf(total).level > levelOf(total - outcome.xpGained).level;
-          lastProgress = { result: judgeResult, outcome, total, levelUp };
-        }
+        if (outcome) lastProgress = { result: judgeResult, outcome, before, submission: null, levelUp: false };
       }
       const saveThen = async (then: () => void): Promise<void> => {
         if (confirmModal) {
@@ -2414,15 +2429,21 @@ export function mountPhaseNavigation(
           earned: { stars: record?.stars ?? [], followUps: record?.followUps ?? [] },
           estimateOk: record?.estimateOk === true,
           onStar: (starId) => gain({ kind: 'star', problemId, starId, at: new Date(now()).toISOString() }),
-          onFollowUp: (followUpId) => gain({ kind: 'followUp', problemId, followUpId, at: new Date(now()).toISOString() }),
+          onFollowUp: (followUpId) => {
+            const amount = gain({ kind: 'followUp', problemId, followUpId, at: new Date(now()).toISOString() });
+            if (amount > 0) refreshXpBox(judgeResult);
+            return amount;
+          },
         });
+        settleSubmissionXp(judgeResult);
         if (progressBefore && missionView.sealed) showVictory(mission, judgeResult, progressBefore, missionView, saveThen);
       }
-      if (resultPanel && lastProgress && lastProgress.result === judgeResult) {
-        renderXpBox(resultPanel.xpSlot, lastProgress.outcome, lastProgress.total, { problem, score: judgeResult.score });
+      const submission = settleSubmissionXp(judgeResult);
+      if (resultPanel && lastProgress && submission) {
+        renderXpBox(resultPanel.xpSlot, lastProgress.outcome, submission.totalAfter, { problem, score: judgeResult.score, submission });
         const progress = lastProgress;
         if (progress.levelUp && !resultPanel.noticeSlot.querySelector('[data-testid="level-up-notice"]')) {
-          showLevelUpNotice(resultPanel.noticeSlot, progress.total, () => {
+          showLevelUpNotice(resultPanel.noticeSlot, submission.totalAfter, () => {
             progress.levelUp = false;
           });
         }
