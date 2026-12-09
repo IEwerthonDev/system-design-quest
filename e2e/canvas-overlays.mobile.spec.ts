@@ -255,3 +255,40 @@ test('selo "recusados/s" fica a pelo menos 4 px de qualquer outro cartão depois
     )
     .toBeGreaterThanOrEqual(4);
 });
+
+test('"Carga da missão" cabe onde estiver: título sem palavra quebrada, barra e texto dentro do botão', async ({ page }) => {
+  await openRateLimiter(page);
+  await page.getByTestId('problem-study-rate-limiter').click();
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
+  for (const id of ['combat-intro-close', 'rune-unlock-close']) await page.getByTestId(id).click({ timeout: 2000 }).catch(() => undefined);
+  await page.evaluate(() => {
+    const bp = (window as unknown as { __BLUEPRINT__: { setGraph(g: unknown): void; getGraph(): { simulation: unknown } } }).__BLUEPRINT__;
+    bp.setGraph({
+      nodes: [
+        { id: 'c', type: 'client_web', label: 'Web', position: { x: 0, y: 0 }, replicas: 1 },
+        { id: 'app', type: 'app_server', label: 'App', position: { x: 300, y: 0 }, replicas: 2 },
+      ],
+      edges: [{ id: 'e1', from: 'c', to: 'app', direction: 'forward' }],
+      simulation: bp.getGraph().simulation,
+    });
+  });
+  await expect(page.getByTestId('horde-life')).toBeVisible();
+  const m = await page.evaluate(() => {
+    const btn = document.querySelector<HTMLElement>('[data-testid="dock-load"]')!;
+    const b = btn.getBoundingClientRect();
+    const inside = [...btn.querySelectorAll<HTMLElement>('*')]
+      .filter((el) => el.getBoundingClientRect().width > 0)
+      .every((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left >= b.left - 0.5 && r.right <= b.right + 0.5 && r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5;
+      });
+    const label = btn.querySelector('span')!;
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+    const words = label.textContent!.trim().split(/\s+/).length;
+    const shown = [...btn.querySelectorAll<HTMLElement>('.sdq-load__life > span:not(.sdq-load__bar)')].filter((el) => el.getBoundingClientRect().width > 0);
+    return { inside, wordPerLine: words > 1 && lines >= words, text: shown.length > 0 && shown.every((el) => el.textContent!.trim() !== ''), noScroll: btn.scrollWidth <= btn.clientWidth + 1 };
+  });
+  expect(m).toEqual({ inside: true, wordPerLine: false, text: true, noScroll: true });
+});

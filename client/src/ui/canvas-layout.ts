@@ -1161,6 +1161,16 @@ function injectStyles(): void {
         font: 600 16px var(--g-font-mono); text-align: center;
       }
       .sdq-cv-rhand .sdq-sim-controls__rpsbox span { font: 500 12px var(--g-font-mono); color: var(--g-dust); }
+      .sdq-cv-rhand .sdq-load { min-width: 0; }
+      .sdq-cv-rhand .sdq-load__btn, .sdq-cv-rhand .sdq-load[data-mission="true"] .sdq-load__btn {
+        width: 100%; min-width: 0; padding: 6px 4px; display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+        font: 700 12px/1.2 var(--g-font-body); text-align: center; white-space: normal; overflow-wrap: normal; hyphens: none;
+      }
+      .sdq-cv-rhand .sdq-load__btn b { font: 600 12px/1.2 var(--g-font-mono); white-space: normal; }
+      .sdq-cv-rhand .sdq-load__life { flex-direction: column; align-items: stretch; gap: 4px; margin: 0; flex-basis: auto; font-size: 12px; }
+      .sdq-cv-rhand .sdq-load__bar { min-width: 0; width: 100%; flex: none; }
+      .sdq-cv-rhand .sdq-load__say { display: none; }
+      .sdq-cv-rhand .sdq-load__pct { display: block; white-space: nowrap; }
       .sdq-cv-rhand .sdq-submit-bar { margin-top: auto; display: flex; position: static; transform: none; }
       .sdq-cv-rhand .sdq-submit-bar .sdq-submit-bar__button { width: 100%; min-height: 64px; padding: 0 4px; font-size: 13px; }
       .sdq-cv-rhand .sdq-submit-bar__error { position: fixed; right: calc(var(--cv-rw) + 8px); bottom: 8px; top: auto; left: auto; max-width: 320px; z-index: 40; background: var(--g-hot-night); border: 1px solid var(--g-hot); color: var(--g-bone); }

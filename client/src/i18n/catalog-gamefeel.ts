@@ -2,6 +2,7 @@
 export const GAMEFEEL_UI_PT_BR: Record<string, string> = {
   'hud.holds': 'segura {pct} %',
   'hud.holdsAll': 'segura a horda inteira',
+  'hud.holds.short': '{pct} %',
   'hud.holdsAria': 'O desenho segura {held}, {pct} % da horda',
   'plan.star.title': 'Planejamento: contas certas e requisitos cumpridos',
   'plan.card.title': 'Bônus: planejar antes',
@@ -22,6 +23,7 @@ export const GAMEFEEL_UI_PT_BR: Record<string, string> = {
 export const GAMEFEEL_UI_EN: Record<string, string> = {
   'hud.holds': 'holds {pct}%',
   'hud.holdsAll': 'holds the whole horde',
+  'hud.holds.short': '{pct}%',
   'hud.holdsAria': 'The drawing holds {held}, {pct}% of the horde',
   'plan.star.title': 'Planning: sums right and requirements kept',
   'plan.card.title': 'Bonus: plan first',

@@ -45,6 +45,7 @@ function injectStyles(): void {
     .sdq-load__life[data-state="low"] { color: var(--g-hot); }
     .sdq-load__life[data-state="ok"] { color: var(--g-ok); }
     .sdq-load__life[hidden] { display: none; }
+    .sdq-load__pct { display: none; }
     @media (prefers-reduced-motion: reduce) { .sdq-load__fill { transition: none; } }
     @media ${MQ.touch} { .sdq-load:not([data-mission="true"]) { display: none; } }
     @container cvdock (max-width: 760px) { .sdq-load:not([data-mission="true"]) { display: none; } }
@@ -86,7 +87,11 @@ export function mountLoadPopover(host: HTMLElement, opts: LoadPopoverOptions): L
   fill.className = 'sdq-load__fill';
   bar.append(fill);
   const lifeText = document.createElement('span');
-  life.append(bar, lifeText);
+  lifeText.className = 'sdq-load__say';
+  const lifePct = document.createElement('span');
+  lifePct.className = 'sdq-load__pct';
+  lifePct.setAttribute('aria-hidden', 'true');
+  life.append(bar, lifeText, lifePct);
   btn.append(btnLabel, btnValue, life);
   root.append(btn);
   host.append(root);
@@ -109,6 +114,7 @@ export function mountLoadPopover(host: HTMLElement, opts: LoadPopoverOptions): L
         life.dataset.state = share >= 1 ? 'ok' : share < 0.5 ? 'low' : 'mid';
         fill.style.width = `${pct}%`;
         lifeText.textContent = share >= 1 ? t('hud.holdsAll') : tReplace('hud.holds', { pct });
+        lifePct.textContent = tReplace('hud.holds.short', { pct });
         aria = `${aria}. ${share >= 1 ? t('hud.holdsAll') : tReplace('hud.holdsAria', { held: fmtRps(missionRps * multiplier * share), pct })}`;
       }
       btn.setAttribute('aria-label', aria);
