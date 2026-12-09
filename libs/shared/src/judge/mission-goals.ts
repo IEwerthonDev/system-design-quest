@@ -22,6 +22,8 @@ export const GOAL_SHARE = 0.75;
 export const OPEN_STEP_CEILING = 79;
 /** Ceiling when the objective (the load) is not held. */
 export const OPEN_OBJECTIVE_CEILING = 75;
+/** Ceiling when a goal blocker stands (open key goal or BOTTLENECK at the mission load): a FAIL never reads as almost PARTIAL (AD-134). */
+export const GOAL_BLOCKER_CEILING = 69;
 
 export interface MissionGoalsReport {
   missionId: string;
@@ -213,5 +215,6 @@ export function goalCeiling(goals: MissionGoalsReport | null): number {
   let ceiling = 100;
   if (goals.openStepIds.length > 0) ceiling = Math.min(ceiling, OPEN_STEP_CEILING);
   if (!goals.objectiveDone) ceiling = Math.min(ceiling, OPEN_OBJECTIVE_CEILING);
+  if (goals.keyOpenIds.length > 0 || goals.bottleneckIds.length > 0) ceiling = Math.min(ceiling, GOAL_BLOCKER_CEILING);
   return ceiling;
 }

@@ -322,6 +322,7 @@ export const D1_MISSION: Mission = {
     },
     {
       id: 'pay-once',
+      key: true,
       title: t('Cobrar uma vez só', 'Charge only once'),
       howToKnow: t('Um SQL de pagamentos separado do de pedidos, alimentado por um Worker com fila de erro.', 'A payments SQL separate from the orders one, fed by a Worker with a dead-letter queue.'),
       check: {

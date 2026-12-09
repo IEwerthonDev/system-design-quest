@@ -207,7 +207,7 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
       g.nodes = g.nodes.map((x) => (x.id === 'pay-worker' ? { ...x, config: worker(64, false) } : x));
       g.edges = g.edges.filter((x) => x.id !== 'pay-worker-ledger');
     }),
-    expect: { verdicts: ['FAIL'], band: [0, 69], sealed: false, mustInclude: ['GOAL_OPEN:pay-once'] },
+    expect: { verdicts: ['FAIL'], band: [0, 69], sealed: false, mustInclude: ['GOAL_KEY_OPEN:pay-once'] },
   },
   {
     id: 'd1/quase-otimo-mais-app', missionId: 'delivery-app', source: 'near', title: 'Ótimo com 1 App Server a mais',

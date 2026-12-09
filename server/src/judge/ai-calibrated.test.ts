@@ -101,10 +101,18 @@ describe('juiz com IA calibrada (AD-132)', { timeout: 20_000 }, () => {
     const low = await judgeSubmission(input('url-shortener', great), answering({ score: 0 }));
     expect(low.score).toBe(100 + AI_ADJUST_MIN);
     expect(low.verdict).toBe('PASS');
-    const ok = fixture('url-shortener/ok');
-    const base = judgeStructuralOnly(input('url-shortener', ok)).score;
-    const high = await judgeSubmission(input('url-shortener', ok), answering({ score: 100 }));
+    // M1 ok: 64 com teto 69, então o +5 cabe inteiro.
+    const ok = fixture('chat-system/ok');
+    const base = judgeStructuralOnly(input('chat-system', ok)).score;
+    const high = await judgeSubmission(input('chat-system', ok), answering({ score: 100 }));
     expect(high.score).toBe(base + AI_ADJUST_MAX);
+    expect(high.verdict).toBe('FAIL');
+  });
+
+  it('meta-chave aberta: o +5 da IA não passa do teto 69 (AD-134)', async () => {
+    const ok = fixture('url-shortener/ok');
+    const high = await judgeSubmission(input('url-shortener', ok), answering({ score: 100 }));
+    expect(high.score).toBeLessThanOrEqual(69);
     expect(high.verdict).toBe('FAIL');
   });
 

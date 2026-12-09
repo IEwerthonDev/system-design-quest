@@ -1,7 +1,7 @@
 # Systems Grimoire — decisões ativas (ADs)
 
 Cada AD ativa é uma restrição. Uma linha por AD: a regra e onde ela é imposta. O texto completo de cada uma (e o porquê) está em [`history/STATE-ate-AD-127.md`](history/STATE-ate-AD-127.md); comentários de código que citam "STATE" apontam para lá.
-Próxima AD: AD-129. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
+Próxima AD: AD-137. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
 
 ## Arquitetura e processo
 
@@ -77,6 +77,7 @@ Próxima AD: AD-129. Registre aqui (uma linha) e, se precisar de prosa, numa se�
 - AD-131 — Golden set do juiz: 43 desenhos rotulados (8–11 por missão: referências, os 21 adversariais da auditoria e variações quase ótimas) com veredito, faixa, selo e achados obrigatórios; `npm run eval:judge` imprime a matriz e falha abaixo de `golden/baseline.json` (catraca, entra no gate pelo teste); `--llm --runs N` e o workflow manual `eval-judge-llm.yml` medem a IA real com o secret `LLM_API_KEY` (`judge/golden/golden.test.ts`).
 - AD-132 — IA calibrada: uma chamada só (regras em `system`, dados em `user`), temperatura 0 e seed (provedor que recusa recebe de novo sem eles), rubrica ancorada no custo do ótimo e no teto da missão, 1 exemplo ótimo + 1 ruim; resposta validada (cada item cita id de nó/aresta e evidência, senão é descartado), fora do schema cai no determinístico; a IA não cria bloqueador e só mexe na nota −15..+5, sem passar do teto das metas (`server/src/judge/ai-calibrated.test.ts`).
 - AD-133 — Todo achado do motor e toda regra das fichas têm título, porquê com número e conserto em PT e EN (`judge/finding-texts.ts`); peça faltante diz para que serve; nenhum item mostra id de regra nem jargão interno (`judge/finding-texts.test.ts`).
+- AD-134 — D1 justo: "Cobrar uma vez só" (`pay-once`) é meta-chave; bloqueador de meta (meta-chave aberta ou BOTTLENECK na carga) limita a nota a 69, então FAIL nunca parece quase Parcial; caso 21 do golden sai FAIL (`judge/mission-goals.test.ts`).
 
 ## Ultimato
 

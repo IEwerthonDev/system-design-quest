@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { applyVerdictRules } from './apply-verdict';
 import { evaluateStructuralRubric } from './evaluate-structural-rubric';
-import { evaluateMissionGoals, JUDGE_VERSION, OPEN_OBJECTIVE_CEILING, OPEN_STEP_CEILING } from './mission-goals';
+import { evaluateMissionGoals, GOAL_BLOCKER_CEILING, goalCeiling, JUDGE_VERSION, OPEN_OBJECTIVE_CEILING, OPEN_STEP_CEILING } from './mission-goals';
 import { getProblem } from '../problems';
-import { MISSION_FIXTURES, MISSIONS } from '../missions/fichas';
+import { getMission, MISSION_FIXTURES, MISSIONS } from '../missions/fichas';
 import type { ArchitectureGraph } from '../schema/architecture-graph';
 
 const clone = (key: string): ArchitectureGraph => structuredClone(MISSION_FIXTURES[key]!);
@@ -86,5 +86,43 @@ describe('metas da missão dentro da nota (AD-129)', { timeout: 20_000 }, () => 
     const zoom = evaluateStructuralRubric({ problem: getProblem('zoom-conference')!, graph: { nodes: [], edges: [] }, locale: 'en' });
     expect(zoom.goals).toBeNull();
     expect(zoom.blockers.some((b) => b.title.startsWith('Missing '))).toBe(true);
+  });
+});
+
+describe('D1 justo: cobrar uma vez só é meta-chave (AD-134)', { timeout: 20_000 }, () => {
+  /** The audit's case 21: payment Worker without its ledger arrow and without a dead-letter queue. */
+  function noLedger(): ArchitectureGraph {
+    const g = clone('delivery-app/great');
+    g.nodes = g.nodes.map((n) => (n.id === 'pay-worker' ? { ...n, config: { ...(n.config as object), dlq: false } as never } : n));
+    g.edges = g.edges.filter((e) => e.id !== 'pay-worker-ledger');
+    return g;
+  }
+
+  it('a ficha da D1 marca pay-once como meta-chave', () => {
+    expect(getMission('delivery-app')!.steps.find((s) => s.id === 'pay-once')?.key).toBe(true);
+  });
+
+  it('pagamento sem ledger e sem DLQ: bloqueador, FAIL e nota até 69', () => {
+    const r = judge('delivery-app', noLedger());
+    expect(r.report.goals!.keyOpenIds).toContain('pay-once');
+    expect(r.report.codes).toContain('GOAL_KEY_OPEN:pay-once');
+    expect(r.verdict).toBe('FAIL');
+    expect(r.score).toBeLessThanOrEqual(GOAL_BLOCKER_CEILING);
+  });
+
+  it('com ledger e DLQ (ótimo da D1) a meta fecha: 100/PASS, sem bloqueador de meta', () => {
+    const r = judge('delivery-app', clone('delivery-app/great'));
+    expect(r.report.goals!.keyOpenIds).toEqual([]);
+    expect(r.report.codes).not.toContain('GOAL_KEY_OPEN:pay-once');
+    expect(r.verdict).toBe('PASS');
+    expect(r.score).toBe(100);
+  });
+
+  it('teto 69 só com bloqueador de meta; meta comum aberta segue no teto 79', () => {
+    const base = evaluateMissionGoals('delivery-app', clone('delivery-app/great'), 'pt-BR')!;
+    expect(goalCeiling(base)).toBe(100);
+    expect(goalCeiling({ ...base, openStepIds: ['assign'] })).toBe(OPEN_STEP_CEILING);
+    expect(goalCeiling({ ...base, openStepIds: ['pay-once'], keyOpenIds: ['pay-once'] })).toBe(GOAL_BLOCKER_CEILING);
+    expect(goalCeiling({ ...base, bottleneckIds: ['db'] })).toBe(GOAL_BLOCKER_CEILING);
   });
 });
