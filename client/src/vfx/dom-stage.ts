@@ -1,6 +1,7 @@
 import type { BlueprintCanvas } from '../blueprint/blueprint-canvas';
 import { t, tReplace } from '../i18n/t';
 import { FX_STYLES, REDUCE_MOTION_CSS } from './dom-stage-styles';
+import { placeStatus } from './status-placement';
 import { createStatusQueue } from './status-queue';
 import type { FxPoint, FxRarity } from './fx-events';
 import { SPRITE_STRIDE, type SpriteBuffer } from './particle-pool';
@@ -172,6 +173,22 @@ export function createDomStage(options: DomStageOptions): DomStage {
     }
     return contexts.get(c) ?? null;
   };
+  const placeStatusLine = (): void => {
+    status.style.removeProperty('bottom');
+    status.style.removeProperty('max-width');
+    status.style.removeProperty('right');
+    const occluders = [...document.querySelectorAll<HTMLElement>('[data-canvas-occluder]')].filter((el) => el !== status).map((el) => el.getBoundingClientRect());
+    const place = occluders.length > 0 ? placeStatus(root.getBoundingClientRect(), status.getBoundingClientRect(), occluders) : null;
+    if (place?.maxWidth != null) {
+      status.style.right = 'auto';
+      status.style.maxWidth = `${place.maxWidth}px`;
+    }
+    if (place?.bottom != null) status.style.bottom = `${place.bottom}px`;
+  };
+  const onWindowResize = (): void => {
+    if (status.hasAttribute('data-on')) placeStatusLine();
+  };
+  window.addEventListener('resize', onWindowResize);
   let dpr = 1;
   let worldDirty = false;
   let screenDirty = false;
@@ -182,6 +199,7 @@ export function createDomStage(options: DomStageOptions): DomStage {
         statusTag.hidden = statusTag.textContent === '';
         statusText.textContent = text;
         status.dataset.tone = tone;
+        placeStatusLine();
         status.setAttribute('data-on', '');
       },
       hide() {
@@ -887,6 +905,7 @@ export function createDomStage(options: DomStageOptions): DomStage {
       worldLayer.remove();
       worldCanvas.remove();
       board.remove();
+      window.removeEventListener('resize', onWindowResize);
       status.remove();
       screenLayer.remove();
     },

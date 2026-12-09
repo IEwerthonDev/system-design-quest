@@ -157,3 +157,26 @@ test('losangos de entrada e saída ficam no meio da borda, em qualquer tamanho d
   expect(off.length).toBeGreaterThan(0);
   for (const d of off) expect(d).toBeLessThanOrEqual(1);
 });
+
+test('linha de status com o Diagnóstico aberto: visível inteira, dentro do canvas e fora do cartão', async ({ page }) => {
+  await openRateLimiter(page);
+  await page.getByTestId('library-diagnosis-cta').click();
+  await expect(page.getByTestId('diagnosis-check')).toBeVisible();
+  await page.getByTestId('sim-start').tap();
+  await expect(page.locator('[data-testid="fx-status"][data-on]')).toHaveCount(1, { timeout: 15_000 });
+  const m = await page.evaluate(() => {
+    const r = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+    const s = r('[data-testid="fx-status"]');
+    const d = r('[data-testid="diagnosis-check"]');
+    const c = r('[data-testid="blueprint-canvas"]');
+    const el = document.querySelector('[data-testid="fx-status"]')!;
+    const mid = document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2);
+    return {
+      clear: !(s.left < d.right - 1 && d.left < s.right - 1 && s.top < d.bottom - 1 && d.top < s.bottom - 1),
+      inside: s.left >= c.left - 1 && s.right <= c.right + 1 && s.top >= c.top - 1 && s.bottom <= c.bottom + 1,
+      readable: s.width >= 200 && parseFloat(getComputedStyle(el).fontSize) >= 13,
+      onTop: mid != null && (el.contains(mid) || !document.querySelector('[data-testid="diagnosis-check"]')!.contains(mid)),
+    };
+  });
+  expect(m).toEqual({ clear: true, inside: true, readable: true, onTop: true });
+});
