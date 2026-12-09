@@ -1,6 +1,6 @@
 import './theme/global.css';
 import './landing/landing.css';
-import { getLocale, setLocale } from './i18n/locale';
+import { adoptViewerLocale, getLocale, setLocale } from './i18n/locale';
 import { isLandingLocale, type LandingLocale } from './landing/copy';
 import { enableDeferredCss } from './landing/deferred-css';
 import { mountLanding, type Landing } from './landing/landing-page';
@@ -114,6 +114,9 @@ function showGame(): void {
   if (!app) return;
   void loadGame().then((m) => m.startGame(app));
 }
+
+/* link compartilhado: painel, tour, veredito e convite do X no idioma de quem vê, não do autor (AD-135) */
+if (location.pathname.startsWith(PLAY_PATH) && new URLSearchParams(location.search).has('d')) adoptViewerLocale(storage);
 
 router = startRouter({
   onRoute: (route) => (route === 'landing' ? showLanding() : showGame()),

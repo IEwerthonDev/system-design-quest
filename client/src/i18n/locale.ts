@@ -26,15 +26,44 @@ export function applyDocumentLanguage(locale: Locale): void {
   }
 }
 
+/** Idioma do navegador de quem vê, para quando não há escolha salva (AD-135). */
+export function localeFromLanguage(language: string | null | undefined): Locale {
+  return language?.trim().toLowerCase().startsWith('en') ? 'en' : 'pt-BR';
+}
+
+let viewerFallback: Locale | null = null;
+
+/**
+ * Link compartilhado (`/play?d=`): a UI segue quem vê, não o autor (AD-135). Com `sdq-locale` salvo vale ele;
+ * sem, vale `navigator.language` nesta aba, sem gravar nada (a landing em `/` continua PT para quem nunca escolheu).
+ */
+export function adoptViewerLocale(storage?: Storage, language: string | null | undefined = typeof navigator === 'undefined' ? null : navigator.language): Locale {
+  let stored: string | null = null;
+  try {
+    stored = resolveStorage(storage).getItem(LOCALE_STORAGE_KEY);
+  } catch {
+    stored = null;
+  }
+  const locale = stored && isLocale(stored) ? stored : localeFromLanguage(language);
+  if (!(stored && isLocale(stored))) viewerFallback = locale;
+  applyDocumentLanguage(locale);
+  return locale;
+}
+
+/** Testes: esquece o idioma adotado do navegador. */
+export function resetViewerLocale(): void {
+  viewerFallback = null;
+}
+
 export function getLocale(storage?: Storage): Locale {
   let raw: string | null;
   try {
     raw = resolveStorage(storage).getItem(LOCALE_STORAGE_KEY);
   } catch {
-    return DEFAULT_LOCALE;
+    return viewerFallback ?? DEFAULT_LOCALE;
   }
   if (!raw || !isLocale(raw)) {
-    return DEFAULT_LOCALE;
+    return viewerFallback ?? DEFAULT_LOCALE;
   }
   return raw;
 }
