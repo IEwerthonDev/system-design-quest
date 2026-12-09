@@ -26,7 +26,7 @@ Jogo educativo no browser para aprender System Design desenhando arquiteturas em
 | **Branch** | `main` |
 | **Bloqueios** | None |
 | **Decisões** | AD-031·032·033·034·035·036·037·038·039·**040**·**041**·**042** · AD-067 (Ultimato aberto, selo único) · AD-068·069·070 (contrato de requisitos, carga única, juiz único) · AD-071 (VFX) |
-| **Gate** | `npm run gate` (eslint + typecheck + test) green (AD-122) |
+| **Gate** | `npm run gate` (eslint + typecheck + test) green (AD-123) |
 | **Production URL** | https://systems-grimoire.vercel.app |
 | **Deploy** | Vercel Git integration: every push to `main` deploys |
 
@@ -383,3 +383,11 @@ O topo do Quadro de missões (`/play`, a home do jogo) deixa de ser título + co
 - **Typecheck.** `tsc --noEmit` passa em client, server e shared (app + spec), sem `any`, `@ts-ignore` nem tsconfig afrouxado; o spec do client ganhou `vite/client` (`import.meta.env`, `?raw`). Alvo nx `typecheck` nos três projetos, `npm run typecheck`, `npm run gate` (eslint + typecheck + test) e passo Typecheck no CI.
 - **Códex do Ultimato**: o contra-ataque da maldição aparecia como "[object DocumentFragment]"; `facts` aceita `Node` e mostra o texto com as runas.
 - **Arena do `/play`**: cartão compacto com 4 px de respiro lateral (era 6), então "Pedidos e pagamentos" (D1) cabe em duas linhas a 15 px no tablet em pé (820×1180). `e2e/home-arena.mobile.spec.ts` mede nos seis tamanhos: nomes da D1 ≥ 11 px, ≤ 2 linhas e sem corte.
+
+### AD-123: Sobras da reauditoria de produção (emenda AD-110, AD-121 e AD-122)
+- **Dock depois da derrota no chefe**: `dockMultiplier(status, multiplicador)` (`missions/boss.ts`) mantém a carga da fase em que o desenho cedeu ("42.000 RPS · ×1,5", "segura 71 %"); só vitória e fora da luta voltam à carga da missão.
+- **Linha de status não cobre cartão do desenho**: `placeStatus(..., cards)` encolhe a linha antes dos cartões (≥ 180 px) ou a sobe acima deles; se não há lugar livre, fica onde estava. Enquanto está na tela ela segue o desenho (evento `sdq-canvas-view` a cada pan/zoom, quadro a quadro quando cartões crescem); antes do Enquadrar (`sdq-canvas-before-fit`) volta ao lugar dela para o encaixe reservá-lo.
+- **Número e %**: `percentText` (`i18n/percent.ts`) junta com espaço inquebrável em PT ("90 %") e sem espaço em EN; textos e catálogos usam ` `. `percent.test.ts` varre as fontes de client, shared, server e api e os catálogos do Ultimato atrás de "número + espaço comum + %".
+- **Deitado**: "Soltar a horda" no trilho direito quebra em duas linhas e cabe (é a prévia do Simular; "Iniciar onda" ao lado é a ação do Ultimato, os dois juntos são intencionais pela AD-110). "Minhas sessões" no Quadro é só ícone com nome acessível (`aria-label`), sem rótulo recortado.
+- **Linha de vazão do cartão (toque)**: "2.500/s · 612 ms" em pedaços que não se partem; no zoom distante a latência desce para a linha de baixo; frase inteira com "lat." no `title`.
+- Testes: `percent.test`, `boss.test` (`dockMultiplier`), `status-placement.test`, `node-card.test`; e2e `boss(.mobile)` (dock na derrota, status × cartões no desktop), `rogue.mobile` (botões do trilho), `quadro-mobile` (Minhas sessões), `canvas-overlays.mobile` (vazão e latência inteiras).
