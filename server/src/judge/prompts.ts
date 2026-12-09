@@ -8,6 +8,7 @@ import {
   findHeadroom,
   getMission,
   isCoreRealismProblem,
+  MISSION_FIXTURES,
   normalizeGraph,
   requirementKey,
   sloFromRequirements,
@@ -216,18 +217,93 @@ function resolveStructuralReport(
   });
 }
 
-function buildJudgePrompt(
-  role: 'rigorous' | 'pragmatic',
-  problem: Problem,
-  input: JudgeInput,
-  report?: StructuralReport,
-): string {
+/** Most the AI may move the deterministic score (AD-132): it explains and nudges, the engine decides. */
+export const AI_ADJUST_MIN = -15;
+export const AI_ADJUST_MAX = 5;
+
+export interface JudgePromptParts {
+  /** Rules, anchors, schema and the two short examples: the judge's instructions. */
+  system: string;
+  /** The problem, the deterministic findings and the player data. */
+  user: string;
+}
+
+const anchorCache = new Map<string, { greatCost: number; capUsd: number | null }>();
+
+/** Cost of the sheet's great reference at the mission load, and the cap: the anchors of the rubric. */
+function missionAnchors(problem: Problem): { greatCost: number; capUsd: number | null } | null {
+  const mission = getMission(problem.id);
+  if (!mission) return null;
+  const hit = anchorCache.get(mission.id);
+  if (hit) return hit;
+  const great = mission.references.find((r) => r.level === 'great');
+  const graph = great ? MISSION_FIXTURES[great.graphFixture] : undefined;
+  const greatCost = graph ? evaluateSimulation(withMissionWorkload(graph, mission.workload)).monthlyCostUsd : 0;
+  const anchors = { greatCost, capUsd: problem.costBudget?.monthlyUsd ?? null };
+  anchorCache.set(mission.id, anchors);
+  return anchors;
+}
+
+function rubricAnchors(problem: Problem, structuralScore: number): string[] {
+  const a = missionAnchors(problem);
+  const cost = a ? `about $${num(a.greatCost)}/month (the great reference at the mission load)${a.capUsd ? `, soft cap $${num(a.capUsd)}` : ''}` : 'close to what the load needs';
+  return [
+    'Score anchors for this mission:',
+    `- 90–100: every goal met, objective held, cost ${cost}.`,
+    '- 80–89: every goal met, but pricier than the reference or with a minor weakness the numbers show.',
+    '- 70–79: holds the load, but a goal is open or it holds by brute force (cost far above the reference).',
+    '- 40–69: does not hold the mission load, or the key goal is open.',
+    '- 0–39: no working path from the client to the data, or most goals open.',
+    `The deterministic score of this drawing is ${structuralScore}. Your score moves the final score by at most ${AI_ADJUST_MIN}..+${AI_ADJUST_MAX} points from it, so judge it against the anchors and explain the difference.`,
+  ];
+}
+
+function example(level: 'great' | 'bad', problem: Problem): string | null {
+  const mission = getMission(problem.id);
+  if (!mission) return null;
+  const ref = mission.references.find((r) => r.level === level);
+  const graph = ref ? MISSION_FIXTURES[ref.graphFixture] : undefined;
+  if (!ref || !graph) return null;
+  const pieces = graph.nodes.map((n) => `${n.id}:${n.type}×${n.replicas ?? 1}`).join(', ');
+  const key = mission.steps.find((s) => s.key) ?? mission.steps[0]!;
+  const store = graph.nodes.find((n) => n.type === 'sql_db' || n.type === 'nosql_db') ?? graph.nodes[graph.nodes.length - 1]!;
+  const out =
+    level === 'great'
+      ? {
+          score: 95,
+          rigorous: 'All goals met at the mission load; no blocker in the findings.',
+          pragmatic: 'Cost near the reference; nothing idle.',
+          strengths: [{ title: key.title.en, explanation: key.howToKnow.en, severity: 'minor', nodeIds: [store.id], evidence: 'goal met; objective met; capacity ≥ 1×' }],
+          criticalIssues: [],
+          improvements: [],
+        }
+      : {
+          score: 25,
+          rigorous: `Key goal "${key.title.en}" is open and the load is not held.`,
+          pragmatic: 'Too small for the mission; fix the bottleneck first.',
+          strengths: [],
+          criticalIssues: [{ title: `${key.title.en} missing`, explanation: key.howToKnow.en, severity: 'major', nodeIds: [store.id], evidence: 'BOTTLENECK finding; objective not met' }],
+          improvements: [],
+        };
+  return `Example (${level}) — components ${pieces}\n${JSON.stringify(out)}`;
+}
+
+const OUTPUT_SCHEMA = [
+  'Answer with ONE JSON object, nothing else:',
+  '{"score": 0-100, "rigorous": string, "pragmatic": string, "strengths": [Item], "criticalIssues": [Item], "improvements": [Item], "requirementCoverage": [{"requirement","type","status","explanation"}]}',
+  'Item = {"title": string, "explanation": string, "howToImprove": string, "severity": "major" | "minor", "nodeIds": [ids of components or connections from the drawing], "evidence": string}.',
+  '"rigorous" is the strict reading (requirements, SPOF, consistency); "pragmatic" the trade-off reading (cost, simplicity). Both in the same answer.',
+  'Every item MUST cite at least one real component or connection id in nodeIds and a number or finding from the engine in evidence; items without them are discarded.',
+  'Never use severity "blocker": blockers come only from the deterministic engine and are already applied. Use [] for empty lists; at most 8 items per list.',
+];
+
+/**
+ * The calibrated judge prompt (AD-132): one call, rules in `system`, data in `user`; anchored per mission with
+ * the reference cost and cap, two short examples (great and bad) and a structured output that cites ids.
+ */
+export function buildJudgePrompt(problem: Problem, input: JudgeInput, report?: StructuralReport): JudgePromptParts {
   const locale = resolveJudgeLocale(input);
   const structural = resolveStructuralReport(problem, input, report);
-  const roleFocus =
-    role === 'rigorous'
-      ? 'Focus on requirements traceability, scalability, single points of failure, and consistency.'
-      : 'Focus on realistic trade-offs, cost, and simplicity for the stated scope.';
 
   const rubricLines = problem.rubric
     ? [
@@ -241,19 +317,30 @@ function buildJudgePrompt(
         ...problem.rubric.commonMistakes.map((mistake) => `- ${mistake}`),
       ]
     : [];
+  const examples = [example('great', problem), example('bad', problem)].filter((x): x is string => x != null);
 
-  return [
-    `You are the ${role} judge for a system design exercise.`,
-    roleFocus,
+  const system = [
+    'You are the judge of a system design exercise. You give ONE answer that holds two readings: rigorous and pragmatic.',
     localeInstruction(locale),
+    'The deterministic engine already measured the drawing: its numbers, findings, goals and blockers are facts you must not contradict.',
+    'Score against the simulation numbers, the targets and the findings: p99, availability, capacity and cost versus the reference and the cap decide. Quote the numbers you rely on.',
+    'A config counts only through its measured effect on those numbers. A config that moves no metric toward a goal earns nothing; one that raises cost with no effect is overengineering and should cost points. Notes never replace a measured result.',
+    'Do NOT award high scores for checkbox spam alone: topology must still fit the problem.',
     '',
+    ...rubricAnchors(problem, structural.scoreBeforeBudget),
+    ...rubricLines,
+    ...coreHardTradeOffCue(problem),
+    '',
+    ...OUTPUT_SCHEMA,
+    ...(examples.length > 0 ? ['', 'Two short examples for this mission (format and calibration only):', ...examples] : []),
+  ].join('\n');
+
+  const user = [
     `Problem: ${problem.title}`,
     problem.description,
     '',
     'Constraints:',
     ...problem.constraints.map((constraint) => `- ${constraint}`),
-    ...rubricLines,
-    ...coreHardTradeOffCue(problem),
     '',
     formatStructuralContext(structural),
     '',
@@ -261,31 +348,26 @@ function buildJudgePrompt(
     '',
     formatPlayerData(input),
     '',
-    'Return JSON matching JudgePartialResult: score (0-100), strengths (array), criticalIssues (array), improvements (array), requirementCoverage (array of {requirement,type,status,explanation}), rationale (string).',
-    'Every list field MUST be a JSON array (use [] when empty) — never omit them or return an object.',
-    'In rationale and criticalIssues, honor structural blockers and include the required scale analysis.',
-    'Score against the simulation numbers, the targets and the findings above: p99, availability, capacity and cost versus the cap decide. Quote the numbers you rely on.',
-    'A config counts only through its measured effect on those numbers. A config that moves no metric toward a goal earns nothing; one that raises cost with no effect is overengineering and should cost points. Notes never replace a measured result.',
-    'Do NOT award high scores for checkbox spam alone: topology must still fit the problem; structural blockers remain absolute.',
+    'Return the JSON object described in the instructions. In rationale fields, honor the blockers above and include the scale analysis.',
   ].join('\n');
+
+  return { system, user };
 }
 
-/** Build the rigorous judge system/user prompt for the LLM adapter. */
-export function buildRigorousPrompt(
-  problem: Problem,
-  input: JudgeInput,
-  report?: StructuralReport,
-): string {
-  return buildJudgePrompt('rigorous', problem, input, report);
+/** The whole prompt as one text (system, then user), for logs and tests. */
+export function buildJudgePromptText(problem: Problem, input: JudgeInput, report?: StructuralReport): string {
+  const { system, user } = buildJudgePrompt(problem, input, report);
+  return `${system}\n\n${user}`;
 }
 
-/** Build the pragmatic judge system/user prompt for the LLM adapter. */
-export function buildPragmaticPrompt(
-  problem: Problem,
-  input: JudgeInput,
-  report?: StructuralReport,
-): string {
-  return buildJudgePrompt('pragmatic', problem, input, report);
+/** @deprecated AD-132: one call. Kept as the whole prompt text for tests and tools. */
+export function buildRigorousPrompt(problem: Problem, input: JudgeInput, report?: StructuralReport): string {
+  return buildJudgePromptText(problem, input, report);
+}
+
+/** @deprecated AD-132: one call. Kept as the whole prompt text for tests and tools. */
+export function buildPragmaticPrompt(problem: Problem, input: JudgeInput, report?: StructuralReport): string {
+  return buildJudgePromptText(problem, input, report);
 }
 
 /** Exposed for unit tests */

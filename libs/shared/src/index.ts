@@ -187,6 +187,7 @@ export { applyVerdictRules, isBlocker } from './judge/apply-verdict';
 export { evaluateStructuralRubric } from './judge/evaluate-structural-rubric';
 export {
   evaluateMissionGoals,
+  goalCeiling,
   GOAL_SHARE,
   GOAL_WEIGHTS,
   JUDGE_VERSION,
@@ -211,7 +212,7 @@ export type {
   StructuralReport,
 } from './judge/evaluate-structural-rubric';
 export { analyzeRequirementCoverage, classifyRequirement } from './judge/requirement-coverage';
-export { combineJudgeScore, CONTRACT_WEIGHT, type CombineScoreInput } from './judge/combine-score';
+export { AI_ADJUST_RANGE, combineJudgeScore, CONTRACT_WEIGHT, type CombineScoreInput } from './judge/combine-score';
 export {
   DECOY_PENALTY,
   evaluateRequirementContract,

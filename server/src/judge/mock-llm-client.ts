@@ -14,6 +14,8 @@ export interface JudgePrompt {
   role: JudgeRole;
   graph: ArchitectureGraph;
   locale?: Locale;
+  /** Judge instructions (AD-132): sent as the system message; `text` carries the data as the user message. */
+  system?: string;
   text?: string;
   /** When set to a non-shortener id, mock refuses golden mapping (JR-02). */
   problemId?: string;
@@ -100,8 +102,21 @@ export function createMockLlmClient(): LlmClient {
       }
       const tier = resolveGraphTier(prompt.graph);
       const locale = prompt.locale ?? DEFAULT_JUDGE_LOCALE;
-      const partial = getUrlShortenerPartialResult(prompt.role, tier, locale);
-      return partial as T;
+      // AD-132: one answer with both readings; every item cites a component of the drawing and its evidence.
+      const rigorous = getUrlShortenerPartialResult('rigorous', tier, locale);
+      const pragmatic = getUrlShortenerPartialResult('pragmatic', tier, locale);
+      const cite = prompt.graph.nodes.find((n) => n.type !== 'client_web' && n.type !== 'client_mobile') ?? prompt.graph.nodes[0];
+      const withCitation = (items: JudgePartialResult['strengths']) =>
+        cite ? items.map((i) => ({ ...i, severity: i.severity === 'minor' ? 'minor' : 'major', nodeIds: [cite.id], evidence: i.whyItMatters || i.explanation })) : [];
+      return {
+        score: Math.min(rigorous.score, pragmatic.score),
+        rigorous: rigorous.rationale,
+        pragmatic: pragmatic.rationale,
+        strengths: withCitation(rigorous.strengths),
+        criticalIssues: withCitation(rigorous.criticalIssues),
+        improvements: withCitation(rigorous.improvements),
+        requirementCoverage: [],
+      } as T;
     },
   };
 }
@@ -111,11 +126,5 @@ export async function mockJudgePartial(
   graph: ArchitectureGraph,
   locale: Locale = DEFAULT_JUDGE_LOCALE,
 ): Promise<JudgePartialResult> {
-  const client = createMockLlmClient();
-  return client.completeJson<JudgePartialResult>({
-    role,
-    graph,
-    locale,
-    problemId: URL_SHORTENER_ID,
-  });
+  return getUrlShortenerPartialResult(role, resolveGraphTier(graph), locale);
 }

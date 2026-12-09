@@ -27,7 +27,8 @@ const PASS_STRENGTH: FeedbackItem = {
 function createPassStubClient(overrides: Partial<JudgePartialResult> = {}): LlmClient {
   const partial: JudgePartialResult = {
     score: 95,
-    strengths: [PASS_STRENGTH],
+    // AD-132: AI items cite a component of the drawing and the evidence.
+    strengths: [{ ...PASS_STRENGTH, nodeIds: ['golden-good-cache'], evidence: 'cache hit rate 90 %' }],
     criticalIssues: [],
     improvements: [],
     requirementCoverage: [],
@@ -72,10 +73,12 @@ describe('buildRigorousPrompt / buildPragmaticPrompt', () => {
     expect(prompt).toContain('rigorous');
   });
 
-  it('includes pragmatic focus in pragmatic prompt', () => {
+  it('one prompt holds both readings (AD-132): rigorous and pragmatic', () => {
     const prompt = buildPragmaticPrompt(problem, input);
     expect(prompt).toContain('pragmatic');
-    expect(prompt).toContain('trade-offs');
+    expect(prompt).toContain('rigorous');
+    expect(prompt).toContain('trade-off');
+    expect(buildRigorousPrompt(problem, input)).toBe(prompt);
   });
 
   it('includes hidden rubric for URL Shortener', () => {
@@ -337,7 +340,8 @@ describe('coerceFeedbackItems (RC-04)', () => {
       explanation: '',
       howToImprove: '',
       whyItMatters: '',
-      severity: 'blocker',
+      // AD-132: the AI can never create a blocker.
+      severity: 'major',
       relatedComponents: ['cache_redis'],
     });
     expect(items[1]).toEqual(
@@ -351,7 +355,7 @@ describe('coerceFeedbackItems (RC-04)', () => {
     expect(coerceFeedbackItems('not an array')).toEqual([]);
   });
 
-  it('keeps a live-LLM string critical issue from flipping the verdict to FAIL', async () => {
+  it('drops uncited string items (AD-132) and keeps the verdict', async () => {
     const client: LlmClient = {
       async completeJson<T>(): Promise<T> {
         return {
@@ -368,9 +372,7 @@ describe('coerceFeedbackItems (RC-04)', () => {
     const result = await judgeSubmission(makeInput(getGoldenGraph('good')), client);
 
     expect(result.verdict).toBe('PASS');
-    expect(result.criticalIssues.some((issue) => issue.title === 'Load balancer sem redundância')).toBe(
-      true,
-    );
+    expect(result.criticalIssues.some((issue) => issue.title === 'Load balancer sem redundância')).toBe(false);
     expect(result.strengths.every((item) => item.title.length > 0)).toBe(true);
   });
 });

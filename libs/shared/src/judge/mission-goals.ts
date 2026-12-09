@@ -203,8 +203,15 @@ export function evaluateMissionGoals(problemId: string, graph: ArchitectureGraph
  * an open step keeps it under PASS, an objective that does not hold keeps it at PARTIAL or below.
  */
 export function scoreWithGoals(checklistScore: number, goals: MissionGoalsReport): number {
-  let score = Math.round(GOAL_SHARE * goals.goalScore + (1 - GOAL_SHARE) * checklistScore);
-  if (goals.openStepIds.length > 0) score = Math.min(score, OPEN_STEP_CEILING);
-  if (!goals.objectiveDone) score = Math.min(score, OPEN_OBJECTIVE_CEILING);
-  return Math.max(0, Math.min(100, score));
+  const score = Math.round(GOAL_SHARE * goals.goalScore + (1 - GOAL_SHARE) * checklistScore);
+  return Math.max(0, Math.min(goalCeiling(goals), score));
+}
+
+/** Highest score the goals allow (AD-129): the AI's nudge never lifts a drawing past it (AD-132). */
+export function goalCeiling(goals: MissionGoalsReport | null): number {
+  if (!goals) return 100;
+  let ceiling = 100;
+  if (goals.openStepIds.length > 0) ceiling = Math.min(ceiling, OPEN_STEP_CEILING);
+  if (!goals.objectiveDone) ceiling = Math.min(ceiling, OPEN_OBJECTIVE_CEILING);
+  return ceiling;
 }

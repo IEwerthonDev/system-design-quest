@@ -33,6 +33,10 @@ export interface FeedbackItem {
   whyItMatters: string;
   severity?: 'blocker' | 'major' | 'minor';
   relatedComponents?: string[];
+  /** AI items (AD-132): ids of the components or connections the item is about. */
+  nodeIds?: string[];
+  /** AI items (AD-132): the number or engine finding the item rests on. */
+  evidence?: string;
 }
 
 export interface ReqCoverageItem {

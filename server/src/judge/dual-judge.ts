@@ -6,6 +6,7 @@ import {
   evaluateStructuralRubric,
   getMission,
   getProblem,
+  goalCeiling,
   JUDGE_VERSION,
   type ContractReport,
   type Problem,
@@ -21,7 +22,8 @@ import {
 } from '@sdq/shared';
 import type { LlmClient } from './mock-llm-client';
 import { resolveJudgeLocale } from './locale';
-import { buildPragmaticPrompt, buildRigorousPrompt } from './prompts';
+import { AI_ADJUST_MAX, AI_ADJUST_MIN, buildJudgePrompt } from './prompts';
+import { asPartial, parseJudgeOutput } from './llm-output';
 
 const STATUS_RANK: Record<ReqCoverageItem['status'], number> = {
   missing: 0,
@@ -36,9 +38,8 @@ function asArray<T>(value: unknown): T[] {
 const FEEDBACK_SEVERITIES: ReadonlySet<string> = new Set(['blocker', 'major', 'minor']);
 
 /**
- * Coerce LLM feedback lists into `FeedbackItem[]`.
- * Live models answer with plain strings, so the string becomes title + explanation and carries
- * no severity — it can never fake an AD-016 blocker.
+ * Coerce LLM feedback lists into `FeedbackItem[]` (legacy shape, kept for tools and tests).
+ * Strings carry no severity, and a "blocker" becomes "major" (AD-132): the AI can never fake an AD-016 blocker.
  */
 export function coerceFeedbackItems(value: unknown): FeedbackItem[] {
   if (!Array.isArray(value)) {
@@ -72,13 +73,16 @@ export function coerceFeedbackItems(value: unknown): FeedbackItem[] {
       whyItMatters: typeof record.whyItMatters === 'string' ? record.whyItMatters : '',
     };
     if (typeof record.severity === 'string' && FEEDBACK_SEVERITIES.has(record.severity)) {
-      item.severity = record.severity as FeedbackItem['severity'];
+      // AD-132: only the engine creates blockers; an AI "blocker" is at most a major.
+      item.severity = record.severity === 'blocker' ? 'major' : (record.severity as FeedbackItem['severity']);
     }
     if (Array.isArray(record.relatedComponents)) {
       item.relatedComponents = record.relatedComponents.filter(
         (component): component is string => typeof component === 'string',
       );
     }
+    if (Array.isArray(record.nodeIds)) item.nodeIds = record.nodeIds.filter((id): id is string => typeof id === 'string');
+    if (typeof record.evidence === 'string') item.evidence = record.evidence;
     items.push(item);
   }
   return items;
@@ -324,8 +328,8 @@ export function mergeConsensus(
       pragmatic: right.rationale,
       consensus:
         locale === 'en'
-          ? `The stricter of the two judges gave ${score}/100. The final score blends it with the structural floor and your requirements contract.`
-          : `O mais exigente dos dois juízes deu ${score}/100. A nota final junta essa nota ao piso estrutural e ao contrato de requisitos.`,
+          ? `The AI judge gave ${score}/100; it moves the engine's score by at most ${AI_ADJUST_MIN}..+${AI_ADJUST_MAX}.`
+          : `A IA deu ${score}/100; ela mexe na nota do motor no máximo ${AI_ADJUST_MIN}..+${AI_ADJUST_MAX}.`,
     },
   };
 }
@@ -368,15 +372,18 @@ export function buildStructuralOnlyResult(
     llm: null,
     budgetPenalty: report.budget?.penalty ?? 0,
     contractWeighting: input.mode === 'interview' ? 'weighted' : 'bonus',
+    ceiling: goalCeiling(report.goals),
   });
   const verdict = applyVerdictRules(score, criticalIssues);
   const note = llmConfigNote(locale);
   const scaleNarrative = report.scaleChecklistLines.join('\n');
+  const summary = buildSummary(verdict, score, locale, openGoalNames(report, input.problemId, locale));
+  const structuralNote = locale === 'en' ? 'Structural evaluation (deterministic engine), no AI.' : 'Avaliação estrutural (motor determinístico), sem IA.';
 
   return {
     verdict,
     score,
-    summary: `${buildSummary(verdict, score, locale, openGoalNames(report, input.problemId, locale))} ${note}`,
+    summary: `${summary} ${note}`,
     nextStep: buildNextStep(verdict, criticalIssues, locale, contract),
     strengths: report.strengths,
     criticalIssues,
@@ -385,7 +392,8 @@ export function buildStructuralOnlyResult(
     judgeDebate: {
       rigorous: note,
       pragmatic: note,
-      consensus: note,
+      // The collapsed result shows the consensus: it says what is open, never "meets" without the seal (AD-129).
+      consensus: `${summary} ${structuralNote}`,
     },
     scaleNarrative,
     structuralCodes: report.codes,
@@ -468,6 +476,7 @@ export function mergeWithStructuralHardGate(
     llm: llmConsensus.score,
     budgetPenalty: report.budget?.penalty ?? 0,
     contractWeighting: input.mode === 'interview' ? 'weighted' : 'bonus',
+    ceiling: goalCeiling(report.goals),
   });
   const verdict = applyVerdictRules(score, criticalIssues);
 
@@ -502,26 +511,35 @@ export async function judgeSubmission(input: JudgeInput, client: LlmClient): Pro
     locale,
   });
 
-  const [rigorousRaw, pragmaticRaw] = await Promise.all([
-    client.completeJson<unknown>({
-      role: 'rigorous',
-      graph: input.graph,
-      locale,
-      problemId: input.problemId,
-      text: buildRigorousPrompt(problem, normalizedInput, report),
-    }),
-    client.completeJson<unknown>({
-      role: 'pragmatic',
-      graph: input.graph,
-      locale,
-      problemId: input.problemId,
-      text: buildPragmaticPrompt(problem, normalizedInput, report),
-    }),
-  ]);
-
-  const rigorous = normalizeJudgePartialResult(rigorousRaw);
-  const pragmatic = normalizeJudgePartialResult(pragmaticRaw);
-
-  const merged = mergeConsensus(rigorous, pragmatic, normalizedInput);
-  return mergeWithStructuralHardGate(merged, report, normalizedInput, report.scaleChecklistLines.join('\n'));
+  // AD-132: one call, rules in system and data in user; the answer is validated (ids, evidence, no blocker)
+  // and anything outside the schema throws, so the caller falls back to the deterministic judge.
+  const prompt = buildJudgePrompt(problem, normalizedInput, report);
+  const raw = await client.completeJson<unknown>({
+    role: 'rigorous',
+    graph: input.graph,
+    locale,
+    problemId: input.problemId,
+    system: prompt.system,
+    text: prompt.user,
+  });
+  const out = parseJudgeOutput(raw, input.graph);
+  const partial = asPartial(out);
+  const merged = mergeConsensus(partial, partial, normalizedInput);
+  const result = mergeWithStructuralHardGate(merged, report, normalizedInput, report.scaleChecklistLines.join('\n'));
+  const adjust = result.score - combineJudgeScore({
+    structural: report.scoreBeforeBudget,
+    contract: result.contract?.score ?? null,
+    llm: null,
+    budgetPenalty: report.budget?.penalty ?? 0,
+    contractWeighting: input.mode === 'interview' ? 'weighted' : 'bonus',
+    ceiling: goalCeiling(report.goals),
+  });
+  const adjustText =
+    locale === 'en'
+      ? `The AI adjusted the engine's score by ${adjust >= 0 ? '+' : ''}${adjust} (allowed ${AI_ADJUST_MIN}..+${AI_ADJUST_MAX}).`
+      : `A IA ajustou a nota do motor em ${adjust >= 0 ? '+' : ''}${adjust} (limite ${AI_ADJUST_MIN}..+${AI_ADJUST_MAX}).`;
+  return {
+    ...result,
+    judgeDebate: { rigorous: out.rigorous, pragmatic: out.pragmatic, consensus: `${result.summary} ${adjustText}` },
+  };
 }
