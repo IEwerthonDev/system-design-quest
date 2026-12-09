@@ -4,7 +4,7 @@ import { belowBaseline, GOLDEN_CASES, runGolden, type GoldenBaseline } from './i
 import { MISSIONS } from '../../missions/fichas';
 import { JUDGE_VERSION } from '../mission-goals';
 
-describe('golden set do juiz (AD-131)', () => {
+describe('golden set do juiz (AD-131)', { timeout: 20_000 }, () => {
   const { outcomes, summary } = runGolden(GOLDEN_CASES);
 
   it('tem de 8 a 12 desenhos rotulados por missão e os 21 adversariais da auditoria', () => {

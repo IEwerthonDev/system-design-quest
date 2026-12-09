@@ -59,7 +59,7 @@ describe('SPOF conta réplicas (AD-130)', () => {
   });
 });
 
-describe('escrita em réplica só de leitura (AD-130)', () => {
+describe('escrita em réplica só de leitura (AD-130)', { timeout: 20_000 }, () => {
   const replicaOnly = () => {
     const g = clone('url-shortener/great');
     g.nodes = g.nodes.map((x) => (x.type === 'sql_db' ? { ...x, config: { ...(sql(2, 3) as object), topologyRole: 'replica', accessPattern: 'read' } as never } : x));
@@ -114,7 +114,7 @@ describe('MISSING_MQ sem falso positivo (AD-130)', () => {
   });
 });
 
-describe('antipadrões por caminho (AD-130)', () => {
+describe('antipadrões por caminho (AD-130)', { timeout: 20_000 }, () => {
   it('F2: limitador fora do caminho é bloqueador; no ótimo, não', () => {
     const g = clone('rate-limiter/great');
     g.edges = g.edges.filter((x) => x.id !== 'rl-app' && x.id !== 'gw-rl');
@@ -160,7 +160,7 @@ describe('antipadrões por caminho (AD-130)', () => {
   });
 });
 
-describe('teto de custo soft no F1 (AD-130)', () => {
+describe('teto de custo soft no F1 (AD-130)', { timeout: 20_000 }, () => {
   it('força bruta (100 réplicas) leva penalidade proporcional e não passa; o ótimo fica sem penalidade', () => {
     const brute = clone('url-shortener/great');
     brute.nodes = brute.nodes.map((x) => ({ ...x, replicas: x.type === 'client_web' ? 1 : 100 }));

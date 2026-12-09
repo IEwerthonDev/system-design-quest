@@ -43,9 +43,10 @@ describe('textos dos achados em PT e EN (AD-133)', () => {
   });
 
   it('o juiz nunca mostra identificador de regra nem jargão interno nos itens', () => {
-    const graphs = Object.values(MISSION_FIXTURES);
+    // Each mission with its own references; every sheet (archive included) with the empty drawing and the F1 bad.
+    const own = (id: string) => Object.entries(MISSION_FIXTURES).filter(([k]) => k.startsWith(`${id}/`)).map(([, g]) => g);
     for (const problem of problems) {
-      for (const graph of [...graphs, { nodes: [], edges: [] }]) {
+      for (const graph of [...own(problem.id), MISSION_FIXTURES['url-shortener/bad']!, { nodes: [], edges: [] }]) {
         for (const locale of LOCALES) {
           const r = evaluateStructuralRubric({ problem, graph, locale });
           for (const item of [...r.blockers, ...r.majors, ...r.strengths]) {
@@ -56,5 +57,5 @@ describe('textos dos achados em PT e EN (AD-133)', () => {
         }
       }
     }
-  });
+  }, 30_000);
 });

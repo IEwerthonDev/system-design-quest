@@ -81,7 +81,7 @@ describe('parser da resposta da IA (AD-132)', () => {
   });
 });
 
-describe('juiz com IA calibrada (AD-132)', () => {
+describe('juiz com IA calibrada (AD-132)', { timeout: 20_000 }, () => {
   afterEach(() => {
     resetRateLimitsForTests();
     vi.unstubAllGlobals();

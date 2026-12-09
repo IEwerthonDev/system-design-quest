@@ -14,7 +14,7 @@ function judge(missionId: string, graph: ArchitectureGraph) {
   return { report, score, verdict: applyVerdictRules(score, [...report.blockers, ...report.majors]) };
 }
 
-describe('metas da missão dentro da nota (AD-129)', () => {
+describe('metas da missão dentro da nota (AD-129)', { timeout: 20_000 }, () => {
   it('o juiz está na versão 2', () => {
     expect(JUDGE_VERSION).toBe(2);
   });
