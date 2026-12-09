@@ -41,6 +41,17 @@
         "configFile": "client/vite.config.ts",
         "reportsDirectory": "../coverage/client"
       }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": {
+        "commands": [
+          "tsc --noEmit -p client/tsconfig.app.json",
+          "tsc --noEmit -p client/tsconfig.spec.json"
+        ],
+        "parallel": false
+      }
     }
   }
 }

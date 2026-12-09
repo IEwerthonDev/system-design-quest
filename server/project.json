@@ -32,6 +32,17 @@
         "configFile": "server/vitest.config.ts",
         "reportsDirectory": "../coverage/server"
       }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": {
+        "commands": [
+          "tsc --noEmit -p server/tsconfig.app.json",
+          "tsc --noEmit -p server/tsconfig.spec.json"
+        ],
+        "parallel": false
+      }
     }
   }
 }

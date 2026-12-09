@@ -37,7 +37,7 @@ Read `.specs/STATE.md` before any architectural decision. Active `AD-NNN` entrie
 1. **Tests derive from spec acceptance criteria** — never mirror implementation
 2. **Assert state, not pixels** — use `window.__GAME_STATE__` and the serialized `ArchitectureGraph`
 3. **One atomic commit per task** — never batch
-4. **Gate must pass** before task is done — test runner decides, not self-assessment
+4. **Gate must pass** (`npm run gate`: eslint + typecheck + test) before task is done — test runner decides, not self-assessment
 5. **Deterministic tests** — no wall-clock sleeps; inject time for animations
 6. **Fast tests** — >10s per test file is a defect
 

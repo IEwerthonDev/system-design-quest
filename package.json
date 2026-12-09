@@ -12,6 +12,8 @@
     "vercel-build": "bash scripts/vercel-build.sh",
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",
+    "typecheck": "nx run-many -t typecheck",
+    "gate": "eslint . && nx run-many -t typecheck && nx run-many -t test --parallel=1",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

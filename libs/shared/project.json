@@ -25,6 +25,17 @@
         "configFile": "libs/shared/vitest.config.ts",
         "reportsDirectory": "../../coverage/libs/shared"
       }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": {
+        "commands": [
+          "tsc --noEmit -p libs/shared/tsconfig.lib.json",
+          "tsc --noEmit -p libs/shared/tsconfig.spec.json"
+        ],
+        "parallel": false
+      }
     }
   }
 }
