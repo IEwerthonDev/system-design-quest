@@ -26,7 +26,7 @@ Jogo educativo no browser para aprender System Design desenhando arquiteturas em
 | **Branch** | `main` |
 | **Bloqueios** | None |
 | **Decisões** | AD-031·032·033·034·035·036·037·038·039·**040**·**041**·**042** · AD-067 (Ultimato aberto, selo único) · AD-068·069·070 (contrato de requisitos, carga única, juiz único) · AD-071 (VFX) |
-| **Gate** | `npm run gate` (eslint + typecheck + test) green (AD-123) |
+| **Gate** | `npm run gate` (eslint + typecheck + test) green (AD-124) |
 | **Production URL** | https://systems-grimoire.vercel.app |
 | **Deploy** | Vercel Git integration: every push to `main` deploys |
 
@@ -391,3 +391,10 @@ O topo do Quadro de missões (`/play`, a home do jogo) deixa de ser título + co
 - **Deitado**: "Soltar a horda" no trilho direito quebra em duas linhas e cabe (é a prévia do Simular; "Iniciar onda" ao lado é a ação do Ultimato, os dois juntos são intencionais pela AD-110). "Minhas sessões" no Quadro é só ícone com nome acessível (`aria-label`), sem rótulo recortado.
 - **Linha de vazão do cartão (toque)**: "2.500/s · 612 ms" em pedaços que não se partem; no zoom distante a latência desce para a linha de baixo; frase inteira com "lat." no `title`.
 - Testes: `percent.test`, `boss.test` (`dockMultiplier`), `status-placement.test`, `node-card.test`; e2e `boss(.mobile)` (dock na derrota, status × cartões no desktop), `rogue.mobile` (botões do trilho), `quadro-mobile` (Minhas sessões), `canvas-overlays.mobile` (vazão e latência inteiras).
+
+### AD-124: Veredito e vitória com o mesmo XP; rótulos do trilho deitado à vista (emenda AD-119, AD-121 e AD-123)
+- **XP de um envio** (`libs/shared/src/progress/submission-xp.ts`, puro, com testes): `submissionXp(antes, depois)` = `totalXp(depois) − totalXp(antes)` e a mesma soma em partes `{ mission, stars, followUps, estimate, achievements, other }` (sempre somam o total), mais `totalBefore`, `totalAfter` e as conquistas novas. "Antes" é lido logo antes de gravar o `judged`; "depois", depois que `renderResultMission` grava as estrelas (`onStar`, síncrono), então a caixa já nasce com o número certo. Substitui o diagnóstico da AD-121 (vitória +703 × veredito +547 na D1 com 3 estrelas novas).
+- **Caixa do veredito** (`renderXpBox(..., { submission })`): mostra `submission.total`, a quebra "+547 missão · +156 estrelas · +25 conquistas" (`xpPartsText`, PT/EN, só partes > 0, `result-xp-parts`), a conta com as linhas do `judged` mais estrelas/perguntas/estimativa/conquistas das estrelas (soma = total) e nível, barra e "Subiu de nível" pelo total depois das estrelas. Responder pergunta do entrevistador depois re-renderiza a caixa sem efeitos (`quiet`). O Ultimato segue com a caixa pelo `xpGained`.
+- **Vitória**: o item `xp` do espólio vem de `submissionXp` (`{ amount, parts }`), com a mesma quebra no detalhe; nível também. `data-xp` no item e em `result-xp-gained`.
+- **Deitado (trilho)**: "Enquadrar" com rótulo embaixo do ícone, como Grimório/Painéis/Desastre; "Tráfego de entrada" visível sobre o contador de RPS (duas linhas) e a dica "Leitura pesada · N % escrita" visível no fim do trilho. Os `.sdq-sr` (Desfazer, Refazer, Travar edição) e o rótulo do Enquadrar na barra de baixo do desktop seguem escondidos de propósito (botão de ícone com nome acessível).
+- Testes: `submission-xp.test` (sem estrela nova, estrelas novas na D1 = 3 × 52, conquista, missão já selada/replay sem XP, replay só com estrela), `xp-box.test`, `victory-screen.test`; e2e `victory` (D1 great: número e quebra do veredito = os da vitória) e `canvas-overlays.mobile` (nenhum texto visível recortado ou com reticência no Diagnóstico; deitado, os três rótulos à vista e inteiros).
