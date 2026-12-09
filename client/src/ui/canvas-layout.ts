@@ -1144,14 +1144,19 @@ function injectStyles(): void {
       }
       .sdq-cv-rhand .sdq-sim-controls__start svg { width: 22px; height: 22px; }
       .sdq-cv-rhand .sdq-sim-controls__rps {
-        display: grid; grid-template-rows: 44px auto 44px; flex: none;
+        display: grid; grid-template-rows: auto 44px auto 44px; flex: none;
         border: 1px solid var(--g-line-rune); border-radius: var(--g-r-ctl); background: var(--g-stone);
       }
       .sdq-cv-rhand .sdq-sim-controls__step {
         display: block; min-height: var(--g-touch); background: none; border: 0; color: var(--g-bone);
         font: 500 24px/1 var(--g-font-body); cursor: pointer; touch-action: manipulation;
       }
-      .sdq-cv-rhand .sdq-sim-controls__rps label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .sdq-cv-rhand .sdq-sim-controls__rps label { order: -1; padding: 4px 2px 2px; font: 500 11px/1.15 var(--g-font-body); text-align: center; white-space: normal; }
+      .sdq-cv-rhand .sdq-sim-controls__hint {
+        position: static; order: 1; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal;
+        font: 500 11px/1.25 var(--g-font-body); color: var(--g-dust); text-align: center;
+      }
+      .sdq-cv-rhand .sdq-sim-controls__hint:empty { display: none; }
       .sdq-cv-rhand .sdq-sim-controls__rpsbox {
         display: grid; justify-items: center; height: auto; min-width: 0; padding: 0 0 4px;
         background: none; border: 0; border-top: 1px solid var(--g-line-iron); border-bottom: 1px solid var(--g-line-iron); border-radius: 0;
@@ -1194,11 +1199,12 @@ function injectStyles(): void {
       .sdq-cv-land .sdq-blueprint-zoom [data-testid="canvas-zoom-out"],
       .sdq-cv-land .sdq-cv-zoom-value { display: none; }
       .sdq-cv-land .sdq-blueprint-zoom button {
-        width: 100%; min-height: var(--g-touch); padding: 0; display: inline-grid; place-items: center;
-        background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl); color: var(--g-bone); cursor: pointer;
+        width: 100%; min-height: 50px; padding: 4px 0; display: inline-grid; place-items: center; align-content: center; gap: 2px;
+        background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl); color: var(--g-ash); cursor: pointer;
+        font: 600 12px/1 var(--g-font-body);
       }
-      .sdq-cv-land .sdq-blueprint-zoom svg { width: 22px; height: 22px; }
-      .sdq-cv-land .sdq-blueprint-fit__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      .sdq-cv-land .sdq-blueprint-zoom svg { width: 22px; height: 22px; color: var(--g-bone); }
+      .sdq-cv-land .sdq-blueprint-fit__label { white-space: nowrap; }
       /* side drawers under the bar, no scrim: Grimório/Missão/Versões from the left, Painéis/Desastre from the right */
       html.${CANVAS_LAYOUT_CLASS} .sdq-palette,
       html.${CANVAS_LAYOUT_CLASS} .sdq-problem-drawer,

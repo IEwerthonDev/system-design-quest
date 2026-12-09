@@ -351,3 +351,45 @@ test('vazão e latência no cartão cabem inteiras, perto e no zoom distante, se
   await expect.poll(async () => (await measure()).n).toBe(4);
   expect((await measure()).bad).toEqual([]);
 });
+
+test('rótulos da tela do canvas cabem inteiros; deitado, "Enquadrar", "Tráfego de entrada" e a dica de leitura/escrita aparecem', async ({ page }) => {
+  await openRateLimiter(page);
+  await page.getByTestId('library-diagnosis-cta').click();
+  await expect(page.getByTestId('diagnosis-check')).toBeVisible();
+  const m = await page.evaluate(() => {
+    const visible = (el: Element) => {
+      const s = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0 && r.width > 0 && r.height > 0;
+    };
+    const srOnly = (el: Element) => {
+      const s = getComputedStyle(el);
+      return s.clip === 'rect(0px, 0px, 0px, 0px)' || el.getBoundingClientRect().width <= 1;
+    };
+    const clipped: string[] = [];
+    for (const el of document.body.querySelectorAll<HTMLElement>('*')) {
+      if (el.children.length > 0 || !visible(el) || srOnly(el) || el.closest('.sr-only,[aria-hidden=true],.sdq-node')) continue;
+      if (!(el.textContent ?? '').trim()) continue;
+      const s = getComputedStyle(el);
+      if (s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) clipped.push(`${el.className || el.tagName} "${el.textContent!.trim()}" (reticência)`);
+      else if ((s.overflow === 'hidden' || s.overflowX === 'hidden') && el.scrollWidth > el.clientWidth + 2) clipped.push(`${el.className || el.tagName} "${el.textContent!.trim()}"`);
+    }
+    const rail = document.querySelector('.sdq-cv-rhand');
+    const land = !!rail && visible(rail);
+    const shown = (el: Element | null | undefined) => {
+      if (!el || !visible(el) || srOnly(el)) return false;
+      const r = el.getBoundingClientRect();
+      return r.left >= 0 && r.right <= window.innerWidth + 0.5 && el.scrollWidth <= el.clientWidth + 1;
+    };
+    const ingress = [...document.querySelectorAll('.sdq-sim-controls__rps label')].find((l) => visible(l.parentElement!));
+    return {
+      clipped,
+      land,
+      fit: shown(document.querySelector('[data-testid="canvas-fit"] .sdq-blueprint-fit__label')),
+      ingress: shown(ingress),
+      hint: shown(document.querySelector('[data-testid="sim-rw-hint"]')),
+    };
+  });
+  expect(m.clipped).toEqual([]);
+  if (m.land) expect({ fit: m.fit, ingress: m.ingress, hint: m.hint }).toEqual({ fit: true, ingress: true, hint: true });
+});
