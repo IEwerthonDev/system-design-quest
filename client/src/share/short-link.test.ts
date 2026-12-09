@@ -101,7 +101,7 @@ describe('read-only shared view', () => {
     const view = mountSharedView(container, {
       canvas,
       canvasHost: null,
-      view: { slug: 'abcDEF12', design: { v: 1, problemId: 'url-shortener', graph, title: 'Meu desenho' }, stats: { nodes: 2, edges: 1, loadRps: 1200, servedRps: 1100, p95LatencyMs: 40, availabilityPct: 99.9 } },
+      view: { slug: 'abcDEF12', design: { v: 1, problemId: 'url-shortener', graph, title: 'Meu desenho' }, stats: { nodes: 2, edges: 1, loadRps: 1200, servedRps: 1100, p95LatencyMs: 40, availabilityPct: 99.9 }, verdict: null },
       onFork,
       onExit: vi.fn(),
     });
@@ -152,7 +152,7 @@ describe('shared view notes and tour (AD-126)', () => {
     const view = mountSharedView(container, {
       canvas,
       canvasHost: null,
-      view: { slug: 'abcDEF12', design: { v: 1, problemId: 'url-shortener', graph, notes }, stats: { nodes: 2, edges: 1, loadRps: 1200, servedRps: 1100, p95LatencyMs: 40, availabilityPct: 99.9 } },
+      view: { slug: 'abcDEF12', design: { v: 1, problemId: 'url-shortener', graph, notes }, stats: { nodes: 2, edges: 1, loadRps: 1200, servedRps: 1100, p95LatencyMs: 40, availabilityPct: 99.9 }, verdict: null },
       onFork: vi.fn(),
       onExit: vi.fn(),
     });

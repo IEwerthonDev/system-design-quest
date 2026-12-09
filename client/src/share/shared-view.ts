@@ -6,6 +6,7 @@ import { t, tReplace } from '../i18n/t';
 import { getGameState } from '../test-hook';
 import { setCanvasInteractive } from '../ui/canvas-interactivity';
 import { mountVfx, type Vfx } from '../vfx/mount-vfx';
+import { SHARED_VERDICT_CSS, mountSharedVerdict } from './shared-verdict';
 import type { SharedDesignView } from './short-link';
 
 const STYLE_ID = 'sg-shared-view-styles';
@@ -70,6 +71,7 @@ function ensureStyles(): void {
       .sg-note-reader { max-height: 52dvh; gap: var(--g-s2, 8px); }
     }
     ${NOTE_PROSE_CSS}
+    ${SHARED_VERDICT_CSS}
     @media (max-width: 599px), (max-height: 499px) {
       .sg-shared-view {
         top: auto; left: 8px; right: 8px; width: auto;
@@ -320,7 +322,27 @@ export function mountSharedView(container: HTMLElement, options: SharedViewOptio
     actions.prepend(tourBtn);
   }
 
-  root.append(badge, title, meta, list, actions);
+  /* veredito do juiz (AD-135): abaixo dos números; no celular uma linha recolhida que abre ao tocar */
+  let flaggedIds: readonly string[] = [];
+  const verdictBlock = view.verdict
+    ? mountSharedVerdict({
+        design,
+        verdict: view.verdict,
+        collapsed: isPhone(),
+        onFlag: (ids) => {
+          flaggedIds = ids;
+          const center = canvas?.setFlaggedNodes?.(ids) ?? null;
+          /* fora do celular leva as peças ao meio da área livre; no celular o desenho inteiro já está acima da folha */
+          if (center && !isPhone()) canvas?.revealPoint?.(center);
+        },
+        onResize: () => {
+          frame();
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => frame());
+        },
+      })
+    : null;
+
+  root.append(badge, title, meta, list, ...(verdictBlock ? [verdictBlock.root] : []), actions);
   container.append(root, reader);
 
   state.problemId = design.problemId;
@@ -340,6 +362,7 @@ export function mountSharedView(container: HTMLElement, options: SharedViewOptio
       document.removeEventListener('keydown', onKey);
       offMarker?.();
       if (canvas) {
+        if (flaggedIds.length > 0) canvas.setFlaggedNodes?.([]);
         canvas.updateSimulation({ running: false });
         canvas.setActiveNote?.(null);
         canvas.setNotes?.([], { persist: false });
@@ -349,6 +372,7 @@ export function mountSharedView(container: HTMLElement, options: SharedViewOptio
       reader.remove();
       const s = getGameState();
       delete s.sharedView;
+      delete s.sharedVerdict;
       delete s.tour;
     },
   };

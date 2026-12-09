@@ -122,6 +122,11 @@ export interface BlueprintCanvas {
   getNoteFocusPoint?(noteId: string): { x: number; y: number } | null;
   /** Centraliza o ponto do mundo na área livre (desconta os cartões `data-canvas-occluder`), sem mudar o zoom. */
   revealPoint?(point: { x: number; y: number }): void;
+  /**
+   * Página do link (AD-135): destaca as peças de um achado do juiz (sem selecionar nem mexer no grafo) e devolve
+   * o centro delas no mundo do canvas, ou null quando nenhuma existe.
+   */
+  setFlaggedNodes?(ids: readonly string[]): { x: number; y: number } | null;
   destroy(): void;
 }
 
@@ -2061,6 +2066,24 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       return () => noteMarkerListeners.delete(listener);
     },
     setActiveNote: (id) => notesLayer.setActive(id),
+    setFlaggedNodes(ids) {
+      const wanted = new Set(ids);
+      const boxes: Box[] = [];
+      for (const [cid, c] of cards) {
+        const on = wanted.has(cid);
+        c.root.classList.toggle('sdq-node--flagged', on);
+        if (on) {
+          c.root.dataset.flagged = 'true';
+          boxes.push(cardBox(c.root));
+        } else delete c.root.dataset.flagged;
+      }
+      if (boxes.length === 0) return null;
+      const left = Math.min(...boxes.map((b) => b.x));
+      const top = Math.min(...boxes.map((b) => b.y));
+      const right = Math.max(...boxes.map((b) => b.x + b.w));
+      const bottom = Math.max(...boxes.map((b) => b.y + b.h));
+      return { x: (left + right) / 2, y: (top + bottom) / 2 };
+    },
     getNoteFocusPoint: (id) => (notesLayer.isAutoPlaced(id) ? null : notesLayer.focusPoint(id)),
     revealPoint(point) {
       const rect = root.getBoundingClientRect();

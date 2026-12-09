@@ -91,6 +91,18 @@ export interface GameState {
   victory?: { state: 'revealing' | 'done'; revealed: number; loot: string[]; stars: number } | null;
   /** Read-only page of a published design (`/play?d=<slug>`, AD-125), while it is open. */
   sharedView?: { slug: string; readOnly: true; nodes: number; edges: number } | null;
+  /** Veredito do juiz na página do link (AD-135): o que o bloco mostra; `flagged` = achado destacado no canvas. */
+  sharedVerdict?: {
+    kind: 'mission' | 'lab';
+    score?: number;
+    status?: 'PASS' | 'PARTIAL' | 'FAIL';
+    seal?: boolean;
+    blockers: number;
+    majors: number;
+    codes: string[];
+    expanded: boolean;
+    flagged: string | null;
+  } | null;
   /** Notes on the canvas (AD-126), in tour order: the active session's, or the shared design's on `?d=`. */
   notes?: CanvasNote[];
   /** Tour of the notes on the read-only page (AD-126): `index` is 1-based, 0 while closed. */

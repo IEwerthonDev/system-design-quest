@@ -1,4 +1,4 @@
-import { computeShareStats, isShareSlug, parseSharePublish, type ArchitectureGraph, type CanvasNote, type SharedDesign, type ShareStats } from '@sdq/shared';
+import { computeShareStats, computeShareVerdict, isShareSlug, parseSharePublish, parseShareVerdict, type ArchitectureGraph, type CanvasNote, type SharedDesign, type ShareStats, type ShareVerdict } from '@sdq/shared';
 import { getLocale } from '../i18n/locale';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -17,6 +17,8 @@ export interface SharedDesignView {
   slug: string;
   design: SharedDesign;
   stats: ShareStats;
+  /** Veredito determinístico do juiz (AD-135); null só se o problema não existir mais. */
+  verdict: ShareVerdict | null;
 }
 
 export type FetchSharedResult = { status: 'ok'; view: SharedDesignView } | { status: 'missing' } | { status: 'error' };
@@ -49,10 +51,13 @@ export async function fetchSharedDesign(slug: string, fetchImpl: FetchLike = fet
     const res = await fetchImpl(`/api/share?slug=${encodeURIComponent(slug)}`);
     if (res.status === 404) return { status: 'missing' };
     if (!res.ok) return { status: 'error' };
-    const data = (await res.json()) as { design?: unknown };
+    const data = (await res.json()) as { design?: unknown; verdict?: unknown };
     const parsed = parseSharePublish(data.design);
     if (!parsed.ok) return { status: 'error' };
-    return { status: 'ok', view: { slug, design: parsed.design, stats: computeShareStats(parsed.design.graph) } };
+    const { design } = parsed;
+    /* resposta sem veredito (cache de antes da AD-135): o mesmo cálculo determinístico, aqui, sem IA */
+    const verdict = parseShareVerdict(data.verdict, design.graph) ?? computeShareVerdict(design.problemId, design.graph, new Date());
+    return { status: 'ok', view: { slug, design, stats: computeShareStats(design.graph), verdict } };
   } catch {
     return { status: 'error' };
   }
