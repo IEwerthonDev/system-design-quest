@@ -54,10 +54,13 @@ describe('rollBoon (RG-13)', () => {
 });
 
 describe('generateBoonOffer (RG-14)', () => {
-  it('coherent and never useless: prerequisites hold, wave cards gain, distinct families, ≤ 1 legendary, none before round 5 (500 drawings)', () => {
+  it('coherent and never useless: prerequisites hold, wave cards gain, distinct families, ≤ 1 legendary, none before round 5 (120 drawings)', () => {
+    // 120 seeded drawings cover every case the property touches (asserted at the end); each offer simulates up to
+    // ~20 waves, so 500 drawings took 8 s locally and timed out on the CI runner (AGENTS.md: > 10 s per file is a defect).
     const rand = mulberry32(404);
     let offers = 0;
-    for (let i = 0; i < 500; i++) {
+    const seen = new Set<string>();
+    for (let i = 0; i < 120; i++) {
       const g = randomDrawing(rand);
       const round = [3, 5, 7, 9][i % 4]!;
       const probe = boonState({ round });
@@ -67,6 +70,7 @@ describe('generateBoonOffer (RG-14)', () => {
       const offer = generateBoonOffer(g, s, R);
       if (!offer) continue;
       offers++;
+      seen.add(`hand${offer.cards.length}`).add(`round${round}`);
       expect(offer.cards.length).toBeGreaterThanOrEqual(1);
       expect(offer.cards.length).toBeLessThanOrEqual(3);
       const defs = offer.cards.map((c) => getBoon(c.boonId)!);
@@ -75,6 +79,8 @@ describe('generateBoonOffer (RG-14)', () => {
       if (round < 5) expect(defs.some((d) => d.rarity === 'legendary')).toBe(false);
       for (const card of offer.cards) {
         const def = getBoon(card.boonId)!;
+        seen.add(def.rarity);
+        if (card.intensity < 100) seen.add('reduced');
         if (def.useful === 'wave') {
           expect(card.preview).not.toBeNull();
           expect(waveGain(card.preview!.before, card.preview!.after)).toBe(true);
@@ -85,8 +91,9 @@ describe('generateBoonOffer (RG-14)', () => {
         }
       }
     }
-    expect(offers).toBeGreaterThan(120);
-  }, 20_000);
+    expect(offers).toBeGreaterThan(80);
+    for (const k of ['hand2', 'hand3', 'round3', 'round9', 'legendary', 'rare', 'reduced']) expect(seen, k).toContain(k);
+  });
 
   it('every card’s prerequisite holds in the sealed drawing and the run', () => {
     const s = boonState({ curses: EXAMPLE_CURSES, integrity: { value: 55, max: 100 }, lastOutcome: 'wounded' });
