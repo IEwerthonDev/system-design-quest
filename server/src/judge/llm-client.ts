@@ -19,7 +19,11 @@ interface ChatCompletionResponse {
 
 interface AnthropicMessagesResponse {
   content?: Array<{ type?: string; text?: string }>;
+  stop_reason?: string;
 }
+
+/** Room for the judge's full JSON answer on Anthropic models (2048 truncated it mid-object). */
+export const ANTHROPIC_MAX_TOKENS = 8192;
 
 /** Fixed seed for providers that support it (OpenAI-compatible `seed`). */
 export const JUDGE_SEED = 7;
@@ -67,7 +71,7 @@ export function createLlmClient(config: LlmConfig): LlmClient {
             signal: AbortSignal.timeout(timeoutMs),
             body: JSON.stringify({
               model,
-              max_tokens: 2048,
+              max_tokens: ANTHROPIC_MAX_TOKENS,
               // Models that no longer accept `temperature` answer 400: retry once with the model's default.
               ...(deterministic ? { temperature: 0 } : {}),
               ...(prompt.system ? { system: `${prompt.system}\n\nAnswer with a single JSON object and nothing else.` } : {}),
@@ -80,7 +84,13 @@ export function createLlmClient(config: LlmConfig): LlmClient {
         const payload = (await response.json()) as AnthropicMessagesResponse;
         const content = payload.content?.filter((part) => part.type === 'text').map((part) => part.text ?? '').join('');
         if (!content) throw new Error('LLM response missing message content');
-        return parseLlmJsonContent<T>(content);
+        if (payload.stop_reason === 'max_tokens') throw new Error('LLM response truncated (max_tokens)');
+        try {
+          return parseLlmJsonContent<T>(content);
+        } catch (error) {
+          const head = content.replace(/\s+/g, ' ').slice(0, 200);
+          throw new Error(`${error instanceof Error ? error.message : 'parse failed'}: ${head}`);
+        }
       },
     };
   }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getProblem, MISSION_FIXTURES, type ArchitectureGraph, type JudgeInput } from '@sdq/shared';
 import { judgeStructuralOnly, judgeSubmission } from './dual-judge';
 import { handleJudgeRequest } from './handle-judge-request';
-import { ANTHROPIC_VERSION, createLlmClient, isAnthropicBaseUrl, JUDGE_SEED } from './llm-client';
+import { ANTHROPIC_MAX_TOKENS, ANTHROPIC_VERSION, createLlmClient, isAnthropicBaseUrl, JUDGE_SEED } from './llm-client';
 import { LlmSchemaError, MAX_ITEMS_PER_LIST, parseJudgeOutput } from './llm-output';
 import type { JudgePrompt, LlmClient } from './mock-llm-client';
 import { AI_ADJUST_MAX, AI_ADJUST_MIN, buildJudgePrompt } from './prompts';
@@ -198,7 +198,7 @@ describe('juiz com IA calibrada (AD-132)', { timeout: 20_000 }, () => {
     expect(calls[0]!.headers['x-api-key']).toBe('sk-ant-test');
     expect(calls[0]!.headers['anthropic-version']).toBe(ANTHROPIC_VERSION);
     expect(calls[0]!.headers).not.toHaveProperty('Authorization');
-    expect(calls[0]!.body).toMatchObject({ model: 'claude-x', temperature: 0, messages: [{ role: 'user', content: 'dados' }] });
+    expect(calls[0]!.body).toMatchObject({ model: 'claude-x', temperature: 0, max_tokens: ANTHROPIC_MAX_TOKENS, messages: [{ role: 'user', content: 'dados' }] });
     expect(String(calls[0]!.body.system)).toContain('regras');
     expect(calls[0]!.body).not.toHaveProperty('response_format');
     vi.unstubAllGlobals();
@@ -223,6 +223,13 @@ describe('juiz com IA calibrada (AD-132)', { timeout: 20_000 }, () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{"message":"model not found"}}', { status: 400 })));
     const client = createLlmClient({ apiKey: 'k', baseUrl: 'https://api.anthropic.com/v1' });
     await expect(client.completeJson({ role: 'rigorous', graph: { nodes: [], edges: [] }, text: 't' })).rejects.toThrow(/status 400: .*model not found/);
+    vi.unstubAllGlobals();
+  });
+
+  it('cliente da IA: resposta da Anthropic cortada por max_tokens vira erro claro', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ stop_reason: 'max_tokens', content: [{ type: 'text', text: '{"score": 7' }] }), { status: 200 })));
+    const client = createLlmClient({ apiKey: 'k', baseUrl: 'https://api.anthropic.com/v1' });
+    await expect(client.completeJson({ role: 'rigorous', graph: { nodes: [], edges: [] }, text: 't' })).rejects.toThrow(/truncated/);
     vi.unstubAllGlobals();
   });
 
