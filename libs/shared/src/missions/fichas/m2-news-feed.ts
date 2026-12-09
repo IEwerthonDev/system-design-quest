@@ -216,7 +216,7 @@ export const M2_MISSION: Mission = {
     {
       id: 'timeline',
       title: t('Timeline pronta', 'Ready timeline'),
-      howToKnow: t('Toda leitura até o banco passa por um Cache com acerto de 85 % ou mais.', 'Every read on its way to the database goes through a Cache with an 85% or higher hit rate.'),
+      howToKnow: t('Toda leitura até o banco passa por um Cache com acerto de 85\u00a0% ou mais.', 'Every read on its way to the database goes through a Cache with an 85% or higher hit rate.'),
       check: {
         kind: 'all',
         of: [
@@ -224,11 +224,11 @@ export const M2_MISSION: Mission = {
           { kind: 'config', type: 'cache_redis', field: 'hitRate', cmp: 'gte', value: 85 },
         ],
       },
-      live: { text: t('Acerto da timeline: {value} · precisa de 85 % e estar no caminho de leitura', 'Timeline hit rate: {value} · needs 85% and to be on the read path'), metric: 'cacheHitRate', on: 'cache_redis' },
+      live: { text: t('Acerto da timeline: {value} · precisa de 85\u00a0% e estar no caminho de leitura', 'Timeline hit rate: {value} · needs 85% and to be on the read path'), metric: 'cacheHitRate', on: 'cache_redis' },
       hints: hints(
         t('Montar a timeline juntando 100 pessoas na hora de abrir: quantas consultas são?', 'Building the timeline from 100 people when it opens: how many queries is that?'),
         t('Escola Dados: algo que guarde a timeline de cada pessoa já pronta.', 'The Data school: something that keeps each person’s timeline ready.'),
-        t('Uma lista de IDs por pessoa num Cache na frente do banco; abrir a timeline lê uma lista só. O acerto vem da memória: com 8 GB ele passa de 85 %.', 'A list of IDs per person in a Cache in front of the database; opening the timeline reads one list. The hit rate comes from memory: 8 GB takes it past 85%.'),
+        t('Uma lista de IDs por pessoa num Cache na frente do banco; abrir a timeline lê uma lista só. O acerto vem da memória: com 8 GB ele passa de 85\u00a0%.', 'A list of IDs per person in a Cache in front of the database; opening the timeline reads one list. The hit rate comes from memory: 8 GB takes it past 85%.'),
         { type: 'cache_redis' },
       ),
     },
@@ -268,7 +268,7 @@ export const M2_MISSION: Mission = {
     {
       id: 'village',
       title: t('Aguentar o vilarejo', 'Hold the village'),
-      howToKnow: t(`Capacidade de sobra, p99 de leitura ≤ ${M2_TARGETS.p99Read} ms, nenhum nó acima de 70 % e custo até o teto.`, `Spare capacity, read p99 ≤ ${M2_TARGETS.p99Read} ms, no node above 70% and cost within the cap.`),
+      howToKnow: t(`Capacidade de sobra, p99 de leitura ≤ ${M2_TARGETS.p99Read} ms, nenhum nó acima de 70\u00a0% e custo até o teto.`, `Spare capacity, read p99 ≤ ${M2_TARGETS.p99Read} ms, no node above 70% and cost within the cap.`),
       check: village,
       live: { text: t('Aguenta {maxRps} de {missionRps} RPS · gargalo: {bottleneck}', 'Holds {maxRps} of {missionRps} RPS · bottleneck: {bottleneck}') },
       hints: hints(

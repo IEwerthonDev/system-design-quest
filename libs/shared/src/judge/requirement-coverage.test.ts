@@ -263,7 +263,7 @@ describe('analyzeRequirementCoverage — measured NFRs (RC-02, AD-070 emenda)', 
   it('covers availability by the simulated number, not by counting replicas', () => {
     const item = itemOf(coverage(shortenerGraph()), AVAILABILITY);
     expect(item.status).toBe('covered');
-    expect(item.explanation).toMatch(/^Disponibilidade simulada [\d,]+ % ≥ 99,9 %/);
+    expect(item.explanation).toMatch(/^Disponibilidade simulada [\d,]+\u00a0% ≥ 99,9\u00a0%/);
     expect(statusOf(coverage(shortenerGraph(), { functional: [], nonFunctional: ['Disponibilidade de 99,99%'] }), 'Disponibilidade de 99,99%')).toBe('partial');
     expect(statusOf(coverage(overloaded()), AVAILABILITY)).toBe('missing');
   });

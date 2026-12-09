@@ -6,6 +6,7 @@ import { roleOf, propagate } from '../simulation/traffic-flow';
 import type { FlowRole } from '../simulation/component-profiles';
 import { getCurse, type CurseId, type CurseTiming } from './curses';
 import { getRelic, type RelicId } from './relics';
+import { percentText } from '../i18n/percent';
 
 export type Locale = 'pt' | 'en';
 
@@ -273,7 +274,7 @@ function configText(c: ConfigPred, locale: Locale): string {
     case 'queue':
       return c.durability === 'memory' ? pick(locale, 'só em memória', 'in memory only') : pick(locale, 'em disco', 'on disk');
     case 'cache':
-      return pick(locale, `com hit rate ≤ ${c.hitRateMax} %`, `with hit rate ≤ ${c.hitRateMax}%`);
+      return pick(locale, `com hit rate ≤ ${percentText(c.hitRateMax, locale)}`, `with hit rate ≤ ${c.hitRateMax}%`);
   }
 }
 
@@ -309,12 +310,12 @@ export function describePrereq(pred: Pred, locale: Locale): string {
   if ('incoming' in pred) return pick(locale, `${filterText(pred.incoming, locale)} com conexão de entrada`, `${filterText(pred.incoming, locale)} with an incoming connection`);
   if ('workload' in pred) {
     const pct = Math.round(pred.workload.writeShareMin * 100);
-    return pick(locale, `escritas ≥ ${pct} % da carga`, `writes ≥ ${pct}% of the load`);
+    return pick(locale, `escritas ≥ ${percentText(pct, locale)} da carga`, `writes ≥ ${pct}% of the load`);
   }
   if ('round' in pred) return pick(locale, `a partir da rodada ${pred.round.min}`, `from round ${pred.round.min}`);
   if ('purseUseMin' in pred) {
     const pct = Math.round(pred.purseUseMin * 100);
-    return pick(locale, `custo ≥ ${pct} % do teto`, `cost ≥ ${pct}% of the ceiling`);
+    return pick(locale, `custo ≥ ${percentText(pct, locale)} do teto`, `cost ≥ ${pct}% of the ceiling`);
   }
   if ('unlockedMin' in pred) return pick(locale, `Grimório com ≥ ${pred.unlockedMin} tipos`, `Grimoire with ≥ ${pred.unlockedMin} types`);
   if ('always' in pred) return pick(locale, 'sempre', 'always');

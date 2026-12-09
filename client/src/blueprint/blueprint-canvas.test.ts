@@ -283,7 +283,7 @@ describe('blueprint canvas', () => {
     expect(hpOf(db).hidden).toBe(false);
     expect(hurt).toBeLessThan(75);
     expect(hpOf(db).getAttribute('role')).toBe('meter');
-    expect(hpOf(db).getAttribute('aria-label')).toBe(`Vida ${hurt} %`);
+    expect(hpOf(db).getAttribute('aria-label')).toBe(`Vida ${hurt}\u00a0%`);
 
     setReplicasForTest(canvas, db, 64);
     expect(Number(hpOf(db).dataset.hp)).toBeGreaterThan(hurt);

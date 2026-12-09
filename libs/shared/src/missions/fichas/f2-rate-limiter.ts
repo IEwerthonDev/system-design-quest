@@ -85,7 +85,7 @@ export const F2_PROBLEM: ProblemDefinition = {
     'Parte do tráfego vem de robôs (excedente de poucas chaves)',
     'Verificação do limite com p99 ≤ 10 ms; a API inteira com p99 ≤ 100 ms',
     'Nunca contar em dobro entre servidores',
-    'Disponibilidade ≥ 99,9 % para o tráfego legítimo (429 de excedente não conta como erro)',
+    'Disponibilidade ≥ 99,9\u00a0% para o tráfego legítimo (429 de excedente não conta como erro)',
     'Custo dentro do teto da missão',
   ],
   tags: ['rate-limiting', 'load-shedding', 'cache', 'queue'],
@@ -100,7 +100,7 @@ export const F2_PROBLEM: ProblemDefinition = {
       '5.000 req/s de base, picos de 4×',
       'Verificação do limite com p99 ≤ 10 ms',
       'Contagem única entre servidores',
-      'Disponibilidade ≥ 99,9 % para o tráfego legítimo',
+      'Disponibilidade ≥ 99,9\u00a0% para o tráfego legítimo',
     ],
   },
   orderInTrack: 2,
@@ -187,7 +187,7 @@ export const F2_MISSION: Mission = {
   workload: WORKLOAD,
   objective: {
     text: t(
-      `Na base, 5.000 RPS com p99 ≤ ${F2_TARGETS.p99} ms; no pico de 4×, disponibilidade ≥ 99,9 % para o legítimo com o App Server abaixo de 100 %; custo até $${F2_TARGETS.capUsd.toLocaleString('pt-BR')}/mês.`,
+      `Na base, 5.000 RPS com p99 ≤ ${F2_TARGETS.p99} ms; no pico de 4×, disponibilidade ≥ 99,9\u00a0% para o legítimo com o App Server abaixo de 100\u00a0%; custo até $${F2_TARGETS.capUsd.toLocaleString('pt-BR')}/mês.`,
       `At base, 5,000 RPS with p99 ≤ ${F2_TARGETS.p99} ms; at the ×4 peak, availability ≥ 99.9% for legitimate traffic with the App Server below 100%; cost up to $${F2_TARGETS.capUsd.toLocaleString('en-US')}/month.`,
     ),
     check: { kind: 'all', of: [withinCap, peakHeld] },
@@ -248,7 +248,7 @@ export const F2_MISSION: Mission = {
     {
       id: 'peak',
       title: t('Segure o pico', 'Hold the peak'),
-      howToKnow: t('No pico de 4×, o excedente dos robôs recebe 429, o App Server fica abaixo de 100 % e o legítimo tem 99,9 %.', "At the ×4 peak, the robots' excess gets 429, the App Server stays below 100% and legitimate traffic gets 99.9%."),
+      howToKnow: t('No pico de 4×, o excedente dos robôs recebe 429, o App Server fica abaixo de 100\u00a0% e o legítimo tem 99,9\u00a0%.', "At the ×4 peak, the robots' excess gets 429, the App Server stays below 100% and legitimate traffic gets 99.9%."),
       check: peakHeld,
       live: { text: t('Pior uso do App Server na base: {value}', 'App Server peak utilisation at base: {value}'), metric: 'utilization', on: 'app_server' },
       hints: hints(
@@ -285,7 +285,7 @@ export const F2_MISSION: Mission = {
       live: { text: t(`Custo {value} · teto $${F2_TARGETS.capUsd.toLocaleString('pt-BR')}`, `Cost {value} · cap $${F2_TARGETS.capUsd.toLocaleString('en-US')}`), metric: 'monthlyCost' },
       hints: hints(
         t('O que está caro e quase parado na base?', 'What is expensive and nearly idle at base?'),
-        t('O Inspetor mostra o uso de cada nó; réplicas abaixo de 30 % estão sobrando.', 'The Inspector shows each node’s utilisation; replicas below 30% are spare.'),
+        t('O Inspetor mostra o uso de cada nó; réplicas abaixo de 30\u00a0% estão sobrando.', 'The Inspector shows each node’s utilisation; replicas below 30% are spare.'),
         t('Dimensione para a base com folga; limite e fila protegem o pico, você não precisa pagar o pico inteiro.', 'Size for the base with headroom; the limit and the queue protect the peak, you do not need to pay for the whole peak.'),
         { nodeFrom: 'bottleneck' },
       ),
@@ -294,7 +294,7 @@ export const F2_MISSION: Mission = {
   bonuses: [
     {
       id: 'cheap',
-      title: t('Bolsa leve: segura o pico com até 85 % do teto', 'Light purse: holds the peak at up to 85% of the cap'),
+      title: t('Bolsa leve: segura o pico com até 85\u00a0% do teto', 'Light purse: holds the peak at up to 85% of the cap'),
       check: { kind: 'all', of: [peakHeld, { kind: 'metric', metric: 'monthlyCost', cmp: 'lte', value: Math.round(F2_TARGETS.capUsd * 0.85) }] },
     },
     {

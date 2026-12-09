@@ -207,7 +207,7 @@ describe('luta de chefe: Black Friday (AD-117)', () => {
     s.release();
     expect(s.q('boss-intro')!.dataset.still).toBe('true');
     expect(s.q('boss-bar')!.dataset.still).toBe('true');
-    expect(s.q('boss-hp')!.getAttribute('aria-valuetext')).toContain('100 %');
+    expect(s.q('boss-hp')!.getAttribute('aria-valuetext')).toContain('100\u00a0%');
   });
 
   it('fala inglês quando o jogo está em inglês', () => {

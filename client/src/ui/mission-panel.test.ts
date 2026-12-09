@@ -51,7 +51,7 @@ describe('Metas tab in the Missão panel (M-12)', () => {
     expect(q('mission-gauge-availability')?.title).toMatch(/instância só cai em todo deploy.*duas atrás do balanceador seguram/);
     expect(q('mission-progress')?.textContent).toBe('4 de 5 metas');
     expect(q('mission-step-cache')?.dataset.state).toBe('current');
-    expect(q('mission-live')?.textContent).toMatch(/Acerto do cache: — · precisa de 80 %/);
+    expect(q('mission-live')?.textContent).toMatch(/Acerto do cache: — · precisa de 80\u00a0%/);
     expect(q('mission-step-client')?.dataset.state).toBe('done');
     expect(q('mission-step-hold')?.dataset.state).toBe('done');
     expect(q('mission-reference')?.textContent).toContain('primeira submissão');

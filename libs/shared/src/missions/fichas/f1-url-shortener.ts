@@ -63,7 +63,7 @@ export const F1_PROBLEM: ProblemDefinition = {
   constraints: [
     '100 milhões de links novos por dia, cada um lido ~10 vezes',
     'Redirecionamento com p99 ≤ 80 ms',
-    'Disponibilidade ≥ 99,9 %',
+    'Disponibilidade ≥ 99,9\u00a0%',
     'Código curto com no máximo 7 caracteres, sem colisão',
     'Links guardados por 5 anos (~90 TB)',
   ],
@@ -78,7 +78,7 @@ export const F1_PROBLEM: ProblemDefinition = {
       '100 milhões de links novos por dia (~1.160 escritas/s)',
       '10 leituras por escrita (~11.600 leituras/s)',
       'Redirecionamento com p99 ≤ 80 ms',
-      'Disponibilidade ≥ 99,9 %',
+      'Disponibilidade ≥ 99,9\u00a0%',
       'Código com no máximo 7 caracteres',
     ],
   },
@@ -162,7 +162,7 @@ export const F1_MISSION: Mission = {
       unit: t('leituras/s', 'reads/s'),
       steps: [
         t('1.160 × 10 = 11.600 leituras por segundo.', '1,160 × 10 = 11,600 reads per second.'),
-        t('Com as escritas, a carga da missão fica em ~12.800 RPS, 91 % leitura.', 'With the writes, the mission load is ~12,800 RPS, 91% reads.'),
+        t('Com as escritas, a carga da missão fica em ~12.800 RPS, 91\u00a0% leitura.', 'With the writes, the mission load is ~12,800 RPS, 91% reads.'),
       ],
       feedsWorkload: 'totalRps',
     },
@@ -181,7 +181,7 @@ export const F1_MISSION: Mission = {
   workload: { totalRps: 12_800, readRatio: 91 },
   objective: {
     text: t(
-      `Aguentar 12.800 RPS (91 % leitura) com p99 ≤ ${F1_TARGETS.p99} ms e disponibilidade ≥ 99,9 %.`,
+      `Aguentar 12.800 RPS (91\u00a0% leitura) com p99 ≤ ${F1_TARGETS.p99} ms e disponibilidade ≥ 99,9\u00a0%.`,
       `Hold 12,800 RPS (91% reads) with p99 ≤ ${F1_TARGETS.p99} ms and availability ≥ 99.9%.`,
     ),
     check: hold,
@@ -217,7 +217,7 @@ export const F1_MISSION: Mission = {
           { kind: 'metric', metric: 'utilization', on: STORE, cmp: 'lt', value: 1 },
         ],
       },
-      live: { text: t('Banco a {value} da capacidade · precisa ficar abaixo de 100 %', 'Database at {value} of capacity · must stay below 100%'), metric: 'utilization', on: STORE },
+      live: { text: t('Banco a {value} da capacidade · precisa ficar abaixo de 100\u00a0%', 'Database at {value} of capacity · must stay below 100%'), metric: 'utilization', on: STORE },
       hints: hints(
         t('Depois que o servidor recebe o código, onde ele procura o endereço original? E 1.160 links novos por segundo cabem num banco só?', 'Once the server gets the code, where does it look up the original address? And do 1,160 new links per second fit in one database?'),
         t('Escola Dados: algo que guarde o par código → endereço. Em Configurar no banco: partições.', 'The Data school: something that keeps the code → address pair. In the database Configure: partitions.'),
@@ -248,20 +248,20 @@ export const F1_MISSION: Mission = {
       id: 'cache',
       key: true,
       title: t('Lembrar o que é lido', 'Remember what is read'),
-      howToKnow: t('Um Cache no caminho até o banco, com acerto de 80 % ou mais.', 'A Cache on the path to the database, with a hit rate of 80% or more.'),
+      howToKnow: t('Um Cache no caminho até o banco, com acerto de 80\u00a0% ou mais.', 'A Cache on the path to the database, with a hit rate of 80% or more.'),
       check: cacheOnReadPath,
-      live: { text: t('Acerto do cache: {value} · precisa de 80 % e estar no caminho', 'Cache hit rate: {value} · needs 80% and to be on the path'), metric: 'cacheHitRate', on: 'cache_redis' },
+      live: { text: t('Acerto do cache: {value} · precisa de 80\u00a0% e estar no caminho', 'Cache hit rate: {value} · needs 80% and to be on the path'), metric: 'cacheHitRate', on: 'cache_redis' },
       hints: hints(
         t('De cada 100 cliques, 91 só leem. Precisa ir ao banco toda vez?', 'Out of 100 clicks, 91 only read. Does each one need to go to the database?'),
         t('Escola Dados tem algo que guarda resposta recente na memória. Ele precisa ficar no caminho entre o App Server e o banco.', 'The Data school has something that keeps recent answers in memory. It has to sit on the path between the App Server and the database.'),
-        t('Um Cache entre o App Server e o banco tira a maioria das leituras do banco. O acerto sai da memória e do TTL dele: os 4 GB de fábrica já passam de 80 %.', 'A Cache between the App Server and the database takes most reads off the database. Its hit rate comes from its memory and TTL: the stock 4 GB already clears 80%.'),
+        t('Um Cache entre o App Server e o banco tira a maioria das leituras do banco. O acerto sai da memória e do TTL dele: os 4 GB de fábrica já passam de 80\u00a0%.', 'A Cache between the App Server and the database takes most reads off the database. Its hit rate comes from its memory and TTL: the stock 4 GB already clears 80%.'),
         { type: 'cache_redis' },
       ),
     },
     {
       id: 'hold',
       title: t('Aguentar o link espalhado', 'Hold the viral link'),
-      howToKnow: t(`Na carga da missão: capacidade de sobra, p99 ≤ ${F1_TARGETS.p99} ms e disponibilidade ≥ 99,9 %.`, `At the mission load: spare capacity, p99 ≤ ${F1_TARGETS.p99} ms and availability ≥ 99.9%.`),
+      howToKnow: t(`Na carga da missão: capacidade de sobra, p99 ≤ ${F1_TARGETS.p99} ms e disponibilidade ≥ 99,9\u00a0%.`, `At the mission load: spare capacity, p99 ≤ ${F1_TARGETS.p99} ms and availability ≥ 99.9%.`),
       check: hold,
       live: { text: t('Aguenta {maxRps} de {missionRps} RPS · gargalo: {bottleneck}', 'Holds {maxRps} of {missionRps} RPS · bottleneck: {bottleneck}') },
       hints: hints(

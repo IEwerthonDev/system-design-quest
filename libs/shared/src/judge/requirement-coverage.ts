@@ -2,6 +2,7 @@ import type { ArchitectureGraph, ComponentNode } from '../schema/architecture-gr
 import type { ComponentType } from '../schema/component-types';
 import type { ReqCoverageItem } from '../schema/judge';
 import type { Locale } from '../schema/problem';
+import { percentText } from '../i18n/percent';
 import { normalizeGraph, resolveIngressRps } from '../schema/normalize-graph';
 import type { MissionWorkload } from '../missions/types';
 import { withMissionWorkload } from '../missions/mission-load';
@@ -522,7 +523,7 @@ function measure(capability: RequirementCapability, text: string, load: Measured
         status,
         explanation: en
           ? `Simulated availability ${fmt(availability, locale, 3)}% ${ok ? '≥' : '<'} ${fmt(target, locale, 3)}% ${at}.`
-          : `Disponibilidade simulada ${fmt(availability, locale, 3)} % ${ok ? '≥' : '<'} ${fmt(target, locale, 3)} % ${at}.`,
+          : `Disponibilidade simulada ${percentText(fmt(availability, locale, 3), locale)} ${ok ? '≥' : '<'} ${percentText(fmt(target, locale, 3), locale)} ${at}.`,
       };
     }
     case 'throughput': {

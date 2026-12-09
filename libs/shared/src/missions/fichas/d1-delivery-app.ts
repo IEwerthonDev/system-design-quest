@@ -125,7 +125,7 @@ export const D1_PROBLEM: ProblemDefinition = {
     '~300 pedidos por segundo no almoço, ~6 mudanças de estado cada',
     'Achar caravana com p99 ≤ 300 ms',
     'Um pedido nunca vai para duas caravanas; cobrança exatamente uma vez',
-    'Disponibilidade ≥ 99,9 % no caminho do pedido, inclusive no almoço de sexta (2×)',
+    'Disponibilidade ≥ 99,9\u00a0% no caminho do pedido, inclusive no almoço de sexta (2×)',
   ],
   tags: ['geo', 'websocket', 'consistency', 'idempotency', 'queue', 'multi-az'],
   suggestedRequirements: {
@@ -141,7 +141,7 @@ export const D1_PROBLEM: ProblemDefinition = {
       'Achar caravana com p99 ≤ 300 ms',
       'Um pedido nunca vai para duas caravanas',
       'Cobrança exatamente uma vez',
-      'Disponibilidade ≥ 99,9 % no caminho do pedido',
+      'Disponibilidade ≥ 99,9\u00a0% no caminho do pedido',
     ],
   },
   orderInTrack: 5,
@@ -226,7 +226,7 @@ export const D1_MISSION: Mission = {
   workload: WORKLOAD,
   objective: {
     text: t(
-      `Aguentar 28.000 RPS com p99 ≤ ${D1_TARGETS.p99} ms, disponibilidade ≥ 99,9 % no almoço de sexta (2×) sem fila travada, e custo até $${D1_TARGETS.capUsd.toLocaleString('pt-BR')}/mês.`,
+      `Aguentar 28.000 RPS com p99 ≤ ${D1_TARGETS.p99} ms, disponibilidade ≥ 99,9\u00a0% no almoço de sexta (2×) sem fila travada, e custo até $${D1_TARGETS.capUsd.toLocaleString('pt-BR')}/mês.`,
       `Hold 28,000 RPS with p99 ≤ ${D1_TARGETS.p99} ms, availability ≥ 99.9% at Friday lunch (2×) with no stuck queue, and cost up to $${D1_TARGETS.capUsd.toLocaleString('en-US')}/month.`,
     ),
     check: {
@@ -343,7 +343,7 @@ export const D1_MISSION: Mission = {
     {
       id: 'lunch',
       title: t('Hora do almoço', 'Lunch hour'),
-      howToKnow: t(`No almoço de sexta (2×): disponibilidade ≥ 99,9 % e filas escoando em até ${D1_TARGETS.lagSec} s.`, `At Friday lunch (2×): availability ≥ 99.9% and queues draining within ${D1_TARGETS.lagSec} s.`),
+      howToKnow: t(`No almoço de sexta (2×): disponibilidade ≥ 99,9\u00a0% e filas escoando em até ${D1_TARGETS.lagSec} s.`, `At Friday lunch (2×): availability ≥ 99.9% and queues draining within ${D1_TARGETS.lagSec} s.`),
       check: lunch,
       live: { text: t('Aguenta {maxRps} de {missionRps} RPS · gargalo: {bottleneck}', 'Holds {maxRps} of {missionRps} RPS · bottleneck: {bottleneck}') },
       hints: hints(

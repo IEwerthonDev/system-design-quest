@@ -150,6 +150,7 @@ export type {
 export { CORE_REALISM_IDS, isCoreRealismProblem } from './problems/structural-depth';
 export type { CoreRealismId } from './problems/structural-depth';
 export { attachBilingualCopy, localizeProblem } from './i18n/localize-problem';
+export { hasLoosePercent, percentText } from './i18n/percent';
 export type {
   FeedbackItem,
   GameMode,

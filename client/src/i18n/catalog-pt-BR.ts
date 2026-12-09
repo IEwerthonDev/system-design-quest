@@ -245,7 +245,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'config.livenessProbe': 'Liveness probe',
   'config.livenessProbe.hint': 'Instância travada ou morta reinicia sozinha. Com o limite e réplicas, um vazamento custa 1/n por alguns segundos.',
   'config.backupPitr': 'Checksums + backup/PITR',
-  'config.backupPitr.hint': 'Detecta e desfaz corrupção. Réplica não resolve: ela copia o dado estragado. Custa 15 % a mais.',
+  'config.backupPitr.hint': 'Detecta e desfaz corrupção. Réplica não resolve: ela copia o dado estragado. Custa 15\u00a0% a mais.',
   'config.readYourWrites': 'Read-your-writes',
   'config.readYourWrites.hint': 'Quem acabou de escrever lê do primário: sem leitura velha, mais carga no primário.',
   'config.reconnectBackoff': 'Backoff de reconexão + limite de handshakes',

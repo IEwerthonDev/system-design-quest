@@ -25,7 +25,7 @@ export const CONTRACT_UI_PT_BR: Record<string, string> = {
   'contract.decoyNote': 'Ninguém pediu isso. Tirar dos requisitos devolve {n} pontos do contrato.',
 
   'contract.result.title': 'Prometido × entregue',
-  'contract.result.score': 'Contrato {score}/100 · bônus de até 25 % da nota',
+  'contract.result.score': 'Contrato {score}/100 · bônus de até 25\u00a0% da nota',
   'contract.result.promised': 'Você prometeu',
   'contract.result.skipped': 'O cliente pediu e você não prometeu',
   'contract.result.decoys': 'Prometeu sem ninguém pedir',
@@ -35,7 +35,7 @@ export const CONTRACT_UI_PT_BR: Record<string, string> = {
   'contract.result.none': 'Você não prometeu nenhum requisito. A nota não perdeu nada, mas a estrela de planejamento ficou de fora.',
 
   'load.title': 'Carga da missão',
-  'load.rps': '{rps} · {read} % leitura',
+  'load.rps': '{rps} · {read}\u00a0% leitura',
   'load.connections': '{n} conexões abertas',
   'load.note': 'O juiz, o teto de custo, as metas, as métricas e os incidentes usam esta carga. No desenho você só escolhe a velocidade.',
   'load.estimates': 'Suas contas',

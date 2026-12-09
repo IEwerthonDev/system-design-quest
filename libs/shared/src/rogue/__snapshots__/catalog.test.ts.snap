@@ -106,7 +106,7 @@ exports[`curse catalogue > describes every prerequisite in Portuguese and Englis
     "id": "write_burst",
     "pt": [
       "SQL Database ou NoSQL Database ou Object Storage ou Search Engine no caminho de escrita",
-      "escritas ≥ 10 % da carga",
+      "escritas ≥ 10 % da carga",
     ],
   },
   {
@@ -278,7 +278,7 @@ exports[`curse catalogue > describes every prerequisite in Portuguese and Englis
     "id": "cfo_audit",
     "pt": [
       "sempre",
-      "custo ≥ 70 % do teto",
+      "custo ≥ 70 % do teto",
     ],
   },
   {

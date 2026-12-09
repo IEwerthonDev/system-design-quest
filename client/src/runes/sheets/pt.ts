@@ -73,7 +73,7 @@ export const SHEETS_PT: RuneSheets = {
   },
   cdn: {
     what: 'Uma rede de servidores espalhados pelo mundo que guarda cópias dos seus arquivos perto do usuário, pra ele não ter que buscar lá no seu datacenter.',
-    problem: 'Seu site tem imagens e vídeos e o público está no país inteiro. Cada pedido atravessando a internet até o seu servidor custa dezenas de milissegundos e banda paga. Se 90 % das leituras são do mesmo conteúdo, faz sentido servir de perto.',
+    problem: 'Seu site tem imagens e vídeos e o público está no país inteiro. Cada pedido atravessando a internet até o seu servidor custa dezenas de milissegundos e banda paga. Se 90\u00a0% das leituras são do mesmo conteúdo, faz sentido servir de perto.',
     how: [
       'O usuário pede `/foto.jpg` e cai no ponto da CDN mais próximo (a "borda").',
       'Se a borda já tem a cópia e ela não venceu (TTL), responde dali mesmo: é um acerto.',
@@ -87,7 +87,7 @@ export const SHEETS_PT: RuneSheets = {
     mistake: 'Colocar TTL de 1 minuto "pra garantir que está atualizado" e se perguntar por que a origem continua sobrecarregada. Atualização se resolve com versão no nome do arquivo ou invalidação, não com TTL minúsculo.',
     example: 'Um app de delivery serve as fotos dos pratos pela CDN: milhares de clientes veem o mesmo cardápio e só a primeira visualização de cada foto vai ao storage.',
     game: [
-      'O acerto da CDN é calculado, não escolhido: {cdnHit} com o TTL padrão de 1 hora (99 % do tráfego é cacheável vezes TTL ÷ (TTL + {ttlRefresh})). Com TTL de 60 s cai pra {cdnHit60}.',
+      'O acerto da CDN é calculado, não escolhido: {cdnHit} com o TTL padrão de 1 hora (99\u00a0% do tráfego é cacheável vezes TTL ÷ (TTL + {ttlRefresh})). Com TTL de 60 s cai pra {cdnHit60}.',
       'Só as leituras que erram seguem pra origem; escritas passam inteiras. O primeiro salto do cliente até a CDN custa {edgeRtt} em vez de {rtt}, mas um miss paga mais uma viagem até a origem.',
       'A capacidade cresce com o número de regiões de borda ({capDefault} por réplica com as 8 regiões padrão). Na maldição Região inteira caiu a CDN continua de pé, e ela segura a maldição Peering ruim.',
     ],
@@ -204,8 +204,8 @@ export const SHEETS_PT: RuneSheets = {
     example: 'Um app de transporte: o passageiro vê o carro andar no mapa porque o gateway empurra a posição do motorista a cada 3 segundos.',
     game: [
       'Cada réplica aguenta {readCap} mensagens por segundo e {wsConns} conexões abertas. A utilização é a maior das duas contas: com muita gente conectada, conexão vira o gargalo antes da mensagem.',
-      'Sessões aderentes (sticky) desligadas custam 10 % da capacidade. O `fanOutLimit` só corta destinatários por mensagem; ele não cria capacidade.',
-      'Um Pub/Sub que entrega de volta ao gateway por uma seta que fecha o ciclo conta como consumidor, limitado à folga do gateway. Contra a Tempestade de reconexões, ligue o backoff com jitter: a perda cai de 60 % pra 10 %.',
+      'Sessões aderentes (sticky) desligadas custam 10\u00a0% da capacidade. O `fanOutLimit` só corta destinatários por mensagem; ele não cria capacidade.',
+      'Um Pub/Sub que entrega de volta ao gateway por uma seta que fecha o ciclo conta como consumidor, limitado à folga do gateway. Contra a Tempestade de reconexões, ligue o backoff com jitter: a perda cai de 60\u00a0% pra 10\u00a0%.',
     ],
     terms: [{ term: 'Polling', def: 'O cliente perguntar de tempos em tempos se há novidade, em vez de ser avisado.' }],
   },
@@ -338,7 +338,7 @@ export const SHEETS_PT: RuneSheets = {
     whenNot: ['Saldo bancário ou estoque no checkout, onde ler valor velho causa prejuízo.', 'Carga de escrita pesada com leitura rara: você paga memória pra guardar o que ninguém relê.'],
     cost: '{cacheBase} por nó mais {cacheGb} por GB por mês no jogo. Memória a mais além do que o acerto pede é dinheiro parado; TTL curto demais faz você pagar o cache e ainda ir ao banco.',
     mistake: 'Achar que réplica de cache aumenta o espaço. Réplica é cópia: guarda a mesma coisa. Pra caber mais chaves, é mais memória (ou sharding), não mais réplicas.',
-    example: 'Um encurtador de links: 1 % dos links recebem quase todos os cliques. Com eles em memória, o redirect sai do cache e o banco só vê links pouco acessados.',
+    example: 'Um encurtador de links: 1\u00a0% dos links recebem quase todos os cliques. Com eles em memória, o redirect sai do cache e o banco só vê links pouco acessados.',
     game: [
       'O acerto é calculado: ln(K) ÷ ln(N) × TTL ÷ (TTL + {ttlRefresh}), onde K é quantas chaves cabem na memória e N quantas chaves a carga toca ({defaultKeys} de 1 KB por padrão). 1 GB dá {hit1}, 4 GB {hit4}, 8 GB {hit8} e 64 GB {hit64}.',
       'Cada nó faz {readCap} operações por segundo em {readMs}. Réplicas somam vazão e sobrevivem à perda de um nó, mas não somam memória. Cache fora do ar vira miss, nunca erro: a leitura vai ao banco.',
@@ -366,8 +366,8 @@ export const SHEETS_PT: RuneSheets = {
     example: 'Um app de delivery grava pedido, itens e pagamento numa transação; o histórico de pedidos é lido das réplicas.',
     game: [
       'Leitura de {readMs}, escrita de {writeMs}. Um nó faz {readCap} leituras e {writeCap} escritas por segundo. Leituras escalam com o fator de replicação e as réplicas; escritas só escalam com shards. Consistência forte com réplicas soma 1,5 ms por escrita.',
-      'Skew de chave: com 4 shards e 50 % do tráfego numa chave, a capacidade vale só {skewShards} shards. Fatia do shard quente = 1/S + skew × (1 − 1/S).',
-      'Na troca de primário, as escritas falham por {failover}. Read-your-writes zera a leitura velha da maldição Réplica atrasada; checksums + backup/PITR seguram a Corrupção silenciosa (replicação não, ela copia o estrago). Achados: SPOF e SINGLE_PRIMARY com meta de 99,9 % e fator 1.',
+      'Skew de chave: com 4 shards e 50\u00a0% do tráfego numa chave, a capacidade vale só {skewShards} shards. Fatia do shard quente = 1/S + skew × (1 − 1/S).',
+      'Na troca de primário, as escritas falham por {failover}. Read-your-writes zera a leitura velha da maldição Réplica atrasada; checksums + backup/PITR seguram a Corrupção silenciosa (replicação não, ela copia o estrago). Achados: SPOF e SINGLE_PRIMARY com meta de 99,9\u00a0% e fator 1.',
     ],
     terms: [
       { term: 'ACID', def: 'Atomicidade, consistência, isolamento e durabilidade: a transação entra inteira e fica gravada.' },
@@ -558,14 +558,14 @@ export const SHEETS_PT: RuneSheets = {
     when: ['Todo sistema em produção.', 'Quando existe SLO: sem medir, não dá pra saber se está cumprindo.'],
     whenNot: ['Pra guardar o detalhe de cada requisição: isso é log (ou tracing), métrica é número agregado.'],
     cost: '{monthly} por mês no jogo. Na vida real, métrica com muitas dimensões (uma série por usuário) explode a conta.',
-    mistake: 'Alertar por média em vez de percentil. A média fica em 60 ms enquanto 1 % dos usuários espera 4 s.',
-    example: 'Um app de entregas acompanha pedidos por minuto e p99 da API; quando os pedidos caem 30 % fora do padrão, alguém é acordado.',
+    mistake: 'Alertar por média em vez de percentil. A média fica em 60 ms enquanto 1\u00a0% dos usuários espera 4 s.',
+    example: 'Um app de entregas acompanha pedidos por minuto e p99 da API; quando os pedidos caem 30\u00a0% fora do padrão, alguém é acordado.',
     game: [
       'É um ponto final do fluxo: recebe uma cópia do tráfego do que estiver ligado a ele e nunca soma latência ao caminho do usuário.',
       'Custa {monthly} por mês. Conta pro requisito de observabilidade quando você promete isso no contrato.',
       'O motor não usa as métricas dele pra decidir nada: no jogo ele é a peça que mostra que você pensou em operar o sistema.',
     ],
-    terms: [{ term: 'SLO', def: 'Meta de serviço: por exemplo, 99,9 % das requisições com resposta em até 300 ms.' }],
+    terms: [{ term: 'SLO', def: 'Meta de serviço: por exemplo, 99,9\u00a0% das requisições com resposta em até 300 ms.' }],
   },
   logging: {
     what: 'O lugar onde todos os serviços jogam seus registros de eventos ("pedido 123 falhou: cartão recusado") pra você pesquisar depois.',
@@ -605,7 +605,7 @@ export const SHEETS_PT: RuneSheets = {
     example: 'Uma loja virtual põe o WAF na frente do site: tentativas de injeção na busca e scanners automáticos procurando `/wp-admin` param na borda e nem aparecem nos logs do app.',
     game: [
       'É uma runa de repasse na borda: {readMs} por requisição, até {readCap} por segundo por réplica, {avail} de disponibilidade. É gerenciado, então a queda de zona não tira capacidade dele.',
-      'No Ultimato, com um WAF (ou um rate limiter) no desenho, o Enxame de bots soma só 10, 15 ou 20 % de tráfego em vez de 50, 75 ou 100 %.',
+      'No Ultimato, com um WAF (ou um rate limiter) no desenho, o Enxame de bots soma só 10, 15 ou 20\u00a0% de tráfego em vez de 50, 75 ou 100\u00a0%.',
       'Nas missões, quem recusa o excedente da carga (e tira esse tráfego da conta de disponibilidade) é o Rate Limiter por chave. O WAF passa tudo adiante e cobra por requisição, então ele entra quando o problema é conteúdo malicioso, não volume.',
     ],
     versus: [

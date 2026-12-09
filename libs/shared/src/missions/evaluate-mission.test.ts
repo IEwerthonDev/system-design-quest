@@ -197,7 +197,7 @@ describe('evaluateMission', () => {
     const ev = evaluateMission(miniMission(), g);
     expect(ev.steps.map((s) => s.done)).toEqual([true, false, true]);
     expect(ev.currentStepId).toBe('lb');
-    expect(ev.steps[2]!.live).toBe('app a 50 %');
+    expect(ev.steps[2]!.live).toBe('app a 50\u00a0%');
     expect(ev.bonuses).toEqual([
       { id: 'a', done: true },
       { id: 'b', done: false },

@@ -1,5 +1,6 @@
 import type { ComponentNode, ComponentConfig } from '../../../libs/shared/src/schema/architecture-graph';
 import type { ComponentType } from '../../../libs/shared/src/schema/component-types';
+import { percentText } from '../../../libs/shared/src/i18n/percent';
 import {
   CDN_EDGE_RTT_MS,
   COMPUTE_USD_PER_VCPU_MONTH,
@@ -46,7 +47,7 @@ function usd(locale: RuneLocale, n: number): string {
 }
 
 function pct(locale: RuneLocale, rate: number, digits = 1): string {
-  return `${nf(locale, rate * 100, digits)}${locale === 'en' ? '%' : ' %'}`;
+  return percentText(nf(locale, rate * 100, digits), locale);
 }
 
 function node(type: ComponentType, config?: ComponentConfig, replicas = 1): ComponentNode {

@@ -165,11 +165,11 @@ export const M1_MISSION: Mission = {
     },
     {
       id: 'connections',
-      prompt: t('10 % dos usuários estão conectados ao mesmo tempo. Quantas conexões abertas?', '10% of users are connected at the same time. How many open connections?'),
+      prompt: t('10\u00a0% dos usuários estão conectados ao mesmo tempo. Quantas conexões abertas?', '10% of users are connected at the same time. How many open connections?'),
       answer: 5_000_000,
       unit: t('conexões', 'connections'),
       steps: [
-        t('50 milhões × 10 % = 5 milhões de conexões.', '50 million × 10% = 5 million connections.'),
+        t('50 milhões × 10\u00a0% = 5 milhões de conexões.', '50 million × 10% = 5 million connections.'),
         t('Aqui o gargalo é conexão, não RPS: com 100 a 500 mil conexões por gateway, são de 10 a 50 gateways só para manter as portas abertas.', 'Here the bottleneck is connections, not RPS: at 100 to 500 thousand connections per gateway, you need 10 to 50 gateways just to keep the doors open.'),
       ],
       measure: { kind: 'connections', type: 'websocket_gateway' },
@@ -210,7 +210,7 @@ export const M1_MISSION: Mission = {
           { kind: 'metric', metric: 'utilization', on: 'websocket_gateway', cmp: 'lt', value: 1 },
         ],
       },
-      live: { text: t('WebSocket Gateway a {value} (conexões ou RPS) · precisa ficar abaixo de 100 %', 'WebSocket Gateway at {value} (connections or RPS) · must stay below 100%'), metric: 'utilization', on: 'websocket_gateway' },
+      live: { text: t('WebSocket Gateway a {value} (conexões ou RPS) · precisa ficar abaixo de 100\u00a0%', 'WebSocket Gateway at {value} (connections or RPS) · must stay below 100%'), metric: 'utilization', on: 'websocket_gateway' },
       hints: hints(
         t("Se o celular tiver que perguntar 'tem mensagem nova?' a cada segundo, quantas perguntas inúteis são?", "If the phone has to ask 'any new message?' every second, how many useless questions is that?"),
         t('Escola Tráfego tem quem mantenha uma conexão aberta com cada cliente. Veja quantas conexões cada réplica segura.', 'The Traffic school has something that keeps one connection open per client. Check how many connections each replica holds.'),
@@ -294,7 +294,7 @@ export const M1_MISSION: Mission = {
     {
       id: 'hold',
       title: t('Aguentar a conversa', 'Hold the conversation'),
-      howToKnow: t(`Na carga da missão: capacidade de sobra, p99 ≤ ${M1_TARGETS.p99} ms e nenhum nó acima de 70 %.`, `At the mission load: spare capacity, p99 ≤ ${M1_TARGETS.p99} ms and no node above 70%.`),
+      howToKnow: t(`Na carga da missão: capacidade de sobra, p99 ≤ ${M1_TARGETS.p99} ms e nenhum nó acima de 70\u00a0%.`, `At the mission load: spare capacity, p99 ≤ ${M1_TARGETS.p99} ms and no node above 70%.`),
       check: hold,
       live: { text: t('Aguenta {maxRps} de {missionRps} RPS · gargalo: {bottleneck}', 'Holds {maxRps} of {missionRps} RPS · bottleneck: {bottleneck}') },
       hints: hints(

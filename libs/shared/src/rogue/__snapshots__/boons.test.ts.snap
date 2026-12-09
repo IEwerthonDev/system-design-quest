@@ -30,7 +30,7 @@ exports[`boon catalogue > describes every boon prerequisite in Portuguese and En
   {
     "en": "Cache with hit rate ≤ 95% on the read path",
     "id": "warm_cache",
-    "pt": "Cache com hit rate ≤ 95 % no caminho de leitura",
+    "pt": "Cache com hit rate ≤ 95 % no caminho de leitura",
   },
   {
     "en": "from round 3",
@@ -95,12 +95,12 @@ exports[`boon catalogue > describes every boon prerequisite in Portuguese and En
   {
     "en": "cost ≥ 60% of the ceiling and App Server or Microservice with ≥ 2 replicas in the design",
     "id": "spot_instances",
-    "pt": "custo ≥ 60 % do teto e App Server ou Microservice com ≥ 2 réplicas no desenho",
+    "pt": "custo ≥ 60 % do teto e App Server ou Microservice com ≥ 2 réplicas no desenho",
   },
   {
     "en": "cost ≥ 80% of the ceiling",
     "id": "cloud_credits",
-    "pt": "custo ≥ 80 % do teto",
+    "pt": "custo ≥ 80 % do teto",
   },
 ]
 `;

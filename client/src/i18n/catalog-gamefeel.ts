@@ -3,7 +3,7 @@ export const GAMEFEEL_UI_PT_BR: Record<string, string> = {
   'hud.holds': 'segura {pct}\u00a0%',
   'hud.holdsAll': 'segura a horda inteira',
   'hud.holds.short': '{pct}\u00a0%',
-  'hud.holdsAria': 'O desenho segura {held}, {pct} % da horda',
+  'hud.holdsAria': 'O desenho segura {held}, {pct}\u00a0% da horda',
   'plan.star.title': 'Planejamento: contas certas e requisitos cumpridos',
   'plan.card.title': 'Bônus: planejar antes',
   'plan.card.body': 'Contas de guardanapo e requisitos, como na entrevista. Cumpridos, valem 1 estrela e podem subir a nota. Nada se perde se você pular.',
@@ -16,7 +16,7 @@ export const GAMEFEEL_UI_PT_BR: Record<string, string> = {
   'combat.bodyPhone': 'A horda chegou e o desenho segura só {pct}\u00a0% dela. Conserte com a horda rolando: a aba Missão mostra por onde começar.',
   'combat.bodyEmptyPhone': 'Monte o caminho do pedido e solte a horda pra ver quanto ele aguenta. A aba Missão mostra por onde começar.',
   'combat.close': 'Bora',
-  'node.hp': 'Vida {n} %',
+  'node.hp': 'Vida {n}\u00a0%',
   'vfx.damage': '−{n}/s',
 };
 

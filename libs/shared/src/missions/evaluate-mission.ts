@@ -9,6 +9,7 @@ import type { Headroom } from '../simulation/headroom';
 import { analyzeTopology } from '../simulation/analyze-topology';
 import { propagate } from '../simulation/traffic-flow';
 import { formatUsd } from '../judge/evaluate-cost-budget';
+import { percentText } from '../i18n/percent';
 import { headroomAtMissionLoad, withMissionWorkload } from './mission-load';
 
 export { withMissionWorkload };
@@ -289,11 +290,11 @@ export function formatMetric(metric: MetricKey, value: number | null, locale: Lo
   const num = (v: number, digits = 0) => new Intl.NumberFormat(tag(locale), { maximumFractionDigits: digits }).format(v);
   switch (metric) {
     case 'utilization':
-      return `${num(Math.round(value * 100))} %`;
+      return percentText(num(Math.round(value * 100)), locale);
     case 'availability':
-      return `${num(value, 2)} %`;
+      return percentText(num(value, 2), locale);
     case 'errorRate':
-      return `${num(value * 100, 2)} %`;
+      return percentText(num(value * 100, 2), locale);
     case 'p99':
     case 'p99Read':
     case 'p99Write':
@@ -305,7 +306,7 @@ export function formatMetric(metric: MetricKey, value: number | null, locale: Lo
     case 'capacityFactor':
       return `${num(value, 1)}×`;
     case 'cacheHitRate':
-      return `${num(value)} %`;
+      return percentText(num(value), locale);
     case 'dropped':
       return `${num(value)}/s`;
   }
