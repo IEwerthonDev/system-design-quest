@@ -1,3 +1,4 @@
+import { CANVAS_BEFORE_FIT_EVENT, CANVAS_VIEW_EVENT } from './canvas-events';
 import {
   assessConnectionPair,
   applySimulationChange,
@@ -543,6 +544,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       farChange.current?.();
     }
     for (const listener of viewListeners) listener(scale);
+    root.dispatchEvent(new Event(CANVAS_VIEW_EVENT));
   };
   applyTransform();
 
@@ -616,6 +618,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   };
   /** Crossing the semantic zoom threshold resizes the cards, so the fit measures them once more. */
   const fitToView = (): void => {
+    root.dispatchEvent(new Event(CANVAS_BEFORE_FIT_EVENT));
     for (let pass = 0; pass < 2; pass++) {
       const boxes = [...cards.values()].map((c) => fitBox(c.root));
       const rect = root.getBoundingClientRect();

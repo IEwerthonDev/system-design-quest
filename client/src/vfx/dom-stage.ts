@@ -2,10 +2,12 @@ import type { BlueprintCanvas } from '../blueprint/blueprint-canvas';
 import { t, tReplace } from '../i18n/t';
 import { FX_STYLES, REDUCE_MOTION_CSS } from './dom-stage-styles';
 import { placeStatus } from './status-placement';
+import { CANVAS_BEFORE_FIT_EVENT, CANVAS_VIEW_EVENT } from '../blueprint/canvas-events';
 import { createStatusQueue } from './status-queue';
 import type { FxPoint, FxRarity } from './fx-events';
 import { SPRITE_STRIDE, type SpriteBuffer } from './particle-pool';
 import type { BoardMark, FxBox, FxStage, MarkKind, NodeMark, StageAnchor, StageEdge, StageFade, StageMotion, StageNode } from './stage';
+
 
 const EASE_OUT = 'cubic-bezier(.22,1,.36,1)';
 const EASE_IN = 'cubic-bezier(.55,0,1,.45)';
@@ -173,22 +175,62 @@ export function createDomStage(options: DomStageOptions): DomStage {
     }
     return contexts.get(c) ?? null;
   };
+  /** Moved off its spot to clear a card of the drawing: then Enquadrar does not reserve room for it (it follows the drawing). */
+  let dodging = false;
+  /** Cards grow when the horde starts and floating cards come and go: while the line is on screen it follows them. */
+  let followFrame: number | null = null;
+  let lastLayout = '';
+  const layoutKey = (): string =>
+    [...world.querySelectorAll<HTMLElement>('.sdq-node[data-node-id]'), ...[...document.querySelectorAll<HTMLElement>('[data-canvas-occluder]')].filter((el) => el !== status), root]
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}`;
+      })
+      .join(';');
+  const follow = (): void => {
+    followFrame = null;
+    if (!status.hasAttribute('data-on')) return;
+    const key = layoutKey();
+    if (key !== lastLayout) placeStatusLine();
+    followFrame = requestAnimationFrame(follow);
+  };
   const placeStatusLine = (): void => {
     status.style.removeProperty('bottom');
     status.style.removeProperty('max-width');
     status.style.removeProperty('right');
     const occluders = [...document.querySelectorAll<HTMLElement>('[data-canvas-occluder]')].filter((el) => el !== status).map((el) => el.getBoundingClientRect());
     const cards = [...world.querySelectorAll<HTMLElement>('.sdq-node[data-node-id]')].map((el) => el.getBoundingClientRect());
-    const place = placeStatus(root.getBoundingClientRect(), status.getBoundingClientRect(), occluders, undefined, cards);
+    const canvas = root.getBoundingClientRect();
+    const line = status.getBoundingClientRect();
+    const spot = placeStatus(canvas, line, occluders);
+    const place = placeStatus(canvas, line, occluders, undefined, cards);
+    dodging = place?.bottom !== spot?.bottom || place?.maxWidth !== spot?.maxWidth;
     if (place?.maxWidth != null) {
       status.style.right = 'auto';
       status.style.maxWidth = `${place.maxWidth}px`;
     }
     if (place?.bottom != null) status.style.bottom = `${place.bottom}px`;
+    lastLayout = layoutKey();
+    if (!status.hasAttribute('data-on')) return;
+    if (dodging) status.removeAttribute('data-canvas-occluder');
+    else status.setAttribute('data-canvas-occluder', 'soft');
   };
   const onWindowResize = (): void => {
     if (status.hasAttribute('data-on')) placeStatusLine();
   };
+  /** Enquadrar reserves the line's own spot; once the drawing moved, the line clears it again. */
+  const beforeFit = (): void => {
+    if (!status.hasAttribute('data-on')) return;
+    status.style.removeProperty('bottom');
+    status.style.removeProperty('max-width');
+    status.style.removeProperty('right');
+    status.setAttribute('data-canvas-occluder', 'soft');
+  };
+  const viewMoved = (): void => {
+    if (status.hasAttribute('data-on')) placeStatusLine();
+  };
+  root.addEventListener(CANVAS_BEFORE_FIT_EVENT, beforeFit);
+  root.addEventListener(CANVAS_VIEW_EVENT, viewMoved);
   window.addEventListener('resize', onWindowResize);
   let dpr = 1;
   let worldDirty = false;
@@ -200,13 +242,15 @@ export function createDomStage(options: DomStageOptions): DomStage {
         statusTag.hidden = statusTag.textContent === '';
         statusText.textContent = text;
         status.dataset.tone = tone;
-        placeStatusLine();
         status.setAttribute('data-on', '');
-        status.setAttribute('data-canvas-occluder', 'soft');
+        placeStatusLine();
+        if (followFrame == null) followFrame = requestAnimationFrame(follow);
       },
       hide() {
         status.removeAttribute('data-on');
         status.removeAttribute('data-canvas-occluder');
+        if (followFrame != null) cancelAnimationFrame(followFrame);
+        followFrame = null;
       },
     },
     {
@@ -904,6 +948,9 @@ export function createDomStage(options: DomStageOptions): DomStage {
     },
     destroy() {
       cardObserver?.disconnect();
+      if (followFrame != null) cancelAnimationFrame(followFrame);
+      root.removeEventListener(CANVAS_BEFORE_FIT_EVENT, beforeFit);
+      root.removeEventListener(CANVAS_VIEW_EVENT, viewMoved);
       statusQueue.destroy();
       for (const id of [...marks.keys()]) {
         marks.delete(id);

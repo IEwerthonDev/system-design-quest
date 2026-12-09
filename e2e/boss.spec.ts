@@ -27,6 +27,8 @@ test.describe('chefe Black Friday (D1)', () => {
     await openBossMission(page, { reduceMotion: true });
     await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), MISSION_FIXTURES['delivery-app/great']!);
     await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.mission != null)).toBe(true);
+    await releaseHorde(page, 2);
+    await page.getByTestId('boss-intro-go').click();
     await page.evaluate(() => {
       const w = window as unknown as { __statusHits: string[]; __statusSeen: string[] };
       w.__statusHits = [];
@@ -42,8 +44,6 @@ test.describe('chefe Black Friday (D1)', () => {
         }
       }, 50);
     });
-    await releaseHorde(page, 2);
-    await page.getByTestId('boss-intro-go').click();
     await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.boss?.status), { timeout: 30_000 }).toBe('won');
     const { hits, seen } = await page.evaluate(() => {
       const w = window as unknown as { __statusHits: string[]; __statusSeen: string[] };
