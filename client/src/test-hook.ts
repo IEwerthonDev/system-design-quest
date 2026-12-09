@@ -86,6 +86,8 @@ export interface GameState {
   fx?: FxTestState;
   /** Boss fight of the last mission (AD-117). */
   boss?: (BossView & { id: string }) | null;
+  /** Victory screen of a sealed mission (AD-119), while it is open. */
+  victory?: { state: 'revealing' | 'done'; revealed: number; loot: string[]; stars: number } | null;
 }
 
 export interface RogueTestState {

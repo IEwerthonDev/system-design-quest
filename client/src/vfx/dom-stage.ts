@@ -462,6 +462,12 @@ export function createDomStage(options: DomStageOptions): DomStage {
         return q('.sdq-xp__levelup');
       case 'achievement':
         return q('.sdq-xp__ach');
+      case 'victory':
+        return q('.sdq-victory__card');
+      case 'victory-seal':
+        return q('.sdq-victory__sigil');
+      case 'loot':
+        return id ? q(`[data-victory-item="${id}"]`) : null;
     }
   };
 
@@ -693,7 +699,7 @@ export function createDomStage(options: DomStageOptions): DomStage {
         return;
       }
       case 'sweep': {
-        const r = rootRect();
+        const r = (m.anchor && anchorEl(m.anchor)?.getBoundingClientRect()) || rootRect();
         const clip = div('');
         clip.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;overflow:hidden`;
         const band = div('sdq-fx-sweep');

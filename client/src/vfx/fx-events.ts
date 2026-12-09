@@ -76,6 +76,8 @@ export type FxEvent =
   | { kind: 'boss.prevailed'; name: string; phase: string; nodeId: string | null; label: string | null }
   | { kind: 'mission.goal.met'; index: number; total: number; title: string }
   | { kind: 'mission.objective.met' }
+  | { kind: 'mission.victory'; missionId: string; boss: boolean }
+  | { kind: 'mission.loot'; index: number; item: string; rarity: FxRarity }
   | { kind: 'progress.xp'; gained: number; total: number }
   | { kind: 'progress.levelup'; level: number; title: string }
   | { kind: 'progress.achievement'; id: string; name: string };
@@ -115,6 +117,7 @@ export function fxKey(e: FxEvent): string {
     case 'rogue.wave.wounded':
       return `${e.kind}:${e.round}`;
     case 'mission.goal.met':
+    case 'mission.loot':
       return `${e.kind}:${e.index}`;
     case 'boss.phase':
     case 'boss.warning':

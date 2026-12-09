@@ -11,6 +11,8 @@ export interface BossHudOptions {
   still(): boolean;
   onRetry(): void;
   onClose(): void;
+  /** On a win, "Concluir missão" goes straight to the verdict and its victory screen. */
+  onFinish?(): void;
 }
 
 export interface BossHud {
@@ -19,6 +21,8 @@ export interface BossHud {
   render(view: BossView): void;
   /** The fight is over or cancelled: the bar goes, the end card stays until closed. */
   hide(): void;
+  /** Leaving the canvas: no card of the fight stays on screen. */
+  dismiss(): void;
   destroy(): void;
 }
 
@@ -162,6 +166,8 @@ export function mountBossHud(host: HTMLElement, options: BossHudOptions): BossHu
   retry.type = 'button';
   const close = el('button', 'sdq-boss-end__btn sdq-boss-end__btn--quiet', 'boss-end-close');
   close.type = 'button';
+  const finish = el('button', 'sdq-boss-end__btn', 'boss-finish');
+  finish.type = 'button';
   actions.append(retry, close);
   end.append(endTitle, endBody, actions);
 
@@ -182,6 +188,10 @@ export function mountBossHud(host: HTMLElement, options: BossHudOptions): BossHu
   close.addEventListener('click', () => {
     end.hidden = true;
     options.onClose();
+  });
+  finish.addEventListener('click', () => {
+    end.hidden = true;
+    options.onFinish?.();
   });
 
   const fillIntro = (): void => {
@@ -219,6 +229,10 @@ export function mountBossHud(host: HTMLElement, options: BossHudOptions): BossHu
         });
     retry.textContent = t('boss.retry');
     close.textContent = t('boss.close');
+    finish.textContent = t('boss.finish');
+    if (won && options.onFinish) actions.prepend(finish);
+    else finish.remove();
+    retry.className = won && options.onFinish ? 'sdq-boss-end__btn sdq-boss-end__btn--quiet' : 'sdq-boss-end__btn';
     end.hidden = false;
   };
 
@@ -274,6 +288,10 @@ export function mountBossHud(host: HTMLElement, options: BossHudOptions): BossHu
     hide() {
       bar.hidden = true;
       syncRoot();
+      hideIntro();
+    },
+    dismiss() {
+      end.hidden = true;
       hideIntro();
     },
     destroy() {

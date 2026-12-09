@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { MISSION_FIXTURES } from '../libs/shared/src/missions/fichas';
 import { openPlanning, PRINTS, routeStructuralJudge, unlockF2 } from './contract-support';
+import { closeVictory } from './victory-support';
 
 const GREAT = MISSION_FIXTURES['rate-limiter/great']!;
 
@@ -42,6 +43,8 @@ test('passo único, carga da missão e prometido × entregue no toque', async ({
   await page.screenshot({ path: `${PRINTS}/${info.project.name}-02b-metas-do-contrato-no-canvas.png` });
   await page.keyboard.press('Escape');
   await page.evaluate(() => (document.querySelector('[data-testid=submit-button]') as HTMLButtonElement).click());
+  await expect(page.getByTestId('result-contract-summary')).toBeVisible();
+  await closeVictory(page);
   await page.getByTestId('result-tab-requirements').click();
   await expect(page.getByTestId('result-contract')).toBeVisible();
   await page.getByTestId('result-contract').scrollIntoViewIfNeeded();

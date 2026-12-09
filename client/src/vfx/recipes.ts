@@ -885,6 +885,40 @@ export const RECIPES: RecipeMap = {
     },
   },
 
+  'mission.victory': {
+    priority: 6,
+    cost: 'A',
+    play(ctx) {
+      ctx.stage.motion({ name: 'stamp', anchor: 'victory-seal' });
+      ctx.at(250, () => ctx.stage.motion({ name: 'sweep', ms: 900, anchor: 'victory' }));
+      const seal = ctx.stage.anchor('victory-seal') ?? { x: window.innerWidth / 2, y: window.innerHeight / 4 };
+      ctx.at(300, () => ctx.spawn({ x: seal.x, y: seal.y, ttl: 0.3, size: 360, sizeEnd: 460, color: FX_COLOR.gold, alpha: 0.4, screen: true }));
+      ctx.at(400, () => ctx.burst(ctx.quality === 'low' ? 30 : 70, { x: seal.x, y: seal.y, gy: 120, drag: 1.1, color: FX_COLOR.rare, sizeEnd: 2, screen: true }, { speed: [120, 420], ttl: [0.9, 1.6], size: [6, 12] }));
+      const rain = ctx.quality === 'low' ? 14 : 32;
+      for (let i = 0; i < rain; i++) ctx.at(500 + ctx.random() * 2200, () => ctx.spawn({ x: ctx.random() * window.innerWidth, y: -10, vy: 70 + ctx.random() * 80, wobble: 30, ttl: 2.4, size: 6 + ctx.random() * 5, sizeEnd: 3, color: ctx.random() < 0.6 ? FX_COLOR.rare : FX_COLOR.arcaneHi, alpha: 0.9, screen: true }));
+      ctx.until(3000);
+    },
+    reduced() {
+      /* the victory screen shows everything at once */
+    },
+  },
+
+  'mission.loot': {
+    priority: 2,
+    cost: 'B',
+    play(ctx, e) {
+      const at = ctx.stage.anchor('loot', e.item);
+      if (!at) return;
+      const gold = e.rarity === 'unique' || e.rarity === 'rare';
+      ctx.stage.motion({ name: 'ring', at, world: false, radius: 30, tone: gold ? 'gold' : 'arcane', ms: 500 });
+      ctx.burst(ctx.quality === 'low' ? 5 : 10, { x: at.x, y: at.y, drag: 2, color: RARITY_COLOR[e.rarity], sizeEnd: 2, screen: true }, { speed: [50, 170], ttl: [0.4, 0.7], size: [5, 9] });
+      ctx.until(600);
+    },
+    reduced() {
+      /* the item is already on the list */
+    },
+  },
+
   'progress.xp': {
     priority: 2,
     cost: 'B',

@@ -81,6 +81,18 @@ function phrase(e: FxEvent): Tone[] | null {
       return arpeggio([196, 147, 110, 73], 0.14, 0.4, 0.06);
     case 'node.down':
       return arpeggio([220, 150, 80], 0.1, 0.22, 0.06);
+    case 'mission.victory':
+      return [
+        { freq: 131, dur: 1.4, gain: 0.06 },
+        ...arpeggio(e.boss ? [392, 523, 659, 784, 1047] : [523, 659, 784, 1047], 0.12, 0.45, 0.06),
+        { freq: 1568, at: e.boss ? 0.62 : 0.5, dur: 0.5, gain: 0.03 },
+      ];
+    case 'mission.loot': {
+      const freq = Math.round(587 * 2 ** (Math.min(e.index, 12) / 12));
+      const tones: Tone[] = [{ freq, dur: 0.14, gain: 0.04 }];
+      if (e.rarity === 'unique' || e.rarity === 'rare') tones.push({ freq: freq * 2, at: 0.08, dur: 0.2, gain: 0.025 });
+      return tones;
+    }
     case 'progress.levelup':
       return arpeggio([523, 659, 784, 1047], 0.08, 0.2, 0.05);
     case 'progress.achievement':

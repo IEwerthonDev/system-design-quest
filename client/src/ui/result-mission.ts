@@ -50,6 +50,11 @@ export interface SealStatus {
   evaluation: MissionEvaluation;
 }
 
+export interface ResultMissionView extends SealStatus {
+  /** The mission's stars on this submission: the three of the ficha and the planning star. */
+  stars: { id: string; title: string; done: boolean }[];
+}
+
 /** Objective and goals (metas) met on a drawing, at the mission load. */
 export function submissionGoals(mission: Mission, graph: ArchitectureGraph, locale: Locale = 'pt-BR'): GoalTally {
   const evaluation = evaluateMission(mission, graph, locale);
@@ -154,7 +159,7 @@ function injectStyles(): void {
 }
 
 /** Verdict screen, mission part (M-16): seal, stars with XP and the interviewer's questions after the seal. */
-export function renderResultMission(slot: HTMLElement, options: ResultMissionOptions): SealStatus {
+export function renderResultMission(slot: HTMLElement, options: ResultMissionOptions): ResultMissionView {
   injectStyles();
   const loc = options.getLocale?.() ?? getLocale();
   const { mission } = options;
@@ -197,7 +202,9 @@ export function renderResultMission(slot: HTMLElement, options: ResultMissionOpt
   const stars = document.createElement('ul');
   stars.className = 'sdq-rmission__stars';
   stars.setAttribute('data-testid', 'result-stars');
+  const starList: ResultMissionView['stars'] = [];
   const starRow = (id: string, title: string, done: boolean): HTMLLIElement => {
+    starList.push({ id, title, done });
     const li = document.createElement('li');
     li.dataset.done = String(done);
     li.setAttribute('data-testid', `result-star-${id}`);
@@ -298,5 +305,5 @@ export function renderResultMission(slot: HTMLElement, options: ResultMissionOpt
   }
 
   slot.replaceChildren(root);
-  return status;
+  return { ...status, stars: starList };
 }

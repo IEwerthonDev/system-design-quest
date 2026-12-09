@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { MISSION_FIXTURES, getMission } from '../libs/shared/src/missions/fichas';
 import { openPlanning, PRINTS, routeStructuralJudge, unlockF2 } from './contract-support';
+import { closeVictory } from './victory-support';
 
 const GREAT = MISSION_FIXTURES['rate-limiter/great']!;
 const OK = MISSION_FIXTURES['rate-limiter/ok']!;
@@ -62,6 +63,7 @@ test.describe('contrato de requisitos (F1·F2·F3·C4) no desktop', () => {
 
     await page.evaluate(() => (document.querySelector('[data-testid=submit-button]') as HTMLButtonElement).click());
     await expect(page.getByTestId('result-contract-summary')).toBeVisible();
+    await closeVictory(page);
     await page.getByTestId('result-tab-requirements').click();
     await expect(page.getByTestId('result-contract')).toBeVisible();
     await expect(page.getByTestId('result-contract-decoys')).toContainText('Ninguém pediu auditoria');

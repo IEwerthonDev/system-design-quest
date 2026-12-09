@@ -19,6 +19,8 @@ export interface BossMountOptions {
   /** Capacity factor at the mission load and the node that saturates first. */
   judge(): { held: number | null; bottleneck: { id: string | null; label: string | null } };
   startHorde(): void;
+  /** "Concluir missão" on the win card. */
+  finish?(): void;
   emit(event: FxEvent): void;
   still(): boolean;
   setPressureSource?(source: ((graph: ArchitectureGraph) => SimulationEvaluation | null) | null): void;
@@ -31,6 +33,8 @@ export interface BossMount {
   /** One step of the loop (the timer calls it; tests call it by hand). */
   tick(): void;
   view(): BossView;
+  /** Leaving the canvas hides the intro and end cards (the fight result stays in `view`). */
+  dismiss(): void;
   destroy(): void;
 }
 
@@ -100,6 +104,7 @@ export function mountBoss(options: BossMountOptions): BossMount {
       begin();
     },
     onClose: () => publishState(),
+    ...(options.finish ? { onFinish: options.finish } : {}),
   });
 
   const fight = createBossFight({
@@ -162,6 +167,7 @@ export function mountBoss(options: BossMountOptions): BossMount {
   return {
     tick,
     view: () => fight.view(),
+    dismiss: () => hud.dismiss(),
     destroy() {
       timer.cancel(handle);
       if (pressureAt != null) options.setPressureSource?.(null);

@@ -7,7 +7,7 @@ import { mountBoss, type BossMount, type BossTimer } from './mount-boss';
 
 const mission = getMission('delivery-app')!;
 
-function setup(opts: { held?: number | null; speed?: number; still?: boolean } = {}) {
+function setup(opts: { held?: number | null; speed?: number; still?: boolean; finish?: () => void } = {}) {
   let clock = 0;
   let running = false;
   let held: number | null = opts.held === undefined ? 3 : opts.held;
@@ -25,6 +25,7 @@ function setup(opts: { held?: number | null; speed?: number; still?: boolean } =
     speed: () => opts.speed ?? 1,
     judge: () => ({ held, bottleneck: { id: 'app', label: 'App Server' } }),
     startHorde: () => (running = true),
+    ...(opts.finish ? { finish: opts.finish } : {}),
     emit: (e) => void events.push(e),
     still: () => opts.still ?? false,
     setPressureSource: (s) => (source = s),
@@ -115,6 +116,30 @@ describe('luta de chefe: Black Friday (AD-117)', () => {
     expect(s.q('boss-end')!.textContent).toContain('Chefe derrotado: Black Friday');
     expect(s.source()).toBeNull();
     expect(window.__GAME_STATE__?.boss).toMatchObject({ status: 'won', hp: 0 });
+  });
+
+  it('na vitória, "Concluir missão" leva ao veredito; sair do canvas some com o cartão de fim (AD-119)', () => {
+    let finished = 0;
+    const s = setup({ speed: 5, finish: () => void (finished += 1) });
+    s.release();
+    s.play(9000);
+    expect(s.q('boss-finish')!.textContent).toBe('Concluir missão');
+    s.q('boss-finish')!.click();
+    expect(finished).toBe(1);
+    expect(s.q('boss-end')!.hidden).toBe(true);
+    s.boss.dismiss();
+    expect(s.q('boss-end')!.hidden).toBe(true);
+    expect(s.boss.view().status).toBe('won');
+  });
+
+  it('a derrota não oferece concluir, e dismiss esconde o cartão de fim', () => {
+    const s = setup({ held: 1.2, finish: () => undefined });
+    s.release();
+    s.play(11000);
+    expect(s.q('boss-end')!.hidden).toBe(false);
+    expect(s.q('boss-finish')).toBeNull();
+    s.boss.dismiss();
+    expect(s.q('boss-end')!.hidden).toBe(true);
   });
 
   it('cedendo, o chefe vence e diz quem cedeu; "Lutar de novo" recomeça a luta', () => {

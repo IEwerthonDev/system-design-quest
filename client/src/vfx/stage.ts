@@ -41,7 +41,7 @@ export type MarkKind = NodeMark['kind'];
 
 export type BoardMark = { kind: 'boon'; boonId: string; name: string; lasts: string } | { kind: 'curse'; curseId: string; name: string; tier: number } | { kind: 'ended'; result: 'broken' | 'victory' };
 
-export type StageAnchor = 'curses' | 'boons' | 'relics' | 'integrity' | 'spoils' | 'end-seal' | 'goal' | 'submit' | 'xp' | 'levelup' | 'achievement';
+export type StageAnchor = 'curses' | 'boons' | 'relics' | 'integrity' | 'spoils' | 'end-seal' | 'goal' | 'submit' | 'xp' | 'levelup' | 'achievement' | 'victory' | 'victory-seal' | 'loot';
 
 /** Movement: none of these runs with "Reduzir movimento". All of them animate transform/opacity/dashoffset only. */
 export type StageMotion =
@@ -63,7 +63,7 @@ export type StageMotion =
   | { name: 'strike'; nodeId: string }
   | { name: 'chip-pulse'; anchor: StageAnchor; id?: string }
   | { name: 'vignette'; tone: 'dark' | 'hot'; ms: number }
-  | { name: 'sweep'; ms: number }
+  | { name: 'sweep'; ms: number; anchor?: StageAnchor }
   | { name: 'float-text'; at: FxPoint; text: string; tone: 'hot' | 'gold' | 'arcane'; rise?: boolean }
   | { name: 'stamp'; anchor: StageAnchor }
   | { name: 'seal-break'; anchor: StageAnchor }

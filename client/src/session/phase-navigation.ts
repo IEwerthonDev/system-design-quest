@@ -156,7 +156,8 @@ import { mountVfx } from '../vfx/mount-vfx';
 import { publishFx } from '../vfx/fx-bus';
 import { fxQualityChoice, isReducedMotion } from '../vfx/motion';
 import { mountBoss } from '../boss/mount-boss';
-import { bossOf } from '@sdq/shared';
+import { mountVictoryScreen, type VictoryScreen } from '../victory/victory-screen';
+import { bossOf, victorySpoils, type JudgeResult, type ProgressState } from '@sdq/shared';
 
 export interface PhaseLayerVisibility {
   briefing: boolean;
@@ -336,6 +337,8 @@ export function mountPhaseNavigation(
   const canvasLayoutRef: { current: CanvasLayout | null } = { current: null };
   let budgetPurse: BudgetPurse | null = null;
   let lastProgress: { result: unknown; outcome: ProgressOutcome; total: number; levelUp: boolean } | null = null;
+  let victoryPending = false;
+  let victory: VictoryScreen | null = null;
   const recordProgress = (event: ProgressEvent): ProgressOutcome | null => {
     try {
       const outcome = recordProgressEvent(event, options.storage);
@@ -1487,6 +1490,7 @@ export function mountPhaseNavigation(
             bottleneck: lastMissionSnap?.bottleneck ?? { id: null, label: null },
           }),
           startHorde: () => applySimPartial({ running: true }),
+          finish: () => shell.querySelector<HTMLButtonElement>('[data-testid="submit-button"]')?.click(),
           emit: publishFx,
           still: () => isReducedMotion(options.storage) || fxQualityChoice(options.storage) === 'off',
           setPressureSource: (source) => blueprint.setPressureSource?.(source),
@@ -2139,6 +2143,7 @@ export function mountPhaseNavigation(
             judge: { score: result.score, verdict: result.verdict },
           });
           setJudgeResult(result);
+          victoryPending = true;
           advancePhase();
           sync();
         },
@@ -2195,6 +2200,47 @@ export function mountPhaseNavigation(
         }
       : () => undefined;
   };
+  const showVictory = (
+    sealedMission: NonNullable<typeof mission>,
+    result: JudgeResult,
+    before: ProgressState,
+    view: ReturnType<typeof renderResultMission>,
+    saveThen: (then: () => void) => Promise<void>,
+  ): void => {
+    victory?.destroy();
+    const after = loadProgressState(options.storage);
+    const spoils = victorySpoils({
+      missionId: problemId,
+      score: result.score,
+      sealed: view.sealed,
+      before,
+      after,
+      stars: view.stars,
+      gauges: view.evaluation.gauges.map((g, i) => ({ ...g, cmp: sealedMission.objective.gauges[i]?.cmp ?? 'gte' })),
+      bossSlain: bossEncounter && boss?.view().status === 'won' ? bossEncounter.id : null,
+    });
+    if (!spoils) return;
+    const nextId = nextMissionAfter(after, problemId);
+    const startProblem = options.onStartProblem;
+    victory = mountVictoryScreen(shell, {
+      spoils,
+      missionName: sealedMission.kind[getLocale()],
+      starTitle: (id) => view.stars.find((s) => s.id === id)?.title ?? id,
+      boss: spoils.loot.some((l) => l.kind === 'boss'),
+      still: () => isReducedMotion(options.storage) || fxQualityChoice(options.storage) === 'off',
+      emit: publishFx,
+      locale: getLocale,
+      actions: {
+        next: nextId && startProblem ? () => void saveThen(() => startProblem(nextId, 'study')) : null,
+        review: () => void handleResultBack(),
+        replay: startProblem ? () => void saveThen(() => startProblem(problemId, mode)) : null,
+        details: () => {
+          victory = null;
+        },
+      },
+    });
+  };
+
   const sync = (): void => {
     const session = getSession();
     const phase = session?.phase ?? 'briefing';
@@ -2280,7 +2326,14 @@ export function mountPhaseNavigation(
       submittedOnce = true;
       missionTracker?.flush();
     }
+    if (phase !== 'canvas') boss?.dismiss();
+    if (phase !== 'result') {
+      victory?.destroy();
+      victory = null;
+    }
     if (phase === 'result' && judgeResult) {
+      const progressBefore = victoryPending && mission ? loadProgressState(options.storage) : null;
+      victoryPending = false;
       if (!isSandbox && lastProgress?.result !== judgeResult) {
         const active = getSession();
         const outcome = recordProgress({
@@ -2300,16 +2353,16 @@ export function mountPhaseNavigation(
           lastProgress = { result: judgeResult, outcome, total, levelUp };
         }
       }
+      const saveThen = async (then: () => void): Promise<void> => {
+        if (confirmModal) {
+          await handleResultConfirm();
+        }
+        draftAutosave.flush();
+        then();
+      };
       if (!resultPanel) {
         const nextId = isSandbox ? null : nextMissionAfter(loadProgressState(options.storage), problemId);
         const next = nextId ? getProblem(nextId) ?? null : null;
-        const saveThen = async (then: () => void): Promise<void> => {
-          if (confirmModal) {
-            await handleResultConfirm();
-          }
-          draftAutosave.flush();
-          then();
-        };
         resultPanel = mountResultPanel(resultHost, judgeResult, {
           problemTitle: localizeProblem(problem, getLocale()).title,
           onOpenSessions: options.onOpenSessions ? () => handleOpenSessions() : undefined,
@@ -2341,7 +2394,7 @@ export function mountPhaseNavigation(
         const record = loadProgressState(options.storage).quests[problemId];
         const gain = (event: ProgressEvent): number =>
           (recordProgress(event)?.breakdown ?? []).filter((l) => l.key === event.kind).reduce((sum, l) => sum + l.amount, 0);
-        renderResultMission(resultPanel.missionSlot, {
+        const missionView = renderResultMission(resultPanel.missionSlot, {
           mission,
           graph: getGraph(),
           result: judgeResult,
@@ -2350,6 +2403,7 @@ export function mountPhaseNavigation(
           onStar: (starId) => gain({ kind: 'star', problemId, starId, at: new Date(now()).toISOString() }),
           onFollowUp: (followUpId) => gain({ kind: 'followUp', problemId, followUpId, at: new Date(now()).toISOString() }),
         });
+        if (progressBefore && missionView.sealed) showVictory(mission, judgeResult, progressBefore, missionView, saveThen);
       }
       if (resultPanel && lastProgress && lastProgress.result === judgeResult) {
         renderXpBox(resultPanel.xpSlot, lastProgress.outcome, lastProgress.total, { problem, score: judgeResult.score });
@@ -2428,6 +2482,7 @@ export function mountPhaseNavigation(
       if (rogue) blueprint?.setDeleteGuard?.(null);
       unsubscribeRogueLocks?.();
       boss?.destroy();
+      victory?.destroy();
       vfx?.destroy();
       rogueChrome?.destroy();
       draftAutosave.dispose();
