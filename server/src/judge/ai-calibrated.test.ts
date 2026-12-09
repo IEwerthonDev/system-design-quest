@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getProblem, MISSION_FIXTURES, type ArchitectureGraph, type JudgeInput } from '@sdq/shared';
 import { judgeStructuralOnly, judgeSubmission } from './dual-judge';
 import { handleJudgeRequest } from './handle-judge-request';
-import { createLlmClient, JUDGE_SEED } from './llm-client';
+import { ANTHROPIC_VERSION, createLlmClient, isAnthropicBaseUrl, JUDGE_SEED } from './llm-client';
 import { LlmSchemaError, MAX_ITEMS_PER_LIST, parseJudgeOutput } from './llm-output';
 import type { JudgePrompt, LlmClient } from './mock-llm-client';
 import { AI_ADJUST_MAX, AI_ADJUST_MIN, buildJudgePrompt } from './prompts';
@@ -182,5 +182,39 @@ describe('juiz com IA calibrada (AD-132)', { timeout: 20_000 }, () => {
     expect(urls[0]).toBe('https://api.openai.com/v1/chat/completions');
     expect(models[0]).toBe('gpt-4o-mini');
     vi.unstubAllGlobals();
+  });
+
+  it('cliente da IA: base da Anthropic usa a API nativa (x-api-key, /messages, temperatura 0) e lê o JSON do texto', async () => {
+    const calls: { url: string; headers: Record<string, string>; body: Record<string, unknown> }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: { body: string; headers: Record<string, string> }) => {
+      calls.push({ url, headers: init.headers, body: JSON.parse(init.body) as Record<string, unknown> });
+      return new Response(JSON.stringify({ content: [{ type: 'text', text: '```json\n{"score": 72}\n```' }] }), { status: 200 });
+    }));
+    const client = createLlmClient({ apiKey: 'sk-ant-test', baseUrl: 'https://api.anthropic.com/v1/', model: 'claude-x' });
+    const out = await client.completeJson<{ score: number }>({ role: 'rigorous', graph: { nodes: [], edges: [] }, system: 'regras', text: 'dados' });
+    expect(out.score).toBe(72);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe('https://api.anthropic.com/v1/messages');
+    expect(calls[0]!.headers['x-api-key']).toBe('sk-ant-test');
+    expect(calls[0]!.headers['anthropic-version']).toBe(ANTHROPIC_VERSION);
+    expect(calls[0]!.headers).not.toHaveProperty('Authorization');
+    expect(calls[0]!.body).toMatchObject({ model: 'claude-x', temperature: 0, messages: [{ role: 'user', content: 'dados' }] });
+    expect(String(calls[0]!.body.system)).toContain('regras');
+    expect(calls[0]!.body).not.toHaveProperty('response_format');
+    vi.unstubAllGlobals();
+  });
+
+  it('cliente da IA: erro do provedor traz o status e o motivo (cortado)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{"message":"model not found"}}', { status: 400 })));
+    const client = createLlmClient({ apiKey: 'k', baseUrl: 'https://api.anthropic.com/v1' });
+    await expect(client.completeJson({ role: 'rigorous', graph: { nodes: [], edges: [] }, text: 't' })).rejects.toThrow(/status 400: .*model not found/);
+    vi.unstubAllGlobals();
+  });
+
+  it('isAnthropicBaseUrl: só o host da Anthropic', () => {
+    expect(isAnthropicBaseUrl('https://api.anthropic.com/v1')).toBe(true);
+    expect(isAnthropicBaseUrl('https://api.openai.com/v1')).toBe(false);
+    expect(isAnthropicBaseUrl('https://api.anthropic.com.evil.example/v1')).toBe(false);
+    expect(isAnthropicBaseUrl('não é url')).toBe(false);
   });
 });
