@@ -199,6 +199,7 @@ test.describe('canvas v2: mundo em cima, mão embaixo', () => {
   test('roda do mouse aproxima no cursor; espaço + arrastar e botão do meio movem a vista', async ({ page }) => {
     await openMission(page);
     await seed(page);
+    await expect(page.getByTestId('horde-life')).toBeVisible();
     const canvas = (await page.getByTestId('blueprint-canvas').boundingBox())!;
     const cx = canvas.x + canvas.width * 0.7;
     const cy = canvas.y + canvas.height * 0.4;
