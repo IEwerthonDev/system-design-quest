@@ -4,7 +4,7 @@
 - Jogo: 5 missões da trilha (F1 → D1, chefe na D1), Laboratório, Entrevista e Ultimato (atrás de `VITE_ULTIMATUM_ENABLED`); link curto com notas e prévia.
 - Gate: `npm run gate` (eslint + typecheck + test); CI roda o mesmo, o bundle de produção e o orçamento de JS da landing.
 - Funções da Vercel: 8 de 12 (auth, cron, judge, mentor, progress, rogue, sessions, share).
-- Última decisão: AD-127. Próxima: AD-128.
+- Última decisão: AD-128. Próxima: AD-129.
 
 Decisões ativas (restrições): [ADS.md](ADS.md).
 Histórico completo até a AD-127 (texto original de cada AD, handoffs, roadmap): [history/STATE-ate-AD-127.md](history/STATE-ate-AD-127.md).

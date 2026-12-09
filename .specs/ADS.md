@@ -1,7 +1,7 @@
 # Systems Grimoire — decisões ativas (ADs)
 
 Cada AD ativa é uma restrição. Uma linha por AD: a regra e onde ela é imposta. O texto completo de cada uma (e o porquê) está em [`history/STATE-ate-AD-127.md`](history/STATE-ate-AD-127.md); comentários de código que citam "STATE" apontam para lá.
-Próxima AD: AD-128. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
+Próxima AD: AD-129. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
 
 ## Arquitetura e processo
 
@@ -100,6 +100,7 @@ Próxima AD: AD-128. Registre aqui (uma linha) e, se precisar de prosa, numa se�
 - AD-125 — Link curto `/d/<slug>` com prévia PNG; `parseSharePublish` valida tudo; desenho ≤ 64 KB (`share/shared-design.test.ts`, `server/src/vercel/api-share.test.ts`).
 - AD-126 — Notas no canvas nunca entram no grafo; simulação e juiz só veem o grafo (`share/canvas-notes.test.ts`).
 - AD-127 — Convite "me segue no X" no máximo uma vez por dia, nunca depois de seguir, nunca por cima de outro diálogo (`client/src/follow-x/follow-x.test.ts`, `e2e/follow-x.spec.ts`).
+- AD-128 — Nome da peça no cartão: até 2 linhas equilibradas (perto e longe), `(complemento)` no fim vira subtítulo só na apresentação, fonte desce um degrau antes de cortar (medida só quando texto/zoom/largura mudam), nome inteiro na dica, no Inspetor e no leitor de tela; campo Nome no Inspetor avisa a partir de 32 caracteres sem bloquear (`client/src/blueprint/label-parts.test.ts`, `e2e/node-names.spec.ts`).
 
 ## Fora do índice (superseded)
 
