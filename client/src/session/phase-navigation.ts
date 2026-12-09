@@ -127,7 +127,7 @@ import { juramentoGuard, lockedRefusal } from '../rogue/rogue-guards';
 import { getComponentMeta, getComponentsByCategory, type ComponentCategory, type ComponentType } from '@sdq/shared';
 import { componentDisplayName } from '@sdq/shared';
 import { t, tReplace } from '../i18n/t';
-import { shareDesign } from '../share/share-design';
+import { wireShareButton } from '../share/share-button';
 import { bindAbandonTracking, track } from '../analytics/track';
 import {
   advancePhase,
@@ -674,42 +674,7 @@ export function mountPhaseNavigation(
   shareBtn.className = 'sdq-settings-btn--in-header sdq-phase-share';
   shareBtn.setAttribute('data-testid', 'share-design');
   shareBtn.textContent = t('share.cta');
-  shareBtn.addEventListener('click', () => {
-    void shareDesign({
-      problemId,
-      graph: getGraph(),
-      onCopied: (message) => {
-        shareBtn.textContent = message;
-        window.setTimeout(() => {
-          shareBtn.textContent = t('share.cta');
-        }, 1600);
-      },
-      onCopyFailed: (href, message) => {
-        const field = document.createElement('input');
-        field.type = 'text';
-        field.readOnly = true;
-        field.value = href;
-        field.className = 'sdq-share-link-field';
-        field.setAttribute('data-testid', 'share-link-field');
-        field.setAttribute('aria-label', t('share.linkLabel'));
-        field.style.cssText = 'display:block;width:100%;margin-top:8px;font:inherit;';
-        shell.querySelector('[data-testid="share-copy-failed"]')?.remove();
-        showAppNotice(shell, message, {
-          testId: 'share-copy-failed',
-          closeLabel: t('notice.close'),
-          body: field,
-        });
-        field.focus();
-        field.select();
-      },
-      onOversized: (_json, message) => {
-        shareBtn.textContent = message;
-        window.setTimeout(() => {
-          shareBtn.textContent = t('share.cta');
-        }, 2800);
-      },
-    });
-  });
+  wireShareButton(shareBtn, { host: shell, problemId, getGraph });
   const settingsHost = document.createElement('div');
   const settingsPanel = mountSettingsPanel(shell, {
     anchor: settingsHost,

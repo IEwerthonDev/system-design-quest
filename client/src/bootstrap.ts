@@ -11,6 +11,9 @@ import { t } from './i18n/t';
 import { clearDraft, loadDraft } from './session/draft';
 import { reopenMode } from './session/session-store';
 import { sharedPayloadToDesignSession } from './share/share-design';
+import { fetchSharedDesign, readSharedSlug } from './share/short-link';
+import { mountSharedView } from './share/shared-view';
+import type { BlueprintCanvas } from './blueprint/blueprint-canvas';
 import { PLAY_PATH, SANDBOX_PATH } from './routing/routes';
 import { getLocale } from './i18n/locale';
 import { tReplace } from './i18n/t';
@@ -196,6 +199,62 @@ function startSharedDesign(
   });
 }
 
+/** Sai do `?d=<slug>` sem empilhar histórico: o fork e o Quadro vivem em /play. */
+function leaveSharedUrl(): void {
+  optionsHistory?.replaceState(null, '', PLAY_PATH);
+}
+
+/**
+ * `/play?d=<slug>` (AD-125): busca o desenho publicado e mostra em só-leitura; "Abrir no meu canvas" vira uma
+ * sessão nova do jogador, como o link por hash.
+ */
+function showSharedDesign(
+  container: HTMLElement,
+  blueprintHost: HTMLElement | null,
+  preferences: UserPreferences,
+  slug: string,
+): void {
+  setCanvasInteractive(blueprintHost, false);
+  const loading = showAppNotice(container, t('shareLink.loading'), { testId: 'shared-view-loading', closeLabel: t('notice.close') });
+  void fetchSharedDesign(slug).then((result) => {
+    loading.remove();
+    if (result.status !== 'ok') {
+      leaveSharedUrl();
+      showLibrary(container, blueprintHost, preferences);
+      showAppNotice(container, t(result.status === 'missing' ? 'shareLink.missing' : 'shareLink.error'), {
+        testId: 'shared-view-missing',
+        closeLabel: t('notice.close'),
+        timeoutMs: 8000,
+      });
+      return;
+    }
+    const { design } = result.view;
+    const canvas = (window as Window & { __BLUEPRINT__?: BlueprintCanvas }).__BLUEPRINT__ ?? null;
+    const view = mountSharedView(container, {
+      canvas,
+      canvasHost: blueprintHost,
+      view: result.view,
+      storage: optionsStorage,
+      onFork: () => {
+        view.destroy();
+        clearAppUi(container, blueprintHost);
+        leaveSharedUrl();
+        if (design.problemId === SANDBOX_PROBLEM_ID) {
+          startGame(container, blueprintHost, preferences, { problemId: SANDBOX_PROBLEM_ID, mode: 'sandbox', graph: design.graph });
+          return;
+        }
+        startSharedDesign(container, blueprintHost, preferences, design.problemId, design.graph);
+      },
+      onExit: () => {
+        view.destroy();
+        clearAppUi(container, blueprintHost);
+        leaveSharedUrl();
+        showLibrary(container, blueprintHost, preferences);
+      },
+    });
+  });
+}
+
 function restartWith(
   container: HTMLElement,
   blueprintHost: HTMLElement | null,
@@ -332,6 +391,17 @@ export function bootstrapApp(
       clearAppUi(container, blueprintHost);
       showLibrary(container, blueprintHost, preferences);
     });
+    return;
+  }
+  const sharedSlug = loc ? readSharedSlug(loc.search ?? '') : null;
+  if (sharedSlug === 'invalid') {
+    leaveSharedUrl();
+    showLibrary(container, blueprintHost, preferences);
+    showAppNotice(container, t('shareLink.missing'), { testId: 'shared-view-missing', closeLabel: t('notice.close'), timeoutMs: 8000 });
+    return;
+  }
+  if (sharedSlug) {
+    showSharedDesign(container, blueprintHost, preferences, sharedSlug);
     return;
   }
   const inspection = loc ? inspectShareHash(loc.hash) : { status: 'none' as const };

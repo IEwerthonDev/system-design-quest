@@ -88,6 +88,8 @@ export interface GameState {
   boss?: (BossView & { id: string }) | null;
   /** Victory screen of a sealed mission (AD-119), while it is open. */
   victory?: { state: 'revealing' | 'done'; revealed: number; loot: string[]; stars: number } | null;
+  /** Read-only page of a published design (`/play?d=<slug>`, AD-125), while it is open. */
+  sharedView?: { slug: string; readOnly: true; nodes: number; edges: number } | null;
   /** Home arena on the quest board (AD-120). */
   arena?: { state: 'loading' | 'live' | 'still' | 'paused'; origin: 'draft' | 'sealed' | 'sample'; missionId: string; rps: number; wounded: string[] } | null;
 }

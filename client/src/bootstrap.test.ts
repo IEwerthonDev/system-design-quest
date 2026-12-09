@@ -376,4 +376,56 @@ describe('bootstrapApp', () => {
       expect(replaceState).toHaveBeenLastCalledWith(null, "", "/play?ultimato=daily&date=2026-12-06");
     });
   });
+
+  describe('short design link /play?d=<slug> (AD-125)', () => {
+    const design = {
+      v: 1,
+      problemId: 'url-shortener',
+      title: 'Meu desenho',
+      graph: {
+        nodes: [
+          { id: 'c', type: 'client_web', label: 'Usuários', position: { x: 0, y: 0 } },
+          { id: 'a', type: 'app_server', label: 'API', position: { x: 300, y: 0 } },
+        ],
+        edges: [{ id: 'e1', from: 'c', to: 'a', direction: 'forward' }],
+      },
+    };
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('shows the design read-only and "Abrir no meu canvas" opens it as a new session of the player', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ design }), { status: 200 })));
+      const replaceState = vi.fn();
+      bootstrapApp(container, null, { storage, location: { hash: '', pathname: '/play', search: '?d=abcDEF12' } as Location, history: { replaceState } });
+      await vi.waitFor(() => expect(container.querySelector('[data-testid="shared-view"]')).not.toBeNull());
+      expect(fetch).toHaveBeenCalledWith('/api/share?slug=abcDEF12');
+      expect(mountPhaseNavigation).not.toHaveBeenCalled();
+      expect(mountProblemLibrary).not.toHaveBeenCalled();
+      container.querySelector<HTMLButtonElement>('[data-testid="shared-fork"]')!.click();
+      expect(container.querySelector('[data-testid="shared-view"]')).toBeNull();
+      expect(replaceState).toHaveBeenLastCalledWith(null, '', '/play');
+      const opts = vi.mocked(mountPhaseNavigation).mock.calls[0]![1] as { problemId: string; designSession?: { graph: { nodes: unknown[] }; playerNickname: string } };
+      expect(opts.problemId).toBe('url-shortener');
+      expect(opts.designSession?.graph.nodes).toHaveLength(2);
+    });
+
+    it('an unknown slug goes to the board with a notice', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })));
+      const replaceState = vi.fn();
+      bootstrapApp(container, null, { storage, location: { hash: '', pathname: '/play', search: '?d=zzzzzzzz' } as Location, history: { replaceState } });
+      await vi.waitFor(() => expect(mountProblemLibrary).toHaveBeenCalled());
+      expect(container.querySelector('[data-testid="shared-view-missing"]')).not.toBeNull();
+      expect(replaceState).toHaveBeenCalledWith(null, '', '/play');
+    });
+
+    it('a malformed slug never reaches the server', () => {
+      vi.stubGlobal('fetch', vi.fn());
+      bootstrapApp(container, null, { storage, location: { hash: '', pathname: '/play', search: '?d=../../x' } as Location, history: { replaceState: vi.fn() } });
+      expect(fetch).not.toHaveBeenCalled();
+      expect(mountProblemLibrary).toHaveBeenCalled();
+      expect(container.querySelector('[data-testid="shared-view-missing"]')).not.toBeNull();
+    });
+  });
 });
