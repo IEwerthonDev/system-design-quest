@@ -256,6 +256,7 @@ function injectNodeCardStyles(): void {
     /* Portrait touch: the flow runs top to bottom, so the ports sit on top and bottom. */
     .sdq-blueprint--v .sdq-node__handle--in { left: calc(50% - 5px); top: -14px; transform: rotate(45deg); }
     .sdq-blueprint--v .sdq-node__handle--out { right: auto; left: calc(50% - 5px); top: auto; bottom: -14px; transform: rotate(45deg); }
+    .sdq-blueprint--v .sdq-node__flag:not(.sdq-node__flag--chaos) { left: calc(50% + 20px); right: auto; max-width: none; }
     /* Touch: compact card, one line of numbers while simulating (the four figures live in the sheet),
        no stepper on the card (it is in the sheet) and the bottleneck flag under the card, so it never
        fights the edge pill that comes in from above. */
@@ -273,6 +274,9 @@ function injectNodeCardStyles(): void {
       .sdq-node__flag { top: auto; bottom: -14px; font-size: 12px; }
       .sdq-node__flag--chaos { top: -14px; bottom: auto; }
       .sdq-node:has(.sdq-node__flag--chaos:not([hidden])) .sdq-node__flag:not(.sdq-node__flag--chaos) { bottom: -14px; }
+      .sdq-blueprint--far .sdq-node__flag { top: auto; bottom: -20px; }
+      .sdq-blueprint--far .sdq-node__flag--chaos { top: -20px; bottom: auto; }
+      .sdq-blueprint--far .sdq-node:has(.sdq-node__flag--chaos:not([hidden])) .sdq-node__flag:not(.sdq-node__flag--chaos) { bottom: -20px; }
       .sdq-node__handle::after { inset: -17px; }
       .sdq-blueprint--far .sdq-node { width: 184px; max-width: 184px; }
       .sdq-node__line { font-size: 13px; }

@@ -75,18 +75,54 @@ export interface ViewTransform {
   panY: number;
 }
 
+export interface ScreenRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * Grows a card's world box by the labels that stick out of it (bottleneck flag, refused-queue badge),
+ * measured on screen at the current `scale`, so Enquadrar keeps them in view too.
+ */
+export function withOverhang(box: Box, card: ScreenRect, parts: readonly ScreenRect[], scale: number): Box {
+  const k = scale > 0 ? scale : 1;
+  let left = 0;
+  let top = 0;
+  let right = 0;
+  let bottom = 0;
+  for (const p of parts) {
+    if (p.right - p.left <= 0 || p.bottom - p.top <= 0) continue;
+    left = Math.max(left, card.left - p.left);
+    top = Math.max(top, card.top - p.top);
+    right = Math.max(right, p.right - card.right);
+    bottom = Math.max(bottom, p.bottom - card.bottom);
+  }
+  return { x: box.x - left / k, y: box.y - top / k, w: box.w + (left + right) / k, h: box.h + (top + bottom) / k };
+}
+
+export interface FitInsets {
+  top?: number;
+  bottom?: number;
+  left?: number;
+  right?: number;
+}
+
 /** Pan/zoom so every box fits the viewport with a margin ("ajustar à tela"). */
 export function fitTransform(
   boxes: readonly Box[],
   viewport: { width: number; height: number },
-  options: { margin?: number; minScale?: number; maxScale?: number; insets?: { top?: number; bottom?: number } } = {},
+  options: { margin?: number; minScale?: number; maxScale?: number; insets?: FitInsets } = {},
 ): ViewTransform {
   const margin = options.margin ?? 48;
   const top = Math.max(0, options.insets?.top ?? 0);
   const bottom = Math.max(0, options.insets?.bottom ?? 0);
-  if (top + bottom > 0 && viewport.height - top - bottom > 0) {
-    const inner = fitTransform(boxes, { width: viewport.width, height: viewport.height - top - bottom }, { ...options, insets: undefined });
-    return { ...inner, panY: inner.panY + Math.round(top) };
+  const left = Math.max(0, options.insets?.left ?? 0);
+  const right = Math.max(0, options.insets?.right ?? 0);
+  if (top + bottom + left + right > 0 && viewport.height - top - bottom > 0 && viewport.width - left - right > 0) {
+    const inner = fitTransform(boxes, { width: viewport.width - left - right, height: viewport.height - top - bottom }, { ...options, insets: undefined });
+    return { ...inner, panX: inner.panX + Math.round(left), panY: inner.panY + Math.round(top) };
   }
   const minScale = options.minScale ?? 0.4;
   const maxScale = options.maxScale ?? 1;

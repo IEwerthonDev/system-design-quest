@@ -23,6 +23,8 @@ export interface CombatIntroOptions {
   title: string | null;
   body: string;
   timeoutMs?: number;
+  /** Runs once the card leaves on "Bora" or on its own. */
+  onClose?: () => void;
 }
 
 /** First words of a quick mission (AD-114): what is burning and where to start. Closes itself, or on "Bora". */
@@ -51,7 +53,9 @@ export function showCombatIntro(host: HTMLElement, opts: CombatIntroOptions): HT
   let timer: number | null = null;
   const close = (): void => {
     if (timer != null) window.clearTimeout(timer);
+    if (!root.isConnected) return;
     root.remove();
+    opts.onClose?.();
   };
   go.addEventListener('click', close);
   root.append(body, go);

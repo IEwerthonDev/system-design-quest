@@ -38,7 +38,7 @@ import {
   type ConnectionIntentId,
 } from './connection-intents';
 import { createSvgEdgeLayer, type EdgeEndpoints } from './svg-edges';
-import { NODE_BOX, edgeAnchors, findFreePosition, fitTransform, traySide, type Box, type Point } from './layout';
+import { NODE_BOX, edgeAnchors, findFreePosition, fitTransform, traySide, withOverhang, type Box, type Point } from './layout';
 import { bandFor } from '../ui/breakpoints';
 import { publishFx } from '../vfx/fx-bus';
 import { motionChoice } from '../vfx/motion';
@@ -276,6 +276,9 @@ function isTrafficSource(type: ComponentType): boolean {
     return false;
   }
 }
+
+/** Labels that stick out of a card and must stay on screen after Enquadrar. */
+const OVERHANG = '.sdq-node__flag:not([hidden]), .sdq-fx-queue, .sdq-fx-flag, .sdq-fx-boon__badge, .sdq-fx-curse__name';
 
 function cardBox(card: HTMLElement): Box {
   return {
@@ -580,27 +583,43 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   zoomIn.addEventListener('click', () => zoomBy(0.1));
   zoomOut.addEventListener('click', () => zoomBy(-0.1));
 
-  /** Cards that float over the canvas (`data-canvas-occluder`) shrink the area Enquadrar fits the drawing into. */
-  const fitInsets = (rect: DOMRect): { top: number; bottom: number } => {
-    let top = 0;
-    let bottom = 0;
-    const middle = rect.top + rect.height / 2;
+  /**
+   * Cards that float over the canvas (`data-canvas-occluder`) shrink the area Enquadrar fits the drawing into:
+   * each one takes the top, the bottom or the side it is nearest to, whichever leaves the larger free area.
+   */
+  const fitInsets = (rect: DOMRect): { top: number; bottom: number; left: number; right: number } => {
+    const out = { top: 0, bottom: 0, left: 0, right: 0 };
+    const free = (i: typeof out): number => {
+      const w = rect.width - i.left - i.right;
+      const h = rect.height - i.top - i.bottom;
+      return w < rect.width * 0.4 || h < rect.height * 0.4 ? -1 : w * h;
+    };
     for (const el of document.querySelectorAll<HTMLElement>('[data-canvas-occluder]')) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || r.right <= rect.left || r.left >= rect.right || r.bottom <= rect.top || r.top >= rect.bottom) continue;
-      if (r.top + r.height / 2 >= middle) bottom = Math.max(bottom, rect.bottom - r.top + 8);
-      else top = Math.max(top, r.bottom - rect.top + 8);
+      const vertical = r.top + r.height / 2 >= rect.top + rect.height / 2
+        ? { ...out, bottom: Math.max(out.bottom, rect.bottom - r.top + 8) }
+        : { ...out, top: Math.max(out.top, r.bottom - rect.top + 8) };
+      const side = rect.right - r.right <= r.left - rect.left
+        ? { ...out, right: Math.max(out.right, rect.right - r.left + 8) }
+        : { ...out, left: Math.max(out.left, r.right - rect.left + 8) };
+      const best = free(side) > free(vertical) ? side : vertical;
+      if (free(best) > 0) Object.assign(out, best);
     }
-    return top + bottom > rect.height * 0.6 ? { top: 0, bottom: 0 } : { top, bottom };
+    return out;
+  };
+  const fitBox = (card: HTMLElement): Box => {
+    const parts = [...card.querySelectorAll<HTMLElement>(OVERHANG)].map((el) => el.getBoundingClientRect());
+    return withOverhang(cardBox(card), card.getBoundingClientRect(), parts, scale);
   };
   const fitToView = (): void => {
-    const boxes = [...cards.values()].map((c) => cardBox(c.root));
+    const boxes = [...cards.values()].map((c) => fitBox(c.root));
     const rect = root.getBoundingClientRect();
     if (boxes.length === 0 || rect.width === 0 || rect.height === 0) {
       return;
     }
-    const narrow = rect.width < 600;
     const insets = fitInsets(rect);
+    const narrow = rect.width - insets.left - insets.right < 600;
     const next = fitTransform(boxes, { width: rect.width, height: rect.height }, { ...(narrow ? { margin: 12, minScale: 0.3 } : {}), insets });
     scale = next.scale;
     panX = next.panX;

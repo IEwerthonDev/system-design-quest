@@ -2,6 +2,7 @@ import { formatMetric, getMission, type ArchitectureGraph, type Locale } from '@
 import { getLocale } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
 import { uiIcon } from '../theme/runes';
+import { MQ } from '../ui/breakpoints';
 import { checkDiagnosisFix, type DailyDiagnosis, type DiagnosisMiss } from './daily-diagnosis';
 
 export interface DiagnosisCheckOptions {
@@ -59,8 +60,15 @@ function injectStyles(): void {
     .sdq-diag[data-state="fixed"] .sdq-diag__result strong { color: var(--g-ok, #8fd19e); }
     .sdq-diag[data-state="broken"] .sdq-diag__result strong { color: var(--g-hot); }
     .sdq-diag__result ul { margin: 0; padding-left: 18px; color: var(--g-ash); }
-    @media (max-width: 640px) {
-      .sdq-diag { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); padding: 10px 12px; }
+    @media ${MQ.portrait} {
+      .sdq-diag { bottom: var(--sdq-diag-bottom, calc(132px + env(safe-area-inset-bottom, 0px))); padding: 10px 12px; }
+    }
+    @media ${MQ.landscape} {
+      .sdq-diag {
+        left: auto; transform: none; padding: 10px 12px; overflow: auto;
+        right: var(--sdq-diag-right, 8px); bottom: var(--sdq-diag-bottom, 8px);
+        width: var(--sdq-diag-width, min(340px, 46vw)); max-height: var(--sdq-diag-max-height, 70vh);
+      }
     }
   `;
   document.head.append(style);
@@ -145,6 +153,33 @@ export function mountDiagnosisCheck(host: HTMLElement, options: DiagnosisCheckOp
   root.append(head, body);
   host.append(root);
 
+  const place = (): void => {
+    const canvas = document.querySelector<HTMLElement>('[data-testid="blueprint-canvas"]');
+    const r = canvas?.getBoundingClientRect();
+    const touch = typeof window.matchMedia === 'function' && window.matchMedia(MQ.touch).matches;
+    if (!r || r.height === 0 || !touch) {
+      for (const v of ['--sdq-diag-bottom', '--sdq-diag-right', '--sdq-diag-width', '--sdq-diag-max-height']) root.style.removeProperty(v);
+      return;
+    }
+    if (canvas && resize && observed !== canvas) {
+      resize.disconnect();
+      resize.observe(canvas);
+      observed = canvas;
+    }
+    root.style.setProperty('--sdq-diag-bottom', `${Math.round(window.innerHeight - r.bottom + 8)}px`);
+    root.style.setProperty('--sdq-diag-right', `${Math.round(window.innerWidth - r.right + 8)}px`);
+    root.style.setProperty('--sdq-diag-width', `${Math.round(Math.min(340, r.width * 0.46))}px`);
+    root.style.setProperty('--sdq-diag-max-height', `${Math.round(r.height - 16)}px`);
+  };
+  let observed: HTMLElement | null = null;
+  const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
+  let frame = requestAnimationFrame(place);
+  const onWindow = (): void => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(place);
+  };
+  window.addEventListener('resize', onWindow);
+
   toggle.addEventListener('click', () => {
     const collapsed = root.dataset.collapsed !== 'true';
     root.dataset.collapsed = String(collapsed);
@@ -182,5 +217,14 @@ export function mountDiagnosisCheck(host: HTMLElement, options: DiagnosisCheckOp
   };
   btn.addEventListener('click', () => void check());
 
-  return { root, check, destroy: () => root.remove() };
+  return {
+    root,
+    check,
+    destroy: () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', onWindow);
+      resize?.disconnect();
+      root.remove();
+    },
+  };
 }

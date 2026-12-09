@@ -111,14 +111,18 @@ function injectStyles(): void {
   document.head.append(style);
 }
 
+const rectsOverlap = (a: DOMRect, b: DOMRect): boolean =>
+  a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
 /**
  * The "Runa nova!" moment: the runes this mission brings and a way to the Grimório. It leaves on its own, on the
  * close button, or as soon as the player touches anything else (it never stands between a tap and the canvas).
+ * Returns null without showing anything when it would cover `blockedBy` (the caller shows it again later).
  */
 export function showRuneUnlock(
   host: HTMLElement,
   runes: readonly ComponentType[],
-  options: { timeoutMs?: number; storage?: Storage; onOpen?: () => void } = {},
+  options: { timeoutMs?: number; storage?: Storage; onOpen?: () => void; blockedBy?: HTMLElement | null } = {},
 ): HTMLElement | null {
   if (runes.length === 0) return null;
   injectStyles();
@@ -176,6 +180,10 @@ export function showRuneUnlock(
   }
   close.addEventListener('click', dismiss);
   host.append(root);
+  if (options.blockedBy?.isConnected && rectsOverlap(root.getBoundingClientRect(), options.blockedBy.getBoundingClientRect())) {
+    root.remove();
+    return null;
+  }
   document.addEventListener('pointerdown', onOutside, true);
   timer = window.setTimeout(dismiss, options.timeoutMs ?? 8000);
   return root;

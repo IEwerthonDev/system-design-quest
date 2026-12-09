@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyProgress, type ProgressState } from '@sdq/shared';
 import { setLocale } from '../i18n/locale';
 import { missionPaletteLock, missionRunes, showRuneUnlock } from './mission-runes';
+import { showCombatIntro } from './combat-intro';
 import { mountPalette, type PaletteHandle } from './palette';
 
 const sealedThrough = (...ids: string[]): ProgressState => {
@@ -105,6 +106,29 @@ describe('Grimório das missões (AD-116)', () => {
     expect(again.isConnected).toBe(true);
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     expect(again.isConnected).toBe(false);
+    host.remove();
+  });
+
+  it('não cobre o cartão de combate: espera o "Bora" e só então aparece', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const rect = (top: number, bottom: number) => ({ left: 100, right: 500, top, bottom, width: 400, height: bottom - top, x: 100, y: top, toJSON: () => ({}) }) as DOMRect;
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.dataset.testid === 'combat-intro' ? rect(190, 314) : rect(72, 344);
+    });
+    const shown: HTMLElement[] = [];
+    const intro = showCombatIntro(host, { title: null, body: 'x', onClose: () => shown.push(showRuneUnlock(host, ['serverless'])!) });
+    expect(showRuneUnlock(host, ['serverless'], { blockedBy: intro })).toBeNull();
+    expect(host.querySelector('[data-testid="rune-unlock"]')).toBeNull();
+    intro.querySelector<HTMLButtonElement>('[data-testid="combat-intro-close"]')!.click();
+    expect(intro.isConnected).toBe(false);
+    expect(shown[0]?.isConnected).toBe(true);
+    spy.mockImplementation(function (this: HTMLElement) {
+      return this.dataset.testid === 'combat-intro' ? rect(600, 760) : rect(72, 344);
+    });
+    const low = showCombatIntro(host, { title: null, body: 'x' });
+    expect(showRuneUnlock(host, ['serverless'], { blockedBy: low })?.isConnected).toBe(true);
+    spy.mockRestore();
     host.remove();
   });
 });

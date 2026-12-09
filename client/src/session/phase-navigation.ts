@@ -1051,6 +1051,7 @@ export function mountPhaseNavigation(
   let refreshInspectorEmpty: () => void = () => undefined;
   let combatIntroShown = false;
   let combatIntro: HTMLElement | null = null;
+  let afterCombatIntro: () => void = () => undefined;
   /** Game HUD (AD-114): the horde bar under "Carga da missão" follows the drawing. */
   let syncHordeHud: () => void = () => undefined;
   const syncMissionChrome = (): void => {
@@ -1079,6 +1080,7 @@ export function mountPhaseNavigation(
           ? tReplace(isTouchLayout() ? 'combat.bodyPhone' : 'combat.body', { pct: Math.round(Math.max(0, held) * 100) })
           : t(isTouchLayout() ? 'combat.bodyEmptyPhone' : 'combat.bodyEmpty'),
         timeoutMs: 12000,
+        onClose: () => afterCombatIntro(),
       });
     }
     if (tutorial) {
@@ -2182,6 +2184,17 @@ export function mountPhaseNavigation(
 
   let runeUnlock: HTMLElement | null = null;
   let runeUnlockShown = false;
+  /** The rune card never covers the combat card: when they would overlap it waits for "Bora" (or the timeout). */
+  const showRunes = (blockedBy: HTMLElement | null): void => {
+    if (!runeLock) return;
+    runeUnlock = showRuneUnlock(shell, runeLock.fresh, { storage: options.storage, onOpen: onAddHere, blockedBy });
+    afterCombatIntro = !runeUnlock && blockedBy?.isConnected && runeLock.fresh.length > 0
+      ? () => {
+          afterCombatIntro = () => undefined;
+          if (getSession()?.phase === 'canvas') showRunes(null);
+        }
+      : () => undefined;
+  };
   const sync = (): void => {
     const session = getSession();
     const phase = session?.phase ?? 'briefing';
@@ -2196,7 +2209,7 @@ export function mountPhaseNavigation(
       runeUnlock = null;
     } else if (runeLock && !runeUnlockShown) {
       runeUnlockShown = true;
-      runeUnlock = showRuneUnlock(shell, runeLock.fresh, { storage: options.storage, onOpen: onAddHere });
+      showRunes(combatIntro);
     }
 
     if (phase !== lastTrackedPhase) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NODE_BOX, ROW_GAP, boxesIntersect, edgeAnchors, findFreePosition, fitTransform, traySide, type Box } from './layout';
+import { NODE_BOX, ROW_GAP, boxesIntersect, edgeAnchors, findFreePosition, fitTransform, traySide, withOverhang, type Box } from './layout';
 
 const box = (x: number, y: number): Box => ({ x, y, w: NODE_BOX.w, h: NODE_BOX.h });
 
@@ -60,6 +60,27 @@ describe('fitTransform ("ajustar à tela")', () => {
     const lowest = Math.max(...boxes.map((b) => (b.y + b.h) * t.scale + t.panY));
     expect(lowest).toBeLessThanOrEqual(view.height - 220);
     expect(Math.min(...boxes.map((b) => b.y * t.scale + t.panY))).toBeGreaterThanOrEqual(0);
+  });
+
+  it('deixa o desenho todo à esquerda de um cartão encostado na direita', () => {
+    const boxes = [box(0, 0), box(300, 0), box(600, 0)];
+    const view = { width: 680, height: 310 };
+    const t = fitTransform(boxes, view, { insets: { right: 300 } });
+    expect(Math.max(...boxes.map((b) => (b.x + b.w) * t.scale + t.panX))).toBeLessThanOrEqual(view.width - 300);
+    expect(Math.min(...boxes.map((b) => b.x * t.scale + t.panX))).toBeGreaterThanOrEqual(0);
+  });
+
+  it('conta o selo "recusados/s" que passa da borda do cartão', () => {
+    const card = { x: 100, y: 50, w: 184, h: 70 };
+    const onScreen = { left: 50, top: 25, right: 142, bottom: 60 };
+    const badge = { left: 147, top: 35, right: 247, bottom: 50 };
+    const flag = { left: 100, top: 57, right: 150, bottom: 67 };
+    const grown = withOverhang(card, onScreen, [badge, flag], 0.5);
+    expect(grown).toEqual({ x: 100, y: 50, w: 184 + 210, h: 70 + 14 });
+    const view = { width: 390, height: 600 };
+    const t = fitTransform([grown], view, { margin: 12 });
+    expect((grown.x + grown.w) * t.scale + t.panX).toBeLessThanOrEqual(view.width);
+    expect(withOverhang(card, onScreen, [{ left: 0, top: 0, right: 0, bottom: 0 }], 0.5)).toEqual(card);
   });
 });
 

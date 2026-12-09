@@ -1,0 +1,130 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** AD-118: etiquetas, selos e cartões por cima do canvas nos seis tamanhos de MOBILE.md §6. */
+
+type Rect = { left: number; top: number; right: number; bottom: number };
+
+const overlap = (a: Rect, b: Rect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+
+async function openRateLimiter(page: Page) {
+  await page.addInitScript(() => {
+    try {
+      if (sessionStorage.getItem('__seeded')) return;
+      sessionStorage.setItem('__seeded', '1');
+      window.localStorage.setItem('sdq-intro-seen', '1');
+      window.localStorage.setItem('sdq-progress', JSON.stringify({ v: 2, quests: { 'url-shortener': { problemId: 'url-shortener', bestScore: 90, bestVerdict: 'PASS', bestXp: 90, updatedAt: '2026-12-01T00:00:00.000Z', modes: ['study'], locales: ['pt-BR'], firstPassAt: '2026-12-01T00:00:00.000Z', sealed: true } }, incidents: {}, achievements: {}, counters: { comparisons: 0, survivedEvents: [] } }));
+    } catch {
+      /* sandboxed frame */
+    }
+  });
+  await page.goto('/play');
+}
+
+const rectOf = (page: Page, testId: string) =>
+  page.evaluate((id) => {
+    const el = document.querySelector(`[data-testid="${id}"]`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
+  }, testId);
+
+test('runas novas nunca ficam por baixo do cartão de combate e sobrevivem ao "Bora"', async ({ page }) => {
+  await openRateLimiter(page);
+  await page.getByTestId('problem-study-rate-limiter').click();
+  await expect(page.getByTestId('combat-intro')).toBeVisible();
+  const intro = (await rectOf(page, 'combat-intro'))!;
+  const runes = await rectOf(page, 'rune-unlock');
+  if (runes) {
+    expect(overlap(runes, intro)).toBe(false);
+    return;
+  }
+  const go = (await page.getByTestId('combat-intro-close').boundingBox())!;
+  await page.touchscreen.tap(go.x + go.width / 2, go.y + go.height / 2);
+  await expect(page.getByTestId('combat-intro')).toHaveCount(0);
+  await expect(page.getByTestId('rune-unlock')).toBeVisible();
+});
+
+test('gargalo, selo de recusados e conector: nada estica, nada se cobre e o Enquadrar mostra tudo', async ({ page }) => {
+  await openRateLimiter(page);
+  await page.getByTestId('problem-study-rate-limiter').click();
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');
+  for (const id of ['combat-intro-close', 'rune-unlock-close']) await page.getByTestId(id).click({ timeout: 2000 }).catch(() => undefined);
+  await page.evaluate(() => {
+    const bp = (window as unknown as { __BLUEPRINT__: { setGraph(g: unknown): void; getGraph(): { simulation: unknown } } }).__BLUEPRINT__;
+    bp.setGraph({
+      nodes: [
+        { id: 'c', type: 'client_web', label: 'Web', position: { x: 0, y: 0 }, replicas: 1 },
+        { id: 'app', type: 'app_server', label: 'App', position: { x: 700, y: 700 }, replicas: 1 },
+        { id: 'db', type: 'sql_db', label: 'Banco', position: { x: 1400, y: 1400 }, replicas: 1 },
+      ],
+      edges: [
+        { id: 'e1', from: 'c', to: 'app', direction: 'forward' },
+        { id: 'e2', from: 'app', to: 'db', direction: 'forward' },
+      ],
+      simulation: bp.getGraph().simulation,
+    });
+  });
+  await page.getByTestId('sim-start').click();
+  await expect(page.locator('[data-node-id="app"] .sdq-fx-queue')).toBeVisible();
+  await page.getByTestId('canvas-fit').click();
+  await expect(page.locator('.sdq-blueprint--far')).toHaveCount(1);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const r = (el: Element) => el.getBoundingClientRect();
+        const card = document.querySelector('[data-node-id="app"]')!;
+        const flag = [...card.querySelectorAll('.sdq-node__flag')].find((f) => !(f as HTMLElement).hidden)!;
+        const canvas = r(document.querySelector('[data-testid="blueprint-canvas"]')!);
+        const q = r(card.querySelector('.sdq-fx-queue b')!);
+        const f = r(flag);
+        const h = r(card.querySelector('.sdq-node__handle--out')!);
+        return {
+          flagShort: f.height < r(card).height / 2,
+          flagClearOfPort: !(f.left < h.right - 1 && h.left < f.right - 1 && f.top < h.bottom - 1 && h.top < f.bottom - 1),
+          queueInside: q.left >= canvas.left && q.right <= canvas.right && q.top >= canvas.top && q.bottom <= canvas.bottom,
+          flagInside: f.left >= canvas.left && f.right <= canvas.right && f.bottom <= canvas.bottom,
+        };
+      }),
+    )
+    .toEqual({ flagShort: true, flagClearOfPort: true, queueInside: true, flagInside: true });
+});
+
+test('Diagnóstico do dia não cobre o dock: "Soltar a horda" recebe o toque, aberto ou recolhido', async ({ page }) => {
+  await openRateLimiter(page);
+  await page.getByTestId('library-diagnosis-cta').click();
+  const card = page.getByTestId('diagnosis-check');
+  await expect(card).toBeVisible();
+  const hit = () =>
+    page.evaluate(() => {
+      const ids = ['sim-start', 'sim-traffic'];
+      return ids.every((id) => {
+        const el = document.querySelector(`[data-testid="${id}"]`);
+        if (!el || (el as HTMLElement).offsetParent === null) return true;
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return top != null && el.contains(top);
+      });
+    });
+  await expect.poll(hit).toBe(true);
+  const card0 = (await rectOf(page, 'diagnosis-check'))!;
+  const canvas = (await rectOf(page, 'blueprint-canvas'))!;
+  expect(card0.bottom).toBeLessThanOrEqual(canvas.bottom + 1);
+  await page.getByTestId('diagnosis-toggle').click();
+  await expect.poll(hit).toBe(true);
+  await page.getByTestId('diagnosis-toggle').click();
+  await page.getByTestId('sim-start').tap();
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.graph.simulation?.running)).toBe(true);
+  await expect.poll(hit).toBe(true);
+  await page.getByTestId('canvas-fit').click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const occ = document.querySelector('[data-testid="diagnosis-check"]')!.getBoundingClientRect();
+        return [...document.querySelectorAll('.sdq-node')].every((n) => {
+          const r = n.getBoundingClientRect();
+          return !(r.left < occ.right && occ.left < r.right && r.top < occ.bottom && occ.top < r.bottom);
+        });
+      }),
+    )
+    .toBe(true);
+});
