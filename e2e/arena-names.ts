@@ -11,7 +11,7 @@ export const FEED_PROGRESS = JSON.stringify({
   counters: { comparisons: 0, survivedEvents: [] },
 });
 
-/** Each card name as the player sees it: font size on screen (after the scene's zoom) and whether it is cut. */
+/** Each card name as the player sees it: font size on screen (after the scene's zoom), lines of text and whether it is cut. */
 export function arenaNames(page: Page) {
   return page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('.sdq-arena__name')]
@@ -19,6 +19,11 @@ export function arenaNames(page: Page) {
       .map((el) => ({
         name: el.textContent ?? '',
         px: parseFloat(getComputedStyle(el).fontSize) * (el.getBoundingClientRect().width / el.offsetWidth),
+        lines: (() => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+        })(),
         cut: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
       })),
   );

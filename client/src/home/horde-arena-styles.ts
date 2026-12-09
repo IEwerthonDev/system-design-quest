@@ -66,7 +66,7 @@ export function injectArenaStyles(): void {
     .sdq-arena__hp i { position: absolute; inset: 0 auto 0 0; width: 100%; background: var(--g-ok); }
     .sdq-arena__card[data-tone="warn"] .sdq-arena__hp i { background: var(--g-warn); }
     .sdq-arena__card[data-tone="hot"] .sdq-arena__hp i { background: var(--g-hot); }
-    .sdq-arena__world[data-compact="true"] .sdq-arena__card { grid-template-columns: 24px minmax(0, 1fr); column-gap: 5px; padding: 5px 6px 6px; }
+    .sdq-arena__world[data-compact="true"] .sdq-arena__card { grid-template-columns: 24px minmax(0, 1fr); column-gap: 5px; padding: 5px 4px 6px; }
     .sdq-arena__world[data-compact="true"] .sdq-arena__rune { width: 24px; height: 24px; }
     .sdq-arena__float { position: absolute; margin-top: -6px; font: 700 15px/1 var(--g-font-mono); color: var(--g-hot); white-space: nowrap; opacity: 0; text-shadow: 0 1px 0 var(--g-abyss); }
     html:not([data-reduce-motion]) .sdq-arena__scene[data-state="live"] .sdq-arena__card[data-tone="hot"] { animation: sdq-arena-heat 1.2s ease-in-out infinite alternate; }

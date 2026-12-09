@@ -90,6 +90,18 @@ test.describe('Home com a horda no celular e no tablet (AD-120)', () => {
   });
 });
 
+test('App de entregas selado: Pedidos e pagamentos e os outros nomes inteiros em até duas linhas', async ({ page }) => {
+  await openBoard(page, PROGRESS);
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__?.arena?.missionId)).toBe('delivery-app');
+  const names = await arenaNames(page);
+  expect(names.map((n) => n.name)).toContain('Pedidos e pagamentos');
+  for (const n of names) {
+    expect(n.px, n.name).toBeGreaterThanOrEqual(11);
+    expect(n.lines, n.name).toBeLessThanOrEqual(2);
+  }
+  expect(names.filter((n) => n.cut).map((n) => n.name)).toEqual([]);
+});
+
 test('nomes dos cartões da arena legíveis: ao menos 11 px na tela e nomes padrão inteiros', async ({ page }) => {
   await openBoard(page, FEED_PROGRESS);
   await expect.poll(() => page.evaluate(() => window.__GAME_STATE__?.arena?.missionId)).toBe('news-feed');
