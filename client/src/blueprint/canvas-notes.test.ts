@@ -5,6 +5,7 @@ import { buildDraft, loadDraft, saveDraft } from '../session/draft';
 import { initGameState } from '../test-hook';
 import { connectForTest, mountBlueprintCanvas, placeComponentForTest, type BlueprintCanvas } from './blueprint-canvas';
 import { renderNoteMarkdown } from './note-markdown';
+import { NOTE_MARKER_PX, postitTilt } from './notes-layer';
 
 function pointer(type: string, init: { clientX?: number; clientY?: number; pointerId?: number; button?: number } = {}): Event {
   const event = new Event(type, { bubbles: true, cancelable: true });
@@ -167,6 +168,51 @@ describe('canvas notes (AD-126)', () => {
     canvas.setActiveNote?.('y');
     expect(markers[1]!.getAttribute('aria-current')).toBe('true');
     canvas.destroy();
+  });
+
+  it('locked markers and card numbers are post-its (AD-136): paper with a folded corner, tilt ±3° fixed by id, 46 px target', () => {
+    const { host, canvas } = mount();
+    const id = placeComponentForTest(canvas, 'app_server', { x: 100, y: 100 });
+    const notes: CanvasNote[] = [
+      { id: 'note-alpha', anchor: { kind: 'free' }, text: 'um' },
+      { id: 'note-beta', anchor: { kind: 'node', id }, text: 'dois' },
+      { id: 'note-gamma', anchor: { kind: 'free', x: 10, y: 10 }, text: 'três' },
+    ];
+    canvas.setNotes?.(notes, { persist: false });
+    const nums = [...host.querySelectorAll<HTMLElement>('.sdq-note__num')];
+    expect(nums).toHaveLength(3);
+    for (const n of nums) expect(n.classList.contains('sdq-postit')).toBe(true);
+    canvas.setLocked?.(true);
+    const tilts = (): string[] =>
+      [...host.querySelectorAll<HTMLElement>('[data-testid="note-marker"]')].map((m) => {
+        const paper = m.querySelector<HTMLElement>('.sdq-postit');
+        expect(paper, 'marcador sem papel de post-it').not.toBeNull();
+        return paper!.style.getPropertyValue('--sdq-postit-tilt');
+      });
+    const first = tilts();
+    expect(first.map((v) => Number.parseFloat(v))).toEqual(notes.map((n) => postitTilt(n.id)));
+    for (const v of first) {
+      expect(v).toMatch(/^-?\d+deg$/);
+      expect(Math.abs(Number.parseFloat(v))).toBeLessThanOrEqual(3);
+    }
+    canvas.setLocked?.(false);
+    canvas.setLocked?.(true);
+    expect(tilts()).toEqual(first);
+    expect(NOTE_MARKER_PX).toBeGreaterThanOrEqual(44);
+    const css = document.getElementById('sdq-notes-layer-styles')!.textContent!;
+    expect(css).toMatch(/\.sdq-postit[^{]*\{[^}]*clip-path: polygon/);
+    expect(css).toMatch(/\.sdq-note-marker:focus-visible \{ outline: 2px solid/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*\.sdq-note-marker \.sdq-postit \{ transition: none; \}/);
+    expect(css).not.toMatch(/\.sdq-note-marker span \{[^}]*border-radius: 50%/);
+    canvas.destroy();
+  });
+
+  it('postitTilt is deterministic and stays within ±3°', () => {
+    const ids = Array.from({ length: 200 }, (_, i) => `n-${i}`);
+    const seen = new Set(ids.map(postitTilt));
+    for (const v of seen) expect(Math.abs(v)).toBeLessThanOrEqual(3);
+    expect(seen.size).toBeGreaterThan(3);
+    expect(postitTilt('abc')).toBe(postitTilt('abc'));
   });
 
   it('notes never touch the graph: the simulation is the same with and without them, and the draft keeps them', () => {

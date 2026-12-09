@@ -14,6 +14,32 @@ import { NOTE_PROSE_CSS, renderNoteMarkdown } from './note-markdown';
 /** Tamanho do marcador numerado na tela (alvo de toque ≥ 44 px com folga de arredondamento), igual em qualquer zoom. */
 export const NOTE_MARKER_PX = 46;
 
+/** Inclinação do post-it (AD-136): −3° a +3°, sempre a mesma para o mesmo id (sem sorteio a cada desenho). */
+export function postitTilt(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return (h % 7) - 3;
+}
+
+/**
+ * Papel de post-it do grimório (AD-136): pergaminho amarelo apagado que combina com o fundo escuro, canto
+ * dobrado, sombra discreta. Usado no marcador do link, no número do cartão da nota e no leitor do tour.
+ */
+export const POSTIT_CSS = `
+    .sdq-postit {
+      --sdq-postit-fold: 9px;
+      position: relative; box-sizing: border-box; display: grid; place-items: center;
+      background: linear-gradient(160deg, #d8c88e 0%, #c9b679 100%); color: #2a2116;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--sdq-postit-fold)), calc(100% - var(--sdq-postit-fold)) 100%, 0 100%);
+      border-radius: 1px; font: 700 13px/1 var(--g-font-mono, monospace);
+      transform: rotate(var(--sdq-postit-tilt, 0deg));
+    }
+    .sdq-postit::after {
+      content: ''; position: absolute; right: 0; bottom: 0; width: var(--sdq-postit-fold); height: var(--sdq-postit-fold);
+      background: linear-gradient(to top left, transparent 50%, #9e8b52 50%);
+    }
+`;
+
 export interface NotesLayerOptions {
   world: HTMLElement;
   /** Caixas das peças no mundo do canvas (já na orientação da tela). */
@@ -59,7 +85,7 @@ function injectStyles(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = `
+  style.textContent = `${POSTIT_CSS}
     .sdq-note {
       position: absolute; z-index: 3; box-sizing: border-box; width: ${NOTE_CARD.w}px;
       display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px;
@@ -72,8 +98,8 @@ function injectStyles(): void {
     .sdq-note--dragging { cursor: grabbing; opacity: .92; }
     .sdq-note__bar { display: flex; align-items: center; gap: 6px; min-height: 28px; }
     .sdq-note__num {
-      min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; display: inline-grid; place-items: center;
-      border-radius: 11px; background: var(--g-parchment, #ede8f1); color: var(--g-ink, #0a0810); font: 700 12px/1 var(--g-font-mono, monospace);
+      --sdq-postit-fold: 6px; min-width: 24px; height: 24px; padding: 0 5px 2px 4px; display: inline-grid;
+      font-size: 12px;
     }
     .sdq-note__kind { flex: 1; min-width: 0; color: var(--g-dust, #998fa6); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sdq-note__icon {
@@ -96,14 +122,20 @@ function injectStyles(): void {
       transform: translate(-50%, -50%) scale(var(--sdq-note-inv, 1)); transform-origin: 50% 50%;
       display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; touch-action: manipulation;
     }
-    .sdq-note-marker span {
-      width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
-      background: var(--g-parchment, #ede8f1); color: var(--g-ink, #0a0810); border: 2px solid var(--g-line-gold, #6e5a33);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, .55); font: 700 15px/1 var(--g-font-mono, monospace);
+    /* post-it (AD-136): o botão é o alvo de 46 px e leva a sombra (o papel recortado não leva box-shadow) */
+    .sdq-note-marker { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); border-radius: 4px; }
+    .sdq-note-marker .sdq-postit {
+      width: 34px; height: 34px; place-items: start; padding: 5px 0 0 6px; font-size: 12px;
+      transition: transform .15s ease-out;
     }
-    .sdq-note-marker:hover span, .sdq-note-marker:focus-visible span { border-color: var(--g-arcane, #c493ea); }
-    .sdq-note-marker:focus-visible { outline: none; }
-    .sdq-note-marker--active span { background: var(--g-arcane, #c493ea); border-color: var(--g-bone, #ede8f1); }
+    .sdq-note-marker:hover .sdq-postit { transform: rotate(0deg) translateY(-1px); }
+    .sdq-note-marker:focus-visible { outline: 2px solid var(--g-arcane, #c493ea); outline-offset: -1px; }
+    .sdq-note-marker--active { filter: drop-shadow(0 0 3px var(--g-arcane, #c493ea)) drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
+    .sdq-note-marker--active .sdq-postit { background: linear-gradient(160deg, #efe0a4 0%, #dcc985 100%); }
+    @media (prefers-reduced-motion: reduce) {
+      .sdq-note-marker .sdq-postit { transition: none; }
+      .sdq-note-marker:hover .sdq-postit { transform: rotate(var(--sdq-postit-tilt, 0deg)); }
+    }
     ${NOTE_PROSE_CSS}
   `;
   document.head.append(style);
@@ -123,7 +155,7 @@ const round = (n: number): number => Math.round(n * 10) / 10;
 
 /**
  * Camada das notas do canvas (AD-126), dentro do mundo (acompanha pan e zoom). Editável: cartões que se
- * arrastam, editam (duplo clique / Enter) e apagam. Travada: marcadores numerados que abrem o leitor.
+ * arrastam, editam (duplo clique / Enter) e apagam. Travada: marcadores de post-it numerados (AD-136) que abrem o leitor.
  */
 export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
   injectStyles();
@@ -236,9 +268,11 @@ export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
       b.classList.add('sdq-note-marker--active');
       b.setAttribute('aria-current', 'true');
     }
-    const span = document.createElement('span');
-    span.textContent = String(index + 1);
-    b.append(span);
+    const paper = document.createElement('span');
+    paper.className = 'sdq-postit';
+    paper.style.setProperty('--sdq-postit-tilt', `${postitTilt(note.id)}deg`);
+    paper.textContent = String(index + 1);
+    b.append(paper);
     b.addEventListener('pointerdown', (ev) => ev.stopPropagation());
     b.addEventListener('click', (ev) => {
       ev.stopPropagation();
@@ -314,7 +348,8 @@ export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
     const bar = document.createElement('div');
     bar.className = 'sdq-note__bar';
     const num = document.createElement('span');
-    num.className = 'sdq-note__num';
+    num.className = 'sdq-note__num sdq-postit';
+    num.style.setProperty('--sdq-postit-tilt', `${postitTilt(note.id)}deg`);
     num.textContent = String(index + 1);
     const kind = document.createElement('span');
     kind.className = 'sdq-note__kind';

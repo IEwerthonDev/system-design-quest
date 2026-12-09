@@ -1,6 +1,7 @@
 import { SANDBOX_PROBLEM_ID, formatCompactNumber, getProblem, localizeProblem, percentText, type CanvasNote } from '@sdq/shared';
 import { NOTE_PROSE_CSS, renderNoteMarkdown } from '../blueprint/note-markdown';
 import type { BlueprintCanvas } from '../blueprint/blueprint-canvas';
+import { POSTIT_CSS, postitTilt } from '../blueprint/notes-layer';
 import { getLocale } from '../i18n/locale';
 import { t, tReplace } from '../i18n/t';
 import { getGameState } from '../test-hook';
@@ -48,10 +49,8 @@ function ensureStyles(): void {
       color: var(--g-bone); font: 500 15px/1.45 var(--g-font-body); box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
     }
     .sg-note-reader__head { display: flex; align-items: center; gap: var(--g-s2, 8px); }
-    .sg-note-reader__num {
-      min-width: 30px; height: 30px; padding: 0 6px; box-sizing: border-box; display: inline-grid; place-items: center; border-radius: 15px;
-      background: var(--g-parchment, #ede8f1); color: var(--g-ink, #0a0810); font: 700 14px/1 var(--g-font-mono);
-    }
+    ${POSTIT_CSS}
+    .sg-note-reader__num { min-width: 30px; height: 30px; padding: 0 7px 3px 6px; display: inline-grid; font-size: 14px; }
     .sg-note-reader__count { flex: 1; color: var(--g-ash); font: 600 14px/1 var(--g-font-mono); }
     .sg-note-reader__close {
       min-width: 44px; min-height: 44px; border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl, 2px);
@@ -209,7 +208,7 @@ export function mountSharedView(container: HTMLElement, options: SharedViewOptio
   const readerHead = document.createElement('div');
   readerHead.className = 'sg-note-reader__head';
   const readerNum = document.createElement('span');
-  readerNum.className = 'sg-note-reader__num';
+  readerNum.className = 'sdq-postit sg-note-reader__num';
   const readerCount = document.createElement('span');
   readerCount.className = 'sg-note-reader__count';
   readerCount.setAttribute('data-testid', 'note-reader-count');
@@ -269,6 +268,7 @@ export function mountSharedView(container: HTMLElement, options: SharedViewOptio
     current = Math.max(0, Math.min(notes.length - 1, index));
     const note = notes[current]!;
     readerNum.textContent = String(current + 1);
+    readerNum.style.setProperty('--sdq-postit-tilt', `${postitTilt(note.id)}deg`);
     readerCount.textContent = tReplace('notes.tourCount', { n: current + 1, total: notes.length });
     reader.setAttribute('aria-label', tReplace('notes.readerLabel', { n: current + 1, total: notes.length }));
     readerBody.replaceChildren(renderNoteMarkdown(note.text));
