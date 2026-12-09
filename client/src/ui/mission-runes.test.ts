@@ -109,6 +109,21 @@ describe('Grimório das missões (AD-116)', () => {
     host.remove();
   });
 
+  it('tocar "Bora" no cartão de combate ao lado não fecha as runas (não é toque fora)', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const intro = showCombatIntro(host, { title: null, body: 'x' });
+    const runes = showRuneUnlock(host, ['serverless'], { blockedBy: intro })!;
+    const go = intro.querySelector<HTMLButtonElement>('[data-testid="combat-intro-close"]')!;
+    go.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    go.click();
+    expect(intro.isConnected).toBe(false);
+    expect(runes.isConnected).toBe(true);
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(runes.isConnected).toBe(false);
+    host.remove();
+  });
+
   it('não cobre o cartão de combate: espera o "Bora" e só então aparece', () => {
     const host = document.createElement('div');
     document.body.append(host);

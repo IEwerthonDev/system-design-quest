@@ -34,10 +34,7 @@ test('runas novas nunca ficam por baixo do cartão de combate e sobrevivem ao "B
   await expect(page.getByTestId('combat-intro')).toBeVisible();
   const intro = (await rectOf(page, 'combat-intro'))!;
   const runes = await rectOf(page, 'rune-unlock');
-  if (runes) {
-    expect(overlap(runes, intro)).toBe(false);
-    return;
-  }
+  if (runes) expect(overlap(runes, intro)).toBe(false);
   const go = (await page.getByTestId('combat-intro-close').boundingBox())!;
   await page.touchscreen.tap(go.x + go.width / 2, go.y + go.height / 2);
   await expect(page.getByTestId('combat-intro')).toHaveCount(0);

@@ -35,6 +35,7 @@ export function showCombatIntro(host: HTMLElement, opts: CombatIntroOptions): HT
   root.className = 'sdq-combat-intro';
   root.setAttribute('role', 'status');
   root.setAttribute('data-testid', 'combat-intro');
+  root.setAttribute('data-overlay-card', '');
   root.dataset.calm = String(opts.title == null);
   if (opts.title) {
     const title = document.createElement('h2');

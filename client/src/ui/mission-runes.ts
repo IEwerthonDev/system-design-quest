@@ -117,6 +117,7 @@ const rectsOverlap = (a: DOMRect, b: DOMRect): boolean =>
 /**
  * The "Runa nova!" moment: the runes this mission brings and a way to the Grimório. It leaves on its own, on the
  * close button, or as soon as the player touches anything else (it never stands between a tap and the canvas).
+ * A button of another floating card (`data-overlay-card`, e.g. "Bora") is not a touch outside.
  * Returns null without showing anything when it would cover `blockedBy` (the caller shows it again later).
  */
 export function showRuneUnlock(
@@ -164,7 +165,10 @@ export function showRuneUnlock(
     root.remove();
   };
   const onOutside = (event: Event): void => {
-    if (!root.contains(event.target as Node)) dismiss();
+    const target = event.target as Node;
+    if (root.contains(target)) return;
+    if (target instanceof Element && target.closest('[data-overlay-card] button')) return;
+    dismiss();
   };
   if (options.onOpen) {
     const open = document.createElement('button');
