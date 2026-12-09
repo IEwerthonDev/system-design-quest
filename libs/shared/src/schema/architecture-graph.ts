@@ -291,7 +291,13 @@ export type FindingCode =
   | 'BOTTLENECK'
   | 'OVERPROVISION'
   | 'HOT_PARTITION'
-  | 'QUEUE_BACKLOG';
+  | 'QUEUE_BACKLOG'
+  /** A node no client reaches by following the arrows (AD-130). */
+  | 'UNREACHABLE'
+  /** The clients reach no storage at all: nothing is ever kept or answered from data (AD-130). */
+  | 'NO_SINK'
+  /** A service whose only databases are read-only replicas: every write it gets fails (AD-130). */
+  | 'WRITE_TO_READ_REPLICA';
 
 export type FindingSeverity = 'blocker' | 'major' | 'minor';
 

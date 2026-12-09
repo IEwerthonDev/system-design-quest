@@ -24,6 +24,7 @@ import {
   cacheFronting,
   forwardEdges,
   fronts,
+  hasOtherWriteOut,
   hitRateOf,
   isCounterStore,
   legitServedFraction,
@@ -309,8 +310,10 @@ export function createPathEvaluator(inputs: PathInputs) {
       }
     } else {
       const writers = stores.filter((e) => accepts(e, 'write'));
-      const targets = writers.length > 0 ? writers : stores;
-      if (targets.length > 0) dist = sequence(dist, routed(node, targets, 'write'));
+      // AD-130: a write whose only stores are read-only replicas has nowhere to land — it fails, unless
+      // the node hands it to something else (a queue, a write-through cache, another service).
+      if (writers.length > 0) dist = sequence(dist, routed(node, writers, 'write'));
+      else if (stores.length > 0 && !hasOtherWriteOut(ctx, edges.filter((e) => !stores.includes(e)))) return [];
     }
 
     for (const e of edges) {
@@ -343,9 +346,12 @@ export function createPathEvaluator(inputs: PathInputs) {
     const own = ownDistribution(inputs, node, kind);
     let dist: LatencyDistribution;
     switch (roleOf(node)) {
-      case 'source':
-        dist = sequence(own, routedByLoad(node, syncEdges(node.id), kind));
+      case 'source': {
+        // AD-130: a client with no connection reaches nobody; its requests fail instead of answering in 0 ms.
+        const out = syncEdges(node.id);
+        dist = out.length === 0 && ctx.nodes.size > 1 ? [] : sequence(own, routedByLoad(node, out, kind));
         break;
+      }
       case 'distributor':
         dist = distributorPath(node, kind, own);
         break;

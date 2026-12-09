@@ -48,6 +48,12 @@ export function findHeadroom(graph: ArchitectureGraph): Headroom | null {
   const normalized = normalizeGraph(graph);
   if (normalized.nodes.length === 0 || normalized.edges.length === 0) return null;
   const currentRps = resolveIngressRps(normalized.simulation as SimulationSettings);
+  // AD-130: when no client sends anything anywhere (no arrows out, or arrows reversed), the design serves 0.
+  const clients = normalized.nodes.filter((n) => n.type === 'client_web' || n.type === 'client_mobile');
+  if (clients.length > 0 && !normalized.edges.some((e) => clients.some((c) => c.id === e.from))) {
+    const first = clients[0]!;
+    return { maxRps: 0, currentRps, factor: 0, bottleneckId: first.id, bottleneckLabel: first.label || first.type };
+  }
 
   let low = 0;
   let high = 1;

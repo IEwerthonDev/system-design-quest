@@ -155,6 +155,20 @@ export function writeThroughStores(ctx: FlowContext, cacheId: string): Set<strin
   return through;
 }
 
+/**
+ * True when a compute node passes writes to something besides its stores (a queue, a cache, another
+ * service): then a node whose only stores are read replicas still has somewhere to send a write (AD-130).
+ */
+export function hasOtherWriteOut(ctx: FlowContext, edges: readonly ConnectionEdge[]): boolean {
+  return edges.some((e) => {
+    const t = ctx.nodes.get(e.to);
+    if (!t || isStore(t)) return false;
+    const role = roleOf(t);
+    if (role === 'cache') return writeThroughStores(ctx, t.id).size > 0;
+    return role !== 'sink' && role !== 'consumer' && role !== 'edge_cache' && t.type !== 'search_engine';
+  });
+}
+
 export function asideCache(ctx: FlowContext, computeId: string): ComponentNode | undefined {
   for (const e of forwardEdges(ctx, computeId)) {
     const n = ctx.nodes.get(e.to);
@@ -246,7 +260,8 @@ function emitCompute(ctx: FlowContext, node: ComponentNode, served: Rw, edges: C
   const stores = edges.filter((e) => isStore(ctx.nodes.get(e.to)));
   const readers = stores.filter((e) => storeAccepts(ctx.nodes.get(e.to)!).reads);
   const writers = stores.filter((e) => storeAccepts(ctx.nodes.get(e.to)!).writes);
-  const writeTargets = writers.length > 0 ? writers : stores;
+  // AD-130: writes never land on a read-only replica; with no writable store they are lost (the path fails).
+  const writeTargets = writers;
 
   for (const edge of stores) {
     const store = ctx.nodes.get(edge.to)!;

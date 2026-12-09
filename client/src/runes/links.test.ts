@@ -4,7 +4,7 @@ import { RUNE_IDS } from './ids';
 import { CURSE_COUNTER_RUNES, cursesHeldBy, runeForFinding, runesIn } from './links';
 import { RUNE_PAIRS } from './pairs';
 
-const CODES: FindingCode[] = ['SPOF', 'MISSING_CACHE', 'MISSING_MQ', 'NO_LB', 'SINGLE_PRIMARY', 'CACHE_OFF_PATH', 'CONSISTENCY_RISK', 'BOTTLENECK', 'OVERPROVISION', 'HOT_PARTITION', 'QUEUE_BACKLOG'];
+const CODES: FindingCode[] = ['SPOF', 'MISSING_CACHE', 'MISSING_MQ', 'NO_LB', 'SINGLE_PRIMARY', 'CACHE_OFF_PATH', 'CONSISTENCY_RISK', 'BOTTLENECK', 'OVERPROVISION', 'HOT_PARTITION', 'QUEUE_BACKLOG', 'UNREACHABLE', 'NO_SINK', 'WRITE_TO_READ_REPLICA'];
 
 describe('ligações das runas com o jogo', () => {
   it('toda maldição tem entrada e só aponta para runas válidas', () => {

@@ -115,9 +115,12 @@ describe('analyzeTopology', () => {
         readRps: 500,
       },
     };
-    const codes = analyzeTopology(graph).map((f) => f.code);
+    // AD-130: MISSING_MQ only when the store written synchronously is under pressure.
+    const pressed: ArchitectureGraph = { ...graph, simulation: { ...graph.simulation!, writeRps: 20_000, readRps: 500 } };
+    const codes = analyzeTopology(pressed).map((f) => f.code);
     expect(codes).toContain('MISSING_MQ');
     expect(codes).toContain('NO_LB');
+    expect(analyzeTopology(graph).map((f) => f.code)).not.toContain('MISSING_MQ');
   });
 
   it('flags CACHE_OFF_PATH when cache is disconnected from DB path', () => {

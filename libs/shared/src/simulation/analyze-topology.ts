@@ -7,9 +7,10 @@ import type {
 } from '../schema/architecture-graph';
 import type { ComponentType } from '../schema/component-types';
 import { normalizeGraph, resolveIngressRps, resolveWorkload } from '../schema/normalize-graph';
-import { NOSQL_REPLICATION_FACTOR } from './component-profiles';
+import { NOSQL_REPLICATION_FACTOR, profileOf } from './component-profiles';
 import type { SimulationEvaluation } from './evaluate-simulation';
 import { evaluateSimulation } from './evaluate-simulation';
+import { buildFlowContext, forwardEdges, hasOtherWriteOut, roleOf } from './traffic-flow';
 
 const CRITICAL_SPOF_TYPES: ReadonlySet<ComponentType> = new Set([
   'sql_db',
@@ -149,6 +150,103 @@ function cacheOnAnyClientDbPath(graph: ArchitectureGraph): boolean {
   return false;
 }
 
+const CLIENT_TYPES: ReadonlySet<ComponentType> = new Set(['client_web', 'client_mobile']);
+/** Where data lives or is handed off for later: a client that reaches none of these keeps nothing. */
+const DATA_ROLES: ReadonlySet<string> = new Set(['store', 'cache', 'queue']);
+
+/** Copies of the data a store keeps: SQL replication factor, NoSQL's fixed factor, or replicas. */
+function dataCopies(node: ComponentNode): number {
+  const reps = node.replicas ?? 1;
+  if (node.config?.kind === 'sql_db') return Math.max(reps, node.config.replicationFactor);
+  if (node.type === 'nosql_db') return Math.max(reps, NOSQL_REPLICATION_FACTOR);
+  return reps;
+}
+
+/**
+ * Path-only findings, independent of the load (AD-130): nodes no client reaches (UNREACHABLE, major) and
+ * clients that reach no storage at all (NO_SINK, blocker). Both need a client on the drawing.
+ */
+export function analyzePaths(graph: ArchitectureGraph): ArchitectureFinding[] {
+  const clients = graph.nodes.filter((n) => CLIENT_TYPES.has(n.type));
+  if (clients.length === 0 || graph.nodes.length < 2) return [];
+  const ids = new Set(graph.nodes.map((n) => n.id));
+  const adj = new Map<string, string[]>();
+  const add = (a: string, b: string) => (adj.get(a) ?? adj.set(a, []).get(a)!).push(b);
+  for (const e of graph.edges) {
+    if (!ids.has(e.from) || !ids.has(e.to)) continue;
+    add(e.from, e.to);
+    if (e.direction === 'bidirectional') add(e.to, e.from);
+  }
+  const seen = reachable(adj, clients.map((c) => c.id));
+  const findings: ArchitectureFinding[] = [];
+  const orphans = graph.nodes.filter((n) => !CLIENT_TYPES.has(n.type) && !seen.has(n.id));
+  if (orphans.length > 0) {
+    const names = orphans.map(nameOf).join(', ');
+    findings.push(
+      finding(
+        'UNREACHABLE',
+        'major',
+        orphans.map((n) => n.id),
+        `Nenhum cliente chega a ${names} seguindo as setas: ${orphans.length} peça(s) paga(s) que não recebe(m) tráfego.`,
+        `No client reaches ${names} by following the arrows: ${orphans.length} paid piece(s) that get no traffic.`,
+      ),
+    );
+  }
+  const data = graph.nodes.filter((n) => DATA_ROLES.has(profileOf(n.type)?.role ?? ''));
+  // Fires when storage exists but no client reaches it, or when the clients send nothing anywhere; a design
+  // with no storage on purpose (a media relay) and arrows that flow is left alone.
+  const clientsSilent = clients.every((c) => (adj.get(c.id)?.length ?? 0) === 0);
+  if ((data.length > 0 && !data.some((n) => seen.has(n.id))) || clientsSilent) {
+    findings.push(
+      finding(
+        'NO_SINK',
+        'blocker',
+        clients.map((c) => c.id),
+        `O cliente não chega a nenhum banco, cache ou fila seguindo as setas (${data.length} no canvas): nenhum pedido é guardado nem respondido com dados.`,
+        `The client reaches no database, cache or queue by following the arrows (${data.length} on the canvas): no request is stored or answered with data.`,
+      ),
+    );
+  }
+  findings.push(...readReplicaWrites(graph));
+  return findings;
+}
+
+function acceptsWrites(node: ComponentNode): boolean {
+  const c = node.config;
+  if (c?.kind !== 'sql_db' && c?.kind !== 'nosql_db') return true;
+  return c.accessPattern !== 'read' && c.topologyRole !== 'replica';
+}
+
+/** Services that write only into read-only replicas: the engine fails those writes (AD-130). */
+function readReplicaWrites(graph: ArchitectureGraph): ArchitectureFinding[] {
+  if (graph.nodes.some((n) => !profileOf(n.type))) return [];
+  const ctx = buildFlowContext(graph);
+  const out: ArchitectureFinding[] = [];
+  for (const node of graph.nodes) {
+    if (roleOf(node) !== 'compute') continue;
+    const edges = forwardEdges(ctx, node.id);
+    const stores = edges.filter((e) => {
+      const t = ctx.nodes.get(e.to);
+      return t?.type === 'sql_db' || t?.type === 'nosql_db';
+    });
+    if (stores.length === 0) continue;
+    if (stores.some((e) => acceptsWrites(ctx.nodes.get(e.to)!))) continue;
+    if (hasOtherWriteOut(ctx, edges.filter((e) => !stores.includes(e)))) continue;
+    const dbs = stores.map((e) => ctx.nodes.get(e.to)!);
+    const names = dbs.map(nameOf).join(', ');
+    out.push(
+      finding(
+        'WRITE_TO_READ_REPLICA',
+        'blocker',
+        [node.id, ...dbs.map((d) => d.id)],
+        `${nameOf(node)} só grava em ${names}, que é réplica só de leitura: toda escrita que chega a ele falha.`,
+        `${nameOf(node)} writes only to ${names}, a read-only replica: every write it receives fails.`,
+      ),
+    );
+  }
+  return out;
+}
+
 /**
  * Deterministic topology / workload findings (AD-031). Educational rules, not CAP simulation.
  */
@@ -212,10 +310,10 @@ export function analyzeTopology(
     );
   }
 
-  // SPOF: critical types with replicas=1 and no peer of same type
+  // SPOF: critical types with one copy and no peer of same type (AD-130: a database counts its replication factor)
   for (const node of normalized.nodes) {
     if (!CRITICAL_SPOF_TYPES.has(node.type)) continue;
-    const reps = node.replicas ?? 1;
+    const reps = dataCopies(node);
     const peers = normalized.nodes.filter((n) => n.type === node.type && n.id !== node.id);
     if (reps <= 1 && peers.length === 0) {
       findings.push(
@@ -283,7 +381,15 @@ export function analyzeTopology(
       (to.type === 'sql_db' || to.type === 'nosql_db')
     );
   });
-  if ((writeFrac >= 0.4 || writeRps >= 500) && hasSyncAppDb && !hasMq) {
+  // AD-130: only when a store written synchronously is under pressure — 1,160 sync writes/s into a store
+  // that keeps up (the shortener) is the right design, not a missing queue.
+  const syncWrittenStores = normalized.edges.flatMap((e) => {
+    const from = normalized.nodes.find((n) => n.id === e.from);
+    const to = normalized.nodes.find((n) => n.id === e.to);
+    return from && to && (from.type === 'app_server' || from.type === 'microservice') && (to.type === 'sql_db' || to.type === 'nosql_db') ? [to.id] : [];
+  });
+  const writesHurt = syncWrittenStores.some((id) => evalResult.nodes[id] === 'warn' || evalResult.nodes[id] === 'hot');
+  if ((writeFrac >= 0.4 || writeRps >= 500) && hasSyncAppDb && !hasMq && writesHurt) {
     findings.push(
       finding(
         'MISSING_MQ',
@@ -378,6 +484,8 @@ export function analyzeTopology(
       ),
     );
   }
+
+  findings.push(...analyzePaths(normalized));
 
   // Deduplicate by code+nodeIds
   const seen = new Set<string>();
