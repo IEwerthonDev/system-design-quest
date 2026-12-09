@@ -95,3 +95,25 @@ test('a barra do chefe não cobre cartões: a luta começa enquadrada abaixo del
   await page.evaluate(() => document.querySelector<HTMLButtonElement>('[data-testid="canvas-fit"]')!.click());
   await expect.poll(covered).toEqual([]);
 });
+
+test('cartão de fim do chefe: nenhum botão fica sozinho numa linha ao lado de espaço vazio', async ({ page }) => {
+  await openBossMission(page, { reduceMotion: true });
+  await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), MISSION_FIXTURES['delivery-app/great']!);
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.mission != null)).toBe(true);
+  await releaseHorde(page, 5);
+  await page.getByTestId('boss-intro-go').click();
+  await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.boss?.status), { timeout: 20_000 }).toBe('won');
+  await expect(page.getByTestId('boss-end')).toBeVisible();
+  const rows = await page.evaluate(() => {
+    const actions = document.querySelector('[data-testid="boss-end"] .sdq-boss-end__actions')!;
+    const a = actions.getBoundingClientRect();
+    const byRow = new Map<number, { left: number; right: number; n: number }>();
+    for (const b of actions.querySelectorAll('button')) {
+      const r = b.getBoundingClientRect();
+      const row = byRow.get(Math.round(r.top)) ?? { left: Infinity, right: -Infinity, n: 0 };
+      byRow.set(Math.round(r.top), { left: Math.min(row.left, r.left), right: Math.max(row.right, r.right), n: row.n + 1 });
+    }
+    return [...byRow.values()].map((row) => ({ n: row.n, fills: row.right - row.left >= a.width * 0.9 }));
+  });
+  for (const row of rows) if (row.n === 1) expect(row.fills).toBe(true);
+});

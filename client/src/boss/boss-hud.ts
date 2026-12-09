@@ -80,6 +80,8 @@ function injectStyles(): void {
       .sdq-boss-intro__name { font-size: 38px; }
       .sdq-boss-intro__phases { grid-template-columns: repeat(2, 1fr); }
       .sdq-boss-end { bottom: calc(var(--cv-dock, 0px) + var(--cv-tabbar, 0px) + 12px + env(safe-area-inset-bottom, 0px)); }
+      .sdq-boss-end__actions > .sdq-boss-end__btn { flex: 1 1 0; min-width: max-content; padding: 0 12px; }
+      .sdq-boss-end__actions > [data-testid="boss-finish"] { flex-basis: 100%; }
     }
     @media ${MQ.landscape} {
       .sdq-boss-bar { top: calc(var(--cv-top, 44px) + var(--cv-hud, 0px) + 4px); right: auto; width: min(380px, calc(100vw - var(--cv-left, 0px) - var(--cv-right, 0px) - 24px)); margin: 0; padding: 4px 10px 6px; gap: 2px; }
