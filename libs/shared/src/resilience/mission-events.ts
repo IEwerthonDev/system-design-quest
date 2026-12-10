@@ -15,8 +15,7 @@ export interface MissionEventDef {
   defaultMagnitude: number;
 }
 
-/** One post of a very large account, spread over this window (simulated seconds). */
-export const CELEBRITY_WINDOW_SECONDS = 5;
+export { CELEBRITY_WINDOW_SECONDS } from './celebrity-window';
 /** Share of the keys the robot swarm comes from: only a per-key limit tells them apart. */
 export const BOT_SWARM_KEY_SHARE = 0.01;
 /** Seconds without writes per curse grade (BALANCEAMENTO §10 item 11). */

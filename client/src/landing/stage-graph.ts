@@ -1,6 +1,7 @@
 import type { ArchitectureGraph, ComponentType, PressureLevel } from '@sdq/shared';
 /* caminhos diretos: o barrel de @sdq/shared puxaria os catálogos inteiros pra dentro da landing */
-import { evaluateSimulation } from '@sdq/shared/simulation/evaluate-simulation';
+/* o núcleo do motor sem caos nem escritas duplicadas: o palco não usa e o chunk de entrada tem orçamento (AD-061) */
+import { evaluateSimulationWith } from '@sdq/shared/simulation/evaluate-core';
 import { normalizeGraph } from '@sdq/shared/schema/normalize-graph';
 
 /** The tutorial graph (URL shortener): Web → LB → App ×3 → Cache / Banco SQL / Fila. */
@@ -74,9 +75,9 @@ export interface StageState {
   bottleneck: { id: string; label: string; reason: string | null } | null;
 }
 
-/** Runs the real engine (evaluateSimulation) on the tutorial graph at the given ingress. */
+/** Runs the real engine (evaluateSimulation, without chaos or duplicate writes) on the tutorial graph at the given ingress. */
 export function evaluateStage(rps: number): StageState {
-  const ev = evaluateSimulation(stageGraph(rps));
+  const ev = evaluateSimulationWith(stageGraph(rps), null, {});
   const nodes: Record<string, StageNodeState> = {};
   for (const n of STAGE_NODES) {
     nodes[n.id] = {

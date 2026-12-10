@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateStage, rpsToSlider, sliderToRps, STAGE_MAX_RPS, STAGE_MIN_RPS } from './stage-graph';
+import { evaluateSimulation } from '@sdq/shared/simulation/evaluate-simulation';
+import { evaluateSimulationWith } from '@sdq/shared/simulation/evaluate-core';
+import { evaluateStage, rpsToSlider, sliderToRps, stageGraph, STAGE_MAX_RPS, STAGE_MIN_RPS } from './stage-graph';
 
 describe('landing stage runs the real engine on the tutorial graph', () => {
+  it('o núcleo sem caos nem escritas duplicadas dá os mesmos números do motor inteiro (AD-061)', () => {
+    for (const rps of [STAGE_MIN_RPS, 4_000, 20_000, STAGE_MAX_RPS]) {
+      const { duplicateWritePct: _pct, duplicateWrites: _dup, ...full } = evaluateSimulation(stageGraph(rps));
+      expect(evaluateSimulationWith(stageGraph(rps), null, {})).toEqual(full);
+    }
+  });
+
   it('at 500 RPS the queue is the bottleneck (matches production)', () => {
     const s = evaluateStage(500);
     expect(s.bottleneck?.id).toBe('mq');
