@@ -315,7 +315,9 @@ export type FindingCode =
   /** A service whose only databases are read-only replicas: every write it gets fails (AD-130). */
   | 'WRITE_TO_READ_REPLICA'
   /** A service writes the database and publishes to a queue in two separate steps (AD-138). */
-  | 'DUAL_WRITE';
+  | 'DUAL_WRITE'
+  /** A service or worker writes a database again when a retry or a redelivery repeats a write: no idempotency (AD-142). */
+  | 'DUPLICATE_WRITES';
 
 export type FindingSeverity = 'blocker' | 'major' | 'minor';
 

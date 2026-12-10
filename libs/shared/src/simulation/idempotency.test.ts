@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ArchitectureGraph, ComponentConfig } from '../schema/architecture-graph';
-import { normalizeGraph } from '../schema/normalize-graph';
+import { normalizeGraph, SANDBOX_PROBLEM_ID } from '../schema/normalize-graph';
+import { listArchivedProblems, listProblems } from '../problems';
+import { analyzeTopology } from './analyze-topology';
+import { EXACTLY_ONCE_PROBLEMS } from './idempotency';
 import { design, e, kafka, mq, n, sql, worker } from '../missions/fichas/kit';
 import { evaluateSimulation } from './evaluate-simulation';
 
@@ -101,5 +104,32 @@ describe('duplicate writes and idempotency (AD-142)', () => {
     expect(cfg(retried(2, true), 'app').idempotency).toBe(true);
     expect('idempotency' in cfg(charged('kafka', false), 'pay')).toBe(false);
     expect(cfg(charged('kafka', true), 'pay').idempotency).toBe(true);
+  });
+});
+
+describe('DUPLICATE_WRITES (AD-142)', () => {
+  const dup = (g: ArchitectureGraph, problemId?: string) => analyzeTopology(g, undefined, { problemId }).filter((f) => f.code === 'DUPLICATE_WRITES');
+
+  it('names the writer and who repeats, in the D1 and the Laboratório, and goes away with idempotency', () => {
+    for (const problemId of ['delivery-app', SANDBOX_PROBLEM_ID]) {
+      const found = dup(charged('kafka'), problemId);
+      expect(found).toHaveLength(1);
+      expect(found[0]!.severity).toBe('minor');
+      expect(found[0]!.nodeIds).toEqual(['pay', 'q']);
+      expect(dup(retried(2), problemId)[0]!.nodeIds).toEqual(['app', 'gw']);
+      expect(dup(charged('kafka', true), problemId)).toHaveLength(0);
+      expect(dup(retried(2, true), problemId)).toHaveLength(0);
+    }
+  });
+
+  it('stays out where exactly-once is not asked: F1–M2, the Ultimatum and no context', () => {
+    for (const problemId of ['url-shortener', 'rate-limiter', 'chat-system', 'news-feed', undefined]) {
+      expect(dup(charged('kafka'), problemId)).toHaveLength(0);
+    }
+  });
+
+  it('the problems that ask for exactly-once are the ones tagged idempotency', () => {
+    const tagged = [...listProblems(), ...listArchivedProblems()].filter((p) => p.tags.includes('idempotency')).map((p) => p.id).sort();
+    expect([...EXACTLY_ONCE_PROBLEMS].sort()).toEqual(tagged);
   });
 });

@@ -73,6 +73,7 @@ const FIX_BY_FINDING: Partial<Record<FindingCode, string[]>> = {
   HOT_PARTITION: ['shard', 'particao', 'partition', 'chave', 'key'],
   MISSING_MQ: ['fila', 'queue'],
   DUAL_WRITE: ['outbox', 'cdc'],
+  DUPLICATE_WRITES: ['idempot', 'chave', 'key', 'dedup'],
 };
 
 const FIX_BY_EVENT: Partial<Record<ChaosEventId, string[]>> = {

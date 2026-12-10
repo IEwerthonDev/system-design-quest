@@ -235,6 +235,10 @@ export const FINDING_TEXTS: Readonly<Record<FindingCode, BilingualText>> = {
     { title: 'Grava no banco e publica na fila em dois passos', why: 'São 2 operações sem transação comum: se a fila cai depois do commit, o evento some; se o banco falha depois da publicação, sai um evento de um pedido que não existe.', fix: 'O serviço grava o pedido e o evento na mesma transação; um Outbox Relay lê o banco e publica na fila.' },
     { title: 'Writes the database and publishes to the queue in two steps', why: 'They are 2 operations with no shared transaction: if the queue fails after the commit the event is lost; if the database fails after publishing, an event goes out for an order that does not exist.', fix: 'The service writes the order and the event in the same transaction; an Outbox Relay reads the database and publishes to the queue.' },
   ),
+  DUPLICATE_WRITES: tx(
+    { title: 'Retentativa grava de novo', why: 'Retry do gateway e reentrega da fila fazem a mesma escrita chegar 2 vezes; sem chave, o serviço não sabe que já gravou e grava (ou cobra) de novo. Fila de erro não evita isso.', fix: 'Ligue a Idempotência (Idempotency-Key) em quem grava: a mesma chave devolve a resposta salva em vez de gravar outra vez.' },
+    { title: 'A retry writes again', why: 'Gateway retries and queue redeliveries make the same write arrive 2 times; with no key the service cannot tell it already wrote, so it writes (or charges) again. A dead-letter queue does not stop this.', fix: 'Turn on Idempotency (Idempotency-Key) where the write happens: the same key returns the saved response instead of writing again.' },
+  ),
 };
 
 /** What each expected piece is for, said to the player when it is missing (AD-133). */

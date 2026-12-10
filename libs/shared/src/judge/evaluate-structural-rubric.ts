@@ -17,7 +17,8 @@ import type { MissionWorkload, Predicate } from '../missions/types';
 import { isCoreRealismProblem } from '../problems/structural-depth';
 import { componentDisplayName } from '../catalog/component-catalog';
 import { evaluateCostBudget, type CostBudgetReport } from './evaluate-cost-budget';
-import { analyzeDualWrites, analyzePaths } from '../simulation/analyze-topology';
+import { analyzeDualWrites, analyzeDuplicateWrites, analyzePaths } from '../simulation/analyze-topology';
+import { duplicateWritesMatterIn } from '../simulation/idempotency';
 import { evaluateSimulation } from '../simulation/evaluate-simulation';
 import { profileOf } from '../simulation/component-profiles';
 import { componentPurpose, findingText, ruleText } from './finding-texts';
@@ -485,6 +486,12 @@ export function evaluateStructuralRubric(input: EvaluateStructuralRubricInput): 
     const workload = getMission(problem.id)?.workload;
     const loaded = workload ? withMissionWorkload(graph, workload) : graph;
     if (analyzeDualWrites(loaded, evaluateSimulation(loaded)).length > 0) codes.push('DUAL_WRITE');
+  }
+  // AD-142: duplicate writes are minor too — named in the codes only where exactly-once is asked, never a point off.
+  if (graphNonEmpty && duplicateWritesMatterIn(problem.id) && graph.nodes.every((n) => profileOf(n.type))) {
+    const workload = getMission(problem.id)?.workload;
+    const loaded = workload ? withMissionWorkload(graph, workload) : graph;
+    if (analyzeDuplicateWrites(loaded, evaluateSimulation(loaded)).length > 0) codes.push('DUPLICATE_WRITES');
   }
 
   const checklistBlockers = blockers.length + (goals ? missingCount : 0);

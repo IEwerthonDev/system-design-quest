@@ -1,6 +1,22 @@
 import type { ArchitectureGraph, ComponentNode } from '../schema/architecture-graph';
+import { SANDBOX_PROBLEM_ID } from '../schema/normalize-graph';
 import { profileOf } from './component-profiles';
 import { forwardEdges, isIdempotentWriter, roleOf, type FlowContext, type Rw } from './traffic-flow';
+
+/**
+ * Problems whose spec asks for a write done exactly once (tag `idempotency`): the D1 and the archived payments
+ * problem. `idempotency.test.ts` keeps this list equal to the tags.
+ */
+export const EXACTLY_ONCE_PROBLEMS: ReadonlySet<string> = new Set(['delivery-app', 'stripe-payments']);
+
+/**
+ * Where a duplicate write is worth a finding (AD-142): the Laboratório and problems that ask for exactly-once.
+ * Elsewhere (F1, F2, M1, M2, the Ultimatum and the mentor without context) a rare repeated write is not what the
+ * drawing is judged on, and the finding would only add noise to designs that are right.
+ */
+export function duplicateWritesMatterIn(problemId?: string): boolean {
+  return problemId === SANDBOX_PROBLEM_ID || (problemId !== undefined && EXACTLY_ONCE_PROBLEMS.has(problemId));
+}
 
 /** Duplicates per original write below this are numerical noise, not a duplicate (0,0001 %). */
 export const DUPLICATE_EPSILON = 1e-6;

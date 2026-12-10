@@ -12,6 +12,7 @@ import type { SimulationEvaluation } from './evaluate-simulation';
 import { evaluateSimulation } from './evaluate-simulation';
 import { buildFlowContext, forwardEdges, hasOtherWriteOut, roleOf } from './traffic-flow';
 import { runeAvailableIn } from '../missions/rune-unlocks';
+import { duplicateWritesMatterIn } from './idempotency';
 
 const CRITICAL_SPOF_TYPES: ReadonlySet<ComponentType> = new Set([
   'sql_db',
@@ -286,6 +287,34 @@ export function analyzeDualWrites(graph: ArchitectureGraph, evaluation: Simulati
 }
 
 /**
+ * Duplicate writes (AD-142): a service or worker that writes a database and gets the same write more than once
+ * (a gateway retry, a queue redelivery) with no idempotency writes it again. Names the writer and who repeats.
+ */
+export function analyzeDuplicateWrites(graph: ArchitectureGraph, evaluation: SimulationEvaluation): ArchitectureFinding[] {
+  const out: ArchitectureFinding[] = [];
+  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  for (const [id, dup] of Object.entries(evaluation.duplicateWrites ?? {})) {
+    const node = byId.get(id);
+    if (!node || dup.pct <= 0) continue;
+    const repeaters = dup.sources.map((s) => byId.get(s)).filter((n): n is ComponentNode => n !== undefined);
+    const who = repeaters.map(nameOf).join(', ');
+    const perMinute = Math.max(1, Math.round(dup.rps * 60));
+    const pct = dup.pct.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+    const pctEn = dup.pct.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    out.push(
+      finding(
+        'DUPLICATE_WRITES',
+        'minor',
+        [node.id, ...repeaters.map((n) => n.id)],
+        `${nameOf(node)} grava de novo o que ${who} repete: ${pct}\u00a0% das escritas saem em dobro (~${perMinute.toLocaleString('pt-BR')} por minuto). Sem idempotência, cada repetição vira uma escrita nova (num pagamento, uma cobrança a mais).`,
+        `${nameOf(node)} writes again what ${who} repeats: ${pctEn}% of its writes happen twice (~${perMinute.toLocaleString('en-US')} a minute). With no idempotency, every repeat is a new write (in a payment, one more charge).`,
+      ),
+    );
+  }
+  return out;
+}
+
+/**
  * Deterministic topology / workload findings (AD-031). Educational rules, not CAP simulation.
  */
 export function analyzeTopology(
@@ -527,6 +556,8 @@ export function analyzeTopology(
 
   // AD-138: dual write points at the Outbox Relay, so it is only named where the player already has that rune.
   if (runeAvailableIn('outbox_relay', options.problemId)) findings.push(...analyzeDualWrites(normalized, evalResult));
+  // AD-142: duplicates only where the problem asks for exactly-once writes, and in the Laboratório.
+  if (duplicateWritesMatterIn(options.problemId)) findings.push(...analyzeDuplicateWrites(normalized, evalResult));
   findings.push(...analyzePaths(normalized));
 
   // Deduplicate by code+nodeIds
