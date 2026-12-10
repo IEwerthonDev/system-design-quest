@@ -4,12 +4,16 @@
 - Jogo: 5 missões da trilha (F1 → D1, chefe na D1), Laboratório, Entrevista e Ultimato (atrás de `VITE_ULTIMATUM_ENABLED`); link curto com notas e prévia.
 - Gate: `npm run gate` (eslint + typecheck + test); CI roda o mesmo, o bundle de produção e o orçamento de JS da landing.
 - Funções da Vercel: 8 de 12 (auth, cron, judge, mentor, progress, rogue, sessions, share).
-- Última decisão: AD-138. Próxima: AD-139.
+- Última decisão: AD-139. Próxima: AD-140.
 
 Decisões ativas (restrições): [ADS.md](ADS.md).
 Histórico completo até a AD-127 (texto original de cada AD, handoffs, roadmap): [history/STATE-ate-AD-127.md](history/STATE-ate-AD-127.md).
 
 Nova AD: uma linha em [ADS.md](ADS.md) com a regra e onde ela é imposta; se a decisão precisar de prosa, uma seção `### AD-NNN` abaixo.
+
+### AD-139
+
+Circuit breaker no API Gateway, fora do Ultimato. O efeito é o da relíquia Disjuntor (no máximo 1 retry, orçamento de 10 %), agora numa função só (`simulation/circuit-breaker.ts`) que a relíquia e o motor usam; a parte da relíquia que faz leituras do cache virarem sucesso na Conexão instável continua só no Ultimato. Num gateway com 3 retries e 300 % de orçamento na frente de um App lento, chegam ~3,7× as requisições no App; com o breaker, 1,1×. O Ultimato descarta a flag ao montar a onda: deixar o breaker do jogador agir lá mudaria ondas e tornaria a relíquia e a bênção `circuit_breaker_boon` inúteis, o que pede ruleset novo (AD-083). Por isso o texto da opção avisa que no Ultimato quem faz isso é a relíquia. O bônus "Sem tempestade de retentativas" da F2 continua olhando `retryMax ≤ 2` (não mexemos em bônus); só a armadilha passou a considerar o breaker. Nenhum caso do golden mudou; o caso novo `f2/retry-alto-com-breaker` dá PASS 100 com ou sem a flag, porque a nota da F2 não roda o cenário de App lento: ele segura regressão, não discrimina.
 
 ### AD-138
 
