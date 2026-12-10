@@ -134,8 +134,12 @@ export const SHEETS_PT: RuneSheets = {
       'Capacidade por réplica: {readCap} requisições por segundo, {readMs} cada. Ele também reparte entre as setas que saem dele, como um balanceador.',
       'Retry com conservação: as tentativas extras são limitadas pelo orçamento de retry ({retryBudget} por padrão) e o sucesso nunca passa da capacidade de quem está embaixo. Retry só cobre falhas abaixo do gateway, nunca a queda dele mesmo.',
       'O timeout corta a cauda de latência: o que passa do limite vira falha (e talvez nova tentativa). Contra a maldição Conexão instável, retries dentro do orçamento recuperam boa parte dos erros.',
+      'Com o Circuit breaker ligado (nas configurações avançadas), o gateway falha rápido: no máximo 1 retry dentro de 10\u00a0% do tráfego, mesmo com mais tentativas configuradas. Um serviço lento ou fora do ar recebe no máximo 1,1× a carga, não 4×. No Ultimato, quem faz isso é a relíquia Disjuntor.',
     ],
-    terms: [{ term: 'Orçamento de retry', def: 'Teto de tentativas extras, em % das requisições, pra que retry não multiplique a carga numa crise.' }],
+    terms: [
+      { term: 'Orçamento de retry', def: 'Teto de tentativas extras, em % das requisições, pra que retry não multiplique a carga numa crise.' },
+      { term: 'Circuit breaker', def: 'Um disjuntor na chamada: quando o serviço de baixo falha demais, o gateway para de insistir e falha rápido em vez de empilhar tentativas.' },
+    ],
   },
   rate_limiter: {
     what: 'Um porteiro que conta quantas requisições cada usuário (ou IP, ou chave de API) fez no último segundo e recusa o excesso com erro 429.',

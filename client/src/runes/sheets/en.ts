@@ -134,8 +134,12 @@ export const SHEETS_EN: RuneSheets = {
       "Capacity per replica: {readCap} requests per second, {readMs} each. It also splits across its outgoing arrows, like a balancer.",
       "Retries obey conservation: extra attempts are capped by the retry budget ({retryBudget} by default) and success never exceeds the capacity below. Retries only cover failures below the gateway, never the gateway's own outage.",
       "The timeout cuts the latency tail: whatever passes the limit becomes a failure (and maybe another attempt). Against the Flaky link curse, retries within budget win back a good part of the errors.",
+      "With the Circuit breaker on (in the advanced settings), the gateway fails fast: at most 1 retry within 10% of the traffic, even with more attempts configured. A slow or dead service gets at most 1.1× the load, not 4×. In the Ultimatum, the Circuit breaker relic is what does this.",
     ],
-    terms: [{ term: "Retry budget", def: "A cap on extra attempts, as a % of requests, so retries don't multiply load during a crisis." }],
+    terms: [
+      { term: "Retry budget", def: "A cap on extra attempts, as a % of requests, so retries don't multiply load during a crisis." },
+      { term: "Circuit breaker", def: "A breaker on the call: when the service below fails too often, the gateway stops insisting and fails fast instead of piling up attempts." },
+    ],
   },
   rate_limiter: {
     what: "A doorman that counts how many requests each user (or IP, or API key) made in the last second and turns away the excess with a 429 error.",

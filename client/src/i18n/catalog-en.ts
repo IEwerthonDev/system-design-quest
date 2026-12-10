@@ -477,6 +477,8 @@ export type UiStringKey =
   | 'config.retryMax'
   | 'config.retryBudget'
   | 'config.retryBudget.hint'
+  | 'config.circuitBreaker'
+  | 'config.circuitBreaker.hint'
   | 'config.storageClass'
   | 'config.storageClass.hot'
   | 'config.storageClass.cold'
@@ -1087,6 +1089,8 @@ export const CATALOG_EN: UiCatalog = {
   'config.retryMax': 'Max retries',
   'config.retryBudget': 'Retry budget',
   'config.retryBudget.hint': 'Extra attempts allowed, as a share of traffic. Retrying into a saturated service only adds load.',
+  'config.circuitBreaker': 'Circuit breaker',
+  'config.circuitBreaker.hint': 'Fails fast when the service behind it is in trouble: at most 1 retry within 10% of the traffic, whatever the fields above say. In the Ultimatum only the Circuit breaker relic does this.',
   'config.storageClass': 'Storage class',
   'config.storageClass.hot': 'Hot',
   'config.storageClass.cold': 'Cold',

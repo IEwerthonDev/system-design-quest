@@ -98,6 +98,7 @@ export function configRows(node: ComponentNode): ConfigRow[] {
         row('config.timeoutMs', `${formatCount(c.timeoutMs)} ms`, `timeout ${formatCount(c.timeoutMs)} ms`),
         row('config.authRequired', yesNo(c.authRequired), SWITCH),
         row('config.retryMax', String(c.retryMax), `retry ${c.retryMax}`),
+        row('config.circuitBreaker', yesNo(c.circuitBreaker === true), SWITCH),
       ];
     case 'object_storage':
       return [

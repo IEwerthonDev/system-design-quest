@@ -817,6 +817,13 @@ function renderConfigFields(
           onChange: (retryBudgetPct) => patch({ retryBudgetPct }),
         });
         appendHint(section, t('config.retryBudget.hint'), 'config-api-retry-budget-hint');
+        appendCheckboxField(section, {
+          label: t('config.circuitBreaker'),
+          testId: 'config-api-circuit-breaker',
+          checked: cfg.circuitBreaker === true,
+          onChange: (circuitBreaker) => patch({ circuitBreaker }),
+        });
+        appendHint(section, t('config.circuitBreaker.hint'), 'config-api-circuit-breaker-hint');
       });
       break;
     }

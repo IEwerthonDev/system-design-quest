@@ -227,6 +227,8 @@ export const CATALOG_PT_BR: UiCatalog = {
   'config.retryMax': 'Máx. tentativas',
   'config.retryBudget': 'Orçamento de retry',
   'config.retryBudget.hint': 'Tentativas extras permitidas, em % do tráfego. Repetir contra um serviço saturado só soma carga.',
+  'config.circuitBreaker': 'Circuit breaker',
+  'config.circuitBreaker.hint': 'Falha rápido quando o serviço de trás está mal: no máximo 1 retry dentro de 10 % do tráfego, seja qual for o valor acima. No Ultimato, só a relíquia Disjuntor faz isso.',
   'config.storageClass': 'Classe de storage',
   'config.storageClass.hot': 'Hot',
   'config.storageClass.cold': 'Cold',

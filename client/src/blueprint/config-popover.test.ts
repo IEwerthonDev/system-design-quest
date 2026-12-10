@@ -248,3 +248,32 @@ describe('config popover basic vs advanced', () => {
     popover.destroy();
   });
 });
+
+describe('API Gateway circuit breaker (AD-139)', () => {
+  let host: HTMLDivElement;
+
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.append(host);
+  });
+
+  afterEach(() => {
+    host.remove();
+  });
+
+  it.each(['en', 'pt-BR'] as const)('starts off for a gateway without the flag and turning it on saves circuitBreaker true (%s)', (locale) => {
+    setLocale(locale);
+    const onConfigChange = vi.fn();
+    const popover = mountConfigPopover(host, { onClose: () => undefined, onNotesChange: () => undefined, onConfigChange });
+    const node: ComponentNode = { id: 'gw-1', type: 'api_gateway', label: 'API Gateway', replicas: 1, position: { x: 0, y: 0 }, config: defaultConfigForType('api_gateway') };
+    popover.open(node, new DOMRect(20, 20, 40, 40));
+    const box = popover.root.querySelector('[data-testid="config-api-circuit-breaker"]') as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(box.parentElement?.textContent).toContain('Circuit breaker');
+    expect(popover.root.querySelector('[data-testid="config-api-circuit-breaker-hint"]')?.textContent).toMatch(locale === 'en' ? /at most 1 retry/ : /no máximo 1 retry/);
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(onConfigChange).toHaveBeenLastCalledWith('gw-1', expect.objectContaining({ kind: 'api_gateway', circuitBreaker: true, retryMax: 1 }));
+    popover.destroy();
+  });
+});
