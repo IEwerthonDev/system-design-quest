@@ -37,11 +37,11 @@ const CSS = `
   font: 500 15px/1.5 var(--g-font-body, 'Alegreya Sans', system-ui, sans-serif);
 }
 .sg-fx:focus { outline: none; }
-.sg-fx__title { margin: 0; padding-right: 48px; font: 700 22px/1.2 var(--g-font-body, 'Alegreya Sans', system-ui, sans-serif); text-wrap: balance; }
+.sg-fx__title { margin: 0; padding-right: 50px; font: 700 22px/1.2 var(--g-font-body, 'Alegreya Sans', system-ui, sans-serif); text-wrap: balance; }
 .sg-fx__body { margin: 0; color: var(--g-ash, #b7aec2); text-wrap: pretty; }
 .sg-fx__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .sg-fx__btn {
-  box-sizing: border-box; min-height: 44px; padding: 10px 16px; border-radius: var(--g-r-ctl, 2px);
+  box-sizing: border-box; min-height: 46px; padding: 10px 16px; border-radius: var(--g-r-ctl, 2px);
   font: 700 15px/1.2 var(--g-font-body, 'Alegreya Sans', system-ui, sans-serif); cursor: pointer; text-decoration: none;
   display: inline-flex; align-items: center; justify-content: center; text-align: center;
 }
@@ -50,7 +50,7 @@ const CSS = `
 .sg-fx__later { flex: 0 1 auto; background: transparent; color: var(--g-ash, #b7aec2); border: 1px solid var(--g-line-iron, #3a3046); }
 .sg-fx__later:hover { color: var(--g-bone, #ede8f1); border-color: var(--g-ash, #b7aec2); }
 .sg-fx__close {
-  position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; padding: 0;
+  position: absolute; top: 6px; right: 6px; width: 46px; height: 46px; padding: 0;
   display: grid; place-items: center; background: transparent; color: var(--g-ash, #b7aec2);
   border: 1px solid transparent; border-radius: var(--g-r-ctl, 2px); font: 400 26px/1 var(--g-font-body, system-ui, sans-serif); cursor: pointer;
 }
