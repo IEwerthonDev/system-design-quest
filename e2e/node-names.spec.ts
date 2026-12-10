@@ -183,3 +183,51 @@ test('Inspetor: aviso de nome longo a partir de 32 caracteres, sem bloquear', { 
   await expect(page.locator('[data-node-id="a"] [data-testid="node-label"]')).toContainText('Instance Manager (por gateway) ×9');
   await expect(page.getByTestId('inspector-name')).toHaveText(name);
 });
+
+test.describe('palavras inteiras no nome com muitas peças', () => {
+  test.use({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 });
+
+  const types = ['client_web', 'dns', 'cdn', 'load_balancer', 'api_gateway', 'app_server', 'worker', 'cache_redis', 'sql_db', 'message_queue', 'monitoring', 'logging'];
+  const labels = ['Cliente web', 'DNS', 'CDN', 'Balanceador', 'API Gateway', 'Serviço de pedidos', 'Worker', 'Cache', 'Banco SQL', 'Fila', 'Monitoramento', 'Logs'];
+  const graph = {
+    nodes: types.map((type, i) => ({ id: `n${i}`, type, label: labels[i]!, replicas: 1, position: { x: (i % 4) * 330, y: Math.floor(i / 4) * 260 } })),
+    edges: [
+      ['n0', 'n1'], ['n0', 'n2'], ['n2', 'n3'], ['n3', 'n4'], ['n4', 'n5'], ['n5', 'n7'], ['n5', 'n8'], ['n5', 'n9'], ['n9', 'n6'], ['n5', 'n10'], ['n5', 'n11'],
+    ].map(([from, to]) => ({ id: `${from}-${to}`, from: from!, to: to!, direction: 'forward' })),
+  };
+
+  test('enquadrado, "Balanceador" e "Monitoramento" não quebram no meio da palavra', async ({ page }) => {
+    await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
+    await mockShared(page, graph);
+    await page.goto(`/play?d=${SLUG}`);
+    await expect(page.getByTestId('shared-view')).toBeVisible();
+    await expect(page.locator('.sdq-node')).toHaveCount(12);
+    await page.evaluate(() => document.fonts.ready);
+    const fit = page.getByTestId('canvas-fit');
+    if (await fit.isVisible()) await fit.click();
+    /* cada palavra cabe sozinha na linha: um retângulo só por palavra (getClientRects do Range) */
+    const split = () =>
+      page.evaluate((words) => {
+        const out: string[] = [];
+        const seen = new Set<string>();
+        for (const label of document.querySelectorAll<HTMLElement>('.sdq-node__label')) {
+          const node = [...label.childNodes].find((c) => c.nodeType === Node.TEXT_NODE && words.some((w) => c.textContent!.includes(w)));
+          if (!node) continue;
+          for (const word of words) {
+            const at = node.textContent!.indexOf(word);
+            if (at < 0) continue;
+            seen.add(word);
+            const range = document.createRange();
+            range.setStart(node, at);
+            range.setEnd(node, at + word.length);
+            const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
+            if (lines.size !== 1) out.push(`${word}: ${lines.size} linhas (fit=${label.dataset.fit})`);
+          }
+        }
+        for (const word of words) if (!seen.has(word)) out.push(`${word}: não está em nenhum cartão`);
+        return out;
+      }, ['Balanceador', 'Monitoramento']);
+    await expect.poll(split, { message: 'enquadrar' }).toEqual([]);
+    await expect.poll(() => nameProblems(page), { message: 'enquadrar' }).toEqual([]);
+  });
+});

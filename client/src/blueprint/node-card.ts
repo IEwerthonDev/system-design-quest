@@ -196,13 +196,15 @@ function injectNodeCardStyles(): void {
     .sdq-node__socket svg { width: 26px; height: 26px; }
     .sdq-node__text { min-width: 0; display: grid; gap: 2px; }
     .sdq-node__name { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-    /* AD-128: nome em até 2 linhas equilibradas; hifeniza pelo lang; quebra no meio da palavra só se nada mais couber. */
+    /* AD-128: nome em até 2 linhas equilibradas, quebrando só entre palavras; palavra que não cabe sozinha transborda,
+       a medida desce a fonte e, no menor degrau (clip), ela quebra e a dica mostra o nome inteiro. */
     .sdq-node__label {
       min-width: 0; font: 700 18px/1.15 var(--g-font-body); color: var(--g-bone);
-      white-space: normal; text-wrap: balance; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: anywhere;
+      white-space: normal; text-wrap: balance; -webkit-hyphens: manual; hyphens: manual; overflow-wrap: normal; word-break: normal;
       display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
     }
     .sdq-node__label[data-fit="small"], .sdq-node__label[data-fit="clip"] { font-size: 15px; }
+    .sdq-node__label[data-fit="clip"] { overflow-wrap: anywhere; }
     .sdq-node__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     .sdq-node__sub {
       min-width: 0; margin-top: -1px; font: 500 13px/1.25 var(--g-font-body); color: var(--g-dust);
