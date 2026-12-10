@@ -2,7 +2,7 @@ import type { ArchitectureGraph } from '../../schema/architecture-graph';
 import type { Verdict } from '../../schema/judge';
 import type { MissionId } from '../../missions/types';
 import { MISSION_FIXTURES } from '../../missions/fichas';
-import { cache, e, kafka, limiter, sql, worker } from '../../missions/fichas/kit';
+import { cache, e, kafka, limiter, n, sql, worker } from '../../missions/fichas/kit';
 
 /**
  * Golden set of the judge (AD-131): drawings labelled by what a senior engineer expects, per mission.
@@ -39,6 +39,13 @@ const edit = (key: string, fn: (g: ArchitectureGraph) => void) => (): Architectu
 };
 const reversed = (g: ArchitectureGraph) => {
   g.edges = g.edges.map((x) => ({ ...x, id: `${x.id}-r`, from: x.to, to: x.from }));
+};
+
+/** D1 great with the order events published by an Outbox Relay reading the orders database (AD-138). */
+const withOutbox = (keepDirectPublish: boolean) => (g: ArchitectureGraph) => {
+  g.nodes.push(n('relay', 'outbox_relay', 2, undefined, 'Outbox Relay'));
+  g.edges.push(e('orders', 'relay'), e('relay', 'events'));
+  if (!keepDirectPublish) g.edges = g.edges.filter((x) => !(x.from === 'assign' && x.to === 'events'));
 };
 
 const PASS: GoldenExpectation = { verdicts: ['PASS'], band: [90, 100], sealed: true };
@@ -218,5 +225,15 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     id: 'd1/setas-invertidas', missionId: 'delivery-app', source: 'near', title: 'Ótimo com as setas invertidas',
     graph: edit('delivery-app/great', reversed),
     expect: { verdicts: ['FAIL'], band: [0, 45], sealed: false, mustInclude: ['NO_SINK'] },
+  },
+  {
+    id: 'd1/otimo-com-outbox', missionId: 'delivery-app', source: 'near', title: 'Ótimo com Outbox Relay: a atribuição só grava, o relay publica',
+    graph: edit('delivery-app/great', withOutbox(false)),
+    expect: PASS,
+  },
+  {
+    id: 'd1/dual-write-relay-de-enfeite', missionId: 'delivery-app', source: 'near', title: 'Relay no canvas, mas a atribuição ainda publica direto (dual write)',
+    graph: edit('delivery-app/great', withOutbox(true)),
+    expect: { ...PASS, mustInclude: ['DUAL_WRITE'] },
   },
 ];

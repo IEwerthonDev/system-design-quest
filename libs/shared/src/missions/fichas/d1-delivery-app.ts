@@ -420,6 +420,7 @@ export const D1_MISSION: Mission = {
     { text: t('Buscar proximidade com distância < 2 km na tabela inteira.', 'Searching proximity with distance < 2 km over the whole table.'), trap: { kind: 'all', of: [{ kind: 'reach', from: ['app_server', 'microservice'], to: ['sql_db', 'cache_redis'] }, { kind: 'not', of: { kind: 'config', type: 'cache_redis', field: 'geoIndex', cmp: 'eq', value: true } }] } },
     { text: t('Atribuição sem trava: duas caravanas no mesmo pedido.', 'Assignment without a lock: two caravans on one order.') },
     { text: t('Cobrar direto na chamada do app, sem ID e sem fila de erro.', 'Charging inside the app call, with no ID and no dead-letter queue.'), trap: { kind: 'all', of: [{ kind: 'has', type: ['app_server', 'microservice'] }, { kind: 'not', of: { kind: 'config', type: 'worker', field: 'dlq', cmp: 'eq', value: true, all: true } }] } },
+    { text: t('Gravar o pedido e publicar o evento em dois passos, sem Outbox Relay: se um falha, o evento some ou sai um evento fantasma.', 'Writing the order and publishing the event in two steps, with no Outbox Relay: if one fails, the event is lost or a ghost event goes out.') },
     { text: t('Um banco só para tudo.', 'One database for everything.'), trap: { kind: 'all', of: [{ kind: 'has', type: 'sql_db' }, { kind: 'not', of: { kind: 'distinct', type: 'sql_db', min: 2 } }] } },
     { text: t('Esquecer o cancelamento e o caravaneiro que some no meio da entrega.', 'Forgetting cancellation and the driver who vanishes mid-delivery.') },
   ],

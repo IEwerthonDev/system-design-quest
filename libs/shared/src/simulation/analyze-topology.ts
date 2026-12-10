@@ -247,6 +247,43 @@ function readReplicaWrites(graph: ArchitectureGraph): ArchitectureFinding[] {
   return out;
 }
 
+const MESSAGING_QUEUES: ReadonlySet<ComponentType> = new Set(['message_queue', 'kafka', 'pub_sub']);
+
+/**
+ * Dual write (AD-138): a service or worker that writes a database and publishes to a queue itself, in two
+ * steps. When one of them fails the event is lost or published for an order that never existed. A relay
+ * that reads the database (outbox / CDC) is the fix, so a service that only writes the database is fine.
+ */
+export function analyzeDualWrites(graph: ArchitectureGraph, evaluation: SimulationEvaluation): ArchitectureFinding[] {
+  if (graph.nodes.some((n) => !profileOf(n.type))) return [];
+  const ctx = buildFlowContext(graph);
+  const writes = (edgeId: string) => (evaluation.edgeRps[edgeId] ?? 0) > 0;
+  const out: ArchitectureFinding[] = [];
+  for (const node of graph.nodes) {
+    const role = roleOf(node);
+    if (role !== 'compute' && role !== 'consumer') continue;
+    const edges = forwardEdges(ctx, node.id);
+    const stores = edges.filter((e) => {
+      const t = ctx.nodes.get(e.to)!;
+      return (t.type === 'sql_db' || t.type === 'nosql_db') && acceptsWrites(t) && writes(e.id);
+    });
+    const queues = edges.filter((e) => MESSAGING_QUEUES.has(ctx.nodes.get(e.to)!.type) && writes(e.id));
+    if (stores.length === 0 || queues.length === 0) continue;
+    const db = ctx.nodes.get(stores[0]!.to)!;
+    const queue = ctx.nodes.get(queues[0]!.to)!;
+    out.push(
+      finding(
+        'DUAL_WRITE',
+        'minor',
+        [node.id, ...queues.map((e) => e.to)],
+        `${nameOf(node)} grava em ${nameOf(db)} e publica em ${nameOf(queue)} em dois passos: se um falhar, o evento some ou sai um evento de algo que não foi gravado.`,
+        `${nameOf(node)} writes ${nameOf(db)} and publishes to ${nameOf(queue)} in two steps: if one fails, the event is lost or an event goes out for something never stored.`,
+      ),
+    );
+  }
+  return out;
+}
+
 /**
  * Deterministic topology / workload findings (AD-031). Educational rules, not CAP simulation.
  */
@@ -485,6 +522,7 @@ export function analyzeTopology(
     );
   }
 
+  findings.push(...analyzeDualWrites(normalized, evalResult));
   findings.push(...analyzePaths(normalized));
 
   // Deduplicate by code+nodeIds

@@ -231,6 +231,10 @@ export const FINDING_TEXTS: Readonly<Record<FindingCode, BilingualText>> = {
     { title: 'Escrita mandada para réplica só de leitura', why: 'Réplica copia o primário e não aceita escrita: 100\u00a0% das escritas desse serviço falham.', fix: 'Ligue o serviço a um primário (leitura e escrita) e deixe a réplica para leituras.' },
     { title: 'Writes sent to a read-only replica', why: 'A replica copies the primary and accepts no writes: 100% of this service\'s writes fail.', fix: 'Connect the service to a primary (read-write) and keep the replica for reads.' },
   ),
+  DUAL_WRITE: tx(
+    { title: 'Grava no banco e publica na fila em dois passos', why: 'São 2 operações sem transação comum: se a fila cai depois do commit, o evento some; se o banco falha depois da publicação, sai um evento de um pedido que não existe.', fix: 'O serviço grava o pedido e o evento na mesma transação; um Outbox Relay lê o banco e publica na fila.' },
+    { title: 'Writes the database and publishes to the queue in two steps', why: 'They are 2 operations with no shared transaction: if the queue fails after the commit the event is lost; if the database fails after publishing, an event goes out for an order that does not exist.', fix: 'The service writes the order and the event in the same transaction; an Outbox Relay reads the database and publishes to the queue.' },
+  ),
 };
 
 /** What each expected piece is for, said to the player when it is missing (AD-133). */
@@ -251,6 +255,7 @@ export const COMPONENT_PURPOSE: Readonly<Record<string, Record<Locale, string>>>
   kafka: { 'pt-BR': 'guarda o fluxo de eventos em ordem, por partição', en: 'keeps the event stream in order, per partition' },
   pub_sub: { 'pt-BR': 'entrega uma mensagem a todos os inscritos', en: 'delivers one message to every subscriber' },
   worker: { 'pt-BR': 'consome a fila fora da requisição', en: 'consumes the queue outside the request' },
+  outbox_relay: { 'pt-BR': 'publica na fila o que o banco gravou, sem dual write', en: 'publishes to the queue what the database stored, with no dual write' },
   websocket_gateway: { 'pt-BR': 'mantém conexões abertas para empurrar mensagens', en: 'keeps connections open to push messages' },
   rate_limiter: { 'pt-BR': 'corta o excesso de cada cliente com 429', en: 'cuts each client\'s excess with a 429' },
   search_engine: { 'pt-BR': 'busca por texto e proximidade', en: 'searches by text and proximity' },

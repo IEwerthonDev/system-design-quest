@@ -10,13 +10,15 @@ import type {
   StructuralPathRule,
 } from '../schema/problem';
 import type { ComponentType } from '../schema/component-types';
-import { checkPredicate } from '../missions/evaluate-mission';
+import { checkPredicate, withMissionWorkload } from '../missions/evaluate-mission';
 import { getMission } from '../missions/fichas';
 import type { MissionWorkload, Predicate } from '../missions/types';
 import { isCoreRealismProblem } from '../problems/structural-depth';
 import { componentDisplayName } from '../catalog/component-catalog';
 import { evaluateCostBudget, type CostBudgetReport } from './evaluate-cost-budget';
-import { analyzePaths } from '../simulation/analyze-topology';
+import { analyzeDualWrites, analyzePaths } from '../simulation/analyze-topology';
+import { evaluateSimulation } from '../simulation/evaluate-simulation';
+import { profileOf } from '../simulation/component-profiles';
 import { componentPurpose, findingText, ruleText } from './finding-texts';
 import { evaluateMissionGoals, scoreWithGoals, type MissionGoalsReport } from './mission-goals';
 
@@ -475,6 +477,13 @@ export function evaluateStructuralRubric(input: EvaluateStructuralRubricInput): 
     if (f.severity === 'blocker') blockers.push(item);
     else majors.push(item);
     if (!codes.includes(f.code)) codes.push(f.code);
+  }
+
+  // AD-138: dual write is a minor finding — named in the codes, never a point off the score.
+  if (graphNonEmpty && graph.nodes.every((n) => profileOf(n.type))) {
+    const workload = getMission(problem.id)?.workload;
+    const loaded = workload ? withMissionWorkload(graph, workload) : graph;
+    if (analyzeDualWrites(loaded, evaluateSimulation(loaded)).length > 0) codes.push('DUAL_WRITE');
   }
 
   const checklistBlockers = blockers.length + (goals ? missingCount : 0);

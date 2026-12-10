@@ -109,7 +109,7 @@ export { findHeadroom } from './simulation/headroom';
 export type { Headroom } from './simulation/headroom';
 export { HEALTH_STRAIN_FROM, healthTone, nodeHealth } from './simulation/node-health';
 export type { HealthTone, NodeStrain } from './simulation/node-health';
-export { analyzePaths, analyzeTopology } from './simulation/analyze-topology';
+export { analyzeDualWrites, analyzePaths, analyzeTopology } from './simulation/analyze-topology';
 export {
   getChaosEvent,
   listChaosEvents,

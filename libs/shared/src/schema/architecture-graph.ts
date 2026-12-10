@@ -307,7 +307,9 @@ export type FindingCode =
   /** The clients reach no storage at all: nothing is ever kept or answered from data (AD-130). */
   | 'NO_SINK'
   /** A service whose only databases are read-only replicas: every write it gets fails (AD-130). */
-  | 'WRITE_TO_READ_REPLICA';
+  | 'WRITE_TO_READ_REPLICA'
+  /** A service writes the database and publishes to a queue in two separate steps (AD-138). */
+  | 'DUAL_WRITE';
 
 export type FindingSeverity = 'blocker' | 'major' | 'minor';
 
