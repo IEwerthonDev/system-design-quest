@@ -50,6 +50,7 @@ import {
 } from '@sdq/shared';
 import { isLongLabel } from './label-parts';
 import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
+import { runeBlurb } from '../runes/blurbs';
 import { t } from '../i18n/t';
 
 export interface ConfigPopoverCallbacks {
@@ -1195,7 +1196,7 @@ export function mountConfigPopover(
 
     const desc = document.createElement('p');
     desc.className = 'sdq-config-popover__desc';
-    desc.textContent = meta.description;
+    desc.textContent = runeBlurb(node.type, getLocale()).description;
 
     root.append(header, desc);
 

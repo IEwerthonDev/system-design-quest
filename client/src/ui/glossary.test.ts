@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { TIER_1_TYPES, URL_SHORTENER_ID, V2_MISSION_IDS } from '@sdq/shared';
+import { getComponentsForTier, TIER_1_TYPES, URL_SHORTENER_ID, V2_MISSION_IDS } from '@sdq/shared';
 import { missionGlossary } from '../glossary/glossary-terms';
 import {
   bindComponentTooltip,
@@ -22,6 +22,39 @@ describe('glossary helpers', () => {
       description: expect.stringContaining('Distribui requisições'),
       whenToUse: expect.stringContaining('tráfego'),
     });
+  });
+
+  it('every rune has description and whenToUse in PT and EN, filled and different (AD-024)', () => {
+    for (const { type } of getComponentsForTier(2)) {
+      const pt = getComponentTooltip(type, 'pt-BR');
+      const en = getComponentTooltip(type, 'en');
+      for (const text of [pt.description, pt.whenToUse, en.description, en.whenToUse]) expect(text.trim(), type).not.toBe('');
+      expect(en.description, type).not.toBe(pt.description);
+      expect(en.whenToUse, type).not.toBe(pt.whenToUse);
+    }
+  });
+
+  it('the palette tooltip follows the current language and shows no PT text in EN', async () => {
+    const { setLocale } = await import('../i18n/locale');
+    const item = document.createElement('button');
+    document.body.append(item);
+    const unbind = bindComponentTooltip(item, 'load_balancer');
+    const pt = getComponentTooltip('load_balancer', 'pt-BR');
+    try {
+      setLocale('en');
+      item.dispatchEvent(new Event('mouseenter'));
+      const tip = document.querySelector('[data-testid="component-tooltip-description"]')!.parentElement!;
+      expect(tip.textContent).toContain(getComponentTooltip('load_balancer', 'en').description);
+      expect(tip.textContent).not.toContain(pt.description);
+      expect(tip.textContent).not.toContain(pt.whenToUse);
+      setLocale('pt-BR');
+      item.dispatchEvent(new Event('mouseenter'));
+      expect(document.querySelector('[data-testid="component-tooltip-description"]')!.textContent).toBe(pt.description);
+    } finally {
+      setLocale('pt-BR');
+      unbind();
+      item.remove();
+    }
   });
 
   it('keeps component descriptions to at most two sentences for tier-1 catalog', () => {

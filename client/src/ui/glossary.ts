@@ -1,6 +1,7 @@
 import { CATEGORY_RARITY, getComponentMeta, getProblem, localizeProblem, type ComponentType, type RuneRarity } from '@sdq/shared';
 import { missionGlossary } from '../glossary/glossary-terms';
 import { readLinks } from '../runes/read-links';
+import { runeBlurb } from '../runes/blurbs';
 import { getLocale, type Locale } from '../i18n/locale';
 import { t } from '../i18n/t';
 
@@ -35,12 +36,12 @@ export function countSentences(text: string): number {
   return trimmed.split(/[.!?]+/).filter((part) => part.trim().length > 0).length;
 }
 
-export function getComponentTooltip(type: ComponentType): TooltipContent {
-  const meta = getComponentMeta(type);
+export function getComponentTooltip(type: ComponentType, locale: Locale = getLocale()): TooltipContent {
+  const blurb = runeBlurb(type, locale);
   return {
-    name: meta.label,
-    description: meta.description,
-    whenToUse: meta.whenToUse,
+    name: getComponentMeta(type).label,
+    description: blurb.description,
+    whenToUse: blurb.whenToUse,
   };
 }
 
@@ -406,14 +407,13 @@ function positionTooltip(tooltip: HTMLElement, anchor: HTMLElement): void {
 
 export function bindComponentTooltip(item: HTMLElement, type: ComponentType): () => void {
   injectGlossaryStyles(document.head);
-  const content = getComponentTooltip(type);
   const tooltipId = `sdq-component-tooltip-${type}`;
   item.setAttribute('aria-describedby', tooltipId);
 
   const show = (): void => {
     const tooltip = getSharedTooltip();
     tooltip.id = tooltipId;
-    renderTooltipContent(tooltip, content, CATEGORY_RARITY[getComponentMeta(type).category]);
+    renderTooltipContent(tooltip, getComponentTooltip(type), CATEGORY_RARITY[getComponentMeta(type).category]);
     positionTooltip(tooltip, item);
     tooltip.hidden = false;
     item.classList.add('sdq-palette__item--tooltip-active');

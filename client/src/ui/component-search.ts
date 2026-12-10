@@ -1,6 +1,7 @@
 import type { ComponentCategory, ComponentType, ComponentTypeMeta } from '@sdq/shared';
 import type { Locale } from '../i18n/locale';
 import { t } from '../i18n/t';
+import { runeBlurb } from '../runes/blurbs';
 
 interface UseEntry {
   /** Short phrase shown under a search result ("cache na borda"). */
@@ -79,7 +80,8 @@ export function searchComponents(
       [uses?.['pt-BR'].use, uses?.en.use, ...(uses?.['pt-BR'].words ?? []), ...(uses?.en.words ?? [])].join(' '),
     );
     const school = normalizeSearch(`${t(`category.${meta.category}`, 'pt-BR')} ${t(`category.${meta.category}`, 'en')}`);
-    const prose = normalizeSearch(`${meta.description ?? ''} ${meta.whenToUse ?? ''}`);
+    const en = runeBlurb(meta.type, 'en');
+    const prose = normalizeSearch(`${meta.description ?? ''} ${meta.whenToUse ?? ''} ${en.description} ${en.whenToUse}`);
     let score = 0;
     for (const word of words) {
       if (name.startsWith(word) || name.split(/\s+/).some((w) => w.startsWith(word))) score += 8;
