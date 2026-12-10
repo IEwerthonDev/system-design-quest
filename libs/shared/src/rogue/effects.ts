@@ -10,6 +10,7 @@ import {
 } from '../resilience/chaos-modifiers';
 import type { ArchitectureGraph, ComponentConfig, ComponentNode, SimulationSettings } from '../schema/architecture-graph';
 import { resolveIngressRps, withHitRate } from '../schema/normalize-graph';
+import { withBreakerRetryLimits } from '../simulation/circuit-breaker';
 import { effectiveShards } from '../simulation/node-capacity';
 import { roleOf } from '../simulation/traffic-flow';
 import { getCurse, type CurseDef, type CurseId, type Tier } from './curses';
@@ -39,7 +40,6 @@ export interface SloSpec {
   p99Ms: number;
 }
 
-const BREAKER_RETRY_BUDGET_PCT = 10;
 const RECONNECT_LOSS = 0.6;
 const RECONNECT_LOSS_PACED = 0.1;
 const REPLICA_LAG_SHARE: readonly [number, number, number] = [0.1, 0.25, 0.5];
@@ -328,7 +328,7 @@ export function curseChaos(g: ArchitectureGraph, inst: CurseInstance, relics: Re
 export function applyRelicTransform(g: ArchitectureGraph, relics: ReadonlySet<RelicId>): ArchitectureGraph {
   for (const n of g.nodes) {
     if (relics.has('circuit_breaker') && n.config?.kind === 'api_gateway') {
-      n.config = { ...n.config, retryMax: Math.min(1, n.config.retryMax), retryBudgetPct: Math.min(BREAKER_RETRY_BUDGET_PCT, n.config.retryBudgetPct ?? BREAKER_RETRY_BUDGET_PCT) };
+      n.config = withBreakerRetryLimits(n.config);
     }
     if (relics.has('dlq_talisman') && n.config?.kind === 'worker') n.config = { ...n.config, dlq: true };
   }

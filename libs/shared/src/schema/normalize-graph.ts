@@ -530,6 +530,7 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
       timeoutMs: clamp(Math.round(raw.timeoutMs), 50, 120_000),
       retryMax: clamp(Math.round(raw.retryMax), 0, 10),
       retryBudgetPct: clamp(Math.round(typeof raw.retryBudgetPct === 'number' && Number.isFinite(raw.retryBudgetPct) ? raw.retryBudgetPct : DEFAULT_RETRY_BUDGET_PCT), 0, MAX_RETRY_BUDGET_PCT),
+      ...(raw.circuitBreaker === true ? { circuitBreaker: true } : {}),
     };
   }
 

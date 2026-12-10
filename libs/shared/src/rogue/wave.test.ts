@@ -3,7 +3,7 @@ import type { ActiveCurse } from './effects';
 import { loadAt, ROGUE_RULES_V3 as R } from './rules';
 import { budgetDamage, costDamage, finalScore, p99Damage, roundPoints, waveDamage } from './score';
 import { ROGUE_START_GRAPH } from './run';
-import { CACHED, START } from './test-graphs';
+import { CACHED, drawing, START } from './test-graphs';
 import { runWave, strikeStart, type WaveState } from './wave';
 
 function state(round: number, curses: ActiveCurse[] = [], extra: Partial<WaveState> = {}): WaveState {
@@ -120,3 +120,19 @@ describe('damage and points (spec §5.5/5.6 with BALANCEAMENTO §6)', () => {
     expect(finalScore(1001, 'broken', R)).toBe(250);
   });
 });
+
+describe('the gateway circuit breaker option leaves the Ultimatum as ruleset v3 had it (AD-083, AD-139)', () => {
+  const gated = (circuitBreaker?: boolean) =>
+    drawing(
+      [['client', 'client_web'], ['gw', 'api_gateway', 1, { kind: 'api_gateway', retryMax: 3, retryBudgetPct: 300, ...(circuitBreaker === undefined ? {} : { circuitBreaker }) }], ['app', 'app_server', 2], ['sql', 'sql_db', 1, { kind: 'sql_db', replicationFactor: 2 }]],
+      ['client>gw', 'gw>app', 'app>sql'],
+    );
+
+  it('a wave with retry storm and a slow app gives the same result with the breaker on, off or absent', () => {
+    const s = state(6, [{ curseId: 'retry_storm', tier: 2, targetNodeId: null, since: 3 }, { curseId: 'zombie_instance', tier: 2, targetNodeId: 'app', since: 5 }]);
+    const absent = runWave(gated(), s, R);
+    expect(runWave(gated(true), s, R)).toEqual(absent);
+    expect(runWave(gated(false), s, R)).toEqual(absent);
+  });
+});
+

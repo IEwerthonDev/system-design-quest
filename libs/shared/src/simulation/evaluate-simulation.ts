@@ -18,6 +18,7 @@ import { CELEBRITY_WINDOW_SECONDS } from '../resilience/mission-events';
 import { profileOf, SECONDS_PER_MONTH } from './component-profiles';
 import { unitMonthlyCostUsd } from './node-cost';
 import { massOf, meanOf, mixture, percentileOf, type LatencyDistribution } from './latency-distribution';
+import { applyGatewayBreakers } from './circuit-breaker';
 import { attemptsPerRequest, createPathEvaluator, nodeOwnMeanMs, RETRY_ATTEMPTS_TOLERANCE } from './request-paths';
 import { consumerParallelism, forwardEdges, propagate, roleOf, shedsExcessPerKey, type FlowContext, type FlowResult, type NodeFlow } from './traffic-flow';
 
@@ -308,7 +309,7 @@ function latencyOf(dist: LatencyDistribution): PathLatency {
 export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContext | ChaosEffects | null): SimulationEvaluation {
   const baseNormalized = normalizeGraph(graph);
   const effects = chaos && baseNormalized.nodes.length > 0 ? (isResolvedEffects(chaos) ? chaos : resolveChaosEffects(baseNormalized, chaos)) : null;
-  const normalized = normalizeGraph(effects ? applyChaosToGraph(baseNormalized, effects) : baseNormalized);
+  const normalized = applyGatewayBreakers(normalizeGraph(effects ? applyChaosToGraph(baseNormalized, effects) : baseNormalized));
   const sim = normalized.simulation as SimulationSettings;
   const ingress = ingressSplit(sim);
   const growth = hasAbsoluteWorkload(sim) && sim.growthFactor && sim.growthFactor > 1 ? sim.growthFactor : 1;

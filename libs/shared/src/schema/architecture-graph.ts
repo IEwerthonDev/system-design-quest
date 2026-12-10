@@ -133,6 +133,8 @@ export interface ApiGatewayConfig {
   retryMax: number;
   /** Retry budget: extra attempts allowed, in percent of the original traffic. Default 20 via normalize. */
   retryBudgetPct?: number;
+  /** Circuit breaker: fails fast, at most 1 retry within a 10 % budget. Absent = off. */
+  circuitBreaker?: boolean;
 }
 
 export type StorageClass = 'hot' | 'cold';
