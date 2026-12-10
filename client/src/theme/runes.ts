@@ -1,6 +1,7 @@
-// UI glyphs from docs/design/tools/runes.py; component and school runes from runas v2 (./runes-v2). Original geometry, no third-party marks.
+// UI glyphs from docs/design/tools/runes.py; component and school runes from runas v2 (@sdq/shared runes/runes-v2). Original geometry, no third-party marks.
 import type { ComponentCategory, ComponentType } from '@sdq/shared';
-import { RUNES_V2 } from './runes-v2';
+// Caminho relativo (como runes/blurbs.ts): este módulo também roda dentro do vite.config, onde o alias não existe.
+import { BRAND_SPIRAL, RUNES_V2 } from '../../../libs/shared/src/runes/runes-v2';
 
 const GLYPHS: Readonly<Record<string, string>> = {
   'ui-close': "<path d=\"M6 6l12 12M18 6L6 18\"/>",
@@ -24,7 +25,7 @@ const GLYPHS: Readonly<Record<string, string>> = {
   'ui-sage': "<path d=\"M12 3 4 7l8 4 8-4Z\"/><path d=\"M7 9v5c0 1.5 2.2 3 5 3s5-1.5 5-3V9M20 7v6\"/>",
   'ui-scales': "<path d=\"M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a2.5 2.5 0 0 0 5 0ZM19 7l-2.5 6a2.5 2.5 0 0 0 5 0Z\"/>",
   'ui-seal': "<path d=\"M12 2.5l2.2 1.6 2.7-.2.9 2.6 2.3 1.4-.6 2.6 1 2.5-2 1.8-.3 2.7-2.6.6-1.6 2.2-2.5-1-2.5 1-1.6-2.2-2.6-.6-.3-2.7-2-1.8 1-2.5-.6-2.6 2.3-1.4.9-2.6 2.7.2Z\"/><path d=\"m8.6 12.2 2.3 2.3 4.6-4.8\"/>",
-  'ui-spiral': "<path d=\"M12 12a1 1 0 0 1 1 1 2 2 0 0 1-2 2 3 3 0 0 1-3-3 5 5 0 0 1 5-5 8 8 0 0 1 8 8\"/>",
+  'ui-spiral': BRAND_SPIRAL,
   'ui-versions': "<rect x=\"3.5\" y=\"6\" width=\"11\" height=\"13\" rx=\"1\"/><path d=\"M8 3.5h11.5a1 1 0 0 1 1 1V16\"/>",
   'ui-compare': "<path d=\"M12 3v18M4 7h5v10H4ZM15 5h5v14h-5Z\"/>",
   'ui-scroll': "<path d=\"M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2Z\"/><path d=\"M9 9h7M9 12h7M9 15h4\"/>",

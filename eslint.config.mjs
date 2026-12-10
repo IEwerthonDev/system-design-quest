@@ -71,9 +71,9 @@ const boundaries = (allow) => ({
 const moduleBoundaries = [
   { files: ['**/*.ts', '**/*.mts', '**/*.js', '**/*.mjs'], rules: boundaries([]) },
   {
-    // As fichas de runa são pré-renderizadas pelo client/vite.config.ts, que carrega o TS sem o
-    // alias @sdq/shared: elas importam libs/shared/src pelo caminho (continua sendo shared).
-    files: ['client/src/runes/**/*.ts'],
+    // As fichas de runa (e os glifos de theme/runes.ts que elas desenham) são pré-renderizadas pelo
+    // client/vite.config.ts, que carrega o TS sem o alias @sdq/shared: importam libs/shared/src pelo caminho.
+    files: ['client/src/runes/**/*.ts', 'client/src/theme/runes.ts'],
     rules: boundaries(['../../../libs/shared/src/**']),
   },
 ];

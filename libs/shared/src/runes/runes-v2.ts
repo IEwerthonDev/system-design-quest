@@ -1,4 +1,5 @@
 // Generated from docs/design/marca/runas-v2/simples (docs/design/tools/runas_v2.py). Original geometry, no third-party marks.
+// Fonte única das runas: o client (theme/runes.ts) e a prévia do link no servidor (share/card-svg.ts) leem daqui.
 export const RUNES_V2: Readonly<Record<string, string>> = {
   'rune-client_web': "<path d=\"M5 4.5h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2Z M3 9h18 M7 13h10 M7 16h6\"/><circle cx=\"6\" cy=\"6.75\" r=\"1\" fill=\"currentColor\" stroke=\"none\" style=\"fill:var(--rune-node,currentColor)\"/>",
   'rune-client_mobile': "<path d=\"M9 2.5h6a2.5 2.5 0 0 1 2.5 2.5v14a2.5 2.5 0 0 1-2.5 2.5H9A2.5 2.5 0 0 1 6.5 19V5A2.5 2.5 0 0 1 9 2.5Z M10.5 5.25h3\"/><circle cx=\"12\" cy=\"18.25\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\" style=\"fill:var(--rune-node,currentColor)\"/>",
@@ -40,3 +41,6 @@ export const RUNES_V2: Readonly<Record<string, string>> = {
   'school-observability': "<path d=\"M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z\"/><circle cx=\"12\" cy=\"12\" r=\"1.2\" fill=\"currentColor\" stroke=\"none\" style=\"fill:var(--rune-node,currentColor)\"/>",
   'school-security': "<path d=\"M12 2.75 19.5 5.5v6c0 4.6-3.2 7.9-7.5 9.75C7.7 19.4 4.5 16.1 4.5 11.5v-6Z M12 13.25v3\"/><circle cx=\"12\" cy=\"10.75\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\" style=\"fill:var(--rune-node,currentColor)\"/>",
 };
+
+/** Espiral áurea da marca (DESIGN.md §A.5, motivo-assinatura): mesma grade 24 das runas, só traço. */
+export const BRAND_SPIRAL = "<path d=\"M12 12a1 1 0 0 1 1 1 2 2 0 0 1-2 2 3 3 0 0 1-3-3 5 5 0 0 1 5-5 8 8 0 0 1 8 8\"/>";
