@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Convite "me segue no X" (AD-127): no máximo uma vez por dia de calendário, nunca mais depois de Seguir; 4 s depois
- * de carregar (8 s na página compartilhada), nunca por cima do tour ou de uma onda do Ultimato. Os outros e2e rodam
+ * de carregar (8 s na página compartilhada), nunca por cima do tour ou de uma onda do Ultimato. O convite carrega
+ * depois do `load`, então cada teste espera o estado publicado (`booted`) antes de adiantar o relógio. Os outros e2e rodam
  * com `VITE_FOLLOW_X=off`; aqui a chave `sdq-follow-x-e2e=on` liga o convite. O tempo é o relógio do Playwright.
  */
 const DAY1 = new Date(2026, 11, 9, 10, 0, 0);
@@ -29,6 +30,8 @@ const design = {
 
 const followX = (page: Page) => page.evaluate(() => window.__GAME_STATE__?.followX ?? null);
 const modal = (page: Page) => page.getByTestId('follow-x-modal');
+/** O convite carrega depois do `load` (import dinâmico): só adiante o relógio quando ele já publicou o estado. */
+const booted = (page: Page) => expect.poll(() => followX(page)).not.toBeNull();
 
 async function setup(page: Page, at = DAY1): Promise<void> {
   await page.clock.install({ time: at });
@@ -70,6 +73,7 @@ test('aparece 4 s depois de carregar, uma vez por dia; Esc fecha e devolve o foc
 
   // mesmo dia, depois de recarregar: não volta
   await page.reload();
+  await booted(page);
   await page.clock.runFor(10_000);
   await expect(modal(page)).toHaveCount(0);
   expect(await followX(page)).toEqual({ open: false, reason: 'shown-today' });
@@ -77,6 +81,7 @@ test('aparece 4 s depois de carregar, uma vez por dia; Esc fecha e devolve o foc
   // dia seguinte: volta
   await page.clock.setSystemTime(DAY2);
   await page.reload();
+  await booted(page);
   await page.clock.runFor(4500);
   await expect(modal(page)).toBeVisible();
   expect(await followX(page)).toEqual({ open: true, reason: 'new-day' });
@@ -85,6 +90,7 @@ test('aparece 4 s depois de carregar, uma vez por dia; Esc fecha e devolve o foc
 test('clicar fora e no × fecham; depois de Seguir (nova aba) nunca mais aparece', { tag: '@smoke' }, async ({ page }) => {
   await setup(page);
   await page.goto('/en');
+  await booted(page);
   await page.clock.runFor(4500);
   await expect(modal(page)).toBeVisible();
   await expect(modal(page)).toContainText('Follow @Sr_Ewerth0n on X');
@@ -93,6 +99,7 @@ test('clicar fora e no × fecham; depois de Seguir (nova aba) nunca mais aparece
 
   await page.clock.setSystemTime(DAY2);
   await page.reload();
+  await booted(page);
   await page.clock.runFor(4500);
   await expect(modal(page)).toBeVisible();
   const close = (await page.getByTestId('follow-x-close').boundingBox())!;
@@ -103,6 +110,7 @@ test('clicar fora e no × fecham; depois de Seguir (nova aba) nunca mais aparece
 
   await page.clock.setSystemTime(new Date(2026, 11, 11, 9));
   await page.reload();
+  await booted(page);
   await page.clock.runFor(4500);
   await expect(modal(page)).toBeVisible();
   const popup = page.waitForEvent('popup');
@@ -116,6 +124,7 @@ test('clicar fora e no × fecham; depois de Seguir (nova aba) nunca mais aparece
   for (const day of [new Date(2026, 11, 12, 9), new Date(2027, 2, 1, 9)]) {
     await page.clock.setSystemTime(day);
     await page.reload();
+    await booted(page);
     await page.clock.runFor(10_000);
     await expect(modal(page)).toHaveCount(0);
     expect(await followX(page)).toEqual({ open: false, reason: 'followed' });
@@ -126,6 +135,7 @@ test('na página compartilhada só depois de 8 s; com o tour aberto espera ele f
   await setup(page);
   await page.route('**/api/share?slug=*', (route) => route.fulfill({ json: { slug: SLUG, design } }));
   await page.goto(`/play?d=${SLUG}`);
+  await booted(page);
   await expect(page.getByTestId('shared-view')).toBeVisible();
   await page.clock.runFor(5000);
   await expect(modal(page)).toHaveCount(0);
@@ -137,6 +147,7 @@ test('na página compartilhada só depois de 8 s; com o tour aberto espera ele f
   // outro dia: o tour aberto segura o convite até fechar
   await page.clock.setSystemTime(DAY2);
   await page.reload();
+  await booted(page);
   await expect(page.getByTestId('shared-view')).toBeVisible();
   await page.getByTestId('shared-tour').click();
   await expect(page.getByTestId('note-reader')).toBeVisible();
@@ -155,6 +166,7 @@ test('não abre durante uma onda do Ultimato', async ({ page }) => {
     window.localStorage.setItem('sdq-e2e-wave-ms', '24000');
   });
   await page.goto('/play?ultimato=123');
+  await booted(page);
   test.skip(!(await page.getByTestId('rogue-hud').waitFor({ timeout: 10_000 }).then(() => true, () => false)), 'Ultimato desligado neste build (VITE_ULTIMATUM_ENABLED)');
   expect((await followX(page))?.open).toBe(false);
   await page.getByTestId('rogue-start-wave').click();
@@ -177,6 +189,7 @@ for (const { width, height, touch } of [
     test('modal inteiro na tela, sem rolagem lateral e botões ≥ 44 px', async ({ page }) => {
       await setup(page);
       await page.goto('/');
+      await booted(page);
       await page.clock.runFor(4500);
       await expect(modal(page)).toBeVisible();
       await noHorizontalScroll(page);
