@@ -84,7 +84,7 @@ export class MissionContext {
   private readonly flowEdges = new Map<FlowRef, Set<string>>();
 
   constructor(
-    readonly mission: Pick<Mission, 'workload'>,
+    readonly mission: Pick<Mission, 'workload'> & { id?: string },
     readonly graph: ArchitectureGraph,
   ) {}
 
@@ -111,7 +111,7 @@ export class MissionContext {
       chaos,
       supported,
       evaluation: () => (evaluation ??= evaluateSimulation(graph, chaos)),
-      topology: () => (topology ??= analyzeTopology(graph, data.evaluation())),
+      topology: () => (topology ??= analyzeTopology(graph, data.evaluation(), { problemId: this.mission.id })),
       headroom: () =>
         headroom === undefined ? (headroom = headroomAtMissionLoad(this.graph, this.mission.workload, s.multiplier)) : headroom,
     };
@@ -383,6 +383,6 @@ export function evaluateMission(mission: Mission, graph: ArchitectureGraph, loca
 }
 
 /** One predicate against a drawing at a mission load; handy for follow-up questions and tests. */
-export function checkPredicate(workload: MissionWorkload, graph: ArchitectureGraph, predicate: Predicate): PredicateResult {
-  return new MissionContext({ workload }, normalizeGraph(graph)).check(predicate);
+export function checkPredicate(workload: MissionWorkload, graph: ArchitectureGraph, predicate: Predicate, missionId?: string): PredicateResult {
+  return new MissionContext({ workload, id: missionId }, normalizeGraph(graph)).check(predicate);
 }

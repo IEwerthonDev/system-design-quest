@@ -1,4 +1,5 @@
 import type { ComponentType } from '../schema/component-types';
+import { SANDBOX_PROBLEM_ID } from '../schema/normalize-graph';
 import type { MissionId } from './types';
 
 /**
@@ -37,6 +38,17 @@ export function unlockedRunes(missionId: string, sealed: (id: MissionId) => bool
   const sealedReach = TRACK.reduce((reach, id, i) => (sealed(id) ? i : reach), -1);
   const reach = Math.max(TRACK.indexOf(missionId), sealedReach);
   return new Set(TRACK.slice(0, reach + 1).flatMap((id) => MISSION_RUNES[id]));
+}
+
+/**
+ * Whether a drawing judged for `problemId` may already have this rune: no problem (Ultimato, mentor without
+ * context) and the Laboratório have every rune; a track mission has the runes open up to it; an archived
+ * problem has none of the runes the track introduces later than F1.
+ */
+export function runeAvailableIn(type: ComponentType, problemId?: string): boolean {
+  if (problemId === undefined || problemId === SANDBOX_PROBLEM_ID) return true;
+  const open = unlockedRunes(problemId);
+  return open ? open.has(type) : MISSION_RUNES['url-shortener'].includes(type);
 }
 
 /** Runes this mission introduces to a player who has not gone past it; empty for the first mission. */

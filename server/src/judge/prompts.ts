@@ -11,6 +11,7 @@ import {
   MISSION_FIXTURES,
   normalizeGraph,
   requirementKey,
+  SANDBOX_PROBLEM_ID,
   sloFromRequirements,
   withMissionWorkload,
 } from '@sdq/shared';
@@ -138,7 +139,7 @@ export function formatEngineContext(problem: Problem, input: JudgeInput, report?
   const locale = resolveJudgeLocale(input);
   const mission = input.mode === 'sandbox' ? undefined : getMission(problem.id);
   const graph = mission ? withMissionWorkload(input.graph, mission.workload) : normalizeGraph(input.graph);
-  const findings = graph.nodes.length > 0 ? analyzeTopology(graph) : [];
+  const findings = graph.nodes.length > 0 ? analyzeTopology(graph, undefined, { problemId: input.mode === 'sandbox' ? SANDBOX_PROBLEM_ID : problem.id }) : [];
   const findingLines = findings.length
     ? findings.slice(0, 20).map((f) => `- ${f.severity.toUpperCase()} ${f.code}: ${quoteUntrusted(locale === 'en' ? f.reasonEn : f.reasonPt, 400)}`)
     : ['- (no findings)'];

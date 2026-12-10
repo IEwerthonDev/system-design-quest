@@ -810,7 +810,7 @@ export function mountPhaseNavigation(
   const refreshFindings = (): void => {
     const g = getGraph();
     // Always evaluate topology (structural + pressure) so Study Mode mentor works without Start.
-    latestFindings = analyzeTopology(g);
+    latestFindings = analyzeTopology(g, undefined, { problemId: problem.id });
     findingsPanel.sync(latestFindings);
     const layout = canvasLayoutRef.current;
     if (layout) {
@@ -1223,7 +1223,7 @@ export function mountPhaseNavigation(
         eventId: state.scenario.eventId,
         targetLabel: state.scenario.targetLabel,
         targetType: target?.type ?? null,
-        findingCodes: analyzeTopology(getGraph()).map((f) => f.code),
+        findingCodes: analyzeTopology(getGraph(), undefined, { problemId: problem.id }).map((f) => f.code),
       },
       onReview: mentorPanel
         ? (draft) =>
@@ -2350,7 +2350,7 @@ export function mountPhaseNavigation(
           result: judgeResult,
           mode: judgedMode,
           elapsedMs: active ? getElapsedMs(active, now) : undefined,
-          findings: analyzeTopology(getGraph()),
+          findings: analyzeTopology(getGraph(), undefined, { problemId: problem.id }),
           locale: getLocale(),
           goals: mission ? submissionGoals(mission, getGraph()) : null,
           at: new Date(now()).toISOString(),

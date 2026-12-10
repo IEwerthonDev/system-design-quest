@@ -3,6 +3,8 @@ import type { ArchitectureGraph, ComponentNode } from '../schema/architecture-gr
 import type { ComponentType } from '../schema/component-types';
 import { evaluateStructuralRubric } from '../judge/evaluate-structural-rubric';
 import { MISSION_FIXTURES } from '../missions/fichas';
+import { runeAvailableIn } from '../missions/rune-unlocks';
+import { SANDBOX_PROBLEM_ID } from '../schema/normalize-graph';
 import { getProblem } from '../problems';
 import { analyzeTopology } from './analyze-topology';
 
@@ -59,5 +61,30 @@ describe('DUAL_WRITE (AD-138)', () => {
     expect(outbox.codes).not.toContain('DUAL_WRITE');
     expect(dual.scoreBeforeBudget).toBe(outbox.scoreBeforeBudget);
     expect([...dual.blockers, ...dual.majors].map((i) => i.code)).not.toContain('DUAL_WRITE');
+  });
+
+  describe('só onde o jogador já tem o Outbox Relay', () => {
+    it('a runa está aberta na D1, no Laboratório e sem problema; fechada antes da D1 e nos arquivados', () => {
+      expect(runeAvailableIn('outbox_relay', 'delivery-app')).toBe(true);
+      expect(runeAvailableIn('outbox_relay', SANDBOX_PROBLEM_ID)).toBe(true);
+      expect(runeAvailableIn('outbox_relay')).toBe(true);
+      for (const id of ['url-shortener', 'rate-limiter', 'chat-system', 'news-feed', 'pastebin']) expect(runeAvailableIn('outbox_relay', id), id).toBe(false);
+    });
+
+    it('o motor não nomeia dual write nas missões antes da D1', () => {
+      const g = orders('direct');
+      expect(analyzeTopology(g, undefined, { problemId: 'news-feed' }).some((f) => f.code === 'DUAL_WRITE')).toBe(false);
+      expect(analyzeTopology(g, undefined, { problemId: 'delivery-app' }).some((f) => f.code === 'DUAL_WRITE')).toBe(true);
+      expect(analyzeTopology(g, undefined, { problemId: SANDBOX_PROBLEM_ID }).some((f) => f.code === 'DUAL_WRITE')).toBe(true);
+    });
+
+    it('os ótimos de F2, M1 e M2 saem sem DUAL_WRITE no juiz; a D1 com dual write o recebe', () => {
+      for (const id of ['rate-limiter', 'chat-system', 'news-feed']) {
+        const r = evaluateStructuralRubric({ problem: getProblem(id)!, graph: MISSION_FIXTURES[`${id}/great`]!, locale: 'pt-BR' });
+        expect(r.codes, id).not.toContain('DUAL_WRITE');
+      }
+      const d1 = evaluateStructuralRubric({ problem: getProblem('delivery-app')!, graph: MISSION_FIXTURES['delivery-app/ok']!, locale: 'pt-BR' });
+      expect(d1.codes).toContain('DUAL_WRITE');
+    });
   });
 });

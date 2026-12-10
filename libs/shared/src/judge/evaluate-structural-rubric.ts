@@ -12,6 +12,7 @@ import type {
 import type { ComponentType } from '../schema/component-types';
 import { checkPredicate, withMissionWorkload } from '../missions/evaluate-mission';
 import { getMission } from '../missions/fichas';
+import { runeAvailableIn } from '../missions/rune-unlocks';
 import type { MissionWorkload, Predicate } from '../missions/types';
 import { isCoreRealismProblem } from '../problems/structural-depth';
 import { componentDisplayName } from '../catalog/component-catalog';
@@ -480,7 +481,7 @@ export function evaluateStructuralRubric(input: EvaluateStructuralRubricInput): 
   }
 
   // AD-138: dual write is a minor finding — named in the codes, never a point off the score.
-  if (graphNonEmpty && graph.nodes.every((n) => profileOf(n.type))) {
+  if (graphNonEmpty && runeAvailableIn('outbox_relay', problem.id) && graph.nodes.every((n) => profileOf(n.type))) {
     const workload = getMission(problem.id)?.workload;
     const loaded = workload ? withMissionWorkload(graph, workload) : graph;
     if (analyzeDualWrites(loaded, evaluateSimulation(loaded)).length > 0) codes.push('DUAL_WRITE');

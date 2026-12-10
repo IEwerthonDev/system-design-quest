@@ -11,6 +11,7 @@ import { NOSQL_REPLICATION_FACTOR, profileOf } from './component-profiles';
 import type { SimulationEvaluation } from './evaluate-simulation';
 import { evaluateSimulation } from './evaluate-simulation';
 import { buildFlowContext, forwardEdges, hasOtherWriteOut, roleOf } from './traffic-flow';
+import { runeAvailableIn } from '../missions/rune-unlocks';
 
 const CRITICAL_SPOF_TYPES: ReadonlySet<ComponentType> = new Set([
   'sql_db',
@@ -290,6 +291,7 @@ export function analyzeDualWrites(graph: ArchitectureGraph, evaluation: Simulati
 export function analyzeTopology(
   graph: ArchitectureGraph,
   evaluation?: SimulationEvaluation,
+  options: { problemId?: string } = {},
 ): ArchitectureFinding[] {
   const normalized = normalizeGraph(graph);
   const sim = normalized.simulation!;
@@ -522,7 +524,8 @@ export function analyzeTopology(
     );
   }
 
-  findings.push(...analyzeDualWrites(normalized, evalResult));
+  // AD-138: dual write points at the Outbox Relay, so it is only named where the player already has that rune.
+  if (runeAvailableIn('outbox_relay', options.problemId)) findings.push(...analyzeDualWrites(normalized, evalResult));
   findings.push(...analyzePaths(normalized));
 
   // Deduplicate by code+nodeIds

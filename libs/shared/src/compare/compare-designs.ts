@@ -79,7 +79,7 @@ export function measureDesign(
   const ev = evaluateSimulation(g, null);
   const h = empty ? null : findHeadroom(g);
   const findings = { blocker: 0, major: 0, minor: 0 };
-  if (!empty) for (const f of analyzeTopology(g, ev)) findings[f.severity] += 1;
+  if (!empty) for (const f of analyzeTopology(g, ev, { problemId: opts.problem?.id })) findings[f.severity] += 1;
   const structuralScore =
     opts.problem && !empty ? evaluateStructuralRubric({ problem: opts.problem, graph: g, locale: opts.locale }).scoreHint : null;
   return {
