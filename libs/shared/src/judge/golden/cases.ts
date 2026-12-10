@@ -50,6 +50,17 @@ const publishDirect = (dropRelay: boolean) => (g: ArchitectureGraph) => {
   g.edges.push(e('assign', 'events'));
 };
 
+/** D1 great with idempotency switched off in the given nodes (AD-142); the DLQ of every worker stays on. */
+const withoutIdempotency = (ids: readonly string[], retryMax?: number) => (g: ArchitectureGraph) => {
+  g.nodes = g.nodes.map((x) => {
+    if (retryMax !== undefined && x.config?.kind === 'api_gateway') return { ...x, config: { ...x.config, retryMax } };
+    if (!ids.includes(x.id) || (x.config?.kind !== 'compute' && x.config?.kind !== 'worker')) return x;
+    const config = { ...x.config };
+    delete config.idempotency;
+    return { ...x, config };
+  });
+};
+
 const PASS: GoldenExpectation = { verdicts: ['PASS'], band: [90, 100], sealed: true };
 const BAD: GoldenExpectation = { verdicts: ['FAIL'], band: [0, 45], sealed: false };
 const OK: GoldenExpectation = { verdicts: ['PARTIAL', 'FAIL'], band: [50, 79], sealed: false };
@@ -244,5 +255,15 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     id: 'd1/dual-write-relay-de-enfeite', missionId: 'delivery-app', source: 'near', title: 'Relay no canvas, mas a atribuição ainda publica direto (dual write)',
     graph: edit('delivery-app/great', publishDirect(false)),
     expect: { ...PASS, mustInclude: ['DUAL_WRITE'] },
+  },
+  {
+    id: 'd1/sem-idempotencia-com-retry', missionId: 'delivery-app', source: 'near', title: 'Ótimo sem idempotência: Gateway com retry e Kafka reentregam, Worker com DLQ cobra de novo',
+    graph: edit('delivery-app/great', withoutIdempotency(['assign', 'pay-worker'])),
+    expect: { verdicts: ['FAIL'], band: [50, 69], sealed: false, mustInclude: ['GOAL_KEY_OPEN:pay-once', 'DUPLICATE_WRITES'] },
+  },
+  {
+    id: 'd1/idempotencia-so-no-pagamento', missionId: 'delivery-app', source: 'near', title: 'Idempotência só no Worker de pagamento: cobra uma vez, pedido ainda duplica no retry',
+    graph: edit('delivery-app/great', withoutIdempotency(['assign'])),
+    expect: { ...PASS, mustInclude: ['DUPLICATE_WRITES'] },
   },
 ];
