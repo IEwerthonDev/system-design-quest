@@ -69,6 +69,7 @@ describe('bloco do veredito no link (AD-135)', () => {
     const nums = [...q('shared-verdict-summary')!.querySelectorAll<HTMLElement>('.sg-verdict__n')];
     expect(nums.map((n) => [n.textContent, n.dataset.tone])).toEqual([['0', 'ok'], ['1', 'warn']]);
     expect(q('shared-verdict-summary')!.textContent).toBe('Diagnóstico do juiz: 0 problemas graves · 1 aviso');
+    expect([...q('shared-verdict-summary')!.querySelectorAll('.sg-verdict__count')].map((c) => c.textContent)).toEqual(['0 problemas graves', '1 aviso']);
     document.body.replaceChildren();
     const again = mount(lab, { ...base, blockers: 2, majors: 0 });
     const tones = [...again.q('shared-verdict-summary')!.querySelectorAll<HTMLElement>('.sg-verdict__n')].map((n) => n.dataset.tone);

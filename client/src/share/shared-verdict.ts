@@ -16,6 +16,7 @@ export const SHARED_VERDICT_CSS = `
       color: var(--g-bone); font: 600 12px/1.4 var(--g-font-mono, monospace); text-transform: uppercase; letter-spacing: .04em;
     }
     .sg-verdict__summary { flex: 1; min-width: 0; font: 600 15px/1.3 var(--g-font-body); overflow-wrap: anywhere; }
+    .sg-verdict__count { white-space: nowrap; }
     .sg-verdict__n { font: 700 17px/1 var(--g-font-mono); font-variant-numeric: tabular-nums slashed-zero; color: var(--g-bone); }
     .sg-verdict__n[data-tone="ok"] { color: var(--g-ok, #7bd88f); }
     .sg-verdict__n[data-tone="warn"] { color: var(--g-warn, #f0b85a); }
@@ -77,8 +78,9 @@ export function verdictSummary(verdict: ShareVerdict): string {
 const MARK = '\u0000';
 
 /** Uma contagem como "<b>0</b> problemas graves": o número em fonte mono, com tom pela gravidade. */
-function countPart(n: number, one: string, many: string, tone: 'hot' | 'warn'): DocumentFragment {
-  const frag = document.createDocumentFragment();
+function countPart(n: number, one: string, many: string, tone: 'hot' | 'warn'): HTMLElement {
+  const frag = document.createElement('span');
+  frag.className = 'sg-verdict__count';
   const [before = '', after = ''] = tReplace(n === 1 ? one : many, { n: MARK }).split(MARK);
   const num = document.createElement('b');
   num.className = 'sg-verdict__n';
