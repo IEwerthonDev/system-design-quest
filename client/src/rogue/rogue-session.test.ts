@@ -404,4 +404,53 @@ describe('Ultimato session: right panel fits one row on desktop', () => {
     expect(preview(true)).not.toEqual(preview(false));
     expect(breakerBox()?.disabled).toBe(false);
   });
+
+  it('AD-142: no Ultimato a Idempotência não age na prévia, o campo aparece desabilitado e o achado de escrita repetida não aparece; no Laboratório sim', () => {
+    const host = document.createElement('div');
+    container.append(host);
+    const blueprint = mountBlueprintCanvas(host);
+    (window as { __BLUEPRINT__?: unknown }).__BLUEPRINT__ = blueprint;
+    const charged = (idempotency: boolean): ArchitectureGraph => ({
+      nodes: [
+        { id: 'client', type: 'client_web', label: 'Cliente', position: { x: 0, y: 0 } },
+        { id: 'app', type: 'app_server', label: 'App Server', replicas: 2, position: { x: 200, y: 0 } },
+        { id: 'q', type: 'kafka', label: 'Kafka', position: { x: 400, y: 0 } },
+        { id: 'pay', type: 'worker', label: 'Worker', replicas: 2, position: { x: 600, y: 0 }, config: { kind: 'worker', concurrency: 16, dlq: true, idempotency } },
+        { id: 'ledger', type: 'sql_db', label: 'Livro', position: { x: 800, y: 0 } },
+      ],
+      edges: [
+        { id: 'e1', from: 'client', to: 'app', direction: 'forward' },
+        { id: 'e2', from: 'app', to: 'q', direction: 'forward' },
+        { id: 'e3', from: 'q', to: 'pay', direction: 'forward' },
+        { id: 'e4', from: 'pay', to: 'ledger', direction: 'forward' },
+      ],
+      simulation: { running: true, speed: 1, traffic: 2, readRatio: 0 },
+    });
+    const preview = (idempotency: boolean): unknown => {
+      blueprint.setGraph(charged(idempotency));
+      blueprint.refreshPressures();
+      const gs = window.__GAME_STATE__ as { pressures?: Record<string, string>; latencyMs?: Record<string, number>; edgeRps?: Record<string, number> };
+      return { pressures: { ...gs.pressures }, latencyMs: { ...gs.latencyMs }, edgeRps: { ...gs.edgeRps } };
+    };
+    const box = (): HTMLInputElement | null => {
+      blueprint.openNodeConfig!('pay');
+      return document.querySelector<HTMLInputElement>('[data-testid="config-worker-idempotency"]');
+    };
+    const duplicateFinding = (): Element | null => {
+      blueprint.setGraph(charged(false));
+      window.dispatchEvent(new Event('sdq:graph-changed'));
+      return document.querySelector('[data-testid="finding-DUPLICATE_WRITES"]');
+    };
+    const storage = memoryStorage();
+    nav = mountPhaseNavigation(container, { mode: 'rogue', problemId: '__sandbox__', storage, rogue: createRogueController({ start: { kind: 'free', seed: 5 }, mode: 'rogue', storage }) });
+    expect(preview(true)).toEqual(preview(false));
+    expect(box()?.disabled).toBe(true);
+    expect(document.querySelector('[data-testid="config-worker-idempotency-hint"]')?.textContent).toMatch(/Ultimato/);
+    expect(duplicateFinding()).toBeNull();
+    nav.destroy();
+    nav = mountPhaseNavigation(container, { mode: 'sandbox', problemId: '__sandbox__', storage });
+    expect(preview(true)).not.toEqual(preview(false));
+    expect(box()?.disabled).toBe(false);
+    expect(duplicateFinding()).not.toBeNull();
+  });
 });

@@ -18,6 +18,7 @@ import {
   type SubmissionXp,
   evaluateSimulation,
   withoutGatewayBreaker,
+  withoutIdempotency,
   type ArchitectureGraph,
   getChaosEvent,
   getMission,
@@ -297,8 +298,8 @@ export function mountPhaseNavigation(
   const mode = options.mode ?? 'study';
   const rogue = mode === 'rogue' ? (options.rogue ?? null) : null;
   const isRogue = rogue !== null;
-  /** What the engine sees on this screen: the Ultimato ignores the gateway's own breaker, preview and wave alike (AD-139). */
-  const simulated = (g: ArchitectureGraph): ArchitectureGraph => (isRogue ? withoutGatewayBreaker(g) : g);
+  /** What the engine sees on this screen: the Ultimato ignores the gateway's own breaker and idempotency, preview and wave alike (AD-139, AD-142). */
+  const simulated = (g: ArchitectureGraph): ArchitectureGraph => (isRogue ? withoutIdempotency(withoutGatewayBreaker(g)) : g);
   /** The judge and the saved sessions only know the mission modes; an Ultimato run is never judged. */
   const judgedMode = mode === 'rogue' ? 'sandbox' : mode;
   if (mode === 'rogue' && !options.rogue) throw new Error('Ultimato needs a run controller');
@@ -308,6 +309,8 @@ export function mountPhaseNavigation(
   if (!problem) {
     throw new Error(`Unknown problem: ${problemId}`);
   }
+  /** The Ultimato runs on the Laboratório's problem but no spec judges it: its findings are those with no problem (AD-142). */
+  const findingsProblemId = isRogue ? undefined : problem.id;
 
   injectPhaseNavigationStyles();
   const now = options.now ?? Date.now;
@@ -724,7 +727,7 @@ export function mountPhaseNavigation(
     window as Window & { __BLUEPRINT__?: import('../blueprint/blueprint-canvas').BlueprintCanvas }
   ).__BLUEPRINT__;
   if (rogue) blueprint?.setDeleteGuard?.(juramentoGuard(rogue, getGraph, emitTrack));
-  blueprint?.setGatewayBreakerInert?.(isRogue);
+  blueprint?.setUltimatumOptionsInert?.(isRogue);
 
   const simControlsRef: { current: ReturnType<typeof mountSimControls> | null } = { current: null };
 
@@ -815,7 +818,7 @@ export function mountPhaseNavigation(
   const refreshFindings = (): void => {
     const g = simulated(getGraph());
     // Always evaluate topology (structural + pressure) so Study Mode mentor works without Start.
-    latestFindings = analyzeTopology(g, undefined, { problemId: problem.id });
+    latestFindings = analyzeTopology(g, undefined, { problemId: findingsProblemId });
     findingsPanel.sync(latestFindings);
     const layout = canvasLayoutRef.current;
     if (layout) {
@@ -1513,7 +1516,7 @@ export function mountPhaseNavigation(
           onConfigChange: blueprint.setNodeConfig ? (id, config) => blueprint.setNodeConfig!(id, config) : undefined,
           onNotesChange: (id, notes) => blueprint.setNodeNotes?.(id, notes),
           onLabelChange: blueprint.setNodeLabel ? (id, label) => blueprint.setNodeLabel!(id, label) : undefined,
-          isGatewayBreakerInert: () => isRogue,
+          isUltimatumOptionsInert: () => isRogue,
           getOverview: () => {
             const g = getGraph();
             const headroom = g.nodes.length > 0 && g.edges.length > 0 ? statusHeadroom(g, mission) : null;

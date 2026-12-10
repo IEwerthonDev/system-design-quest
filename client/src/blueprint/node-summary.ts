@@ -122,11 +122,13 @@ export function configRows(node: ComponentNode): ConfigRow[] {
         row('config.vcpu', `${c.vcpu ?? 4} vCPU`),
         row('config.rpsPerReplica.result', formatCount(c.maxRpsPerReplica), tReplace('node.summary.rpsPerReplica', { n: formatCount(c.maxRpsPerReplica) })),
         row('config.stateless', yesNo(c.stateless), SWITCH),
+        row('config.idempotency', yesNo(c.idempotency === true), SWITCH),
       ];
     case 'worker':
       return [
         row('config.concurrency', String(c.concurrency), `${t('config.concurrency').toLowerCase()} ${c.concurrency}`),
         row('config.dlq', yesNo(c.dlq), SWITCH),
+        row('config.idempotency', yesNo(c.idempotency === true), SWITCH),
       ];
     case 'notification':
       return [

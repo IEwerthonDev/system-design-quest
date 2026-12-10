@@ -5,6 +5,7 @@ import {
   DEFAULT_SIMULATION,
   evaluateSimulation,
   withoutGatewayBreaker,
+  withoutIdempotency,
   getComponentMeta,
   getChaosEvent,
   MAX_REPLICAS,
@@ -62,8 +63,8 @@ export interface BlueprintCanvas {
    * instead of the plain drawing; while it is set the board counts as running. null goes back to normal.
    */
   setPressureSource?(source: ((graph: ArchitectureGraph) => SimulationEvaluation | null) | null): void;
-  /** Ultimato (AD-139): the gateway's own circuit breaker does nothing; the live preview ignores it and its switch shows disabled. */
-  setGatewayBreakerInert?(inert: boolean): void;
+  /** Ultimato (AD-139, AD-142): the gateway's own circuit breaker and idempotency do nothing; the live preview ignores them and their switches show disabled. */
+  setUltimatumOptionsInert?(inert: boolean): void;
   undo(): boolean;
   redo(): boolean;
   /** Zoom by a step (+0.1 / −0.1), clamped to 0.4–2. */
@@ -391,9 +392,9 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     moved: boolean;
   } | null = null;
 
-  let gatewayBreakerInert = false;
+  let ultimatumOptionsInert = false;
   const popover = mountConfigPopover(document.body, {
-    isGatewayBreakerInert: () => gatewayBreakerInert,
+    isUltimatumOptionsInert: () => ultimatumOptionsInert,
     onClose: () => {
       popover.close();
       selectedNodeId = null;
@@ -929,7 +930,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       publishFx({ kind: 'sim.stopped' });
       return;
     }
-    const result = sourced ?? evaluateSimulation(gatewayBreakerInert ? withoutGatewayBreaker(graph) : graph, chaos);
+    const result = sourced ?? evaluateSimulation(ultimatumOptionsInert ? withoutIdempotency(withoutGatewayBreaker(graph)) : graph, chaos);
     lastPressures = result.nodes;
     lastLatencyMs = result.latencyMs;
     lastEdgeRps = result.edgeRps;
@@ -1971,8 +1972,8 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     setPressureSource(source) {
       pressureSource = source;
     },
-    setGatewayBreakerInert(inert) {
-      gatewayBreakerInert = inert;
+    setUltimatumOptionsInert(inert) {
+      ultimatumOptionsInert = inert;
     },
     updateSimulation(partial) {
       graph = {

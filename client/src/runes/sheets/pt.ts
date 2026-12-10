@@ -232,10 +232,12 @@ export const SHEETS_PT: RuneSheets = {
       'A capacidade é resultado: vCPU × 1.000 ÷ {appCpuMs} de CPU por requisição. 1 vCPU dá {appRps1}/s, 4 vCPUs dão {appRps4}/s e 8 dão {appRps8}/s por réplica. O tempo de serviço é {readMs} na leitura e {writeMs} na escrita; o resto do tempo é espera de I/O.',
       'Com estado (stateless desligado), cada réplica rende {statefulPct} do normal. Pela Lei de Little, uma réplica a {appRps4}/s com {readMs} de serviço tem umas 24 requisições em andamento ao mesmo tempo.',
       'Limite de memória + liveness probe + réplicas seguram o Vazamento de memória (ser sem estado não ajuda). Contra Queda de instância, 3 réplicas e load balancer com health check.',
+      'Idempotência (Idempotency-Key), no Configurar: a mesma chave devolve a resposta salva em vez de gravar de novo, então o retry do gateway não duplica a escrita. Custa uma leitura da chave no banco por escrita. No Ultimato ela não age.',
     ],
     terms: [
       { term: 'vCPU', def: 'Um núcleo virtual de processador alugado na nuvem.' },
       { term: 'Lei de Little', def: 'Em andamento = vazão × tempo. 2.000 req/s que levam 12 ms cada dão 24 requisições ao mesmo tempo.' },
+      { glossary: 'idempotency' },
     ],
   },
   microservice: {
@@ -257,7 +259,9 @@ export const SHEETS_PT: RuneSheets = {
       'No motor ele é como o App Server, um pouco mais leve: {microCpuMs} de CPU por requisição, então 4 vCPUs dão {microRps4}/s por réplica; serviço de {readMs} na leitura e {writeMs} na escrita.',
       'Cada seta entre serviços dentro do datacenter soma {hop} de rede, e a disponibilidade do caminho é o produto das peças em série: quanto mais serviços em cadeia, menor ela fica.',
       'Segura as mesmas maldições do App Server (queda de instância, vizinho barulhento, vazamento de memória) com as mesmas defesas.',
+      'Como no App Server, a Idempotência (Idempotency-Key) faz a mesma chave devolver a resposta salva: retry do gateway não grava 2 vezes. Custa uma leitura da chave no banco por escrita.',
     ],
+    terms: [{ glossary: 'idempotency' }],
   },
   serverless: {
     what: 'Uma função que a nuvem roda só quando chega um evento, sem você manter servidor ligado. Paga por execução, não por hora.',
@@ -300,9 +304,11 @@ export const SHEETS_PT: RuneSheets = {
       'Lei de Little: cada réplica entrega concorrência ÷ tempo do job. O job leva {workerJobMs}; com concorrência {workerConc}, são {workerRps} jobs por segundo por réplica. A concorrência vai até {maxConc}.',
       'Lendo um Event Log, o paralelismo é min(réplicas do worker, partições): o resto fica ocioso. Lendo uma Message Queue, não há esse limite.',
       'Se o worker drena menos do que chega, o atraso (lag) da fila cresce. DLQ ligada segura a Mensagem envenenada; mais réplicas ou concorrência seguram Consumidores travados.',
+      'A fila entrega pelo menos uma vez: se a instância cai antes do ack, a mensagem volta e é processada de novo (no jogo, 0,5\u00a0% das mensagens, a parte do tempo em que uma instância está fora). DLQ não evita isso; a Idempotência, no Configurar, confere a chave no banco e não grava (nem cobra) 2 vezes. Custa uma leitura por escrita. No Ultimato ela não age.',
     ],
     terms: [
       { glossary: 'dlq' },
+      { glossary: 'idempotency' },
       { term: 'Ack', def: 'A confirmação do worker de que terminou; antes dela a fila não apaga a mensagem.' },
     ],
   },

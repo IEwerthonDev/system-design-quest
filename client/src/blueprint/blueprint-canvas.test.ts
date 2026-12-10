@@ -1052,7 +1052,7 @@ describe('Ultimato ignora o Circuit breaker do gateway na prévia ao vivo (AD-13
     const host = document.createElement('div');
     document.body.append(host);
     const canvas = mountBlueprintCanvas(host);
-    canvas.setGatewayBreakerInert?.(inert);
+    canvas.setUltimatumOptionsInert?.(inert);
     const client = placeComponentForTest(canvas, 'client_web', { x: 0, y: 0 });
     const gw = placeComponentForTest(canvas, 'api_gateway', { x: 100, y: 0 });
     const app = placeComponentForTest(canvas, 'app_server', { x: 200, y: 0 });

@@ -480,6 +480,9 @@ export type UiStringKey =
   | 'config.circuitBreaker'
   | 'config.circuitBreaker.hint'
   | 'config.circuitBreaker.ultimatum'
+  | 'config.idempotency'
+  | 'config.idempotency.hint'
+  | 'config.idempotency.ultimatum'
   | 'config.storageClass'
   | 'config.storageClass.hot'
   | 'config.storageClass.cold'
@@ -1093,6 +1096,9 @@ export const CATALOG_EN: UiCatalog = {
   'config.retryBudget.hint': 'Extra attempts allowed, as a share of traffic. Retrying into a saturated service only adds load.',
   'config.circuitBreaker': 'Circuit breaker',
   'config.circuitBreaker.hint': 'Fails fast when the service behind it is in trouble: at most 1 retry within 10% of the traffic, whatever the fields above say.',
+  'config.idempotency': 'Idempotency (Idempotency-Key)',
+  'config.idempotency.hint': 'The same key returns the saved response instead of processing again: a retry or a queue redelivery does not write (or charge) twice. Costs one key lookup in the database per write.',
+  'config.idempotency.ultimatum': 'This option does nothing in the Ultimatum: its rules came before it.',
   'config.circuitBreaker.ultimatum': 'This option does nothing in the Ultimatum: there, the Circuit breaker relic is what makes the gateway fail fast.',
   'config.storageClass': 'Storage class',
   'config.storageClass.hot': 'Hot',

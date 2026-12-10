@@ -232,10 +232,12 @@ export const SHEETS_EN: RuneSheets = {
       "Capacity is an outcome: vCPU × 1,000 ÷ {appCpuMs} of CPU per request. 1 vCPU gives {appRps1}/s, 4 vCPUs give {appRps4}/s and 8 give {appRps8}/s per replica. Service time is {readMs} for reads and {writeMs} for writes; the rest of that time is I/O wait.",
       "Stateful (stateless off), each replica yields {statefulPct} of normal. By Little's Law, a replica at {appRps4}/s with {readMs} of service has about 24 requests in flight at once.",
       "Memory limit + liveness probe + replicas hold back the Memory leak (being stateless doesn't help). Against Instance crash, 3 replicas and a load balancer with health check.",
+      "Idempotency (Idempotency-Key), in Configure: the same key returns the saved response instead of writing again, so a gateway retry doesn't duplicate the write. It costs one key lookup in the database per write. It does nothing in the Ultimatum.",
     ],
     terms: [
       { term: "vCPU", def: "One virtual processor core rented in the cloud." },
       { term: "Little's Law", def: "In flight = throughput × time. 2,000 req/s taking 12 ms each means 24 requests at once." },
+      { glossary: 'idempotency' },
     ],
   },
   microservice: {
@@ -257,7 +259,9 @@ export const SHEETS_EN: RuneSheets = {
       "In the engine it's like the App Server, a bit lighter: {microCpuMs} of CPU per request, so 4 vCPUs give {microRps4}/s per replica; service time {readMs} for reads and {writeMs} for writes.",
       "Every arrow between services inside the datacenter adds {hop} of network, and path availability is the product of the pieces in series: the more services in a chain, the lower it gets.",
       "It holds back the same curses as the App Server (instance crash, noisy neighbor, memory leak) with the same defenses.",
+      "As in the App Server, Idempotency (Idempotency-Key) makes the same key return the saved response: a gateway retry doesn't write twice. It costs one key lookup in the database per write.",
     ],
+    terms: [{ glossary: 'idempotency' }],
   },
   serverless: {
     what: "A function the cloud runs only when an event arrives, with no server for you to keep on. You pay per run, not per hour.",
@@ -300,9 +304,11 @@ export const SHEETS_EN: RuneSheets = {
       "Little's Law: each replica delivers concurrency ÷ job time. A job takes {workerJobMs}; with concurrency {workerConc}, that's {workerRps} jobs per second per replica. Concurrency goes up to {maxConc}.",
       "Reading an Event Log, parallelism is min(worker replicas, partitions): the rest sit idle. Reading a Message Queue, there's no such limit.",
       "If the worker drains less than what arrives, the queue's lag grows. A DLQ holds back the Poison message; more replicas or concurrency hold back Stalled consumers.",
+      "The queue delivers at least once: if the instance dies before the ack, the message comes back and is processed again (in the game, 0.5% of messages, the share of time an instance is out). A DLQ doesn't stop that; Idempotency, in Configure, checks the key in the database and doesn't write (or charge) twice. It costs one read per write. It does nothing in the Ultimatum.",
     ],
     terms: [
       { glossary: 'dlq' },
+      { glossary: 'idempotency' },
       { term: "Ack", def: "The worker's confirmation that it finished; until then the queue doesn't delete the message." },
     ],
   },

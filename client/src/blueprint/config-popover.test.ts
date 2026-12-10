@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultConfigForType, type ComponentNode } from '@sdq/shared';
 import { setLocale } from '../i18n/locale';
-import { mountConfigPopover } from './config-popover';
+import { createConfigEditor, mountConfigPopover } from './config-popover';
 
 describe('config popover access roles', () => {
   let host: HTMLDivElement;
@@ -275,5 +275,53 @@ describe('API Gateway circuit breaker (AD-139)', () => {
     box.dispatchEvent(new Event('change', { bubbles: true }));
     expect(onConfigChange).toHaveBeenLastCalledWith('gw-1', expect.objectContaining({ kind: 'api_gateway', circuitBreaker: true, retryMax: 1 }));
     popover.destroy();
+  });
+});
+
+describe('Idempotência no App Server, no serviço e no Worker (AD-142)', () => {
+  let host: HTMLDivElement;
+
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.append(host);
+  });
+
+  afterEach(() => {
+    host.remove();
+  });
+
+  const cases = [
+    ['app_server', 'compute'],
+    ['microservice', 'compute'],
+    ['worker', 'worker'],
+  ] as const;
+
+  for (const locale of ['en', 'pt-BR'] as const) {
+    it.each(cases)(`starts off and turning it on saves idempotency true, with the saved-response hint (%s, ${locale})`, (type, prefix) => {
+      setLocale(locale);
+      const onConfigChange = vi.fn();
+      const popover = mountConfigPopover(host, { onClose: () => undefined, onNotesChange: () => undefined, onConfigChange });
+      const node: ComponentNode = { id: 'n-1', type, label: type, replicas: 1, position: { x: 0, y: 0 }, config: defaultConfigForType(type) };
+      popover.open(node, new DOMRect(20, 20, 40, 40));
+      const box = popover.root.querySelector(`[data-testid="config-${prefix}-idempotency"]`) as HTMLInputElement;
+      expect(box.checked).toBe(false);
+      expect(box.disabled).toBe(false);
+      expect(box.parentElement?.textContent).toMatch(locale === 'en' ? /Idempotency \(Idempotency-Key\)/ : /Idempotência \(Idempotency-Key\)/);
+      expect(popover.root.querySelector(`[data-testid="config-${prefix}-idempotency-hint"]`)?.textContent).toMatch(locale === 'en' ? /same key returns the saved response/ : /mesma chave devolve a resposta salva/);
+      box.checked = true;
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(onConfigChange).toHaveBeenLastCalledWith('n-1', expect.objectContaining({ kind: prefix, idempotency: true }));
+      popover.destroy();
+    });
+  }
+
+  it('in the Ultimatum the Inspector shows the switch disabled, with the hint that it does nothing there', () => {
+    setLocale('pt-BR');
+    const node: ComponentNode = { id: 'w', type: 'worker', label: 'Worker', replicas: 1, position: { x: 0, y: 0 }, config: { kind: 'worker', concurrency: 4, dlq: true, idempotency: true } };
+    const editor = createConfigEditor(node, { onConfigChange: () => undefined, onNotesChange: () => undefined, ultimatumOptionsInert: true });
+    const box = editor.querySelector('[data-testid="config-worker-idempotency"]') as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(box.disabled).toBe(true);
+    expect(editor.querySelector('[data-testid="config-worker-idempotency-hint"]')?.textContent).toMatch(/Ultimato/);
   });
 });

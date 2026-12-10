@@ -59,8 +59,8 @@ export interface ConfigPopoverCallbacks {
   onConfigChange(id: string, config: ComponentConfig): void;
   /** Workload the derived readouts use (working set of the cache hit rate); engine defaults when absent. */
   getWorkload?(): CacheWorkload | undefined;
-  /** The gateway's own circuit breaker does nothing here (Ultimatum, AD-139): the switch shows disabled. */
-  isGatewayBreakerInert?(): boolean;
+  /** The gateway's own circuit breaker and idempotency do nothing here (Ultimatum, AD-139, AD-142): their switches show disabled. */
+  isUltimatumOptionsInert?(): boolean;
 }
 
 export interface ConfigPopover {
@@ -409,7 +409,7 @@ function renderConfigFields(
   setAdvancedExpanded: (v: boolean) => void,
   onConfigChange: (config: ComponentConfig) => void,
   workload?: CacheWorkload,
-  gatewayBreakerInert = false,
+  ultimatumOptionsInert = false,
 ): void {
   const config = node.config;
   if (!config) {
@@ -827,10 +827,10 @@ function renderConfigFields(
           label: t('config.circuitBreaker'),
           testId: 'config-api-circuit-breaker',
           checked: cfg.circuitBreaker === true,
-          disabled: gatewayBreakerInert,
+          disabled: ultimatumOptionsInert,
           onChange: (circuitBreaker) => patch({ circuitBreaker }),
         });
-        appendHint(section, t(gatewayBreakerInert ? 'config.circuitBreaker.ultimatum' : 'config.circuitBreaker.hint'), 'config-api-circuit-breaker-hint');
+        appendHint(section, t(ultimatumOptionsInert ? 'config.circuitBreaker.ultimatum' : 'config.circuitBreaker.hint'), 'config-api-circuit-breaker-hint');
       });
       break;
     }
@@ -952,6 +952,14 @@ function renderConfigFields(
         onChange: (livenessProbe) => patch({ livenessProbe }),
       });
       appendHint(root, t('config.livenessProbe.hint'), 'config-compute-liveness-hint');
+      appendCheckboxField(root, {
+        label: t('config.idempotency'),
+        testId: 'config-compute-idempotency',
+        checked: cfg.idempotency === true,
+        disabled: ultimatumOptionsInert,
+        onChange: (idempotency) => patch({ idempotency }),
+      });
+      appendHint(root, t(ultimatumOptionsInert ? 'config.idempotency.ultimatum' : 'config.idempotency.hint'), 'config-compute-idempotency-hint');
       const cpuMs = COMPONENT_PROFILES[node.type].cpuMsPerRequest ?? 1;
       const rpsText = () => `${Math.round(computeRpsPerReplica(node.type, cfg.vcpu ?? DEFAULT_VCPU) ?? cfg.maxRpsPerReplica).toLocaleString('pt-BR')} RPS`;
       const rpsHint = () =>
@@ -995,6 +1003,14 @@ function renderConfigFields(
         checked: cfg.dlq,
         onChange: (dlq) => patch({ dlq }),
       });
+      appendCheckboxField(root, {
+        label: t('config.idempotency'),
+        testId: 'config-worker-idempotency',
+        checked: cfg.idempotency === true,
+        disabled: ultimatumOptionsInert,
+        onChange: (idempotency) => patch({ idempotency }),
+      });
+      appendHint(root, t(ultimatumOptionsInert ? 'config.idempotency.ultimatum' : 'config.idempotency.hint'), 'config-worker-idempotency-hint');
       break;
     }
     case 'notification': {
@@ -1066,8 +1082,8 @@ export interface ConfigEditorCallbacks {
   onNotesChange(notes: string): void;
   /** Renomear a peça; sem ele o campo Nome não aparece. */
   onLabelChange?(label: string): void;
-  /** Ultimato (AD-139): o Circuit breaker do gateway não age, o campo aparece desabilitado. */
-  gatewayBreakerInert?: boolean;
+  /** Ultimato (AD-139, AD-142): o Circuit breaker do gateway e a Idempotência não agem, os campos aparecem desabilitados. */
+  ultimatumOptionsInert?: boolean;
 }
 
 /** Campo Nome do Inspetor com a dica de nome longo (AD-128): avisa a partir de 32 caracteres, nunca bloqueia. */
@@ -1124,7 +1140,7 @@ export function createConfigEditor(node: ComponentNode, callbacks: ConfigEditorC
   const root = document.createElement('div');
   root.className = 'sdq-config-popover sdq-config-popover--inline';
   root.setAttribute('data-testid', 'inspector-config');
-  renderConfigFields(root, node, true, () => undefined, (config) => callbacks.onConfigChange(config), undefined, callbacks.gatewayBreakerInert === true);
+  renderConfigFields(root, node, true, () => undefined, (config) => callbacks.onConfigChange(config), undefined, callbacks.ultimatumOptionsInert === true);
   if (callbacks.onLabelChange) appendLabelField(root, node, callbacks.onLabelChange);
   const notesTitle = document.createElement('label');
   notesTitle.className = 'sdq-config-popover__notes-title';
@@ -1212,7 +1228,7 @@ export function mountConfigPopover(
         callbacks.onConfigChange(node.id, config);
       },
       callbacks.getWorkload?.(),
-      callbacks.isGatewayBreakerInert?.() === true,
+      callbacks.isUltimatumOptionsInert?.() === true,
     );
 
     const notesTitle = document.createElement('div');
