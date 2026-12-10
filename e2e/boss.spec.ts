@@ -9,11 +9,23 @@ test.describe('chefe Black Friday (D1)', () => {
     await openBossMission(page);
     await page.evaluate((g) => window.__SDQ_E2E__!.setGraph(g), MISSION_FIXTURES['delivery-app/great']!);
     await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.mission != null)).toBe(true);
+    /* a luta corre por baixo da apresentação: grava a vida que a barra mostra desde que aparece (ler depois é corrida) */
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      (window as unknown as { __bossHpSeen: string[] }).__bossHpSeen = seen;
+      const read = (): void => {
+        const bar = document.querySelector<HTMLElement>('[data-testid="boss-bar"]');
+        const hp = document.querySelector<HTMLElement>('[data-testid="boss-hp"]')?.getAttribute('aria-valuenow');
+        if (bar && !bar.hidden && hp != null && seen[seen.length - 1] !== hp) seen.push(hp);
+      };
+      new MutationObserver(read).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'aria-valuenow'] });
+    });
     await releaseHorde(page);
     await expect(page.getByTestId('boss-intro')).toBeVisible();
     await expect(page.getByTestId('boss-intro')).toContainText('Black Friday');
     await expect(page.getByTestId('boss-bar')).toBeVisible();
-    await expect(page.getByTestId('boss-hp')).toHaveAttribute('aria-valuenow', '100');
+    /* a barra do chefe entra cheia */
+    expect(await page.evaluate(() => (window as unknown as { __bossHpSeen: string[] }).__bossHpSeen[0])).toBe('100');
     await page.getByTestId('boss-intro-go').click();
     await expect(page.getByTestId('boss-intro')).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.boss?.status), { timeout: 20_000 }).toBe('won');
