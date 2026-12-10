@@ -24,6 +24,8 @@ import {
   type NotificationChannel,
   type NotificationConfig,
   type ObjectStorageConfig,
+  type OutboxConfig,
+  type OutboxMode,
   type PartitioningStrategy,
   type RateLimitAlgorithm,
   type RateLimiterConfig,
@@ -47,7 +49,7 @@ import {
   type CacheWorkload,
 } from '@sdq/shared';
 import { isLongLabel } from './label-parts';
-import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
+import { getLocale, LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
 
 export interface ConfigPopoverCallbacks {
@@ -89,6 +91,8 @@ const STORAGE_CLASSES: StorageClass[] = ['hot', 'cold'];
 const STORAGE_REPLICATIONS: StorageReplication[] = ['single_region', 'multi_region'];
 const SESSION_STORES: SessionStore[] = ['jwt', 'redis', 'sticky'];
 const NOTIFICATION_CHANNELS: NotificationChannel[] = ['push', 'email', 'sms'];
+const OUTBOX_MODES: OutboxMode[] = ['log_tailing', 'polling'];
+const OUTBOX_POLL_OPTIONS_MS = [100, 250, 500, 1000, 2000, 5000, 10000];
 
 function injectStyles(): void {
   if (document.getElementById('sdq-config-popover-styles')) {
@@ -1011,6 +1015,32 @@ function renderConfigFields(
         value: cfg.dedupeWindowSec,
         format: (v) => `${v}s`,
         onChange: (dedupeWindowSec) => patch({ dedupeWindowSec }),
+      });
+      break;
+    }
+    case 'outbox': {
+      let cfg: OutboxConfig = { ...config };
+      const patch = (patch: Partial<OutboxConfig>): void => {
+        cfg = { ...cfg, ...patch };
+        onConfigChange(cfg);
+      };
+      appendSelectField(root, {
+        label: t('config.outboxMode'),
+        testId: 'config-outbox-mode',
+        value: cfg.mode,
+        options: OUTBOX_MODES,
+        labelKey: (v) => t(`config.outboxMode.${v}`),
+        onChange: (mode) => patch({ mode }),
+      });
+      appendHint(root, t('config.outboxMode.hint'), 'config-outbox-mode-hint');
+      const polls = [...new Set([...OUTBOX_POLL_OPTIONS_MS, cfg.pollIntervalMs])].sort((a, b) => a - b).map(String);
+      appendSelectField(root, {
+        label: t('config.pollIntervalMs'),
+        testId: 'config-outbox-poll',
+        value: String(cfg.pollIntervalMs),
+        options: polls,
+        labelKey: (v) => `${Number(v).toLocaleString(getLocale() === 'en' ? 'en-US' : 'pt-BR')} ms`,
+        onChange: (v) => patch({ pollIntervalMs: Number(v) }),
       });
       break;
     }

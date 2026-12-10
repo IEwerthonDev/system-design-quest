@@ -28,4 +28,5 @@ export const RUNE_PAIRS: Readonly<Record<ComponentType, readonly ComponentType[]
   monitoring: ['logging', 'load_balancer', 'api_gateway'],
   logging: ['monitoring', 'object_storage'],
   waf: ['rate_limiter', 'cdn', 'api_gateway'],
+  outbox_relay: ['sql_db', 'kafka', 'message_queue'],
 };

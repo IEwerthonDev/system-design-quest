@@ -65,6 +65,28 @@ describe('config popover access roles', () => {
     popover.destroy();
   });
 
+  it('Outbox Relay: escolhe log ou polling e o intervalo, em PT e EN', () => {
+    for (const [locale, mode, polling] of [['en', 'Read mode', 'Polling the outbox table'], ['pt-BR', 'Modo de leitura', 'Polling da tabela de saída']] as const) {
+      setLocale(locale);
+      const onConfigChange = vi.fn();
+      const popover = mountConfigPopover(host, { onClose: () => undefined, onNotesChange: () => undefined, onConfigChange });
+      const node: ComponentNode = { id: 'relay', type: 'outbox_relay', label: 'Outbox Relay (CDC)', replicas: 1, position: { x: 0, y: 0 }, config: defaultConfigForType('outbox_relay') };
+      popover.open(node, new DOMRect(20, 20, 40, 40));
+      const select = popover.root.querySelector('[data-testid="config-outbox-mode"]') as HTMLSelectElement;
+      expect(select.value).toBe('log_tailing');
+      expect(popover.root.textContent).toContain(mode);
+      expect([...select.options].map((o) => o.textContent)).toContain(polling);
+      select.value = 'polling';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(onConfigChange).toHaveBeenLastCalledWith('relay', { kind: 'outbox', mode: 'polling', pollIntervalMs: 500 });
+      const poll = popover.root.querySelector('[data-testid="config-outbox-poll"]') as HTMLSelectElement;
+      poll.value = '2000';
+      poll.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(onConfigChange).toHaveBeenLastCalledWith('relay', { kind: 'outbox', mode: 'polling', pollIntervalMs: 2000 });
+      popover.root.remove();
+    }
+  });
+
   it('shows only access + topology for nosql_db in basic view', () => {
     const popover = mountConfigPopover(host, {
       onClose: () => undefined,

@@ -59,7 +59,7 @@ describe('rune sheet terms × mission glossary (AD-100)', () => {
 
   it('glossary terms that name a rune link to it, and only real runes', () => {
     const linked = Object.fromEntries(GLOSSARY.filter((e) => e.rune).map((e) => [e.id, e.rune]));
-    expect(linked).toEqual({ 'rate-limit': 'rate_limiter', websocket: 'websocket_gateway', 'pub-sub': 'pub_sub' });
+    expect(linked).toEqual({ 'rate-limit': 'rate_limiter', websocket: 'websocket_gateway', 'pub-sub': 'pub_sub', outbox: 'outbox_relay' });
     for (const rune of Object.values(linked)) expect(isRuneId(rune)).toBe(true);
     const labels = new Map(RUNE_IDS.map((r) => [norm(getComponentMeta(r).label), r] as const));
     for (const e of GLOSSARY) {

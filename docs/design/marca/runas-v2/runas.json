@@ -624,6 +624,21 @@
       }
     },
     {
+      "id": "outbox_relay",
+      "tipo": "componente",
+      "escola": "messaging",
+      "nome": {
+        "pt": "Outbox Relay (CDC)",
+        "en": "Outbox Relay (CDC)"
+      },
+      "metafora": "Banco com uma seta que sai dele e segue adiante, e o tracejado do log por baixo: quem lê o que o banco gravou e entrega.",
+      "referencias": [],
+      "arquivos": {
+        "simples": "simples/outbox_relay.svg",
+        "detalhada": "detalhada/outbox_relay.svg"
+      }
+    },
+    {
       "id": "notification",
       "tipo": "componente",
       "escola": "messaging",

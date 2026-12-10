@@ -132,6 +132,11 @@ export function configRows(node: ComponentNode): ConfigRow[] {
         row('config.channels', c.channels.map((ch) => t(`config.channel.${ch}`)).join(', ')),
         row('config.dedupeWindowSec', `${c.dedupeWindowSec} s`),
       ];
+    case 'outbox':
+      return [
+        row('config.outboxMode', t(`config.outboxMode.${c.mode}`)),
+        ...(c.mode === 'polling' ? [row('config.pollIntervalMs', `${formatCount(c.pollIntervalMs)} ms`)] : []),
+      ];
     default:
       return [];
   }

@@ -515,6 +515,11 @@ export type UiStringKey =
   | 'config.channel.email'
   | 'config.channel.sms'
   | 'config.dedupeWindowSec'
+  | 'config.outboxMode'
+  | 'config.outboxMode.log_tailing'
+  | 'config.outboxMode.polling'
+  | 'config.outboxMode.hint'
+  | 'config.pollIntervalMs'
   | 'canvas.reps'
   | 'canvas.aria.incReplicas'
   | 'canvas.aria.decReplicas'
@@ -1120,6 +1125,11 @@ export const CATALOG_EN: UiCatalog = {
   'config.channel.email': 'Email',
   'config.channel.sms': 'SMS',
   'config.dedupeWindowSec': 'Dedupe window (sec)',
+  'config.outboxMode': 'Read mode',
+  'config.outboxMode.log_tailing': 'Database log (CDC)',
+  'config.outboxMode.polling': 'Polling the outbox table',
+  'config.outboxMode.hint': 'Reading the log, the event leaves ~0.1 s after the commit. Polling queries the table: half the interval of delay, one read per event on the database and 60% of the throughput.',
+  'config.pollIntervalMs': 'Polling interval',
   'canvas.reps': '{n} reps',
   'canvas.aria.incReplicas': 'Increase replicas',
   'canvas.aria.decReplicas': 'Decrease replicas',

@@ -524,6 +524,35 @@ export const SHEETS_PT: RuneSheets = {
       { term: 'Assinatura', def: 'O registro de um consumidor num tópico; cada assinatura recebe sua cópia.' },
     ],
   },
+  outbox_relay: {
+    what: 'Um mensageiro que lê o que o banco já gravou e publica na fila, para o serviço não ter que gravar e publicar em dois passos.',
+    problem: 'O serviço de pedidos grava o pedido no banco e depois publica "pedido criado" na fila. Se a fila está fora logo depois do commit, o pedido existe e ninguém fica sabendo: a cozinha nunca recebe. Se publica primeiro e o banco falha, sai um evento de um pedido que não existe. Esse é o dual write.',
+    how: [
+      'O serviço grava o pedido e uma linha na tabela de saída (outbox) na mesma transação: ou as duas ficam, ou nenhuma.',
+      'O relay lê o log de alterações do banco (CDC) ou consulta a tabela de saída de tempos em tempos (polling).',
+      'Cada linha nova vira uma mensagem publicada na fila, no Event Log ou no Pub/Sub.',
+      'Se o broker está fora, o relay guarda a posição no log e tenta de novo; o pedido já foi aceito e o evento só atrasa.',
+    ],
+    diagram: { cols: [['Serviço'], ['Banco'], ['Outbox Relay'], ['Fila'], ['Worker']], hi: 'Outbox Relay', caption: 'O serviço só grava no banco; o relay lê o banco e publica na fila, e o worker consome.' },
+    when: ['Toda vez que gravar um dado e avisar outros serviços precisam acontecer juntos: pedido criado, pagamento aprovado, estado mudou.', 'Quando perder um evento custa dinheiro ou deixa sistemas discordando.'],
+    whenNot: ['Evento que não vem de nada gravado (posição ao vivo, clique): publique direto na fila.', 'Quando o consumidor pode reler o banco e nenhum evento precisa existir.'],
+    cost: '{monthly} por réplica por mês no jogo. No banco de origem, cada evento vira uma escrita a mais de {outboxExtraPct} (a linha de saída); em polling, também uma leitura por evento.',
+    mistake: 'Desenhar o relay e manter a seta do serviço direto para a fila. O serviço continua em dual write e cada evento sai duas vezes.',
+    example: 'Um app de delivery grava "pedido pago" e a linha de saída na mesma transação; o relay publica e o worker de nota fiscal emite. Se a fila cai cinco minutos, as notas só atrasam cinco minutos.',
+    game: [
+      'Lê o banco fora do caminho da requisição: a escrita do cliente termina no commit. Broker fora vira atraso (lag) no relay, não erro para o usuário.',
+      'No banco ligado a ele, cada evento soma {outboxExtraPct} de escrita (a linha de saída). Lendo o log, o evento sai ~{outboxDelay} depois do commit; em polling, metade do intervalo (de fábrica {outboxPollMs}), uma leitura por evento no banco e só {outboxPollingPct} da vazão.',
+      'Publica até {readCap} eventos por segundo por réplica, {avail} de disponibilidade. Só aceita setas de SQL ou NoSQL e só publica em fila, Event Log ou Pub/Sub. Serviço que grava e publica ele mesmo cai no achado de dual write.',
+    ],
+    versus: [
+      { title: 'Outbox Relay ou publicar direto?', body: 'O evento descreve algo que o banco gravou? Então use o relay: gravação e evento andam juntos. Se o evento não depende de nada gravado (posição, telemetria), publicar direto é mais simples.' },
+      { title: 'Ler o log ou fazer polling?', body: 'Ler o log (CDC) entrega rápido e não pesa no banco com consultas. Polling é mais simples de montar, mas atrasa até um intervalo e gasta leituras consultando a tabela de saída.' },
+    ],
+    terms: [
+      { glossary: 'outbox' },
+      { term: 'Dual write', def: 'Gravar no banco e publicar na fila em dois passos separados, sem transação comum.' },
+    ],
+  },
   notification: {
     what: 'O serviço que manda push, e-mail ou SMS pro usuário, conversando com os provedores de cada canal.',
     problem: 'Mandar e-mail de dentro do checkout deixa o pedido refém do provedor de e-mail. Se o provedor está lento, o checkout fica lento. E se o mesmo evento chegar duas vezes, o cliente recebe dois SMS cobrados.',

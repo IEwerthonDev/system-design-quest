@@ -524,6 +524,35 @@ export const SHEETS_EN: RuneSheets = {
       { term: "Subscription", def: "A consumer's registration on a topic; each subscription gets its own copy." },
     ],
   },
+  outbox_relay: {
+    what: 'A messenger that reads what the database already stored and publishes it to the queue, so the service does not write and publish in two steps.',
+    problem: 'The order service writes the order to the database and then publishes "order created" to the queue. If the queue is down right after the commit, the order exists and nobody hears about it: the kitchen never gets it. If it publishes first and the database fails, an event goes out for an order that does not exist. That is the dual write.',
+    how: [
+      'The service writes the order and a row in the outbox table in the same transaction: both stay, or neither does.',
+      'The relay reads the database change log (CDC) or queries the outbox table every so often (polling).',
+      'Each new row becomes a message published to the queue, the Event Log or the Pub/Sub.',
+      'If the broker is down, the relay keeps its place in the log and tries again; the order was already accepted and the event is only late.',
+    ],
+    diagram: { cols: [['Service'], ['Database'], ['Outbox Relay'], ['Queue'], ['Worker']], hi: 'Outbox Relay', caption: 'The service only writes the database; the relay reads the database and publishes to the queue, and the worker consumes.' },
+    when: ['Whenever storing data and telling other services must happen together: order created, payment approved, state changed.', 'When losing an event costs money or leaves systems disagreeing.'],
+    whenNot: ['An event that does not come from anything stored (live position, a click): publish straight to the queue.', 'When the consumer can re-read the database and no event needs to exist.'],
+    cost: '{monthly} per replica per month in the game. On the source database each event adds {outboxExtraPct} of a write (the outbox row); with polling, also one read per event.',
+    mistake: 'Drawing the relay and keeping the arrow from the service straight to the queue. The service is still dual-writing and every event goes out twice.',
+    example: 'A delivery app writes "order paid" and the outbox row in the same transaction; the relay publishes and the invoice worker issues the invoice. If the queue is down for five minutes, invoices are only five minutes late.',
+    game: [
+      'It reads the database off the request path: the client write ends at the commit. A broker down becomes lag on the relay, not an error for the user.',
+      'On the database it is connected to, each event adds {outboxExtraPct} of a write (the outbox row). Reading the log, the event leaves ~{outboxDelay} after the commit; with polling, half the interval (stock {outboxPollMs}), one read per event on the database and only {outboxPollingPct} of the throughput.',
+      'Publishes up to {readCap} events per second per replica, {avail} availability. It only takes arrows from SQL or NoSQL and only publishes to a queue, Event Log or Pub/Sub. A service that writes and publishes by itself gets the dual write finding.',
+    ],
+    versus: [
+      { title: 'Outbox Relay or publish directly?', body: 'Does the event describe something the database stored? Then use the relay: the write and the event travel together. If the event depends on nothing stored (position, telemetry), publishing directly is simpler.' },
+      { title: 'Read the log or poll?', body: 'Reading the log (CDC) delivers fast and does not load the database with queries. Polling is simpler to set up, but lags up to one interval and spends reads querying the outbox table.' },
+    ],
+    terms: [
+      { glossary: 'outbox' },
+      { term: 'Dual write', def: 'Writing the database and publishing to the queue in two separate steps, with no shared transaction.' },
+    ],
+  },
   notification: {
     what: "The service that sends push, e-mail or SMS to the user, talking to each channel's providers.",
     problem: "Sending e-mail from inside checkout makes the order hostage to the e-mail provider. If the provider is slow, checkout is slow. And if the same event arrives twice, the customer gets two paid SMS.",
