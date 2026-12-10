@@ -219,6 +219,18 @@ for (const [width, height] of [
       expect(b.width).toBeGreaterThanOrEqual(44);
       expect(b.height).toBeGreaterThanOrEqual(44);
     }
+    // AD-137: o que aparece do marcador (post-it ou ponto) nunca cobre o nome de uma peça
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const names = [...document.querySelectorAll('.sdq-node__label')].map((el) => el.getBoundingClientRect());
+          return [...document.querySelectorAll<HTMLElement>('[data-testid="note-marker"]')].filter((m) => {
+            const r = m.querySelector(m.classList.contains('sdq-note-marker--dot') ? '.sdq-note-dot' : '.sdq-postit')!.getBoundingClientRect();
+            return names.some((n) => r.left < n.right - 1 && n.left < r.right - 1 && r.top < n.bottom - 1 && n.top < r.bottom - 1);
+          }).length;
+        }),
+      )
+      .toBe(0);
 
     await page.getByTestId('shared-tour').click();
     await expect(page.getByTestId('note-reader')).toBeVisible();

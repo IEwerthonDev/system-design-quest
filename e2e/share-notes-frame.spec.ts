@@ -21,6 +21,32 @@ async function mockShared(page: Page): Promise<void> {
   await page.route('**/api/share?slug=*', (route) => route.fulfill({ json: { slug: SLUG, design } }));
 }
 
+/** AD-137: marcadores (o papel ou o ponto que aparece) que cobrem o nome de alguma peça. */
+async function markersOnNames(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const names = [...document.querySelectorAll<HTMLElement>('.sdq-node__label')].map((el) => ({ el, r: el.getBoundingClientRect() }));
+    const bad: string[] = [];
+    document.querySelectorAll<HTMLElement>('[data-testid="note-marker"]').forEach((m, i) => {
+      const shown = m.querySelector<HTMLElement>(m.classList.contains('sdq-note-marker--dot') ? '.sdq-note-dot' : '.sdq-postit')!;
+      const r = shown.getBoundingClientRect();
+      for (const { el, r: n } of names) {
+        if (r.left < n.right - 1 && n.left < r.right - 1 && r.top < n.bottom - 1 && n.top < r.bottom - 1) bad.push(`#${i + 1} cobre "${el.textContent}"`);
+      }
+    });
+    return bad;
+  });
+}
+
+const dotCount = (page: Page) => page.locator('.sdq-note-marker--dot').count();
+const zoomOf = (page: Page) => page.evaluate(() => window.__GAME_STATE__.canvasView?.zoom ?? 0);
+
+/** Um passo da roda (+0,1 de zoom) sobre o canvas; espera o zoom mudar no estado. */
+async function zoomInOnce(page: Page): Promise<void> {
+  const before = await zoomOf(page);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(() => zoomOf(page)).toBeGreaterThan(before);
+}
+
 /** Marcadores que não estão inteiros no viewport ou que encostam num painel/folha (`data-canvas-occluder`). */
 async function badMarkers(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -32,7 +58,9 @@ async function badMarkers(page: Page): Promise<string[]> {
       .filter((r) => r.width > 0 && r.height > 0);
     const bad: string[] = [];
     document.querySelectorAll<HTMLElement>('[data-testid="note-marker"]').forEach((el, i) => {
-      const r = el.getBoundingClientRect();
+      /* o que aparece: o post-it, ou o ponto (AD-137; o botão de 46 px em volta do ponto é só área de toque) */
+      const shown = el.classList.contains('sdq-note-marker--dot') ? el.querySelector('.sdq-note-dot') : el;
+      const r = shown!.getBoundingClientRect();
       const label = `#${i + 1} (${Math.round(r.left)},${Math.round(r.top)})-(${Math.round(r.right)},${Math.round(r.bottom)})`;
       if (r.left < 0 || r.top < 0 || r.right > vw || r.bottom > vh) bad.push(`${label} fora do viewport ${vw}×${vh}`);
       for (const o of occluders) {
@@ -81,3 +109,77 @@ for (const { width, height, touch } of sizes) {
     });
   });
 }
+
+test.describe('AD-137: marcador que se adapta ao zoom', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
+    await mockShared(page);
+  });
+
+  test.describe('390×844 (toque)', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    test('enquadrado: pontos que não cobrem nome de peça nem roubam o toque do cartão; com zoom os post-its numerados voltam', { tag: '@smoke' }, async ({ page }) => {
+      await page.goto(`/play?d=${SLUG}`);
+      await expect(page.getByTestId('note-marker')).toHaveCount(13);
+      await expect.poll(() => dotCount(page)).toBe(13);
+      await expect.poll(() => markersOnNames(page)).toEqual([]);
+      // o nome de cada peça recebe o toque (o ponto fica abaixo dos cartões)
+      const stolen = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.sdq-node__label')].filter((l) => {
+          const r = l.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return hit?.closest('[data-testid="note-marker"]') != null;
+        }).length,
+      );
+      expect(stolen).toBe(0);
+      // a área de toque do ponto continua com 44 px ou mais e tocar nele abre a nota
+      const first = page.getByTestId('note-marker').first();
+      const box = (await first.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      const dot = (await first.locator('.sdq-note-dot').boundingBox())!;
+      await page.touchscreen.tap(dot.x + dot.width / 2, dot.y + dot.height / 2);
+      await expect(page.getByTestId('note-reader-count')).toHaveText('1 / 13');
+      await page.getByTestId('note-reader-close').click();
+      await expect(page.getByTestId('note-reader')).toBeHidden();
+
+      // zoom: o vão cresce e os post-its numerados voltam, ainda fora dos nomes
+      const canvas = (await page.getByTestId('blueprint-canvas').boundingBox())!;
+      await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + 120);
+      for (let i = 0; i < 12 && (await dotCount(page)) > 0; i++) {
+        await zoomInOnce(page);
+      }
+      await expect.poll(() => dotCount(page)).toBe(0);
+      await expect(page.getByTestId('note-marker').first().locator('.sdq-postit')).toHaveText('1');
+      await expect.poll(() => markersOnNames(page)).toEqual([]);
+    });
+
+    test('Tab percorre as notas na ordem do tour também no modo ponto', async ({ page }) => {
+      await page.goto(`/play?d=${SLUG}`);
+      await expect.poll(() => dotCount(page)).toBe(13);
+      await page.getByTestId('note-marker').first().focus();
+      const order: string[] = [];
+      for (let i = 0; i < 13; i++) {
+        order.push(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')?.match(/\d+/)?.[0] ?? ''));
+        await page.keyboard.press('Tab');
+      }
+      expect(order).toEqual(Array.from({ length: 13 }, (_, i) => String(i + 1)));
+    });
+  });
+
+  test.describe('1440×900', () => {
+    test.use({ viewport: { width: 1440, height: 900 } });
+
+    test('enquadrado e com zoom: nenhum marcador (post-it ou ponto) cobre o nome de uma peça', async ({ page }) => {
+      await page.goto(`/play?d=${SLUG}`);
+      await expect(page.getByTestId('note-marker')).toHaveCount(13);
+      await expect.poll(() => markersOnNames(page)).toEqual([]);
+      const canvas = (await page.getByTestId('blueprint-canvas').boundingBox())!;
+      await page.mouse.move(canvas.x + canvas.width * 0.6, canvas.y + canvas.height / 2);
+      for (let i = 0; i < 8; i++) {
+        await zoomInOnce(page);
+        await expect.poll(() => markersOnNames(page)).toEqual([]);
+      }
+    });
+  });
+});
