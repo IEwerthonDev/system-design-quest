@@ -27,4 +27,16 @@ describe('armadilhas clássicas das fichas', () => {
   it('an empty canvas falls into nothing', () => {
     for (const m of MISSIONS) expect(triggeredPitfalls(m, { nodes: [], edges: [] })).toEqual([]);
   });
+
+  it('D1: publicar direto sem Outbox Relay cai na armadilha de dual write; o ótimo, que publica pelo relay, não', () => {
+    const d1 = MISSIONS.find((m) => m.id === 'delivery-app')!;
+    const trap = d1.pitfalls.find((p) => p.text.en.includes('Outbox Relay'))!;
+    expect(trap.trap).toBeDefined();
+    const great = MISSION_FIXTURES['delivery-app/great']!;
+    expect(triggeredPitfalls(d1, great)).not.toContain(trap);
+    const direct = structuredClone(great);
+    direct.nodes = direct.nodes.filter((n) => n.type !== 'outbox_relay');
+    direct.edges = [...direct.edges.filter((x) => x.from !== 'relay' && x.to !== 'relay'), { id: 'assign-events', from: 'assign', to: 'events', direction: 'forward' }];
+    expect(triggeredPitfalls(d1, direct)).toContain(trap);
+  });
 });

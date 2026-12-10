@@ -51,11 +51,11 @@ describe('DUAL_WRITE (AD-138)', () => {
 
   it('é aviso: o código aparece no juiz sem tirar ponto da nota', () => {
     const problem = getProblem('delivery-app')!;
-    const great = MISSION_FIXTURES['delivery-app/great']!;
-    const withRelay = structuredClone(great);
-    withRelay.nodes.push(node('relay', 'outbox_relay'));
-    withRelay.edges = [...withRelay.edges.filter((x) => !(x.from === 'assign' && x.to === 'events')), edge('orders', 'relay'), edge('relay', 'events')];
-    const dual = evaluateStructuralRubric({ problem, graph: great, locale: 'pt-BR' });
+    const withRelay = MISSION_FIXTURES['delivery-app/great']!;
+    const direct = structuredClone(withRelay);
+    direct.nodes = direct.nodes.filter((x) => x.type !== 'outbox_relay');
+    direct.edges = [...direct.edges.filter((x) => x.from !== 'relay' && x.to !== 'relay'), edge('assign', 'events')];
+    const dual = evaluateStructuralRubric({ problem, graph: direct, locale: 'pt-BR' });
     const outbox = evaluateStructuralRubric({ problem, graph: withRelay, locale: 'pt-BR' });
     expect(dual.codes).toContain('DUAL_WRITE');
     expect(outbox.codes).not.toContain('DUAL_WRITE');
