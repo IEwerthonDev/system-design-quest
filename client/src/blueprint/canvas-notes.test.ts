@@ -207,6 +207,47 @@ describe('canvas notes (AD-126)', () => {
     canvas.destroy();
   });
 
+  it('AD-137: com o vão pequeno na tela o post-it vira ponto no canto de cima à direita da peça; com zoom ele volta (com histerese)', () => {
+    const { host, canvas } = mount();
+    const a = placeComponentForTest(canvas, 'app_server', { x: 100, y: 100 });
+    const b = placeComponentForTest(canvas, 'sql_db', { x: 340, y: 100 });
+    const boxOf = (id: string) => {
+      const el = host.querySelector<HTMLElement>(`[data-node-id="${id}"]`)!;
+      return { x: Number.parseFloat(el.style.left), y: Number.parseFloat(el.style.top), w: el.offsetWidth || 200 };
+    };
+    const gap = Math.abs(boxOf(b).x - boxOf(a).x) - 200;
+    canvas.setLocked?.(true);
+    canvas.setNotes?.([{ id: 'n1', anchor: { kind: 'node', id: a }, text: 'um' }, { id: 'n2', anchor: { kind: 'free', x: 10, y: 400 }, text: 'dois' }], { persist: false });
+    const markers = () => [...host.querySelectorAll<HTMLButtonElement>('[data-testid="note-marker"]')];
+    const dots = () => markers().map((m) => m.classList.contains('sdq-note-marker--dot'));
+    const zoomTo = (gapPx: number) => canvas.zoomAt?.(gapPx / gap, 0, 0);
+    zoomTo(30);
+    expect(dots()).toEqual([true, true]);
+    const m = markers()[0]!;
+    expect(m.querySelector('.sdq-note-dot')).not.toBeNull();
+    expect(m.textContent).toBe('1');
+    expect(pos(m).x).toBeGreaterThan(boxOf(a).x + 200);
+    expect(pos(m).y).toBeLessThan(boxOf(a).y);
+    expect(m.tabIndex).toBe(0);
+    zoomTo(46);
+    expect(dots()).toEqual([true, true]);
+    zoomTo(55);
+    expect(dots()).toEqual([false, false]);
+    expect(pos(markers()[0]!).x).toBeLessThan(boxOf(a).x + 200);
+    zoomTo(46);
+    expect(dots()).toEqual([false, false]);
+    zoomTo(38);
+    expect(dots()).toEqual([true, true]);
+    const order: string[] = [];
+    canvas.onNoteMarker?.((id) => order.push(id));
+    for (const el of markers()) el.click();
+    expect(order).toEqual(['n1', 'n2']);
+    const css = document.getElementById('sdq-notes-layer-styles')!.textContent!;
+    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*\.sdq-note-dot \{ transition: none; \}/);
+    expect(css).toMatch(/\.sdq-note-marker--dot \{ z-index: 1;/);
+    canvas.destroy();
+  });
+
   it('postitTilt is deterministic and stays within ±3°', () => {
     const ids = Array.from({ length: 200 }, (_, i) => `n-${i}`);
     const seen = new Set(ids.map(postitTilt));

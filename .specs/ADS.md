@@ -1,7 +1,7 @@
 # Systems Grimoire — decisões ativas (ADs)
 
 Cada AD ativa é uma restrição. Uma linha por AD: a regra e onde ela é imposta. O texto completo de cada uma (e o porquê) está em [`history/STATE-ate-AD-127.md`](history/STATE-ate-AD-127.md); comentários de código que citam "STATE" apontam para lá.
-Próxima AD: AD-137. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
+Próxima AD: AD-138. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
 
 ## Arquitetura e processo
 
@@ -109,6 +109,7 @@ Próxima AD: AD-137. Registre aqui (uma linha) e, se precisar de prosa, numa se�
 - AD-128 — Nome da peça no cartão: até 2 linhas equilibradas (perto e longe), `(complemento)` no fim vira subtítulo só na apresentação, fonte desce um degrau antes de cortar (medida só quando texto/zoom/largura mudam; largura fracionária, sem folga de 1 px: `textOverflows`), nome inteiro na dica, no Inspetor e no leitor de tela; campo Nome no Inspetor avisa a partir de 32 caracteres sem bloquear (`client/src/blueprint/label-parts.test.ts`, `e2e/node-names.spec.ts`).
 - AD-135 — Veredito do link: `POST /api/share` calcula no servidor a parte determinística do juiz v2 (sem IA, sem contrato) e grava ao lado do desenho `verdict` (`judgeVersion`, `kind`, nota/selo/status só em missão, contagem de graves e avisos, 3 achados mais graves com `code` e `nodeIds`, `at`); o Laboratório não tem nota e soma os achados graves/avisos do motor na carga do próprio desenho; o cliente nunca manda nota (campo ignorado); link sem `verdict` calcula no GET, sem regravar; o veredito não entra na impressão digital nem no teto de 64 KB. Página `/play?d=`: bloco "Juiz v2" abaixo dos números com os textos da AD-133, recolhido numa linha no celular, tocar no achado destaca as peças; a UI do link segue o idioma de quem vê (`sdq-locale` → `navigator.language`, sem gravar), metas e og.png no do autor (`libs/shared/src/share/share-verdict.test.ts`, `server/src/vercel/api-share.test.ts`, `client/src/share/shared-verdict.test.ts`, `client/src/follow-x/follow-x-locale.test.ts`).
 - AD-136 — Marcadores das notas são post-its (papel pergaminho-amarelo apagado, canto dobrado, inclinação ±3° fixa pelo id, sombra discreta, número pequeno da ordem do tour) no link, no cartão da nota e no leitor do tour; alvo de 46 px, foco visível, `prefers-reduced-motion` sem transição; enquadramento e oclusão da AD-126 iguais (`client/src/blueprint/canvas-notes.test.ts`).
+- AD-137 — Marcador da nota se adapta ao zoom: post-it numerado (AD-136) quando o menor vão entre cartões na tela comporta (entra em ≥ 50 px, sai abaixo de 42 px: histerese); abaixo disso vira ponto de 11 px cor de post-it, sem número, fora do canto de cima à direita da peça (aresta: no ponto médio; solta: na posição dela), nunca sobre o nome. O botão segue com 46 px mas fica abaixo dos cartões (o toque no cartão é do cartão) e o toque no vão vai para o ponto mais perto; Tab na ordem do tour; troca com fade, sem transição em `prefers-reduced-motion`. Vale onde há marcador (canvas travado: link); o modelo de notas não muda (`client/src/blueprint/note-marker-mode.test.ts`, `client/src/blueprint/canvas-notes.test.ts`, `e2e/share-notes-frame.spec.ts`).
 
 ## Fora do índice (superseded)
 

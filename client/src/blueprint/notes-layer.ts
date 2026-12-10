@@ -10,6 +10,7 @@ import {
 import { t, tReplace } from '../i18n/t';
 import type { Box, Point } from './layout';
 import { NOTE_PROSE_CSS, renderNoteMarkdown } from './note-markdown';
+import { NOTE_DOT_PX, minCardGap, noteMarkerMode, type NoteMarkerMode } from './note-marker-mode';
 
 /** Tamanho do marcador numerado na tela (alvo de toque ≥ 44 px com folga de arredondamento), igual em qualquer zoom. */
 export const NOTE_MARKER_PX = 46;
@@ -65,6 +66,8 @@ export interface NotesLayer {
   edit(id: string): void;
   select(id: string | null): void;
   getSelected(): string | null;
+  /** Post-it numerado ou ponto (AD-137), pelo vão entre os cartões na tela. */
+  getMarkerMode(): NoteMarkerMode;
   /** Marcador em destaque (nota aberta no leitor/tour). */
   setActive(id: string | null): void;
   /** Reposiciona (peça movida, orientação, zoom) e redesenha se o modo mudou. */
@@ -126,14 +129,29 @@ function injectStyles(): void {
     .sdq-note-marker { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); border-radius: 4px; }
     .sdq-note-marker .sdq-postit {
       width: 34px; height: 34px; place-items: start; padding: 5px 0 0 6px; font-size: 12px;
-      transition: transform .15s ease-out;
+      transition: transform .15s ease-out, opacity .18s ease-out;
     }
     .sdq-note-marker:hover .sdq-postit { transform: rotate(0deg) translateY(-1px); }
+    /* ponto (AD-137): o vão entre os cartões não comporta o post-it. O botão continua com 46 px, mas fica abaixo dos
+       cartões: onde ele encosta num cartão o toque é do cartão, no vão em volta é da nota */
+    .sdq-note-dot {
+      position: absolute; left: 50%; top: 50%; width: ${NOTE_DOT_PX}px; height: ${NOTE_DOT_PX}px; margin: -${NOTE_DOT_PX / 2}px 0 0 -${NOTE_DOT_PX / 2}px;
+      border-radius: 50%; background: linear-gradient(160deg, #d8c88e 0%, #c9b679 100%); box-shadow: 0 0 0 1.5px rgba(10, 8, 16, .85);
+      opacity: 0; transform: scale(.3); transition: opacity .18s ease-out, transform .18s ease-out; pointer-events: none;
+    }
+    .sdq-note-marker .sdq-postit { opacity: 1; }
+    .sdq-note-marker--dot { z-index: 1; filter: none; }
+    .sdq-note-marker--dot:focus-visible { z-index: 5; }
+    .sdq-note-marker--dot .sdq-postit { opacity: 0; transform: rotate(var(--sdq-postit-tilt, 0deg)) scale(.3); pointer-events: none; }
+    .sdq-note-marker--dot .sdq-note-dot { opacity: 1; transform: scale(1); }
+    .sdq-note-marker--dot:hover .sdq-note-dot { transform: scale(1.25); }
+    .sdq-note-marker--dot.sdq-note-marker--active .sdq-note-dot { transform: scale(1.35); box-shadow: 0 0 0 2px var(--g-arcane, #c493ea); }
     .sdq-note-marker:focus-visible { outline: 2px solid var(--g-arcane, #c493ea); outline-offset: -1px; }
     .sdq-note-marker--active { filter: drop-shadow(0 0 3px var(--g-arcane, #c493ea)) drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
     .sdq-note-marker--active .sdq-postit { background: linear-gradient(160deg, #efe0a4 0%, #dcc985 100%); }
     @media (prefers-reduced-motion: reduce) {
       .sdq-note-marker .sdq-postit { transition: none; }
+      .sdq-note-dot { transition: none; }
       .sdq-note-marker:hover .sdq-postit { transform: rotate(var(--sdq-postit-tilt, 0deg)); }
     }
     ${NOTE_PROSE_CSS}
@@ -170,6 +188,7 @@ export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
   let active: string | null = null;
   let editing: string | null = null;
   let renderedLocked: boolean | null = null;
+  let markerMode: NoteMarkerMode | null = null;
   let drag: { id: string; pointerId: number; x: number; y: number; origin: Point; moved: boolean; el: HTMLElement } | null = null;
 
   const emit = (recordHistory: boolean): void => options.onChange(notes.map(cloneNote), { recordHistory });
@@ -200,6 +219,28 @@ export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
       return k;
     };
     const out = new Map<string, Point>();
+    if (markerMode === 'dot') {
+      /* ponto: canto de cima à direita do cartão (por fora, sem cobrir o nome), no meio da conexão, ou onde a nota está */
+      const corner = px(NOTE_DOT_PX / 2 + 3);
+      const dotStep = px(NOTE_DOT_PX + 5);
+      for (const note of notes) {
+        const a = note.anchor;
+        const card = cards.get(note.id)!;
+        if (a.kind === 'node' && boxes.has(a.id)) {
+          const b = boxes.get(a.id)!;
+          out.set(note.id, { x: b.x + b.w + corner + nth(`n:${a.id}`) * dotStep, y: b.y - corner });
+        } else if (a.kind === 'edge' && mids.has(a.id)) {
+          const m = mids.get(a.id)!;
+          const k = nth(`e:${a.id}`) * dotStep;
+          out.set(note.id, horizontal ? { x: m.x + k, y: m.y } : { x: m.x, y: m.y + k });
+        } else if (card.auto) {
+          out.set(note.id, { x: minX - px(NOTE_DOT_PX + 8), y: minY + px(NOTE_DOT_PX / 2) + nth('auto') * dotStep });
+        } else {
+          out.set(note.id, { x: card.x, y: card.y });
+        }
+      }
+      return out;
+    }
     for (const note of notes) {
       const a = note.anchor;
       const card = cards.get(note.id)!;
@@ -236,6 +277,11 @@ export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
     }
     positions.clear();
     if (locked) {
+      const next = noteMarkerMode(minCardGap(options.nodeBoxes().values()) * (options.getScale() || 1), markerMode);
+      if (next !== markerMode) {
+        markerMode = next;
+        for (const el of els.values()) el.classList.toggle('sdq-note-marker--dot', next === 'dot');
+      }
       for (const [id, p] of markerPositions()) positions.set(id, p);
     } else {
       for (const [id, p] of layoutCanvasNotes(notes, options.nodeBoxes(), options.edgeMids(), options.toView)) positions.set(id, { x: p.x, y: p.y });
@@ -257,6 +303,21 @@ export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
     else run();
   };
 
+  /**
+   * Pontos vizinhos dividem a área de toque de 44 px: o toque vai para o ponto mais perto dele, não para o botão
+   * que por acaso ficou por cima (teclado e leitor de tela continuam com o próprio botão).
+   */
+  const nearestDot = (x: number, y: number): string | null => {
+    let best: { id: string; d: number } | null = null;
+    for (const [id, el] of els) {
+      const r = (el.querySelector('.sdq-note-dot') ?? el).getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) continue;
+      const d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
+      if (!best || d < best.d) best = { id, d };
+    }
+    return best?.id ?? null;
+  };
+
   const buildMarker = (note: CanvasNote, index: number): HTMLElement => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -264,6 +325,7 @@ export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
     b.dataset.noteId = note.id;
     b.setAttribute('data-testid', 'note-marker');
     b.setAttribute('aria-label', tReplace('notes.markerLabel', { n: index + 1, text: notePlainText(note.text).slice(0, 80) }));
+    if (markerMode === 'dot') b.classList.add('sdq-note-marker--dot');
     if (note.id === active) {
       b.classList.add('sdq-note-marker--active');
       b.setAttribute('aria-current', 'true');
@@ -272,11 +334,14 @@ export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
     paper.className = 'sdq-postit';
     paper.style.setProperty('--sdq-postit-tilt', `${postitTilt(note.id)}deg`);
     paper.textContent = String(index + 1);
-    b.append(paper);
+    const dot = document.createElement('span');
+    dot.className = 'sdq-note-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    b.append(paper, dot);
     b.addEventListener('pointerdown', (ev) => ev.stopPropagation());
     b.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      options.onMarker(note.id);
+      options.onMarker(markerMode === 'dot' && ev.detail > 0 ? nearestDot(ev.clientX, ev.clientY) ?? note.id : note.id);
     });
     return b;
   };
@@ -561,6 +626,7 @@ export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
       rebuild();
     },
     getNotes: () => notes.map(cloneNote),
+    getMarkerMode: () => markerMode ?? 'postit',
     add(anchor) {
       if (options.isLocked() || notes.length >= 40) return null;
       const id = newNoteId();
@@ -595,7 +661,7 @@ export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
         const p = positions.get(id);
         if (!p) continue;
         if (locked) {
-          const size = NOTE_MARKER_PX / scale;
+          const size = (markerMode === 'dot' ? NOTE_DOT_PX + 4 : NOTE_MARKER_PX) / scale;
           out.push({ x: p.x - size / 2, y: p.y - size / 2, w: size, h: size });
         } else out.push({ x: p.x, y: p.y, w: el.offsetWidth || NOTE_CARD.w, h: el.offsetHeight || NOTE_CARD.h });
       }
