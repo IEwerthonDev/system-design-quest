@@ -11,7 +11,7 @@ O catálogo completo tem **36 tipos**. A entrega é incremental:
 | Tier | Qtd | Fase | Uso |
 | ---- | --- | ---- | --- |
 | **Tier 1** | 15 | mvp-canvas 1a | Canvas jogável; URL Shortener guiado |
-| **Tier 2** | 25 | mvp-canvas 1c | Meta do MVP canvas (product goal) |
+| **Tier 2** | 27 | mvp-canvas 1c | Meta do MVP canvas (product goal); +WebSocket Gateway (AD-028) e +Outbox Relay (AD-138) |
 | **Tier 3** | 36 | problem-library | Catálogo completo no launch |
 | **Tier 4** | 36 GLB | polish | Ícones CC0 substituem primitivos |
 
@@ -19,9 +19,9 @@ O catálogo completo tem **36 tipos**. A entrega é incremental:
 
 `client_web`, `client_mobile`, `dns`, `cdn`, `load_balancer`, `api_gateway`, `app_server`, `cache_redis`, `sql_db`, `rate_limiter`, `object_storage`, `message_queue`, `worker`, `monitoring`, `auth_service`
 
-### Tier 2 — +10 tipos (total 25, MVP 1c)
+### Tier 2 — +12 tipos (total 27, MVP 1c)
 
-`microservice`, `nosql_db`, `kafka`, `pub_sub`, `search_engine`, `waf`, `reverse_proxy`, `logging`, `notification`, `serverless`
+`microservice`, `nosql_db`, `kafka`, `pub_sub`, `search_engine`, `waf`, `reverse_proxy`, `logging`, `notification`, `serverless`, `websocket_gateway`, `outbox_relay`
 
 ### Tier 3 — +11 tipos (total 36, problem-library)
 
@@ -112,6 +112,7 @@ Demais tipos das seções abaixo: clients restantes, edge, compute, data, messag
 | `message_queue` | Message Queue | Tubo com buffer | RabbitMQ, SQS |
 | `kafka` | Kafka / Event Stream | Tubo com partições | Event sourcing, logs |
 | `pub_sub` | Pub/Sub | Hub com raios | Fan-out de eventos |
+| `outbox_relay` | Outbox Relay (CDC) | Banco com seta de saída | Gravar e publicar sem dual write |
 | `notification` | Notification Service | Sino | Push, email, SMS |
 
 ---

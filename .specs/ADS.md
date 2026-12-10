@@ -1,7 +1,7 @@
 # Systems Grimoire — decisões ativas (ADs)
 
 Cada AD ativa é uma restrição. Uma linha por AD: a regra e onde ela é imposta. O texto completo de cada uma (e o porquê) está em [`history/STATE-ate-AD-127.md`](history/STATE-ate-AD-127.md); comentários de código que citam "STATE" apontam para lá.
-Próxima AD: AD-138. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
+Próxima AD: AD-139. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
 
 ## Arquitetura e processo
 
@@ -42,7 +42,7 @@ Próxima AD: AD-138. Registre aqui (uma linha) e, se precisar de prosa, numa se�
 - AD-014 — Trilha linear F1 Encurtador → F2 API que aguenta picos → M1 Chat → M2 Feed → D1 Entregas; F1 é o tutorial guiado.
 - AD-015 — Dificuldades `easy`/`medium`/`hard`; catálogo de 5 missões (AD-062).
 - AD-016 — Veredito: PASS = nota ≥ 80 e nenhum bloqueador crítico; PARTIAL = ≥ 70 sem bloqueador; senão FAIL; canvas vazio = FAIL sem IA (`libs/shared/src/judge/apply-verdict.ts`).
-- AD-017 — Tiers de componentes 1–3 (15/25/36 tipos); não há tier GLB (`libs/shared/src/catalog/component-catalog.ts`).
+- AD-017 — Tiers de componentes 1–2 em código (15/27 tipos; o tier 3 de 36 nunca saiu do papel); não há tier GLB (`libs/shared/src/catalog/component-catalog.ts`).
 - AD-019 — O grafo julgado inclui réplicas, config tipado, notas de implementação e simulação (AD-028/029/030 ampliam os configs).
 - AD-027 — Juiz estrutural primeiro: a rubrica determinística roda antes da IA e a IA não limpa bloqueador estrutural (`server/src/judge/mission-score-regression.test.ts`).
 - AD-028 — Configs que importam para escala (cache, CDN/TTL, SQL, MQ, WS, LB) mexem na simulação e na rubrica.
@@ -74,10 +74,11 @@ Próxima AD: AD-138. Registre aqui (uma linha) e, se precisar de prosa, numa se�
 - AD-124 — Veredito e vitória mostram o mesmo XP (`progress/submission-xp.test.ts`).
 - AD-129 — Juiz v2: nas 5 missões a nota estrutural é 75 % metas (passo 1, passo-chave 2, objetivo 2) + 25 % checklist de tipos; meta-chave aberta e BOTTLENECK na carga da missão são bloqueadores, meta aberta limita a 79 e objetivo aberto a 75; tipo de cartão faltando vira major. Resultado leva `judgeVersion: 2` (mostrado no veredito); notas antigas ficam como estão. Resumo nunca diz "atende" com meta aberta (`judge/mission-goals.test.ts`, `server/src/judge/judge-v2.test.ts`).
 - AD-130 — Regras novas no juiz e no motor: `UNREACHABLE` (major), `NO_SINK` e `WRITE_TO_READ_REPLICA` (bloqueadores); escrita só em réplica falha no motor e cliente sem saída dá disponibilidade 0 e folga 0; SPOF conta fator de replicação; `MISSING_MQ` só com banco pressionado; antipadrões por caminho (`requiredPath`/`forbiddenPath`, via `reach`/`via`/`edge`); durabilidade do D1 vale para `kafka`; F1 ganha teto soft de $4.500 com até 30 pontos de penalidade (`judge/judge-rules-v2.test.ts`).
-- AD-131 — Golden set do juiz: 43 desenhos rotulados (8–11 por missão: referências, os 21 adversariais da auditoria e variações quase ótimas) com veredito, faixa, selo e achados obrigatórios; `npm run eval:judge` imprime a matriz e falha abaixo de `golden/baseline.json` (catraca, entra no gate pelo teste); `--llm --runs N` e o workflow manual `eval-judge-llm.yml` medem a IA real com o secret `LLM_API_KEY` (`judge/golden/golden.test.ts`).
+- AD-131 — Golden set do juiz: 45 desenhos rotulados (8–11 por missão: referências, os 21 adversariais da auditoria e variações quase ótimas) com veredito, faixa, selo e achados obrigatórios; `npm run eval:judge` imprime a matriz e falha abaixo de `golden/baseline.json` (catraca, entra no gate pelo teste); `--llm --runs N` e o workflow manual `eval-judge-llm.yml` medem a IA real com o secret `LLM_API_KEY` (`judge/golden/golden.test.ts`).
 - AD-132 — IA calibrada: uma chamada só (regras em `system`, dados em `user`), temperatura 0 e seed (provedor que recusa recebe de novo sem eles), rubrica ancorada no custo do ótimo e no teto da missão, 1 exemplo ótimo + 1 ruim; resposta validada (cada item cita id de nó/aresta e evidência, senão é descartado), fora do schema cai no determinístico; a IA não cria bloqueador e só mexe na nota −15..+5, sem passar do teto das metas (`server/src/judge/ai-calibrated.test.ts`).
 - AD-133 — Todo achado do motor e toda regra das fichas têm título, porquê com número e conserto em PT e EN (`judge/finding-texts.ts`); peça faltante diz para que serve; nenhum item mostra id de regra nem jargão interno (`judge/finding-texts.test.ts`).
 - AD-134 — D1 justo: "Cobrar uma vez só" (`pay-once`) é meta-chave; bloqueador de meta (meta-chave aberta ou BOTTLENECK na carga) limita a nota a 69, então FAIL nunca parece quase Parcial; caso 21 do golden sai FAIL (`judge/mission-goals.test.ts`).
+- AD-138 — Runa Outbox Relay (CDC) (`outbox_relay`, mensageria rara, tier 2, desbloqueia na D1): lê o banco fora do caminho síncrono, então broker parado vira atraso no relay e não erro; cada evento soma 50 % de escrita no banco de origem (linha de saída), polling soma 1 leitura por evento, move 60 % e atrasa meio intervalo (500 ms de fábrica, 50 ms–60 s), log ~0,1 s; US$ 45 por réplica, 5.000 eventos/s. Ligações: só SQL/NoSQL → relay → fila/Event Log/Pub/Sub (e observabilidade); banco → fila direto avisa. Achado `DUAL_WRITE` (minor): serviço ou worker com escrita que grava num banco e publica numa fila ele mesmo; entra nos códigos do juiz sem tirar ponto. Consumidor fora do ar drena 0 (antes saía NaN) (`simulation/outbox-relay.test.ts`, `simulation/dual-write.test.ts`, `validation/connection-pair.test.ts`, golden `d1/otimo-com-outbox` e `d1/dual-write-relay-de-enfeite`).
 
 ## Ultimato
 

@@ -217,7 +217,7 @@ Versões de `package.json` (faixa declarada) e, entre parênteses, a instalada p
 │       ├── rogue/           # Ultimato: rogue-controller (serviço de aplicação)
 │       ├── judge/ mentor/   # clientes HTTP; mentor/byok = cofre
 │       ├── vfx/             # EffectsDirector, receitas, orçamento de qualidade
-│       ├── runes/           # fichas das 26 runas (PT/EN), páginas e painel
+│       ├── runes/           # fichas das 27 runas (PT/EN), páginas e painel
 │       ├── i18n/            # t(), catálogos PT-BR e EN
 │       ├── storage/ progress/ sessions/ auth/ ...
 │       └── test-hook.ts     # window.__GAME_STATE__
@@ -601,7 +601,7 @@ Mais 2.800 linhas de CSS em `client/src`.
 |---|---|---|
 | Missões jogáveis | 5 (F1, F2, M1, M2, D1) | `MISSIONS` em `libs/shared/src/missions/fichas/` |
 | Missões no Arquivo | 23 | `listArchivedProblems()` |
-| Runas (componentes do Grimório) | 26 | `RUNE_IDS` em `client/src/runes/ids.ts` |
+| Runas (componentes do Grimório) | 27 | `RUNE_IDS` em `client/src/runes/ids.ts` |
 | Runas que o Ultimato oferece | 23 | `RUNE_TYPES` em `libs/shared/src/rogue/offer.ts` |
 | Maldições | 32 | `CURSES` |
 | Bênçãos | 20 | `BOONS` |

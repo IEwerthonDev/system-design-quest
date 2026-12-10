@@ -199,7 +199,7 @@ Desktop ≥1280 (grid, nada `position: fixed` sobre o desenho):
 - **Faixa da simulação** (embaixo do canvas, `dockSlot`): Simular/Parar, velocidade (botão que alterna 1×/2×/5×), slider de tráfego com valor em mono, botão Carga (popover com leitura/escrita, usuários, SLO), **leitura de capacidade** (`findHeadroom`: "Aguenta até N RPS; gargalo: X", vermelho "Acima da capacidade" quando passa) em `aria-live="polite"`, e zoom (− % + enquadrar).
 - **Faixa do incidente** (`incidentSlot`, só durante incidente): empurra o canvas, nunca cobre nó; clique abre a aba Incidente.
 - **Painel à direita** (380px, `panelSlot`), abas: Desastre (antes "Caos"; vira **Incidente** durante um) · **Achados** (com contador; antes "Presságios" dentro de outro drawer) · Métricas · Mentor. Selecionar um nó abre a aba **Componente** (réplicas com stepper de 44px, config, apagar). Recolhe com ✕ e reabre pelo trilho. Carga saiu do trilho (foi pra faixa).
-- **Grimório** (paleta): título temático, contagem "26 componentes", busca "Buscar componente (ex.: cache)", escolas com a palavra da raridade, itens de 40px, dica de teclado no rodapé.
+- **Grimório** (paleta): título temático, contagem "27 componentes", busca "Buscar componente (ex.: cache)", escolas com a palavra da raridade, itens de 40px, dica de teclado no rodapé.
 - **Nó-runa:** soquete + glifo · nome (cor da raridade) · tipo em caixa de frase · vigor `62% · 12ms` · stepper `− ×3 +` (só com ponteiro fino) · tag de config. Quente = borda + contorno vermelho + bandeira "Gargalo". Selecionado = contorno arcane-hi.
 - **Rótulo de aresta:** uma pílula por aresta com intenção + RPS ("READ 7.2k/s"), deslocada pela normal (§B.6); corda curta → só intenção.
 
