@@ -350,7 +350,16 @@ export const F2_MISSION: Mission = {
     { text: t('Não dizer o que fazer quando o Cache cai: falhar aberto deixa o abuso passar, fechado derruba os honestos.', 'Not saying what happens when the Cache is down: failing open lets abuse through, failing closed knocks honest users out.') },
     { text: t('Janela fixa e a rajada na virada do minuto.', 'A fixed window and the burst at the turn of the minute.'), trap: { kind: 'config', type: 'rate_limiter', field: 'algorithm', cmp: 'eq', value: 'fixed_window' } },
     { text: t('Responder 500 em vez de 429: o cliente tenta de novo na hora e piora.', 'Answering 500 instead of 429: the client retries right away and makes it worse.') },
-    { text: t('Retentativa sem espera nem limite.', 'Retries with no backoff and no cap.'), trap: { kind: 'config', type: 'api_gateway', field: 'retryMax', cmp: 'gt', value: 2 } },
+    {
+      text: t('Retentativa sem espera nem limite: sem Circuit breaker no Gateway, cada falha vira várias tentativas.', 'Retries with no backoff and no cap: with no Circuit breaker on the Gateway, each failure becomes several attempts.'),
+      trap: {
+        kind: 'all',
+        of: [
+          { kind: 'config', type: 'api_gateway', field: 'retryMax', cmp: 'gt', value: 2 },
+          { kind: 'not', of: { kind: 'config', type: 'api_gateway', field: 'circuitBreaker', cmp: 'eq', value: true, all: true } },
+        ],
+      },
+    },
   ],
   disasters: [
     { event: 'traffic_surge', magnitude: 4, name: t('Abertura da feira', 'The fair opens') },

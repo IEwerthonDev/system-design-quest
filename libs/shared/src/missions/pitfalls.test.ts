@@ -39,4 +39,14 @@ describe('armadilhas clássicas das fichas', () => {
     direct.edges = [...direct.edges.filter((x) => x.from !== 'relay' && x.to !== 'relay'), { id: 'assign-events', from: 'assign', to: 'events', direction: 'forward' }];
     expect(triggeredPitfalls(d1, direct)).toContain(trap);
   });
+
+  it('F2: o Gateway com 3 retries cai na armadilha de retentativa; com o Circuit breaker ligado, não', () => {
+    const f2 = MISSIONS.find((m) => m.id === 'rate-limiter')!;
+    const trap = f2.pitfalls[5]!;
+    const ok = MISSION_FIXTURES['rate-limiter/ok']!;
+    expect(triggeredPitfalls(f2, ok)).toContain(trap);
+    const breaker = structuredClone(ok);
+    for (const n of breaker.nodes) if (n.config?.kind === 'api_gateway') n.config = { ...n.config, circuitBreaker: true };
+    expect(triggeredPitfalls(f2, breaker)).not.toContain(trap);
+  });
 });
