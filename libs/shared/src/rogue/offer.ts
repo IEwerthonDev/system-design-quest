@@ -120,6 +120,18 @@ export interface Assessment {
   bottleneckId: string | null;
 }
 
+/**
+ * Findings as the ruleset `v3` saw them (AD-083, AD-141): a queue that only backs up behind a slow consumer still
+ * counts as BOTTLENECK here, so hands and blessings of existing runs stay the same.
+ */
+export function legacyFindings(g0: ArchitectureGraph, base: SimulationEvaluation): ArchitectureFinding[] {
+  const backingUp = base.backingUp ?? [];
+  if (backingUp.length === 0) return analyzeTopology(g0, base);
+  const nodes = { ...base.nodes };
+  for (const id of backingUp) nodes[id] = 'hot';
+  return analyzeTopology(g0, { ...base, nodes, backingUp: [] });
+}
+
 /** The sealed drawing at the load of the round that ended: what the hand "talks to". */
 export function assess(graph: ArchitectureGraph, state: OfferState, rules: Ruleset): Assessment {
   const g0 = waveGraph(graph, roundRps(state.round, rules), rules.slo, rules);
@@ -128,7 +140,7 @@ export function assess(graph: ArchitectureGraph, state: OfferState, rules: Rules
     g0,
     ctx: buildPrereqContext(g0, { round: state.round, purseUse: state.lastPurseUse, unlocked: state.unlocked, readRatio: rules.load.readRatio }),
     base,
-    findings: analyzeTopology(g0, base),
+    findings: legacyFindings(g0, base),
     bottleneckId: hottestNode(g0, base).id,
   };
 }
