@@ -48,7 +48,8 @@ jobs:
   # e2e completo (7 projetos) em 4 fatias; job separado, não bloqueia o build acima.
   # Antes de push, localmente: npm run e2e:smoke (~40 testes marcados @smoke).
   e2e:
-    runs-on: ubuntu-latest
+    # o Playwright 1.52 não tem Chromium para o ubuntu-latest (26.04): fixa a 24.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
