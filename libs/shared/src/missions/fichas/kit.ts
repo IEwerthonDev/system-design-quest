@@ -88,7 +88,10 @@ export const kafka = (partitionCount = 3): ComponentConfig => ({
   replicationFactor: 3,
 });
 
-export const worker = (concurrency = 4, dlq = false): ComponentConfig => ({ kind: 'worker', concurrency, dlq });
+export const worker = (concurrency = 4, dlq = false, idempotency = false): ComponentConfig => ({ kind: 'worker', concurrency, dlq, ...(idempotency ? { idempotency } : {}) });
+
+/** App Server or service config with idempotency on (AD-142): a repeated key returns the saved response. */
+export const idempotentService = (): ComponentConfig => ({ kind: 'compute', stateless: true, maxRpsPerReplica: 0, idempotency: true });
 
 export const ws = (connectionsPerReplica?: number): ComponentConfig => ({
   kind: 'ws',

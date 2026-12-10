@@ -1,7 +1,7 @@
 import type { ArchitectureGraph } from '../../schema/architecture-graph';
 import type { ProblemDefinition } from '../../schema/problem';
 import type { Mission, MissionWorkload, Predicate } from '../types';
-import { budgetLoad, cache, design, e, gateway, hints, kafka, mq, n, retryStormGuarded, sql, t, worker, ws } from './kit';
+import { budgetLoad, cache, design, e, gateway, hints, idempotentService, kafka, mq, n, retryStormGuarded, sql, t, worker, ws } from './kit';
 
 const CLIENT = ['client_web', 'client_mobile'] as const;
 const QUEUE = ['message_queue', 'kafka'] as const;
@@ -85,13 +85,13 @@ export const D1_FIXTURES: Record<'bad' | 'ok' | 'great', ArchitectureGraph> = {
       n('geo', 'cache_redis', 2, cache(16, { geoIndex: true }), 'Índice geográfico'),
       n('gw', 'api_gateway', 2, gateway(2), 'API Gateway'),
       n('app', 'app_server', 6, undefined, 'App Server'),
-      n('assign', 'microservice', 4, undefined, 'Atribuição'),
+      n('assign', 'microservice', 4, idempotentService(), 'Atribuição'),
       n('orders', 'sql_db', 1, sql(6, 3), 'Pedidos'),
       n('relay', 'outbox_relay', 2, undefined, 'Outbox Relay'),
       n('events', 'kafka', 2, kafka(6), 'Eventos do pedido'),
       n('notify-worker', 'worker', 4, worker(64, true), 'Worker de aviso'),
       n('push', 'notification', 6, undefined, 'Notificação'),
-      n('pay-worker', 'worker', 4, worker(64, true), 'Worker de pagamento'),
+      n('pay-worker', 'worker', 4, worker(64, true, true), 'Worker de pagamento'),
       n('ledger', 'sql_db', 1, sql(6, 3), 'Livro de pagamentos'),
     ],
     [
@@ -326,20 +326,26 @@ export const D1_MISSION: Mission = {
       id: 'pay-once',
       key: true,
       title: t('Cobrar uma vez só', 'Charge only once'),
-      howToKnow: t('Um SQL de pagamentos separado do de pedidos, alimentado por um Worker com fila de erro.', 'A payments SQL separate from the orders one, fed by a Worker with a dead-letter queue.'),
+      howToKnow: t(
+        'Um SQL de pagamentos separado do de pedidos, alimentado por um Worker com Idempotência: nenhuma cobrança repetida por retry ou reentrega da fila.',
+        'A payments SQL separate from the orders one, fed by a Worker with Idempotency: no charge repeated by a retry or a queue redelivery.',
+      ),
       check: {
         kind: 'all',
         of: [
           { kind: 'distinct', type: 'sql_db', min: 2 },
           { kind: 'reach', from: 'worker', to: 'sql_db' },
-          { kind: 'config', type: 'worker', field: 'dlq', cmp: 'eq', value: true, all: true },
+          { kind: 'metric', metric: 'duplicateWritePct', on: 'worker', cmp: 'lte', value: 0 },
         ],
       },
-      live: { text: t('Bancos SQL alimentados: {value} · precisa de 2', 'SQL databases in use: {value} · needs 2') },
+      live: { text: t('Cobranças repetidas pelo Worker: {value}', 'Charges the Worker repeats: {value}'), metric: 'duplicateWritePct', on: 'worker' },
       hints: hints(
         t('A rede caiu depois de cobrar e antes de responder. O app tenta de novo. Quantas vezes o cliente paga?', 'The network dropped after charging and before answering. The app retries. How many times does the customer pay?'),
-        t('Worker de pagamento: fila de erro. E um livro de pagamentos só dele.', 'Payment Worker: dead-letter queue. And a ledger of its own.'),
-        t('Cada cobrança leva o ID do pedido; o Worker confere no livro antes de cobrar, e o que falhar vai para a fila de erro em vez de sumir.', 'Each charge carries the order ID; the Worker checks the ledger before charging, and failures go to the dead-letter queue instead of vanishing.'),
+        t('Worker de pagamento, Configurar: Idempotência. E um livro de pagamentos só dele.', 'Payment Worker, Configure: Idempotency. And a ledger of its own.'),
+        t(
+          'Cada cobrança leva o ID do pedido como chave; o Worker confere a chave no livro antes de cobrar e, se já cobrou, devolve o resultado salvo. A fila de erro guarda o que falhou, mas não impede cobrar 2 vezes.',
+          'Each charge carries the order ID as its key; the Worker checks the key in the ledger before charging and, if it already charged, returns the saved result. The dead-letter queue keeps what failed, but does not stop a second charge.',
+        ),
         { type: 'worker' },
       ),
     },
@@ -421,7 +427,7 @@ export const D1_MISSION: Mission = {
     { text: t('Guardar posição no banco relacional.', 'Storing positions in the relational database.'), trap: { kind: 'reach', from: 'websocket_gateway', to: 'sql_db', flow: 'position' } },
     { text: t('Buscar proximidade com distância < 2 km na tabela inteira.', 'Searching proximity with distance < 2 km over the whole table.'), trap: { kind: 'all', of: [{ kind: 'reach', from: ['app_server', 'microservice'], to: ['sql_db', 'cache_redis'] }, { kind: 'not', of: { kind: 'config', type: 'cache_redis', field: 'geoIndex', cmp: 'eq', value: true } }] } },
     { text: t('Atribuição sem trava: duas caravanas no mesmo pedido.', 'Assignment without a lock: two caravans on one order.') },
-    { text: t('Cobrar direto na chamada do app, sem ID e sem fila de erro.', 'Charging inside the app call, with no ID and no dead-letter queue.'), trap: { kind: 'all', of: [{ kind: 'has', type: ['app_server', 'microservice'] }, { kind: 'not', of: { kind: 'config', type: 'worker', field: 'dlq', cmp: 'eq', value: true, all: true } }] } },
+    { text: t('Cobrar sem chave de idempotência achando que a fila de erro basta: retry e reentrega da fila cobram de novo.', 'Charging with no idempotency key, trusting the dead-letter queue: retries and queue redeliveries charge again.'), trap: { kind: 'not', of: { kind: 'noFinding', code: 'DUPLICATE_WRITES' } } },
     { text: t('Gravar o pedido e publicar o evento em dois passos, sem Outbox Relay: se um falha, o evento some ou sai um evento fantasma.', 'Writing the order and publishing the event in two steps, with no Outbox Relay: if one fails, the event is lost or a ghost event goes out.'), trap: { kind: 'not', of: { kind: 'noFinding', code: 'DUAL_WRITE' } } },
     { text: t('Um banco só para tudo.', 'One database for everything.'), trap: { kind: 'all', of: [{ kind: 'has', type: 'sql_db' }, { kind: 'not', of: { kind: 'distinct', type: 'sql_db', min: 2 } }] } },
     { text: t('Esquecer o cancelamento e o caravaneiro que some no meio da entrega.', 'Forgetting cancellation and the driver who vanishes mid-delivery.') },

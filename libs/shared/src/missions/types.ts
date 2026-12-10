@@ -22,7 +22,9 @@ export type MetricKey =
   | 'utilization'
   | 'dropped'
   | 'queueLagSec'
-  | 'cacheHitRate';
+  | 'cacheHitRate'
+  /** Percent of the database writes repeated by a retry or a redelivery (AD-142); with `on`, the worst writer of those types. */
+  | 'duplicateWritePct';
 
 export type Cmp = 'lt' | 'lte' | 'gt' | 'gte' | 'eq';
 

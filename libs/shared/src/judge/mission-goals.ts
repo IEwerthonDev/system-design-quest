@@ -91,6 +91,7 @@ const METRIC_NAME: Record<MetricKey, Record<Locale, string>> = {
   dropped: { 'pt-BR': 'descartadas', en: 'dropped' },
   queueLagSec: { 'pt-BR': 'atraso da fila', en: 'queue lag' },
   cacheHitRate: { 'pt-BR': 'acerto do cache', en: 'cache hit rate' },
+  duplicateWritePct: { 'pt-BR': 'escritas repetidas', en: 'repeated writes' },
 };
 
 function objectiveItem(mission: Mission, ev: MissionEvaluation, locale: Locale): FeedbackItem {

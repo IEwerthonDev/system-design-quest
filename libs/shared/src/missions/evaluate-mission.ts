@@ -178,6 +178,12 @@ export class MissionContext {
         const runtime = sc.evaluation().runtime;
         return Math.max(...nodes.map((n) => runtime[n.id]?.queueLagSeconds ?? 0));
       }
+      case 'duplicateWritePct': {
+        const ev = sc.evaluation();
+        if (!on) return ev.duplicateWritePct ?? 0;
+        const written = nodesOfType(sc.graph, on).flatMap((n) => (ev.duplicateWrites?.[n.id] ? [ev.duplicateWrites[n.id]!.pct] : []));
+        return written.length === 0 ? null : Math.max(...written);
+      }
       case 'cacheHitRate': {
         const nodes = pick(CACHE_TYPES);
         const rates = nodes.flatMap((n) => (n.config?.kind === 'cache' || n.config?.kind === 'cdn' ? [n.config.hitRate] : []));
@@ -307,6 +313,8 @@ export function formatMetric(metric: MetricKey, value: number | null, locale: Lo
       return `${num(value, 1)}×`;
     case 'cacheHitRate':
       return percentText(num(value), locale);
+    case 'duplicateWritePct':
+      return percentText(num(value, 2), locale);
     case 'dropped':
       return `${num(value)}/s`;
   }
