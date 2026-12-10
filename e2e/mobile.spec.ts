@@ -117,7 +117,7 @@ test.describe('mobile canvas (MOBILE.md §6)', () => {
     expect(bar!.width).toBeGreaterThan(card!.width * 0.5);
   });
 
-  test('no horizontal scroll, every control ≥ 44px and no interface text under 12px', async ({ page }) => {
+  test('no horizontal scroll, every control ≥ 44px and no interface text under 12px', { tag: '@smoke' }, async ({ page }) => {
     await openMission(page);
     await seed(page);
     const r = await audit(page);
@@ -126,7 +126,7 @@ test.describe('mobile canvas (MOBILE.md §6)', () => {
     expect(r.tiny).toEqual([]);
   });
 
-  test('the layout follows the band: tab bar in portrait, hands on the sides lying down', async ({ page }) => {
+  test('the layout follows the band: tab bar in portrait, hands on the sides lying down', { tag: '@smoke' }, async ({ page }) => {
     await openMission(page);
     const b = band(page);
     const vp = page.viewportSize()!;

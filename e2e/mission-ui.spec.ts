@@ -19,7 +19,7 @@ async function toCanvas(page: Page) {
 }
 
 test.describe('mission UI', () => {
-  test('F1 with the great design: every goal lights up and the seal comes out', async ({ page }) => {
+  test('F1 with the great design: every goal lights up and the seal comes out', { tag: '@smoke' }, async ({ page }) => {
     await page.route('**/api/judge', (route) =>
       route.fulfill({
         status: 200,

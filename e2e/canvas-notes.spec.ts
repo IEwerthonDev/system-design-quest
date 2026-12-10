@@ -67,7 +67,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
 });
 
-test('cria nota solta e presa, a nota acompanha a peça, desfazer volta e o Compartilhar manda as notas', async ({ page }) => {
+test('cria nota solta e presa, a nota acompanha a peça, desfazer volta e o Compartilhar manda as notas', { tag: '@smoke' }, async ({ page }) => {
   let posted: { notes?: Array<{ anchor: { kind: string; id?: string }; text: string }>; graph?: { nodes: unknown[] } } | null = null;
   await page.route('**/api/share', async (route) => {
     posted = route.request().postDataJSON() as typeof posted;
@@ -134,7 +134,7 @@ test('cria nota solta e presa, a nota acompanha a peça, desfazer volta e o Comp
   expect(posted!.graph!.nodes).toHaveLength(3);
 });
 
-test('?d= mostra marcadores numerados; o tour centraliza cada nota e o fork leva as notas', async ({ page }) => {
+test('?d= mostra marcadores numerados; o tour centraliza cada nota e o fork leva as notas', { tag: '@smoke' }, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockShared(page);
   await page.goto(`/play?d=${SLUG}`);
@@ -196,7 +196,7 @@ for (const [width, height] of [
   [820, 1180],
   [1440, 900],
 ] as const) {
-  test(`notas no link em ${width}×${height}: desenho livre do painel e da folha, marcadores ≥ 44 px, sem rolagem lateral`, async ({ page }) => {
+  test(`notas no link em ${width}×${height}: desenho livre do painel e da folha, marcadores ≥ 44 px, sem rolagem lateral`, { tag: '@smoke' }, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await mockShared(page);
     await page.goto(`/play?d=${SLUG}`);

@@ -37,7 +37,7 @@ for (const size of SIZES) {
   test.describe(`modos (${size.name})`, () => {
     test.use({ viewport: { width: size.width, height: size.height } });
 
-    test('landing: Missões e Ultimato com o mesmo peso; Ultimato abre a corrida do dia com o aviso', async ({ page }) => {
+    test('landing: Missões e Ultimato com o mesmo peso; Ultimato abre a corrida do dia com o aviso', { tag: '@smoke' }, async ({ page }) => {
       await fresh(page, false);
       await page.goto('/');
       const ult = page.getByTestId('landing-mode-ultimatum');

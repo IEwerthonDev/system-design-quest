@@ -4,7 +4,7 @@ Systems Grimoire: jogo de system design no browser (https://systems-grimoire.ver
 
 ## Comandos
 - Gate (lint + typecheck + testes): `npm run gate`
-- E2E: `VITE_ULTIMATUM_ENABLED=true CI=1 npx playwright test`
+- E2E: `VITE_ULTIMATUM_ENABLED=true CI=1 npx playwright test` (build + `vite preview`, paralelo, ~7 min); antes de push: `npm run e2e:smoke`
 - Bundle de produção: `NX_DISABLE_DB=true npm run vercel-build`, depois `git checkout -- api`
 
 ## Deploy

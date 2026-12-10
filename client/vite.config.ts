@@ -190,6 +190,15 @@ export default defineConfig(({ mode }) => ({
       allow: ['..'],
     },
   },
+  /* e2e servem o build pelo preview (playwright.config): mesmo proxy de /api do dev */
+  preview: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+    },
+  },
   plugins: [nxViteTsPaths(), prerenderPages(), prerenderRunes(), prerenderLanding(loadEnv(mode, root, 'VITE_').VITE_ULTIMATUM_ENABLED === 'true'), gamePreload(), criticalCss()],
   build: {
     outDir: '../dist/client',

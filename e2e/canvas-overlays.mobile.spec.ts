@@ -41,7 +41,7 @@ test('runas novas nunca ficam por baixo do cartão de combate e sobrevivem ao "B
   await expect(page.getByTestId('rune-unlock')).toBeVisible();
 });
 
-test('gargalo, selo de recusados e conector: nada estica, nada se cobre e o Enquadrar mostra tudo', async ({ page }) => {
+test('gargalo, selo de recusados e conector: nada estica, nada se cobre e o Enquadrar mostra tudo', { tag: '@smoke' }, async ({ page }) => {
   await openRateLimiter(page);
   await page.getByTestId('problem-study-rate-limiter').click();
   await expect.poll(() => page.evaluate(() => window.__GAME_STATE__.phase)).toBe('canvas');

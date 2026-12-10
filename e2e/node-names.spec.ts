@@ -71,7 +71,7 @@ for (const { width, height, touch } of sizes) {
     });
 
     for (const [name, graph] of Object.entries(fixtures)) {
-      test(`${name}: nenhum nome cortado, perto e longe; parênteses viram subtítulo`, async ({ page }) => {
+      test(`${name}: nenhum nome cortado, perto e longe; parênteses viram subtítulo`, { tag: '@smoke' }, async ({ page }) => {
         const withSub = graph.nodes.filter((n) => /\s\([^()]+\)$/.test(n.label));
         await mockShared(page, graph);
         await page.goto(`/play?d=${SLUG}`);
@@ -145,7 +145,7 @@ test.describe('nome completo a um gesto', () => {
   });
 });
 
-test('Inspetor: aviso de nome longo a partir de 32 caracteres, sem bloquear', async ({ page }) => {
+test('Inspetor: aviso de nome longo a partir de 32 caracteres, sem bloquear', { tag: '@smoke' }, async ({ page }) => {
   await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/play');

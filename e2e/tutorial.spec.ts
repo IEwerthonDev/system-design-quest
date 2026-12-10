@@ -25,7 +25,7 @@ const mockJudgeResult = {
 };
 
 test.describe('study session happy path', () => {
-  test('library → canvas graph → submit with mocked judge', async ({ page }) => {
+  test('library → canvas graph → submit with mocked judge', { tag: '@smoke' }, async ({ page }) => {
     await page.route('**/api/judge', async (route) => {
       await route.fulfill({
         status: 200,

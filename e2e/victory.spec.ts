@@ -6,7 +6,7 @@ import { closeVictory, openF1, routePassJudge, sealF1 } from './victory-support'
 
 /** AD-119: sealing a mission ends in a game victory screen with loot. */
 test.describe('tela de vitória', () => {
-  test('selar a F1: nota, estrelas e espólio revelados um a um, com efeito em cada item; "Pular" mostra tudo', async ({ page }) => {
+  test('selar a F1: nota, estrelas e espólio revelados um a um, com efeito em cada item; "Pular" mostra tudo', { tag: '@smoke' }, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openF1(page);
     await sealF1(page);
@@ -30,7 +30,7 @@ test.describe('tela de vitória', () => {
     await page.getByTestId('result-tab-requirements').click();
   });
 
-  test('"Próxima missão" leva à F2 e "Rever desenho" volta ao canvas', async ({ page }) => {
+  test('"Próxima missão" leva à F2 e "Rever desenho" volta ao canvas', { tag: '@smoke' }, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openF1(page, { reduceMotion: true });
     await sealF1(page);

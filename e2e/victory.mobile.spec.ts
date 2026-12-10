@@ -31,7 +31,7 @@ async function measure(page: Page) {
   });
 }
 
-test('vitória no celular: cabe na tela, sem rolagem lateral, ações ≥ 44 px e visíveis', async ({ page }, info) => {
+test('vitória no celular: cabe na tela, sem rolagem lateral, ações ≥ 44 px e visíveis', { tag: '@smoke' }, async ({ page }, info) => {
   await openF1(page);
   await sealF1(page);
   const revealing = await measure(page);

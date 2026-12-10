@@ -468,7 +468,7 @@ Balanceamento: `scripts/rogue-sim.ts` roda bots (`idle`, `greedy`, `cache-first`
 
 **Gate.** `npm run lint` (0 erros), testes de `shared`, `client` e `server`, `npm run vercel-build` e e2e quando a UI muda. O CI (`.github/workflows/ci.yml`) roda lint e testes de unidade em push para `main` e `feature/**`; e2e roda local.
 
-Os e2e cobrem 7 projetos no Playwright (`playwright.config.ts`): `desktop` (Desktop Chrome) e seis tamanhos de toque para os arquivos `*.mobile.spec.ts` e `mobile.spec.ts`: iPhone em pé 390×844 e deitado 844×390, Android em pé 360×780 e deitado 780×360, iPad em pé 820×1180 e deitado 1180×820.
+Os e2e cobrem 7 projetos no Playwright (`playwright.config.ts`): `desktop` (Desktop Chrome) e seis tamanhos de toque para os arquivos `*.mobile.spec.ts` e `mobile.spec.ts`: iPhone em pé 390×844 e deitado 844×390, Android em pé 360×780 e deitado 780×360, iPad em pé 820×1180 e deitado 1180×820. Rodam em paralelo (`fullyParallel`, 2 workers no CI) contra o build de produção servido por `vite preview` (pasta `dist/e2e`, com `VITE_E2E_HOOKS=true` e `VITE_FOLLOW_X=off`), `deviceScaleFactor: 1` nos toques. `npm run e2e:smoke` roda os testes marcados `@smoke` em `desktop` + `iphone-em-pe`; no CI o job `e2e` roda tudo em 4 fatias.
 
 **Números atuais dos testes** (rodados em 6/12/2026 nesta branch):
 

@@ -7,7 +7,7 @@ const GREAT = MISSION_FIXTURES['rate-limiter/great']!;
 const OK = MISSION_FIXTURES['rate-limiter/ok']!;
 
 test.describe('contrato de requisitos (F1·F2·F3·C4) no desktop', () => {
-  test('passo único → metas do contrato no canvas → carga da missão → prometido × entregue', async ({ page }) => {
+  test('passo único → metas do contrato no canvas → carga da missão → prometido × entregue', { tag: '@smoke' }, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await unlockF2(page);
     await routeStructuralJudge(page);

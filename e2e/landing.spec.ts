@@ -4,7 +4,7 @@ const SHARE =
   'sdq1.eyJ2IjoxLCJwcm9ibGVtSWQiOiJ1cmwtc2hvcnRlbmVyIiwiZ3JhcGgiOnsibm9kZXMiOlt7ImlkIjoiYSIsInR5cGUiOiJhcHBfc2VydmVyIiwibGFiZWwiOiJBcHAiLCJyZXBsaWNhcyI6MSwicG9zaXRpb24iOnsieCI6MCwieSI6MCwieiI6MH0sImNvbmZpZyI6eyJraW5kIjoiY29tcHV0ZSIsInN0YXRlbGVzcyI6dHJ1ZSwibWF4UnBzUGVyUmVwbGljYSI6MjAwMH19XSwiZWRnZXMiOltdLCJzaW11bGF0aW9uIjp7InJ1bm5pbmciOmZhbHNlLCJzcGVlZCI6MSwidHJhZmZpYyI6MSwicmVhZFJhdGlvIjo4MH19fQ';
 
 test.describe('landing is the home (/) and the game lives in /play', () => {
-  test('/ → Jogar agora → /play; browser back returns to the landing and forward to the board', async ({ page }) => {
+  test('/ → Jogar agora → /play; browser back returns to the landing and forward to the board', { tag: '@smoke' }, async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => window.localStorage.clear());
     await page.reload();
@@ -22,7 +22,7 @@ test.describe('landing is the home (/) and the game lives in /play', () => {
     await expect(page.getByTestId('problem-library')).toBeVisible();
   });
 
-  test('deep link to /play survives a refresh and never shows the landing', async ({ page }) => {
+  test('deep link to /play survives a refresh and never shows the landing', { tag: '@smoke' }, async ({ page }) => {
     await page.goto('/play');
     await expect(page.getByTestId('problem-library')).toBeVisible();
     await page.reload();
@@ -40,7 +40,7 @@ test.describe('landing is the home (/) and the game lives in /play', () => {
     await expect(page.getByTestId('landing')).toBeHidden();
   });
 
-  test('traffic slider runs the engine and PT/EN switches the page', async ({ page }) => {
+  test('traffic slider runs the engine and PT/EN switches the page', { tag: '@smoke' }, async ({ page }) => {
     await page.goto('/');
     const readout = page.getByTestId('landing-readout');
     await expect(readout).toContainText('App Server é o gargalo');

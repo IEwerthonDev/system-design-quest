@@ -45,7 +45,7 @@ async function noHorizontalScroll(page: Page): Promise<void> {
   expect(scroll).toBeLessThanOrEqual(width);
 }
 
-test('aparece 4 s depois de carregar, uma vez por dia; Esc fecha e devolve o foco; reaparece no dia seguinte', async ({ page }) => {
+test('aparece 4 s depois de carregar, uma vez por dia; Esc fecha e devolve o foco; reaparece no dia seguinte', { tag: '@smoke' }, async ({ page }) => {
   await setup(page);
   await page.goto('/');
   await expect.poll(() => followX(page)).toEqual({ open: false, reason: 'waiting' });
@@ -82,7 +82,7 @@ test('aparece 4 s depois de carregar, uma vez por dia; Esc fecha e devolve o foc
   expect(await followX(page)).toEqual({ open: true, reason: 'new-day' });
 });
 
-test('clicar fora e no × fecham; depois de Seguir (nova aba) nunca mais aparece', async ({ page }) => {
+test('clicar fora e no × fecham; depois de Seguir (nova aba) nunca mais aparece', { tag: '@smoke' }, async ({ page }) => {
   await setup(page);
   await page.goto('/en');
   await page.clock.runFor(4500);

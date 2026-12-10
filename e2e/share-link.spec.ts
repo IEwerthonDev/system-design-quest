@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
 });
 
-test('Compartilhar publica o desenho e mostra o link curto para copiar', async ({ page }) => {
+test('Compartilhar publica o desenho e mostra o link curto para copiar', { tag: '@smoke' }, async ({ page }) => {
   let posted: { problemId?: string; graph?: { nodes: unknown[] } } | null = null;
   await page.route('**/api/share', async (route) => {
     posted = route.request().postDataJSON() as typeof posted;
@@ -63,7 +63,7 @@ test('sem servidor, Compartilhar cai no link por hash', async ({ page }) => {
   await expect(page.getByTestId('share-link-field')).toHaveValue(/#sdq1\./);
 });
 
-test('?d=<slug> abre só-leitura e "Abrir no meu canvas" vira um canvas editável com as mesmas peças', async ({ page }) => {
+test('?d=<slug> abre só-leitura e "Abrir no meu canvas" vira um canvas editável com as mesmas peças', { tag: '@smoke' }, async ({ page }) => {
   await mockShared(page);
   await page.goto(`/play?d=${SLUG}`);
   await expect(page.getByTestId('shared-view')).toBeVisible();
@@ -97,7 +97,7 @@ test('/d/<slug> no navegador segue para o app (share-open.js)', async ({ page })
   await expect(page.getByTestId('shared-view')).toBeVisible();
 });
 
-test('slug que não existe volta ao Quadro com aviso', async ({ page }) => {
+test('slug que não existe volta ao Quadro com aviso', { tag: '@smoke' }, async ({ page }) => {
   await mockShared(page, 404);
   await page.goto('/play?d=zzzzzzzz');
   await expect(page.getByTestId('problem-library')).toBeVisible();
@@ -111,7 +111,7 @@ for (const [width, height] of [
   [820, 1180],
   [1440, 900],
 ] as const) {
-  test(`só-leitura em ${width}×${height}: sem rolagem lateral, painel na tela e alvos ≥ 44 px`, async ({ page }) => {
+  test(`só-leitura em ${width}×${height}: sem rolagem lateral, painel na tela e alvos ≥ 44 px`, { tag: '@smoke' }, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await mockShared(page);
     await page.goto(`/play?d=${SLUG}`);

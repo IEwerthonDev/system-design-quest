@@ -44,3 +44,39 @@ jobs:
       - name: Restaurar placeholders de api/
         if: always()
         run: git checkout -- api && git diff --exit-code -- api
+
+  # e2e completo (7 projetos) em 4 fatias; job separado, não bloqueia o build acima.
+  # Antes de push, localmente: npm run e2e:smoke (~40 testes marcados @smoke).
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E (fatia ${{ matrix.shard }}/4)
+        run: npx playwright test --shard=${{ matrix.shard }}/4
+        env:
+          VITE_ULTIMATUM_ENABLED: 'true'
+
+      - name: Traces das falhas
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-traces-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7
