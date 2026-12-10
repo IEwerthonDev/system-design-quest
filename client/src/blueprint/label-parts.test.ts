@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLongLabel, nextLabelFit, splitLabel } from './label-parts';
+import { isLongLabel, nextLabelFit, splitLabel, textOverflows } from './label-parts';
 
 describe('nome da peça: parênteses no fim viram subtítulo (AD-128)', () => {
   it('separa o último grupo entre parênteses no fim', () => {
@@ -49,5 +49,28 @@ describe('aviso de nome longo', () => {
     expect(isLongLabel('a'.repeat(31))).toBe(false);
     expect(isLongLabel('a'.repeat(32))).toBe(true);
     expect(isLongLabel('Instance Manager (por gateway)')).toBe(false);
+  });
+});
+
+describe('textOverflows: sem folga de 1 px (AD-128)', () => {
+  it('109 de 108 px é corte: o "…" aparece e a fonte tem de descer antes', () => {
+    expect(textOverflows({ scroll: 109, client: 108, text: 108.6, box: 108 })).toBe(true);
+    expect(textOverflows({ scroll: 109, client: 108 })).toBe(true);
+  });
+
+  it('fração que o inteiro esconde (108,4 em 108 vira 108 de 108) também é corte', () => {
+    expect(textOverflows({ scroll: 108, client: 108, text: 108.4, box: 108 })).toBe(true);
+  });
+
+  it('cabe exato ou com sobra: não é corte', () => {
+    expect(textOverflows({ scroll: 108, client: 108, text: 108, box: 108 })).toBe(false);
+    expect(textOverflows({ scroll: 130, client: 130, text: 99, box: 130 })).toBe(false);
+    expect(textOverflows({ scroll: 108, client: 108 })).toBe(false);
+  });
+
+  it('com zoom, compara em px CSS (box/client dá a escala)', () => {
+    /* zoom 0,4: caixa de 116 px CSS vira 46,4 na tela */
+    expect(textOverflows({ scroll: 116, client: 116, text: 46, box: 46.4 })).toBe(false);
+    expect(textOverflows({ scroll: 116, client: 116, text: 46.5, box: 46.4 })).toBe(true);
   });
 });

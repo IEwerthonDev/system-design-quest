@@ -54,6 +54,32 @@ export function nextLabelFit(current: LabelFit, overflows: boolean): LabelFit {
   return current === 'base' ? 'small' : 'clip';
 }
 
+/** Folga só de ponto flutuante (px CSS): o Chrome põe "…" com qualquer fração de pixel a mais. */
+export const TEXT_FIT_EPSILON_PX = 0.05;
+
+/**
+ * Medidas de uma linha de texto: `scroll`/`client` são os inteiros do DOM (scrollWidth/clientWidth); `text`/`box` as
+ * larguras fracionárias do texto (Range) e da caixa (getBoundingClientRect), em px da tela, com o zoom do canvas.
+ */
+export interface TextFitMeasure {
+  scroll: number;
+  client: number;
+  text?: number;
+  box?: number;
+}
+
+/**
+ * O texto passa da caixa (AD-128)? Os inteiros arredondam: 108,6 px numa caixa de 108 viram 109 de 108 e já cortam,
+ * então nenhuma folga de 1 px. Com as larguras fracionárias, compara em px CSS (o zoom sai pela razão box/client).
+ */
+export function textOverflows(m: TextFitMeasure): boolean {
+  if (m.text !== undefined && m.box !== undefined && m.text > 0 && m.box > 0 && m.client > 0) {
+    const scale = m.box / m.client;
+    return (m.text - m.box) / scale > TEXT_FIT_EPSILON_PX;
+  }
+  return m.scroll > m.client;
+}
+
 /** A dica do editor aparece a partir deste tamanho (só aviso, não bloqueia). */
 export const LONG_LABEL_HINT_CHARS = 32;
 

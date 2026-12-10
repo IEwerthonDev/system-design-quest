@@ -37,10 +37,18 @@ async function nameProblems(page: Page): Promise<string[]> {
       const full = card.dataset.label ?? '';
       const label = card.querySelector<HTMLElement>('.sdq-node__label')!;
       if (label.scrollHeight > label.clientHeight + 1) bad.push(`${full}: passa de 2 linhas (${label.scrollHeight}>${label.clientHeight})`);
-      if (label.scrollWidth > label.clientWidth + 1) bad.push(`${full}: transborda na largura`);
+      if (label.scrollWidth > label.clientWidth) bad.push(`${full}: transborda na largura (${label.scrollWidth}>${label.clientWidth})`);
       if ((label.textContent ?? '').replace(/\s+/g, ' ').trim() !== full.trim()) bad.push(`${full}: leitor de tela ouve "${label.textContent}"`);
       const sub = card.querySelector<HTMLElement>('.sdq-node__sub');
-      if (sub && !sub.hidden && sub.scrollWidth > sub.clientWidth + 1) bad.push(`${full}: subtítulo "${sub.textContent}" cortado`);
+      if (sub && !sub.hidden) {
+        /* sem folga de 1 px: largura fracionária do texto (Range) contra a caixa, em px CSS; "…" aparece com qualquer fração */
+        const range = document.createRange();
+        range.selectNodeContents(sub);
+        const text = range.getBoundingClientRect().width;
+        const box = sub.getBoundingClientRect().width;
+        const over = sub.clientWidth > 0 ? ((text - box) * sub.clientWidth) / box : 0;
+        if (sub.scrollWidth > sub.clientWidth || over > 0.05) bad.push(`${full}: subtítulo "${sub.textContent}" cortado (+${over.toFixed(2)} px)`);
+      }
       const tip = card.querySelector<HTMLElement>('.sdq-node__full');
       if (tip?.textContent !== full.trim()) bad.push(`${full}: dica com "${tip?.textContent}"`);
       const box = card.getBoundingClientRect();

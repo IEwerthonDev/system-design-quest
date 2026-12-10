@@ -48,4 +48,30 @@ describe('nome no cartão (AD-128)', () => {
     expect(fitNodeLabels([card], { force: true })).toBe(true);
     card.destroy();
   });
+
+  it('subtítulo que passa 1 px (109 de 108) desce um degrau antes do "…", sem marcar corte', () => {
+    const card = createNodeCard({ id: 'ms', type: 'app_server', label: 'Masters (ativo-ativo, 2 DCs)', position: { x: 0, y: 0 } }, cb);
+    document.body.append(card.root);
+    Object.defineProperty(card.root, 'offsetWidth', { configurable: true, get: () => 212 });
+    const sub = card.root.querySelector<HTMLElement>('.sdq-node__sub')!;
+    /* texto de 108,6 px no degrau padrão e 100 px no menor, numa caixa de 108 px */
+    const textWidth = (): number => (sub.dataset.fit === 'small' ? 100 : 108.6);
+    Object.defineProperty(sub, 'clientWidth', { configurable: true, get: () => 108 });
+    Object.defineProperty(sub, 'scrollWidth', { configurable: true, get: () => Math.max(108, Math.round(textWidth())) });
+    sub.getBoundingClientRect = () => ({ width: 108 }) as DOMRect;
+    const proto = Range.prototype as Range & { getBoundingClientRect?: () => DOMRect };
+    const original = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = function (this: Range) {
+      return { width: this.startContainer === sub ? textWidth() : 0 } as DOMRect;
+    };
+    try {
+      expect(fitNodeLabels([card])).toBe(true);
+      expect(sub.dataset.fit).toBe('small');
+      expect(card.root.hasAttribute('data-name-cut')).toBe(false);
+    } finally {
+      if (original) proto.getBoundingClientRect = original;
+      else Reflect.deleteProperty(proto, 'getBoundingClientRect');
+      card.destroy();
+    }
+  });
 });

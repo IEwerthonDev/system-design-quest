@@ -13,7 +13,7 @@ import { CATEGORY_RARITY } from '../theme/tokens';
 import { runeIcon, uiIcon } from '../theme/runes';
 import { cardTags, formatCount, nodeTypeLine } from './node-summary';
 import { MQ } from '../ui/breakpoints';
-import { nextLabelFit, splitLabel, type LabelFit } from './label-parts';
+import { nextLabelFit, splitLabel, textOverflows, type LabelFit } from './label-parts';
 
 export interface NodeCardCallbacks {
   onSelect(id: string): void;
@@ -113,6 +113,14 @@ export function fitNodeLabels(cards: Iterable<NodeCardHandle>, options: { force?
     item.fit.measured = item.key;
   }
   return true;
+}
+
+/** Larguras fracionárias do texto (Range, mesmo com "…") e da caixa, em px da tela; vazio onde não há layout. */
+function fractionalWidths(el: HTMLElement): { text?: number; box?: number } {
+  const range = document.createRange();
+  if (typeof range.getBoundingClientRect !== 'function') return {};
+  range.selectNodeContents(el);
+  return { text: range.getBoundingClientRect().width, box: el.getBoundingClientRect().width };
 }
 
 function injectNodeCardStyles(): void {
@@ -613,10 +621,12 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
       subEl.dataset.fit = small ? 'small' : 'base';
     },
     overflows() {
-      return labelEl.scrollHeight > labelEl.clientHeight + 1 || labelEl.scrollWidth > labelEl.clientWidth + 1;
+      /* altura: o corte das 2 linhas é uma linha inteira, 1 px de arredondamento não conta */
+      return labelEl.scrollHeight > labelEl.clientHeight + 1 || textOverflows({ scroll: labelEl.scrollWidth, client: labelEl.clientWidth });
     },
     subCut() {
-      return !subEl.hidden && subEl.scrollWidth > subEl.clientWidth + 1;
+      if (subEl.hidden) return false;
+      return textOverflows({ scroll: subEl.scrollWidth, client: subEl.clientWidth, ...fractionalWidths(subEl) });
     },
     setCut(cut) {
       if (cut) root.dataset.nameCut = '';
