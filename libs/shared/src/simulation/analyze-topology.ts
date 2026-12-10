@@ -319,8 +319,9 @@ export function analyzeTopology(
   }
 
   // QUEUE_BACKLOG — warn pressure teaches interview "queueing" before hard bottleneck
+  const backingUp = new Set(evalResult.backingUp ?? []);
   for (const node of normalized.nodes) {
-    if (evalResult.nodes[node.id] === 'warn') {
+    if (evalResult.nodes[node.id] === 'warn' && !backingUp.has(node.id)) {
       findings.push(
         finding(
           'QUEUE_BACKLOG',

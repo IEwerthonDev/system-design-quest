@@ -62,7 +62,7 @@ describe('fan-out na carga da missão (MISSOES-V2 M-02)', () => {
     const short = evaluateSimulation(fanOutGraph(10, rule));
     expect(enough.runtime.q!.queueLagSeconds).toBe(0);
     expect(short.runtime.q!.queueLagSeconds).toBeGreaterThan(0);
-    expect(short.nodes.q).toBe('hot');
+    expect(short.backingUp).toContain('q');
   });
 
   it('normaliza as regras de fan-out e descarta as inválidas', () => {

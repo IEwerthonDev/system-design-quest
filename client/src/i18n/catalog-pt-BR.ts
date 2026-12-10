@@ -814,6 +814,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'node.metric.load': "Carga",
   'node.flag.hot': "Gargalo",
   'node.flag.warn': "Perto do limite",
+  'node.flag.backlog': "Acumulando · lag {lag}s",
   'node.flag.target': "Alvo do desastre",
   'node.note.refused': "{n} recusado",
   'node.note.failing': "{n} falha",

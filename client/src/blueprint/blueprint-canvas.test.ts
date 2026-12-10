@@ -293,6 +293,50 @@ describe('blueprint canvas', () => {
     canvas.destroy();
   });
 
+  it('fila com consumidor lento: o worker é o gargalo e a fila mostra "Acumulando · lag", não "Gargalo"', async () => {
+    const { setLocale } = await import('../i18n/locale');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = mountBlueprintCanvas(host);
+    const mobile = placeComponentForTest(canvas, 'client_mobile', { x: 0, y: 0 });
+    const app = placeComponentForTest(canvas, 'app_server', { x: 100, y: 0 });
+    const db = placeComponentForTest(canvas, 'sql_db', { x: 200, y: 0 });
+    const relay = placeComponentForTest(canvas, 'outbox_relay', { x: 300, y: 0 });
+    const kafka = placeComponentForTest(canvas, 'kafka', { x: 400, y: 0 });
+    const worker = placeComponentForTest(canvas, 'worker', { x: 500, y: 0 });
+    connectForTest(canvas, mobile, app);
+    connectForTest(canvas, app, db, 'DB');
+    connectForTest(canvas, db, relay);
+    connectForTest(canvas, relay, kafka);
+    connectForTest(canvas, kafka, worker);
+    setReplicasForTest(canvas, app, 3);
+    setReplicasForTest(canvas, relay, 2);
+    setReplicasForTest(canvas, worker, 3);
+    canvas.updateSimulation({ running: true, rps: 800, readRatio: 30, traffic: 1, speed: 1 });
+
+    const gs = window.__GAME_STATE__ as { pressures?: Record<string, string>; backingUp?: string[] | null };
+    expect(gs.pressures?.[worker]).toBe('hot');
+    expect(gs.pressures?.[kafka]).not.toBe('hot');
+    expect(gs.backingUp).toEqual([kafka]);
+
+    const label = (id: string) => host.querySelector(`[data-testid="blueprint-node-${id}"] [data-testid="load-label"]`) as HTMLElement;
+    const card = (id: string) => host.querySelector(`[data-testid="blueprint-node-${id}"]`) as HTMLElement;
+    expect(label(worker).textContent).toMatch(/^Gargalo · \d+%$/);
+    expect(card(worker).classList.contains('sdq-node--pressure-hot')).toBe(true);
+    expect(label(kafka).textContent).toMatch(/^Acumulando · lag \d+s$/);
+    expect(card(kafka).classList.contains('sdq-node--pressure-hot')).toBe(false);
+    setLocale('en');
+    expect(label(kafka).textContent).toMatch(/^Backing up · lag \d+s$/);
+    setLocale('pt-BR');
+
+    setNodeConfigForTest(canvas, kafka, { kind: 'kafka', durability: 'disk', partitionCount: 12, retentionHours: 168, replicationFactor: 3 });
+    setReplicasForTest(canvas, worker, 12);
+    expect((window.__GAME_STATE__ as { pressures?: Record<string, string> }).pressures?.[worker]).not.toBe('hot');
+    expect((window.__GAME_STATE__ as { backingUp?: string[] | null }).backingUp).toEqual([]);
+    expect(label(kafka).hidden).toBe(true);
+    canvas.destroy();
+  });
+
   it('shows Gargalo / Perto do limite flags, live numbers and the load bar while running', () => {
     const host = document.createElement('div');
     document.body.append(host);

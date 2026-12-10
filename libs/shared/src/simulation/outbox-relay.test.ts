@@ -37,7 +37,8 @@ describe('Outbox Relay (CDC): o relay fica fora do caminho da escrita', () => {
     const down = evaluateSimulation(design(true), brokerDown());
     expect(down.availability).toBeCloseTo(healthy.availability, 3);
     expect(down.runtime.relay!.queueLagSeconds).toBeGreaterThan(0);
-    expect(down.nodes.relay).toBe('hot');
+    expect(down.nodes.mq).toBe('hot');
+    expect(down.backingUp).toContain('relay');
   });
 
   it('sem relay, com seta direta serviço → fila, o broker parado derruba as escritas como antes', () => {

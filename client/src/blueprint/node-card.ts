@@ -41,6 +41,8 @@ export interface NodeLiveStats {
   /** Share refused or failing, 0..1. */
   refused: number;
   failing: number;
+  /** Queue whose lag grows because what it feeds is the bottleneck: seconds of lag, shown instead of "Bottleneck". */
+  backlogLagSeconds?: number | null;
 }
 
 export interface NodeCardHandle {
@@ -727,7 +729,7 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
   const setPressure: NodeCardHandle['setPressure'] = (level, latencyMs = null, reason = null, stats = null) => {
     lastPressure = [level, latencyMs, reason, stats];
     root.classList.remove('sdq-node--pressure-warn', 'sdq-node--pressure-hot');
-    loadLabel.classList.remove('sdq-node__flag--hot', 'sdq-node__flag--warn', 'sdq-node__load-label--hot', 'sdq-node__load-label--warn');
+    loadLabel.classList.remove('sdq-node__flag--hot', 'sdq-node__flag--warn', 'sdq-node__flag--backlog', 'sdq-node__load-label--hot', 'sdq-node__load-label--warn');
     msBar.classList.remove('sdq-node__ms-bar--ok', 'sdq-node__ms-bar--warn', 'sdq-node__ms-bar--hot');
 
     if (level === null) {
@@ -753,8 +755,14 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
       root.classList.add(`sdq-node--pressure-${level}`);
       loadLabel.hidden = false;
       loadLabel.classList.add(`sdq-node__flag--${level}`, `sdq-node__load-label--${level}`);
-      const word = t(level === 'hot' ? 'node.flag.hot' : 'node.flag.warn');
-      loadLabel.textContent = utilText ? `${word} · ${utilText}` : word;
+      const lag = level === 'warn' ? stats?.backlogLagSeconds : null;
+      if (lag != null) {
+        loadLabel.classList.add('sdq-node__flag--backlog');
+        loadLabel.textContent = tReplace('node.flag.backlog', { lag: formatCount(Math.max(1, Math.round(lag))) });
+      } else {
+        const word = t(level === 'hot' ? 'node.flag.hot' : 'node.flag.warn');
+        loadLabel.textContent = utilText ? `${word} · ${utilText}` : word;
+      }
     } else {
       loadLabel.hidden = true;
       loadLabel.textContent = '';

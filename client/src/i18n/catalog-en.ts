@@ -806,6 +806,7 @@ export type UiStringKey =
   | 'node.metric.load'
   | 'node.flag.hot'
   | 'node.flag.warn'
+  | 'node.flag.backlog'
   | 'node.flag.target'
   | 'node.note.refused'
   | 'node.note.failing'
@@ -1677,6 +1678,7 @@ export const CATALOG_EN: UiCatalog = {
   'node.metric.load': "Load",
   'node.flag.hot': "Bottleneck",
   'node.flag.warn': "Near the limit",
+  'node.flag.backlog': "Backing up · lag {lag}s",
   'node.flag.target': "Disaster target",
   'node.note.refused': "{n} refused",
   'node.note.failing': "{n} failing",

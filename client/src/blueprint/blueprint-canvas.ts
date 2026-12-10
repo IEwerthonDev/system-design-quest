@@ -925,6 +925,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       (state as GameStateWithPressure).pressures = null;
       (state as GameStateWithPressure).latencyMs = null;
       (state as GameStateWithPressure).pressureReasons = null;
+      (state as GameStateWithPressure).backingUp = null;
       publishFx({ kind: 'sim.stopped' });
       return;
     }
@@ -956,6 +957,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
               source,
               refused,
               failing,
+              backlogLagSeconds: result.backingUp?.includes(id) ? rt.queueLagSeconds : null,
             }
           : null,
       );
@@ -986,6 +988,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     (state as GameStateWithPressure).latencyMs = lastLatencyMs;
     (state as GameStateWithPressure).pressureReasons = lastPressureReasons;
     (state as GameStateWithPressure).hotReadPath = result.hotReadPath;
+    (state as GameStateWithPressure).backingUp = result.backingUp ?? [];
   };
 
   const renderEdges = (): void => {
@@ -2166,6 +2169,7 @@ interface GameStateWithPressure {
   pressures?: Record<string, PressureLevel> | null;
   latencyMs?: Record<string, number> | null;
   pressureReasons?: Record<string, string> | null;
+  backingUp?: string[] | null;
   hotReadPath?: boolean;
 }
 

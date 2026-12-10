@@ -41,6 +41,8 @@ export interface NodeRuntime {
 
 export interface SimulationEvaluation {
   nodes: Record<string, PressureLevel>;
+  /** Queues under their own capacity whose lag grows because what they feed is over capacity or down: 'warn', not a bottleneck. */
+  backingUp?: string[];
   latencyMs: Record<string, number>;
   reasons: Record<string, string>;
   hotReadPath: boolean;
@@ -456,6 +458,18 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     }
   }
 
+  const backingUp: string[] = [];
+  const level = { ...nodes };
+  for (const node of normalized.nodes) {
+    const flow = flows[node.id]!;
+    if (roleOf(node) !== 'queue' || flow.backlogGrowthRps <= 0 || flow.utilization >= 1 || level[node.id] !== 'hot') continue;
+    if ((capMult[node.id] ?? 1) <= 0) continue;
+    const fed = (ctx.out.get(node.id) ?? []).map((e) => e.to);
+    if (!fed.some((id) => level[id] === 'hot')) continue;
+    nodes[node.id] = 'warn';
+    backingUp.push(node.id);
+  }
+
   const sources = ctx.sources;
   const readDist = mixture(sources.map((id) => ({ weight: 1 / sources.length, dist: paths.path(id, 'read') })));
   const writeDist = mixture(sources.map((id) => ({ weight: 1 / sources.length, dist: paths.path(id, 'write') })));
@@ -473,6 +487,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
 
   return {
     nodes,
+    backingUp,
     latencyMs,
     reasons,
     hotReadPath,
