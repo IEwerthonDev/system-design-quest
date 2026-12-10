@@ -19,6 +19,7 @@ import { profileOf, SECONDS_PER_MONTH } from './component-profiles';
 import { unitMonthlyCostUsd } from './node-cost';
 import { massOf, meanOf, mixture, percentileOf, type LatencyDistribution } from './latency-distribution';
 import { applyGatewayBreakers } from './circuit-breaker';
+import { duplicateWrites } from './idempotency';
 import { attemptsPerRequest, createPathEvaluator, nodeOwnMeanMs, RETRY_ATTEMPTS_TOLERANCE } from './request-paths';
 import { consumerParallelism, forwardEdges, propagate, roleOf, shedsExcessPerKey, type FlowContext, type FlowResult, type NodeFlow } from './traffic-flow';
 
@@ -67,6 +68,10 @@ export interface SimulationEvaluation {
   backpressureRejectedRps: number;
   /** Percent of the reads answered with data older than the last write. Consistency: never part of availability. */
   staleReadPct: number;
+  /** Percent of the writes landing on databases that repeat one already made (retry or redelivery without idempotency, AD-142). */
+  duplicateWritePct?: number;
+  /** Per node that writes a database: its repeated writes (percent, per second) and the gateways or queues repeating them. */
+  duplicateWrites?: Record<string, { pct: number; rps: number; sources: string[] }>;
 }
 
 const BACKLOG_WINDOW_SECONDS = 60;
@@ -212,6 +217,22 @@ function retryAttempts(ctx: FlowContext, flows: Record<string, NodeFlow>, paths:
     if (value > 1 + RETRY_ATTEMPTS_TOLERANCE) attempts[node.id] = value;
   }
   return attempts;
+}
+
+/**
+ * Copies of each write a retrying gateway sends (AD-142): the attempts its writes need at the chance one attempt
+ * succeeds, held to the retry budget. Unlike `retryAttempts` there is no tolerance: 0.05 % of retried writes is
+ * noise for capacity but a real double charge.
+ */
+function writeAttemptsOf(graph: ArchitectureGraph, paths: ReturnType<typeof createPathEvaluator>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const node of graph.nodes) {
+    const c = node.config;
+    if (c?.kind !== 'api_gateway' || c.retryMax <= 0) continue;
+    const budget = 1 + (c.retryBudgetPct ?? DEFAULT_RETRY_BUDGET_PCT) / 100;
+    out[node.id] = Math.min(budget, attemptsPerRequest(paths.attemptSuccess(node.id, 'write'), c.retryMax));
+  }
+  return out;
 }
 
 function amplificationOf(ctx: FlowContext, attempts: Record<string, number>): Record<string, number> {
@@ -483,6 +504,7 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
   const availability = success * 100;
 
   const cost = monthlyCost(normalized, flows);
+  const duplicates = duplicateWrites(ctx, flow.edgeLoad, writeAttemptsOf(normalized, paths), effects?.errorRateByNode ?? {});
   const servedAtSources = sources.reduce((s, id) => s + flows[id]!.served.r + flows[id]!.served.w, 0);
 
   return {
@@ -509,6 +531,8 @@ export function evaluateSimulation(graph: ArchitectureGraph, chaos?: ChaosContex
     costByNode: cost.byNode,
     backpressureRejectedRps: Math.round(normalized.nodes.reduce((sum, n) => sum + (flows[n.id]!.rejectedRps ?? 0), 0)),
     staleReadPct: staleReadPct(normalized, flows, effects?.staleReadRateByNode ?? {}, offered.r),
+    duplicateWritePct: duplicates.pct,
+    duplicateWrites: duplicates.byWriter,
   };
 }
 

@@ -136,3 +136,18 @@ describe('the gateway circuit breaker option leaves the Ultimatum as ruleset v3 
   });
 });
 
+
+describe('idempotency leaves the Ultimatum as ruleset v3 had it (AD-083, AD-142)', () => {
+  const keyed = (idempotency?: boolean) =>
+    drawing(
+      [['client', 'client_web'], ['lb', 'load_balancer'], ['app', 'app_server', 3, { kind: 'compute', stateless: true, maxRpsPerReplica: 0, ...(idempotency === undefined ? {} : { idempotency }) }], ['sql', 'sql_db', 1, { kind: 'sql_db', replicationFactor: 2 }]],
+      ['client>lb', 'lb>app', 'app>sql'],
+    );
+
+  it('a wave gives the same result with idempotency on, off or absent', () => {
+    const s = state(6, [{ curseId: 'retry_storm', tier: 2, targetNodeId: null, since: 3 }]);
+    const absent = runWave(keyed(), s, R);
+    expect(runWave(keyed(true), s, R)).toEqual(absent);
+    expect(runWave(keyed(false), s, R)).toEqual(absent);
+  });
+});

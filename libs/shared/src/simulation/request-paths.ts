@@ -27,6 +27,7 @@ import {
   hasOtherWriteOut,
   hitRateOf,
   isCounterStore,
+  isIdempotentWriter,
   legitServedFraction,
   roleOf,
   writeThroughStores,
@@ -315,6 +316,8 @@ export function createPathEvaluator(inputs: PathInputs) {
       const writers = stores.filter((e) => accepts(e, 'write'));
       // AD-130: a write whose only stores are read-only replicas has nowhere to land — it fails, unless
       // the node hands it to something else (a queue, a write-through cache, another service).
+      // AD-142: an idempotent service reads the request's key in the store before writing.
+      if (writers.length > 0 && isIdempotentWriter(node)) dist = sequence(dist, routed(node, writers, 'read'));
       if (writers.length > 0) dist = sequence(dist, routed(node, writers, 'write'));
       else if (stores.length > 0 && !hasOtherWriteOut(ctx, edges.filter((e) => !stores.includes(e)))) return [];
     }

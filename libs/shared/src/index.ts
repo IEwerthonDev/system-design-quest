@@ -69,6 +69,7 @@ export {
 export type { EffectiveWorkload, ResolvedWorkload } from './schema/normalize-graph';
 export { evaluateSimulation } from './simulation/evaluate-simulation';
 export { withoutGatewayBreaker } from './simulation/circuit-breaker';
+export { withoutIdempotency } from './simulation/idempotency';
 export type { SimulationEvaluation, ChaosContext, NodeRuntime, PathLatency } from './simulation/evaluate-simulation';
 export {
   COMPONENT_PROFILES,

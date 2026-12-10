@@ -173,12 +173,16 @@ export interface ComputeConfig {
   memoryLimit?: boolean;
   /** Liveness probe: a stuck or killed instance is restarted without anyone noticing. */
   livenessProbe?: boolean;
+  /** Idempotency (Idempotency-Key): a repeated key returns the saved response instead of writing again. Absent = off. */
+  idempotency?: boolean;
 }
 
 export interface WorkerConfig {
   kind: 'worker';
   concurrency: number;
   dlq: boolean;
+  /** Idempotent consumer: a message whose key was already processed is acknowledged without writing again. Absent = off. */
+  idempotency?: boolean;
 }
 
 export type OutboxMode = 'log_tailing' | 'polling';

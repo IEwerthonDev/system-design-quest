@@ -571,6 +571,7 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
       maxRpsPerReplica: Math.round(computeRpsPerReplica(node.type, vcpu) ?? profileOf(node.type).readCapacityRps),
       ...(raw.memoryLimit === true ? { memoryLimit: true } : {}),
       ...(raw.livenessProbe === true ? { livenessProbe: true } : {}),
+      ...(raw.idempotency === true ? { idempotency: true } : {}),
     };
   }
 
@@ -579,6 +580,7 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
       kind: 'worker',
       concurrency: clamp(Math.round(raw.concurrency), 1, MAX_WORKER_CONCURRENCY),
       dlq: Boolean(raw.dlq),
+      ...(raw.idempotency === true ? { idempotency: true } : {}),
     };
   }
 

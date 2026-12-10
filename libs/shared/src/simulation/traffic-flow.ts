@@ -132,6 +132,15 @@ export function outboxLoadOf(ctx: FlowContext, node: ComponentNode): { writeFact
   return { writeFactor: 1 + OUTBOX_WRITE_EXTRA, readsPerWrite: polling ? 1 : 0 };
 }
 
+/**
+ * A service or worker with idempotency on (AD-142): before each write it looks the request's key up in the
+ * store it writes to, so every write it sends to a database costs one read more there.
+ */
+export function isIdempotentWriter(node: ComponentNode): boolean {
+  const c = node.config;
+  return (c?.kind === 'compute' || c?.kind === 'worker') && c.idempotency === true;
+}
+
 /** Cache this compute node reads through, keyed by the store it fronts. */
 export function cacheFronting(ctx: FlowContext, computeId: string): Map<string, ComponentNode> {
   const fronted = new Map<string, ComponentNode>();
@@ -255,9 +264,14 @@ export function emit(ctx: FlowContext, node: ComponentNode, served: Rw): EdgeLoa
       }
       break;
     }
-    case 'consumer':
-      for (const edge of rest) loads.push({ edge, load: { r: 0, w: served.r + served.w } });
+    case 'consumer': {
+      const keyLookup = isIdempotentWriter(node);
+      for (const edge of rest) {
+        const w = served.r + served.w;
+        loads.push({ edge, load: { r: keyLookup && isStore(target(edge)) ? w : 0, w } });
+      }
       break;
+    }
     case 'compute':
       loads.push(...emitCompute(ctx, node, served, rest));
       break;
@@ -272,6 +286,7 @@ function emitCompute(ctx: FlowContext, node: ComponentNode, served: Rw, edges: C
   const fronted = cacheFronting(ctx, node.id);
   const aside = asideCache(ctx, node.id);
   const missRate = aside ? 1 - hitRateOf(aside) : 1;
+  const keyLookup = isIdempotentWriter(node);
 
   const stores = edges.filter((e) => isStore(ctx.nodes.get(e.to)));
   const readers = stores.filter((e) => storeAccepts(ctx.nodes.get(e.to)!).reads);
@@ -284,7 +299,7 @@ function emitCompute(ctx: FlowContext, node: ComponentNode, served: Rw, edges: C
     const readsHere = readers.includes(edge) ? 1 / readers.length : 0;
     const readLoad = fronted.has(store.id) ? 0 : served.r * missRate * readsHere;
     const writeLoad = writeTargets.includes(edge) ? served.w / writeTargets.length : 0;
-    loads.push({ edge, load: { r: readLoad, w: writeLoad } });
+    loads.push({ edge, load: { r: readLoad + (keyLookup ? writeLoad : 0), w: writeLoad } });
   }
 
   for (const edge of edges) {
