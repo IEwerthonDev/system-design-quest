@@ -16,6 +16,10 @@ export const SHARED_VERDICT_CSS = `
       color: var(--g-bone); font: 600 12px/1.4 var(--g-font-mono, monospace); text-transform: uppercase; letter-spacing: .04em;
     }
     .sg-verdict__summary { flex: 1; min-width: 0; font: 600 15px/1.3 var(--g-font-body); overflow-wrap: anywhere; }
+    .sg-verdict__n { font: 700 17px/1 var(--g-font-mono); font-variant-numeric: tabular-nums slashed-zero; color: var(--g-bone); }
+    .sg-verdict__n[data-tone="ok"] { color: var(--g-ok, #7bd88f); }
+    .sg-verdict__n[data-tone="warn"] { color: var(--g-warn, #f0b85a); }
+    .sg-verdict__n[data-tone="hot"] { color: var(--g-hot, #ff6b6b); }
     .sg-verdict[data-status="PASS"] .sg-verdict__summary { color: var(--g-ok, #7bd88f); }
     .sg-verdict[data-status="FAIL"] .sg-verdict__summary { color: var(--g-hot, #ff6b6b); }
     .sg-verdict__chev { flex: none; color: var(--g-ash); font-size: 14px; }
@@ -70,6 +74,40 @@ export function verdictSummary(verdict: ShareVerdict): string {
   return tReplace('shareVerdict.lab', { graves, avisos });
 }
 
+const MARK = '\u0000';
+
+/** Uma contagem como "<b>0</b> problemas graves": o número em fonte mono, com tom pela gravidade. */
+function countPart(n: number, one: string, many: string, tone: 'hot' | 'warn'): DocumentFragment {
+  const frag = document.createDocumentFragment();
+  const [before = '', after = ''] = tReplace(n === 1 ? one : many, { n: MARK }).split(MARK);
+  const num = document.createElement('b');
+  num.className = 'sg-verdict__n';
+  num.dataset.tone = n === 0 ? 'ok' : tone;
+  num.textContent = String(n);
+  frag.append(before, num, after);
+  return frag;
+}
+
+/** Preenche a linha do veredito com os números destacados; o texto corrido fica igual ao `verdictSummary`. */
+export function fillVerdictSummary(el: HTMLElement, verdict: ShareVerdict): void {
+  if (verdict.kind === 'mission' && verdict.score != null && verdict.status) {
+    const num = document.createElement('b');
+    num.className = 'sg-verdict__n';
+    num.textContent = `${verdict.score}/100`;
+    const seal = t(verdict.seal ? 'shareVerdict.sealed' : 'shareVerdict.unsealed');
+    el.replaceChildren(num, ` · ${t(`verdict.${verdict.status}`)} · ${seal}`);
+    return;
+  }
+  const [before = '', middle = '', after = ''] = tReplace('shareVerdict.lab', { graves: MARK, avisos: MARK }).split(MARK);
+  el.replaceChildren(
+    before,
+    countPart(verdict.blockers, 'shareVerdict.blockers.one', 'shareVerdict.blockers.many', 'hot'),
+    middle,
+    countPart(verdict.majors, 'shareVerdict.majors.one', 'shareVerdict.majors.many', 'warn'),
+    after,
+  );
+}
+
 let blockCounter = 0;
 
 /**
@@ -100,7 +138,7 @@ export function mountSharedVerdict(options: SharedVerdictOptions): SharedVerdict
   const summary = document.createElement('span');
   summary.className = 'sg-verdict__summary';
   summary.setAttribute('data-testid', 'shared-verdict-summary');
-  summary.textContent = verdictSummary(verdict);
+  fillVerdictSummary(summary, verdict);
   const chev = document.createElement('span');
   chev.className = 'sg-verdict__chev';
   chev.setAttribute('aria-hidden', 'true');

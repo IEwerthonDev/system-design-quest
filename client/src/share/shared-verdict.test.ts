@@ -63,6 +63,18 @@ afterEach(() => {
 });
 
 describe('bloco do veredito no link (AD-135)', () => {
+  it('números do diagnóstico destacados: zero em verde, avisos em tom de aviso, graves em vermelho', () => {
+    const base = computeShareVerdict(SANDBOX_PROBLEM_ID, graph, at)!;
+    const { q } = mount(lab, { ...base, blockers: 0, majors: 1 });
+    const nums = [...q('shared-verdict-summary')!.querySelectorAll<HTMLElement>('.sg-verdict__n')];
+    expect(nums.map((n) => [n.textContent, n.dataset.tone])).toEqual([['0', 'ok'], ['1', 'warn']]);
+    expect(q('shared-verdict-summary')!.textContent).toBe('Diagnóstico do juiz: 0 problemas graves · 1 aviso');
+    document.body.replaceChildren();
+    const again = mount(lab, { ...base, blockers: 2, majors: 0 });
+    const tones = [...again.q('shared-verdict-summary')!.querySelectorAll<HTMLElement>('.sg-verdict__n')].map((n) => n.dataset.tone);
+    expect(tones).toEqual(['hot', 'ok']);
+  });
+
   it('Laboratório: sem nota, "Diagnóstico do juiz: N problemas graves · M avisos", achados com texto humano', () => {
     const verdict = computeShareVerdict(SANDBOX_PROBLEM_ID, graph, at)!;
     const { view, q, all } = mount(lab, verdict);
