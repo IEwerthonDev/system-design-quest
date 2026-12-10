@@ -994,3 +994,39 @@ describe('semantic zoom (B3b)', () => {
     canvas.destroy();
   });
 });
+
+describe('Ultimato ignora o Circuit breaker do gateway na prévia ao vivo (AD-139)', () => {
+  beforeEach(() => {
+    resetSessionStore();
+    initGameState();
+    createSession('url-shortener', 'study');
+    document.body.innerHTML = '';
+  });
+
+  const preview = (circuitBreaker: boolean, inert: boolean) => {
+    initGameState();
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = mountBlueprintCanvas(host);
+    canvas.setGatewayBreakerInert?.(inert);
+    const client = placeComponentForTest(canvas, 'client_web', { x: 0, y: 0 });
+    const gw = placeComponentForTest(canvas, 'api_gateway', { x: 100, y: 0 });
+    const app = placeComponentForTest(canvas, 'app_server', { x: 200, y: 0 });
+    connectForTest(canvas, client, gw);
+    connectForTest(canvas, gw, app);
+    setNodeConfigForTest(canvas, gw, { kind: 'api_gateway', authRequired: false, timeoutMs: 3000, retryMax: 3, retryBudgetPct: 300, circuitBreaker });
+    canvas.updateSimulation({ running: true, traffic: 2, readRatio: 90, speed: 1 });
+    const gs = window.__GAME_STATE__ as { pressures?: Record<string, string>; latencyMs?: Record<string, number>; pressureReasons?: Record<string, string> };
+    const out = Object.fromEntries(
+      Object.entries({ client, gw, app }).map(([role, id]) => [role, { pressure: gs.pressures?.[id], latencyMs: gs.latencyMs?.[id], reason: gs.pressureReasons?.[id] }]),
+    );
+    canvas.destroy();
+    host.remove();
+    return out;
+  };
+
+  it('fora do Ultimato o breaker muda a prévia; no Ultimato, ligado ou desligado dá a mesma prévia', () => {
+    expect(preview(true, false)).not.toEqual(preview(false, false));
+    expect(preview(true, true)).toEqual(preview(false, true));
+  });
+});

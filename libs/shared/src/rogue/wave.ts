@@ -1,4 +1,5 @@
 import type { ArchitectureGraph, SimulationSettings } from '../schema/architecture-graph';
+import { withoutGatewayBreaker } from '../simulation/circuit-breaker';
 import { normalizeGraph } from '../schema/normalize-graph';
 import { evaluateSimulation, type SimulationEvaluation } from '../simulation/evaluate-simulation';
 import { findHeadroom } from '../simulation/headroom';
@@ -105,21 +106,9 @@ export interface WaveHooks {
   capMultiplier?: number;
 }
 
-/** Ruleset v3 predates the gateway's own circuit breaker (AD-139): in the Ultimatum only the relic and the boon act. */
-function withoutGatewayBreaker(g: ArchitectureGraph): ArchitectureGraph {
-  return {
-    ...g,
-    nodes: g.nodes.map((n) => {
-      if (n.config?.kind !== 'api_gateway' || n.config.circuitBreaker === undefined) return n;
-      const config = { ...n.config };
-      delete config.circuitBreaker;
-      return { ...n, config };
-    }),
-  };
-}
-
 /** The sealed drawing at the round's load: the player's load settings are discarded (as in AD-051). */
 export function waveGraph(graph: ArchitectureGraph, rps: number, slo: SloSpec, rules: Ruleset): ArchitectureGraph {
+  /* ruleset v3 predates the gateway's own circuit breaker (AD-139): only the relic and the boon act here */
   const g = withoutGatewayBreaker(normalizeGraph(graph));
   const read = rules.load.readRatio;
   const simulation: SimulationSettings = {

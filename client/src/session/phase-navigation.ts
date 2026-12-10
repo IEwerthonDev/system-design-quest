@@ -17,6 +17,8 @@ import {
   type ProgressOutcome,
   type SubmissionXp,
   evaluateSimulation,
+  withoutGatewayBreaker,
+  type ArchitectureGraph,
   getChaosEvent,
   getMission,
   getProblem,
@@ -295,6 +297,8 @@ export function mountPhaseNavigation(
   const mode = options.mode ?? 'study';
   const rogue = mode === 'rogue' ? (options.rogue ?? null) : null;
   const isRogue = rogue !== null;
+  /** What the engine sees on this screen: the Ultimato ignores the gateway's own breaker, preview and wave alike (AD-139). */
+  const simulated = (g: ArchitectureGraph): ArchitectureGraph => (isRogue ? withoutGatewayBreaker(g) : g);
   /** The judge and the saved sessions only know the mission modes; an Ultimato run is never judged. */
   const judgedMode = mode === 'rogue' ? 'sandbox' : mode;
   if (mode === 'rogue' && !options.rogue) throw new Error('Ultimato needs a run controller');
@@ -720,6 +724,7 @@ export function mountPhaseNavigation(
     window as Window & { __BLUEPRINT__?: import('../blueprint/blueprint-canvas').BlueprintCanvas }
   ).__BLUEPRINT__;
   if (rogue) blueprint?.setDeleteGuard?.(juramentoGuard(rogue, getGraph, emitTrack));
+  blueprint?.setGatewayBreakerInert?.(isRogue);
 
   const simControlsRef: { current: ReturnType<typeof mountSimControls> | null } = { current: null };
 
@@ -771,7 +776,7 @@ export function mountPhaseNavigation(
   chaosTarget.setAttribute('data-testid', 'chaos-target');
   chaosTarget.setAttribute('role', 'status');
   const renderChaosTarget = (): void => {
-    const g = getGraph();
+    const g = simulated(getGraph());
     const state = getGameState();
     const id =
       state.chaosTargetNodeId ??
@@ -795,7 +800,7 @@ export function mountPhaseNavigation(
   };
 
   const refreshLiveMetrics = (): void => {
-    const g = getGraph();
+    const g = simulated(getGraph());
     const state = getGameState();
     const chaos =
       state.activeChaosEvent != null
@@ -808,7 +813,7 @@ export function mountPhaseNavigation(
   };
 
   const refreshFindings = (): void => {
-    const g = getGraph();
+    const g = simulated(getGraph());
     // Always evaluate topology (structural + pressure) so Study Mode mentor works without Start.
     latestFindings = analyzeTopology(g, undefined, { problemId: problem.id });
     findingsPanel.sync(latestFindings);
@@ -854,7 +859,7 @@ export function mountPhaseNavigation(
   };
 
   const applyChaosEvent = (eventId: ChaosEventId): void => {
-    const g = getGraph();
+    const g = simulated(getGraph());
     if (g.nodes.length === 0) return;
     const def = getChaosEvent(eventId);
     const baseline = evaluateSimulation(g, null);
@@ -1494,7 +1499,7 @@ export function mountPhaseNavigation(
       ? mountComponentPanel({
           getGraph,
           getLive: () => {
-            const g = getGraph();
+            const g = simulated(getGraph());
             if (!(g.simulation?.running ?? false) || g.nodes.length === 0) return null;
             const state = getGameState();
             return evaluateSimulation(
@@ -1508,6 +1513,7 @@ export function mountPhaseNavigation(
           onConfigChange: blueprint.setNodeConfig ? (id, config) => blueprint.setNodeConfig!(id, config) : undefined,
           onNotesChange: (id, notes) => blueprint.setNodeNotes?.(id, notes),
           onLabelChange: blueprint.setNodeLabel ? (id, label) => blueprint.setNodeLabel!(id, label) : undefined,
+          isGatewayBreakerInert: () => isRogue,
           getOverview: () => {
             const g = getGraph();
             const headroom = g.nodes.length > 0 && g.edges.length > 0 ? statusHeadroom(g, mission) : null;

@@ -41,6 +41,8 @@ export interface ComponentPanelCallbacks {
   onNotesChange?(nodeId: string, notes: string): void;
   /** Renomear a peça (campo Nome do editor, AD-128). */
   onLabelChange?(nodeId: string, label: string): void;
+  /** Ultimato (AD-139): o Circuit breaker do gateway aparece desabilitado. */
+  isGatewayBreakerInert?(): boolean;
   getOverview?(): InspectorOverview;
   /** "Abrir a missão" under the mission's next step. */
   onOpenMission?(): void;
@@ -212,6 +214,7 @@ export function mountComponentPanel(cb: ComponentPanelCallbacks): ComponentPanel
         onConfigChange: (config) => cb.onConfigChange?.(node.id, config),
         onNotesChange: (notes) => cb.onNotesChange?.(node.id, notes),
         ...(cb.onLabelChange ? { onLabelChange: (label: string) => cb.onLabelChange?.(node.id, label) } : {}),
+        gatewayBreakerInert: cb.isGatewayBreakerInert?.() === true,
       }),
     );
   };

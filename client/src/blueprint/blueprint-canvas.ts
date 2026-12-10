@@ -4,6 +4,7 @@ import {
   applySimulationChange,
   DEFAULT_SIMULATION,
   evaluateSimulation,
+  withoutGatewayBreaker,
   getComponentMeta,
   getChaosEvent,
   MAX_REPLICAS,
@@ -61,6 +62,8 @@ export interface BlueprintCanvas {
    * instead of the plain drawing; while it is set the board counts as running. null goes back to normal.
    */
   setPressureSource?(source: ((graph: ArchitectureGraph) => SimulationEvaluation | null) | null): void;
+  /** Ultimato (AD-139): the gateway's own circuit breaker does nothing; the live preview ignores it and its switch shows disabled. */
+  setGatewayBreakerInert?(inert: boolean): void;
   undo(): boolean;
   redo(): boolean;
   /** Zoom by a step (+0.1 / −0.1), clamped to 0.4–2. */
@@ -388,7 +391,9 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     moved: boolean;
   } | null = null;
 
+  let gatewayBreakerInert = false;
   const popover = mountConfigPopover(document.body, {
+    isGatewayBreakerInert: () => gatewayBreakerInert,
     onClose: () => {
       popover.close();
       selectedNodeId = null;
@@ -923,7 +928,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       publishFx({ kind: 'sim.stopped' });
       return;
     }
-    const result = sourced ?? evaluateSimulation(graph, chaos);
+    const result = sourced ?? evaluateSimulation(gatewayBreakerInert ? withoutGatewayBreaker(graph) : graph, chaos);
     lastPressures = result.nodes;
     lastLatencyMs = result.latencyMs;
     lastEdgeRps = result.edgeRps;
@@ -1962,6 +1967,9 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     },
     setPressureSource(source) {
       pressureSource = source;
+    },
+    setGatewayBreakerInert(inert) {
+      gatewayBreakerInert = inert;
     },
     updateSimulation(partial) {
       graph = {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ROGUE_START_GRAPH } from '@sdq/shared';
+import { ROGUE_START_GRAPH, type ArchitectureGraph } from '@sdq/shared';
 import { setLocale } from '../i18n/locale';
 import { PALETTE_DROP_EVENT } from '../ui/palette';
 import { mountBlueprintCanvas } from '../blueprint/blueprint-canvas';
@@ -365,5 +365,43 @@ describe('Ultimato session: right panel fits one row on desktop', () => {
     expect(visible()).not.toContain('inspector');
     expect(current()).toBe('rogue');
     expect(row.dataset.dense).toBe('false');
+  });
+
+  it('AD-139: no Ultimato a prévia ao vivo ignora o Circuit breaker do gateway e o campo aparece desabilitado; no Laboratório não', () => {
+    const host = document.createElement('div');
+    container.append(host);
+    const blueprint = mountBlueprintCanvas(host);
+    (window as { __BLUEPRINT__?: unknown }).__BLUEPRINT__ = blueprint;
+    const gateway = (circuitBreaker: boolean): ArchitectureGraph => ({
+      nodes: [
+        { id: 'client', type: 'client_web', label: 'Cliente', position: { x: 0, y: 0 } },
+        { id: 'gw', type: 'api_gateway', label: 'API Gateway', position: { x: 200, y: 0 }, config: { kind: 'api_gateway', authRequired: false, timeoutMs: 3000, retryMax: 3, retryBudgetPct: 300, circuitBreaker } },
+        { id: 'app', type: 'app_server', label: 'App Server', position: { x: 400, y: 0 } },
+      ],
+      edges: [
+        { id: 'e1', from: 'client', to: 'gw', direction: 'forward' },
+        { id: 'e2', from: 'gw', to: 'app', direction: 'forward' },
+      ],
+      simulation: { running: true, speed: 1, traffic: 2, readRatio: 90 },
+    });
+    const preview = (circuitBreaker: boolean): unknown => {
+      blueprint.setGraph(gateway(circuitBreaker));
+      blueprint.refreshPressures();
+      const gs = window.__GAME_STATE__ as { pressures?: Record<string, string>; pressureReasons?: Record<string, string> };
+      return { pressures: { ...gs.pressures }, reasons: { ...gs.pressureReasons } };
+    };
+    const breakerBox = (): HTMLInputElement | null => {
+      blueprint.openNodeConfig!('gw');
+      return document.querySelector<HTMLInputElement>('[data-testid="config-api-circuit-breaker"]');
+    };
+    const storage = memoryStorage();
+    nav = mountPhaseNavigation(container, { mode: 'rogue', problemId: '__sandbox__', storage, rogue: createRogueController({ start: { kind: 'free', seed: 5 }, mode: 'rogue', storage }) });
+    expect(preview(true)).toEqual(preview(false));
+    expect(breakerBox()?.disabled).toBe(true);
+    expect(document.querySelector('[data-testid="config-api-circuit-breaker-hint"]')?.textContent).toMatch(/relíquia Disjuntor/);
+    nav.destroy();
+    nav = mountPhaseNavigation(container, { mode: 'sandbox', problemId: '__sandbox__', storage });
+    expect(preview(true)).not.toEqual(preview(false));
+    expect(breakerBox()?.disabled).toBe(false);
   });
 });
