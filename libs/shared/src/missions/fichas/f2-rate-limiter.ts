@@ -27,6 +27,14 @@ const withinCap: Predicate = {
   ],
 };
 
+const retryStormGuarded: Predicate = {
+  kind: 'any',
+  of: [
+    { kind: 'config', type: 'api_gateway', field: 'retryMax', cmp: 'lte', value: 2, all: true },
+    { kind: 'config', type: 'api_gateway', field: 'circuitBreaker', cmp: 'eq', value: true, all: true },
+  ],
+};
+
 const peakHeld: Predicate = underPeak({
   kind: 'all',
   of: [
@@ -309,7 +317,7 @@ export const F2_MISSION: Mission = {
       check: {
         kind: 'all',
         of: [
-          { kind: 'config', type: 'api_gateway', field: 'retryMax', cmp: 'lte', value: 2, all: true },
+          retryStormGuarded,
           { kind: 'underDisaster', event: 'instance_slow', target: 'app_server', then: { kind: 'metric', metric: 'availability', cmp: 'gte', value: 99.9 } },
         ],
       },
@@ -352,13 +360,7 @@ export const F2_MISSION: Mission = {
     { text: t('Responder 500 em vez de 429: o cliente tenta de novo na hora e piora.', 'Answering 500 instead of 429: the client retries right away and makes it worse.') },
     {
       text: t('Retentativa sem espera nem limite: sem Circuit breaker no Gateway, cada falha vira várias tentativas.', 'Retries with no backoff and no cap: with no Circuit breaker on the Gateway, each failure becomes several attempts.'),
-      trap: {
-        kind: 'all',
-        of: [
-          { kind: 'config', type: 'api_gateway', field: 'retryMax', cmp: 'gt', value: 2 },
-          { kind: 'not', of: { kind: 'config', type: 'api_gateway', field: 'circuitBreaker', cmp: 'eq', value: true, all: true } },
-        ],
-      },
+      trap: { kind: 'all', of: [{ kind: 'has', type: 'api_gateway' }, { kind: 'not', of: retryStormGuarded }] },
     },
   ],
   disasters: [
