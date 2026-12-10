@@ -4,12 +4,16 @@
 - Jogo: 5 missões da trilha (F1 → D1, chefe na D1), Laboratório, Entrevista e Ultimato (atrás de `VITE_ULTIMATUM_ENABLED`); link curto com notas e prévia.
 - Gate: `npm run gate` (eslint + typecheck + test); CI roda o mesmo, o bundle de produção e o orçamento de JS da landing.
 - Funções da Vercel: 8 de 12 (auth, cron, judge, mentor, progress, rogue, sessions, share).
-- Última decisão: AD-141. Próxima: AD-142.
+- Última decisão: AD-142. Próxima: AD-143.
 
 Decisões ativas (restrições): [ADS.md](ADS.md).
 Histórico completo até a AD-127 (texto original de cada AD, handoffs, roadmap): [history/STATE-ate-AD-127.md](history/STATE-ate-AD-127.md).
 
 Nova AD: uma linha em [ADS.md](ADS.md) com a regra e onde ela é imposta; se a decisão precisar de prosa, uma seção `### AD-NNN` abaixo.
+
+### AD-142
+
+Idempotência como opção, não runa: a chave é conferida por quem grava, então a opção mora no App Server, no Microservice e no Worker. Números escolhidos: o retry do gateway gera, por escrita, as tentativas que o motor já calcula (`attemptsPerRequest` com a chance de uma tentativa dar certo, dentro do orçamento), sem a tolerância de 0,1 % que o laço de capacidade usa, porque 0,05 % de escritas repetidas é ruído para capacidade e cobrança em dobro para o cliente; a reentrega da fila é 1 − disponibilidade da instância do consumidor (0,995 → 0,5 %), a fração de mensagens que uma instância que cai leva sem ack, mais o erro do caos. Exactly-once no broker não cobre a escrita no banco fora dele; at-most-once não repete (perde). Custo: 1 leitura da chave por escrita no banco que o serviço grava (carga e latência), em vez de latência solta, para nada sair de graça (AD-080). Na D1 ótima, sem a opção, o Worker de pagamento repete 0,57 % das cobranças (~10/s, gateway e reentrega do Kafka) e a atribuição 0,07 % dos pedidos (retry do gateway); com a opção nas duas, 0, custo igual (US$ 16.372) e p99 76 → 79 ms. O achado fica só onde o enunciado pede exatamente uma vez, para não poluir F1/F2/M1/M2 ótimas (a F2 ótima tem retry no gateway e repete 0,12 % das escritas). O Ultimato descarta a opção como o breaker (AD-139); a prévia usa a mesma função e o achado some lá porque o cliente analisa sem problema.
 
 ### AD-139
 
