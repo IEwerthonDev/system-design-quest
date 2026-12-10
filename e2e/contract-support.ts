@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { evaluateStructuralRubric } from '../libs/shared/src/judge/evaluate-structural-rubric';
 import { combineJudgeScore } from '../libs/shared/src/judge/combine-score';
@@ -6,7 +8,8 @@ import { evaluateRequirementContract } from '../libs/shared/src/contract/require
 import { getMission } from '../libs/shared/src/missions/fichas';
 import { getProblem } from '../libs/shared/src/problems';
 
-export const PRINTS = process.env.E2E_PRINTS ?? '/home/claude/prints/d';
+/** Prints da revisão: `E2E_PRINTS`, a pasta local de sempre quando existe, senão `test-results/prints` (CI). */
+export const PRINTS = process.env.E2E_PRINTS ?? (existsSync('/home/claude/prints') ? '/home/claude/prints/d' : join(__dirname, '..', 'test-results', 'prints'));
 
 /** Stands in for /api/judge on the dev server with the same deterministic structural path (C5). */
 export async function routeStructuralJudge(page: Page): Promise<void> {
