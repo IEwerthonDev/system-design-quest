@@ -75,6 +75,44 @@ export interface ViewTransform {
   panY: number;
 }
 
+/** Zoom mínimo do Enquadrar quando um painel fixo (Diagnóstico, barra do chefe) tira espaço do canvas. */
+export const PANEL_MIN_SCALE = 0.2;
+
+/** O desenho inteiro (com a margem) cabe na área que sobra dentro das bordas? */
+function fitsInside(boxes: readonly Box[], viewport: { width: number; height: number }, t: ViewTransform, insets: FitInsets, margin: number): boolean {
+  const left = (insets.left ?? 0) + margin;
+  const top = (insets.top ?? 0) + margin;
+  const right = viewport.width - (insets.right ?? 0) - margin;
+  const bottom = viewport.height - (insets.bottom ?? 0) - margin;
+  return boxes.every((b) => {
+    const x = b.x * t.scale + t.panX;
+    const y = b.y * t.scale + t.panY;
+    return x >= left - 1 && y >= top - 1 && x + b.w * t.scale <= right + 1 && y + b.h * t.scale <= bottom + 1;
+  });
+}
+
+/**
+ * Enquadrar com painéis por cima do canvas. `hard` são os cartões fixos (Diagnóstico, barra do chefe), `all` soma a
+ * linha de status, que só fica com seu espaço se o desenho inteiro ainda couber (senão ela desvia das peças). Se nem
+ * sem a linha o desenho cabe no zoom mínimo, o zoom desce até {@link PANEL_MIN_SCALE}: a altura do painel muda com
+ * a fonte do sistema (ex. ≤ e ≥ fora do recorte da woff2), e peça embaixo de painel some de verdade.
+ */
+export function fitAroundPanels(
+  boxes: readonly Box[],
+  viewport: { width: number; height: number },
+  panels: { hard: FitInsets; all: FitInsets },
+  options: { margin?: number; minScale?: number } = {},
+): ViewTransform {
+  const margin = options.margin ?? 48;
+  const withLine = fitTransform(boxes, viewport, { ...options, insets: panels.all });
+  if (fitsInside(boxes, viewport, withLine, panels.all, margin)) return withLine;
+  const hard = fitTransform(boxes, viewport, { ...options, insets: panels.hard });
+  if (fitsInside(boxes, viewport, hard, panels.hard, margin)) return hard;
+  const covered = Object.values(panels.hard).some((v) => (v ?? 0) > 0);
+  const floor = Math.min(options.minScale ?? 0.4, PANEL_MIN_SCALE);
+  return covered ? fitTransform(boxes, viewport, { ...options, minScale: floor, insets: panels.hard }) : hard;
+}
+
 export interface ScreenRect {
   left: number;
   top: number;

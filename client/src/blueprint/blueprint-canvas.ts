@@ -43,7 +43,7 @@ import {
   type ConnectionIntentId,
 } from './connection-intents';
 import { createSvgEdgeLayer, type EdgeEndpoints } from './svg-edges';
-import { NODE_BOX, edgeAnchors, findFreePosition, fitTransform, refitScreenBox, traySide, withOverhang, type Box, type Point } from './layout';
+import { NODE_BOX, edgeAnchors, findFreePosition, fitAroundPanels, refitScreenBox, traySide, withOverhang, type Box, type Point } from './layout';
 import { bandFor } from '../ui/breakpoints';
 import { publishFx } from '../vfx/fx-bus';
 import { motionChoice } from '../vfx/motion';
@@ -625,7 +625,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
    * each one takes the top, the bottom or the side it is nearest to, whichever leaves the larger free area.
    * Passing lines (`data-canvas-occluder="soft"`, the status line) claim their room last, so they never cost a card its room.
    */
-  const fitInsets = (rect: DOMRect): { top: number; bottom: number; left: number; right: number } => {
+  const fitInsets = (rect: DOMRect, withSoft = true): { top: number; bottom: number; left: number; right: number } => {
     const out = { top: 0, bottom: 0, left: 0, right: 0 };
     const free = (i: typeof out): number => {
       const w = rect.width - i.left - i.right;
@@ -633,7 +633,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       return w < rect.width * 0.4 || h < rect.height * 0.4 ? -1 : w * h;
     };
     const all = [...document.querySelectorAll<HTMLElement>('[data-canvas-occluder]')];
-    const rects = [...all.filter((el) => el.dataset.canvasOccluder !== 'soft'), ...all.filter((el) => el.dataset.canvasOccluder === 'soft')].map((el) => el.getBoundingClientRect());
+    const rects = [...all.filter((el) => el.dataset.canvasOccluder !== 'soft'), ...(withSoft ? all.filter((el) => el.dataset.canvasOccluder === 'soft') : [])].map((el) => el.getBoundingClientRect());
     for (const r of rects) {
       if (r.width === 0 || r.height === 0 || r.right <= rect.left || r.left >= rect.right || r.bottom <= rect.top || r.top >= rect.bottom) continue;
       const vertical = r.top + r.height / 2 >= rect.top + rect.height / 2
@@ -667,7 +667,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       const narrow = rect.width - insets.left - insets.right < 600 || rect.height - insets.top - insets.bottom < 400;
       /* travado (página do link): o desenho inteiro tem que caber, mesmo grande (AD-126) */
       const lockedFit = locked ? { minScale: 0.2, ...(narrow ? { margin: 12 } : { margin: 32 }) } : {};
-      const next = fitTransform(boxes, { width: rect.width, height: rect.height }, { ...(narrow ? { margin: 12, minScale: 0.3 } : {}), ...lockedFit, insets });
+      const next = fitAroundPanels(boxes, { width: rect.width, height: rect.height }, { hard: fitInsets(rect, false), all: insets }, { ...(narrow ? { margin: 12, minScale: 0.3 } : {}), ...lockedFit });
       const wasFar = root.classList.contains('sdq-blueprint--far');
       scale = next.scale;
       panX = next.panX;

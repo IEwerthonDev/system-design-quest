@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NODE_BOX, ROW_GAP, boxesIntersect, edgeAnchors, findFreePosition, fitTransform, refitScreenBox, traySide, withOverhang, type Box } from './layout';
+import { NODE_BOX, ROW_GAP, boxesIntersect, edgeAnchors, findFreePosition, fitAroundPanels, fitTransform, refitScreenBox, traySide, withOverhang, type Box } from './layout';
 
 const box = (x: number, y: number): Box => ({ x, y, w: NODE_BOX.w, h: NODE_BOX.h });
 
@@ -93,6 +93,40 @@ describe('fitTransform ("ajustar à tela")', () => {
     const t = fitTransform([grown], view, { margin: 12 });
     expect((grown.x + grown.w) * t.scale + t.panX).toBeLessThanOrEqual(view.width);
     expect(withOverhang(card, onScreen, [{ left: 0, top: 0, right: 0, bottom: 0 }], 0.5)).toEqual(card);
+  });
+});
+
+describe('fitAroundPanels (Enquadrar com o Diagnóstico e a linha de status por cima)', () => {
+  /* o desenho do CI (android 360×780): 5 peças em 4 fileiras; o canvas tem 521 px de altura */
+  const boxes = [box(0, 0), box(0, 300), box(0, 600), box(-100, 900), box(100, 900)];
+  const view = { width: 360, height: 521 };
+  const opts = { margin: 12, minScale: 0.3 };
+  const span = (t: { scale: number; panY: number }) => ({
+    top: Math.min(...boxes.map((b) => b.y * t.scale + t.panY)),
+    bottom: Math.max(...boxes.map((b) => (b.y + b.h) * t.scale + t.panY)),
+  });
+
+  it('painel mais alto (texto quebrou uma linha a mais) continua sem peça embaixo dele', () => {
+    for (const panel of [211, 231, 260]) {
+      const t = fitAroundPanels(boxes, view, { hard: { bottom: panel + 8 }, all: { bottom: panel + 8 } }, opts);
+      expect(span(t).bottom).toBeLessThanOrEqual(view.height - panel - 8);
+      expect(span(t).top).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('a linha de status só guarda o lugar dela se o desenho ainda couber; senão quem manda é o painel', () => {
+    const t = fitAroundPanels(boxes, view, { hard: { bottom: 239 }, all: { bottom: 299 } }, opts);
+    expect(span(t).bottom).toBeLessThanOrEqual(view.height - 239);
+    expect(span(t).top).toBeGreaterThanOrEqual(0);
+    expect(t.scale).toBeGreaterThanOrEqual(0.2);
+    const roomy = fitAroundPanels([box(0, 0), box(0, 200)], view, { hard: { bottom: 239 }, all: { bottom: 299 } }, opts);
+    expect((200 + NODE_BOX.h) * roomy.scale + roomy.panY).toBeLessThanOrEqual(view.height - 299);
+  });
+
+  it('sem painel nenhum o zoom mínimo de sempre vale (centrado, como antes)', () => {
+    const tall = Array.from({ length: 8 }, (_, i) => box(0, i * 600));
+    const t = fitAroundPanels(tall, view, { hard: {}, all: {} }, opts);
+    expect(t).toEqual(fitTransform(tall, view, opts));
   });
 });
 
