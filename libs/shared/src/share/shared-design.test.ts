@@ -34,6 +34,22 @@ describe('parseSharePublish', () => {
     expect(parseSharePublish(body({ problemId: SANDBOX_PROBLEM_ID })).ok).toBe(true);
   });
 
+  it('aceita o Outbox Relay com a config normalizada (AD-138)', () => {
+    const outbox: ArchitectureGraph = {
+      nodes: [
+        ...graph.nodes,
+        { id: 'db', type: 'sql_db', label: 'Pedidos', position: { x: 600, y: 0 } },
+        { id: 'r', type: 'outbox_relay', label: 'Relay', position: { x: 900, y: 0 }, config: { kind: 'outbox', mode: 'polling', pollIntervalMs: 5 } },
+        { id: 'q', type: 'kafka', label: 'Eventos', position: { x: 1200, y: 0 } },
+      ],
+      edges: [...graph.edges, { id: 'e2', from: 'a', to: 'db', direction: 'forward' }, { id: 'e3', from: 'db', to: 'r', direction: 'forward' }, { id: 'e4', from: 'r', to: 'q', direction: 'forward' }],
+    };
+    const parsed = parseSharePublish(body({ problemId: SANDBOX_PROBLEM_ID, graph: outbox }));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.design.graph.nodes.find((n) => n.id === 'r')?.config).toEqual({ kind: 'outbox', mode: 'polling', pollIntervalMs: 50 });
+  });
+
   it('refuses unknown or archived missions, foreign node types and dangling edges', () => {
     expect(parseSharePublish(body({ problemId: 'nope' })).ok).toBe(false);
     expect(parseSharePublish(body({ problemId: 'pastebin' })).ok).toBe(false);

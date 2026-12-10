@@ -1,7 +1,7 @@
 import type { ConnectionEdge, ArchitectureGraph, ComponentNode } from '../schema/architecture-graph';
 import type { ComponentType } from '../schema/component-types';
 import { DEFAULT_WS_CONNECTIONS_PER_REPLICA } from '../schema/normalize-graph';
-import { profileOf, type FlowRole } from './component-profiles';
+import { OUTBOX_WRITE_EXTRA, profileOf, type FlowRole } from './component-profiles';
 import { blendedCapacity, capacityOf } from './node-capacity';
 
 export interface Rw {
@@ -118,6 +118,20 @@ function storeAccepts(node: ComponentNode): { reads: boolean; writes: boolean } 
   return { reads: true, writes: true };
 }
 
+/**
+ * What an Outbox Relay costs the database it reads: each event is an extra outbox row in the same
+ * transaction, and a relay that polls the table also reads it once per event. Null when no relay reads it.
+ */
+export function outboxLoadOf(ctx: FlowContext, node: ComponentNode): { writeFactor: number; readsPerWrite: number } | null {
+  if (!isStore(node)) return null;
+  const relays = forwardEdges(ctx, node.id)
+    .map((e) => ctx.nodes.get(e.to)!)
+    .filter((t) => t.type === 'outbox_relay');
+  if (relays.length === 0) return null;
+  const polling = relays.some((r) => r.config?.kind === 'outbox' && r.config.mode === 'polling');
+  return { writeFactor: 1 + OUTBOX_WRITE_EXTRA, readsPerWrite: polling ? 1 : 0 };
+}
+
 /** Cache this compute node reads through, keyed by the store it fronts. */
 export function cacheFronting(ctx: FlowContext, computeId: string): Map<string, ComponentNode> {
   const fronted = new Map<string, ComponentNode>();
@@ -226,9 +240,11 @@ export function emit(ctx: FlowContext, node: ComponentNode, served: Rw): EdgeLoa
       }
       break;
     }
-    case 'store':
-      for (const edge of rest) loads.push({ edge, load: { r: 0, w: served.w } });
+    case 'store': {
+      const business = served.w / (outboxLoadOf(ctx, node)?.writeFactor ?? 1);
+      for (const edge of rest) loads.push({ edge, load: { r: 0, w: business } });
       break;
+    }
     case 'queue': {
       const consumers = rest;
       const msgs = served.r + served.w;
@@ -405,7 +421,9 @@ export function propagate(
   for (const id of ctx.order) {
     const node = ctx.nodes.get(id)!;
     const amp = amplification[id] ?? 1;
-    const off = { r: offered[id]!.r * amp, w: offered[id]!.w * amp };
+    const outbox = outboxLoadOf(ctx, node);
+    const base = { r: offered[id]!.r * amp, w: offered[id]!.w * amp };
+    const off = outbox ? { r: base.r + base.w * outbox.readsPerWrite, w: base.w * outbox.writeFactor } : base;
     const idle = consumerParallelism(ctx, node) / Math.max(1, node.replicas ?? 1);
     const cap = capacityOf(node, (capacityMultiplier[id] ?? 1) * idle);
     const capacity = blendedCapacity(cap, off.r, off.w);
@@ -472,6 +490,7 @@ export function propagate(
       continue;
     }
     const drainOf = (e: ConnectionEdge) => {
+      if (ctx.down.has(e.to)) return 0;
       const f = flows[e.to]!;
       return Math.min(f.offered.r + f.offered.w, f.capacityRps) / (edgeFactor[e.id] ?? 1);
     };

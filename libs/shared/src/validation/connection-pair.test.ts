@@ -47,4 +47,38 @@ describe('assessConnectionPair', () => {
   it('warns messaging → messaging chains', () => {
     expect(assessConnectionPair('message_queue', 'kafka').status).toBe('warn');
   });
+
+  describe('Outbox Relay (CDC)', () => {
+    it('lê de banco SQL ou NoSQL e publica em fila, Event Log ou Pub/Sub', () => {
+      expect(assessConnectionPair('sql_db', 'outbox_relay').status).toBe('ok');
+      expect(assessConnectionPair('nosql_db', 'outbox_relay').status).toBe('ok');
+      expect(assessConnectionPair('outbox_relay', 'message_queue').status).toBe('ok');
+      expect(assessConnectionPair('outbox_relay', 'kafka').status).toBe('ok');
+      expect(assessConnectionPair('outbox_relay', 'pub_sub').status).toBe('ok');
+    });
+
+    it('não recebe de quem não é banco nem publica fora da mensageria', () => {
+      for (const from of ['app_server', 'microservice', 'worker', 'client_web', 'cache_redis', 'message_queue', 'object_storage'] as const) {
+        expect(assessConnectionPair(from, 'outbox_relay').status, from).toBe('invalid');
+      }
+      for (const to of ['sql_db', 'worker', 'app_server', 'cache_redis', 'client_web', 'notification'] as const) {
+        expect(assessConnectionPair('outbox_relay', to).status, to).toBe('invalid');
+      }
+    });
+
+    it('seta direta banco → fila avisa e aponta o Outbox Relay, em PT e EN', () => {
+      for (const from of ['sql_db', 'nosql_db'] as const) {
+        for (const to of ['message_queue', 'kafka', 'pub_sub'] as const) {
+          const r = assessConnectionPair(from, to);
+          expect(r.status, `${from} → ${to}`).toBe('warn');
+          expect(r.reasonPt).toContain('Outbox Relay');
+          expect(r.reasonEn).toContain('Outbox Relay');
+        }
+      }
+    });
+
+    it('relay → fila não cai no aviso de fila → fila', () => {
+      expect(assessConnectionPair('outbox_relay', 'kafka').reasonPt).not.toMatch(/Fila → fila/);
+    });
+  });
 });

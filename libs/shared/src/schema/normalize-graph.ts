@@ -29,6 +29,7 @@ import type {
   NosqlConsistency,
   NosqlModel,
   NotificationChannel,
+  OutboxMode,
   RateLimitAlgorithm,
   RateLimitScope,
   SessionStore,
@@ -194,6 +195,9 @@ export function withHitRate<T extends CacheConfig | CdnConfig>(config: T, target
 export const DEFAULT_RETRY_BUDGET_PCT = 20;
 export const MAX_RETRY_BUDGET_PCT = 1000;
 export const DEFAULT_KAFKA_RETENTION_HOURS = 168;
+export const DEFAULT_OUTBOX_POLL_MS = 500;
+export const MIN_OUTBOX_POLL_MS = 50;
+export const MAX_OUTBOX_POLL_MS = 60_000;
 
 const LB_ALGORITHMS: readonly LbAlgorithm[] = ['round_robin', 'least_conn', 'ip_hash'];
 const MQ_DURABILITIES: readonly MqDurability[] = ['memory', 'disk'];
@@ -218,6 +222,7 @@ const STORAGE_CLASSES: readonly StorageClass[] = ['hot', 'cold'];
 const STORAGE_REPLICATION: readonly StorageReplication[] = ['single_region', 'multi_region'];
 const SESSION_STORES: readonly SessionStore[] = ['jwt', 'redis', 'sticky'];
 const NOTIF_CHANNELS: readonly NotificationChannel[] = ['push', 'email', 'sms'];
+const OUTBOX_MODES: readonly OutboxMode[] = ['log_tailing', 'polling'];
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -372,6 +377,9 @@ export function defaultConfigForType(type: ComponentType, workload: CacheWorkloa
       channels: ['push', 'email'],
       dedupeWindowSec: 60,
     };
+  }
+  if (type === 'outbox_relay') {
+    return { kind: 'outbox', mode: 'log_tailing', pollIntervalMs: DEFAULT_OUTBOX_POLL_MS };
   }
   return undefined;
 }
@@ -578,6 +586,15 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
       kind: 'notification',
       channels: normalizeChannels(raw.channels),
       dedupeWindowSec: clamp(Math.round(raw.dedupeWindowSec), 0, 86_400),
+    };
+  }
+
+  if (raw.kind === 'outbox') {
+    const poll = Number(raw.pollIntervalMs);
+    return {
+      kind: 'outbox',
+      mode: pick(raw.mode, OUTBOX_MODES, 'log_tailing'),
+      pollIntervalMs: clamp(Math.round(Number.isFinite(poll) && poll > 0 ? poll : DEFAULT_OUTBOX_POLL_MS), MIN_OUTBOX_POLL_MS, MAX_OUTBOX_POLL_MS),
     };
   }
 

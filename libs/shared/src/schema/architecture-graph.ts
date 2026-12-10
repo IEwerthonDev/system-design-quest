@@ -179,6 +179,15 @@ export interface WorkerConfig {
   dlq: boolean;
 }
 
+export type OutboxMode = 'log_tailing' | 'polling';
+
+export interface OutboxConfig {
+  kind: 'outbox';
+  /** log_tailing reads the database log (CDC); polling queries the outbox table every `pollIntervalMs`. */
+  mode: OutboxMode;
+  pollIntervalMs: number;
+}
+
 export type NotificationChannel = 'push' | 'email' | 'sms';
 
 export interface NotificationConfig {
@@ -203,7 +212,8 @@ export type ComponentConfig =
   | AuthConfig
   | ComputeConfig
   | WorkerConfig
-  | NotificationConfig;
+  | NotificationConfig
+  | OutboxConfig;
 
 export interface ComponentNode {
   id: string;

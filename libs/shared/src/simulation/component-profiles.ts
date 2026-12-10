@@ -38,6 +38,13 @@ export const MANAGED_AVAILABILITY = 0.9999;
 /** Most a redundant fleet gets: the load balancer and the zone it sits in still fail. */
 export const REDUNDANCY_CEILING = 0.9999;
 const SELF = SELF_RUN_INSTANCE_AVAILABILITY;
+
+/** The outbox row written in the same transaction as the order: half a write more on the source database per event. */
+export const OUTBOX_WRITE_EXTRA = 0.5;
+/** Polling the outbox table spends the relay on queries that find nothing: it moves 60 % of what tailing the log moves. */
+export const OUTBOX_POLLING_CAPACITY_SHARE = 0.6;
+/** Tailing the database log hands an event to the relay ~0.1 s after the commit. */
+export const OUTBOX_LOG_TAILING_DELAY_MS = 100;
 const MANAGED = MANAGED_AVAILABILITY;
 
 function uniform(
@@ -120,6 +127,7 @@ export const COMPONENT_PROFILES: Record<ComponentType, ComponentProfile> = {
   message_queue: { ...uniform('queue', 2, 10_000, 0.9995, 30, 0.4), writeServiceMs: 4 },
   kafka: { ...uniform('queue', 3, 50_000, SELF, 220), writeServiceMs: 6 },
   pub_sub: uniform('queue', 5, 30_000, 0.9995, 20, 0.4),
+  outbox_relay: uniform('queue', OUTBOX_LOG_TAILING_DELAY_MS, 5_000, SELF, 45),
   monitoring: uniform('sink', 0, 100_000, 0.999, 40),
   logging: uniform('sink', 0, 100_000, 0.999, 60),
   notification: uniform('sink', 0, 1_000, 0.999, 20, 0.5),

@@ -1,5 +1,5 @@
 import type { ComponentNode } from '../schema/architecture-graph';
-import { computeRpsPerReplica, DEFAULT_VCPU, profileOf } from './component-profiles';
+import { computeRpsPerReplica, DEFAULT_VCPU, OUTBOX_POLLING_CAPACITY_SHARE, profileOf } from './component-profiles';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -31,6 +31,8 @@ function configModifier(node: ComponentNode): number {
       return c.storageClass === 'hot' ? 1 : 0.4;
     case 'cdn':
       return clamp(c.edgeRegions / 10, 0.3, 3);
+    case 'outbox':
+      return c.mode === 'polling' ? OUTBOX_POLLING_CAPACITY_SHARE : 1;
     default:
       return 1;
   }

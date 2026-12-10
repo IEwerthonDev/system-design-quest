@@ -29,6 +29,8 @@ export type {
   NotificationChannel,
   NotificationConfig,
   ObjectStorageConfig,
+  OutboxConfig,
+  OutboxMode,
   PartitioningStrategy,
   PressureLevel,
   RateLimitAlgorithm,
@@ -59,6 +61,9 @@ export {
   resolveWorkload,
   resolveEffectiveWorkload,
   DEFAULT_TARGET_AVAILABILITY,
+  DEFAULT_OUTBOX_POLL_MS,
+  MIN_OUTBOX_POLL_MS,
+  MAX_OUTBOX_POLL_MS,
   trafficTierForRps,
 } from './schema/normalize-graph';
 export type { EffectiveWorkload, ResolvedWorkload } from './schema/normalize-graph';

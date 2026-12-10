@@ -83,6 +83,9 @@ export function nodeServiceMs(node: ComponentNode, kind: OpKind): number {
   if (c?.kind === 'object_storage' && c.storageClass === 'cold' && kind === 'read') {
     ms += 120;
   }
+  if (c?.kind === 'outbox' && c.mode === 'polling') {
+    ms = Math.max(ms, c.pollIntervalMs / 2);
+  }
   return ms;
 }
 

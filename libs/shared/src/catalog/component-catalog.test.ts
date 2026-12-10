@@ -88,17 +88,17 @@ describe('component catalog — Tier 1', () => {
 });
 
 describe('component catalog — Tier 2', () => {
-  it('getComponentsForTier(2) returns exactly 26 component types', () => {
-    expect(getComponentsForTier(2)).toHaveLength(26);
+  it('getComponentsForTier(2) returns exactly 27 component types', () => {
+    expect(getComponentsForTier(2)).toHaveLength(27);
   });
 
   it('Tier 2 includes all Tier 1 types plus AD-017 additions', () => {
     const types = getComponentsForTier(2).map((c) => c.type);
     expect(types).toEqual(expect.arrayContaining([...TIER_2_TYPES]));
-    expect(new Set(types).size).toBe(26);
+    expect(new Set(types).size).toBe(27);
   });
 
-  it('Tier 2 adds microservice, nosql_db, kafka, pub_sub, search_engine, waf, reverse_proxy, logging, notification, serverless, websocket_gateway', () => {
+  it('Tier 2 adds microservice, nosql_db, kafka, pub_sub, search_engine, waf, reverse_proxy, logging, notification, serverless, websocket_gateway, outbox_relay', () => {
     const types = getComponentsForTier(2).map((c) => c.type);
     expect(types).toEqual(
       expect.arrayContaining([
@@ -113,6 +113,7 @@ describe('component catalog — Tier 2', () => {
         'notification',
         'serverless',
         'websocket_gateway',
+        'outbox_relay',
       ]),
     );
   });
@@ -133,10 +134,18 @@ describe('component catalog — Tier 2', () => {
     }
   });
 
-  it('getComponentsByCategory(2) groups all 26 types', () => {
+  it('getComponentsByCategory(2) groups all 27 types', () => {
     const grouped = getComponentsByCategory(2);
     const groupedTypes = [...grouped.values()].flat().map((c) => c.type);
-    expect(groupedTypes).toHaveLength(26);
+    expect(groupedTypes).toHaveLength(27);
+  });
+
+  it('Outbox Relay (CDC) é mensageria rara do tier 2', () => {
+    const meta = getComponentMeta('outbox_relay');
+    expect(meta.label).toBe('Outbox Relay (CDC)');
+    expect(meta.category).toBe('messaging');
+    expect(CATEGORY_RARITY[meta.category]).toBe('rare');
+    expect(getComponentsForTier(1).map((c) => c.type)).not.toContain('outbox_relay');
   });
 
   it('every category has a rune rarity and every component inherits one', () => {

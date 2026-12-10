@@ -43,6 +43,38 @@ export function assessConnectionPair(
   fromType: ComponentType,
   toType: ComponentType,
 ): ConnectionPairAssessment {
+  if (toType === 'outbox_relay') {
+    return DATABASES.has(fromType)
+      ? assess('ok', 'O relay lê o log (ou a tabela de saída) do banco.', 'The relay reads the database log (or outbox table).')
+      : assess(
+          'invalid',
+          'O Outbox Relay só lê de um banco: ligue SQL ou NoSQL → Outbox Relay.',
+          'The Outbox Relay only reads from a database: connect SQL or NoSQL → Outbox Relay.',
+        );
+  }
+
+  if (fromType === 'outbox_relay') {
+    if (MESSAGING.has(toType)) {
+      return assess('ok', 'O relay publica no broker os eventos gravados no banco.', 'The relay publishes the events stored in the database to the broker.');
+    }
+    if (OBS.has(toType)) {
+      return assess('ok', 'Ligação compatível com fluxos típicos.', 'Link fits typical request flows.');
+    }
+    return assess(
+      'invalid',
+      'O Outbox Relay só publica numa fila, Event Log ou Pub/Sub.',
+      'The Outbox Relay only publishes to a queue, Event Log or Pub/Sub.',
+    );
+  }
+
+  if (DATABASES.has(fromType) && MESSAGING.has(toType)) {
+    return assess(
+      'warn',
+      'Banco não publica sozinho: quem lê o log do banco? Use o Outbox Relay entre o banco e a fila.',
+      'A database does not publish by itself: who reads its log? Put an Outbox Relay between the database and the queue.',
+    );
+  }
+
   if (CLIENTS.has(fromType) && CLIENTS.has(toType)) {
     return assess(
       'invalid',

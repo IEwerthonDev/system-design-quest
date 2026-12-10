@@ -42,6 +42,6 @@ describe('runas por missão (AD-116)', () => {
     expect(runeUnlockMission('pub_sub')).toBe('chat-system');
     expect(missionNumber('chat-system')).toBe(3);
     expect(newRunesOf('url-shortener')).toEqual([]);
-    expect(newRunesOf('delivery-app')).toEqual(['serverless', 'monitoring', 'logging']);
+    expect(newRunesOf('delivery-app')).toEqual(['serverless', 'outbox_relay', 'monitoring', 'logging']);
   });
 });

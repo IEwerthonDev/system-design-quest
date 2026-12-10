@@ -81,6 +81,18 @@ describe('normalizeGraph', () => {
     expect(defaultConfigForType('object_storage')?.kind).toBe('object_storage');
   });
 
+  it('Outbox Relay: lê o log por padrão, intervalo de polling de 500 ms, preso entre 50 ms e 60 s', () => {
+    expect(defaultConfigForType('outbox_relay')).toEqual({ kind: 'outbox', mode: 'log_tailing', pollIntervalMs: 500 });
+    const relay = (config?: unknown): ComponentNode =>
+      ({ id: 'r', type: 'outbox_relay', label: 'r', position: { x: 0, y: 0 }, ...(config ? { config } : {}) }) as ComponentNode;
+    expect(normalizeNode(relay()).config).toEqual({ kind: 'outbox', mode: 'log_tailing', pollIntervalMs: 500 });
+    expect(normalizeNode(relay({ kind: 'outbox', mode: 'polling', pollIntervalMs: 10 })).config).toEqual({ kind: 'outbox', mode: 'polling', pollIntervalMs: 50 });
+    expect(normalizeNode(relay({ kind: 'outbox', mode: 'polling', pollIntervalMs: 999_999 })).config).toEqual({ kind: 'outbox', mode: 'polling', pollIntervalMs: 60_000 });
+    expect(normalizeNode(relay({ kind: 'outbox', mode: 'turbo', pollIntervalMs: 'x' })).config).toEqual({ kind: 'outbox', mode: 'log_tailing', pollIntervalMs: 500 });
+    const once = normalizeNode(relay({ kind: 'outbox', mode: 'polling', pollIntervalMs: 1234.6 }));
+    expect(normalizeNode(once)).toEqual(once);
+  });
+
   it('migrates legacy kafka mq config to kafka kind', () => {
     const node = normalizeNode({
       id: 'k',

@@ -24,7 +24,8 @@ export type ComponentType =
   | 'logging'
   | 'notification'
   | 'serverless'
-  | 'websocket_gateway';
+  | 'websocket_gateway'
+  | 'outbox_relay';
 
 export type ComponentCategory =
   | 'client'

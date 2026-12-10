@@ -1,6 +1,6 @@
 import type { ComponentTypeMeta } from '../schema/component-types';
 
-/** AD-017 Tier 2 additions — 11 types on top of Tier 1 (26 total; +websocket_gateway for AD-028) */
+/** AD-017 Tier 2 additions — 12 types on top of Tier 1 (27 total; +websocket_gateway for AD-028, +outbox_relay for AD-138) */
 export const TIER_2_ADDITIONS = [
   {
     type: 'microservice',
@@ -78,6 +78,13 @@ export const TIER_2_ADDITIONS = [
     category: 'traffic',
     description: 'Mantém conexões persistentes para push em tempo real e fan-out de eventos.',
     whenToUse: 'Chat, presença, streaming de eventos',
+  },
+  {
+    type: 'outbox_relay',
+    label: 'Outbox Relay (CDC)',
+    category: 'messaging',
+    description: 'Lê o log ou a tabela de saída do banco e publica no broker os eventos gravados na mesma transação do pedido.',
+    whenToUse: 'Gravar e publicar sem dual write',
   },
 ] as const satisfies readonly ComponentTypeMeta[];
 
