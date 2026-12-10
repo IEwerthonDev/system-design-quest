@@ -1,7 +1,7 @@
 import type { ArchitectureGraph } from '../../schema/architecture-graph';
 import type { ProblemDefinition } from '../../schema/problem';
 import type { Mission, MissionWorkload, Predicate } from '../types';
-import { budgetLoad, cache, design, e, gateway, hints, kafka, mq, n, sql, t, worker, ws } from './kit';
+import { budgetLoad, cache, design, e, gateway, hints, kafka, mq, n, retryStormGuarded, sql, t, worker, ws } from './kit';
 
 const CLIENT = ['client_web', 'client_mobile'] as const;
 const QUEUE = ['message_queue', 'kafka'] as const;
@@ -383,7 +383,7 @@ export const D1_MISSION: Mission = {
         kind: 'all',
         of: [
           { kind: 'edge', from: CLIENT, to: 'api_gateway' },
-          { kind: 'config', type: 'api_gateway', field: 'retryMax', cmp: 'lte', value: 2, all: true },
+          retryStormGuarded,
         ],
       },
     },

@@ -2,7 +2,7 @@ import type { ArchitectureGraph, ComponentConfig, ComponentNode, ConnectionEdge,
 import type { ComponentType } from '../../schema/component-types';
 import type { BudgetWorkload } from '../../schema/problem';
 import { cacheHitRate, DEFAULT_CACHE_TTL_SECONDS, percent1 } from '../../simulation/cache-hit-rate';
-import type { Hint, MissionText, MissionWorkload } from '../types';
+import type { Hint, MissionText, MissionWorkload, Predicate } from '../types';
 
 /** Builders shared by the mission sheets and their reference designs. */
 export const t = (pt: string, en: string): MissionText => ({ 'pt-BR': pt, en });
@@ -66,6 +66,15 @@ export const limiter = (scope: 'ip' | 'user' | 'global', limitPerSec = 100): Com
   limitPerSec,
   scope,
 });
+
+/** Retries no API Gateway sem tempestade (AD-140): até 2 retries em todo Gateway, ou o Circuit breaker em todos. */
+export const retryStormGuarded: Predicate = {
+  kind: 'any',
+  of: [
+    { kind: 'config', type: 'api_gateway', field: 'retryMax', cmp: 'lte', value: 2, all: true },
+    { kind: 'config', type: 'api_gateway', field: 'circuitBreaker', cmp: 'eq', value: true, all: true },
+  ],
+};
 
 export const gateway = (retryMax = 2, timeoutMs = 3000): ComponentConfig => ({ kind: 'api_gateway', authRequired: true, timeoutMs, retryMax });
 

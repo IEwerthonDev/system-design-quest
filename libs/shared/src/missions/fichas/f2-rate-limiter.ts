@@ -1,7 +1,7 @@
 import type { ArchitectureGraph } from '../../schema/architecture-graph';
 import type { ProblemDefinition } from '../../schema/problem';
 import type { Mission, MissionWorkload, Predicate } from '../types';
-import { budgetLoad, cache, design, e, gateway, hints, limiter, mq, n, sql, t, worker } from './kit';
+import { budgetLoad, cache, design, e, gateway, hints, limiter, mq, n, retryStormGuarded, sql, t, worker } from './kit';
 
 const CLIENT = ['client_web', 'client_mobile'] as const;
 const QUEUE = ['message_queue', 'kafka'] as const;
@@ -24,14 +24,6 @@ const withinCap: Predicate = {
     { kind: 'metric', metric: 'capacityFactor', cmp: 'gte', value: 1 },
     { kind: 'metric', metric: 'p99', cmp: 'lte', value: F2_TARGETS.p99 },
     { kind: 'metric', metric: 'monthlyCost', cmp: 'lte', value: F2_TARGETS.capUsd },
-  ],
-};
-
-const retryStormGuarded: Predicate = {
-  kind: 'any',
-  of: [
-    { kind: 'config', type: 'api_gateway', field: 'retryMax', cmp: 'lte', value: 2, all: true },
-    { kind: 'config', type: 'api_gateway', field: 'circuitBreaker', cmp: 'eq', value: true, all: true },
   ],
 };
 
