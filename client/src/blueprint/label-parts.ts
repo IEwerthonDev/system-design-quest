@@ -38,14 +38,17 @@ export function splitLabel(label: string): LabelParts {
   return { main, sub: inner.trim() };
 }
 
-/** Degraus do nome: tamanho padrão, um degrau menor e, se nem ele couber, o menor com reticências. */
+/**
+ * Degraus do nome: tamanho padrão, um degrau menor e, se nem ele couber, o mínimo (`clip`). No mínimo a palavra que
+ * ainda não cabe sozinha na linha ganha reticências, nunca quebra no meio; o nome inteiro fica na dica.
+ */
 export type LabelFit = 'base' | 'small' | 'clip';
 
-/** Tamanhos em px de cada degrau por camada de zoom (perto/longe) e cartão compacto do toque. */
+/** Tamanhos em px de cada degrau por camada de zoom (perto/longe) e cartão compacto do toque (espelha o CSS do cartão). */
 export const LABEL_FONT_PX = {
-  near: { base: 18, small: 15 },
-  touchNear: { base: 15, small: 13 },
-  far: { base: 22, small: 18 },
+  near: { base: 18, small: 15, clip: 13 },
+  touchNear: { base: 15, small: 13, clip: 12 },
+  far: { base: 22, small: 18, clip: 16 },
 } as const;
 
 /** Próximo degrau depois de medir o atual: só desce quando o nome não cabe em 2 linhas; `clip` é o fim. */

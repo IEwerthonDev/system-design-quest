@@ -70,6 +70,10 @@ export interface LabelFitHooks {
   apply(fit: LabelFit): void;
   /** Leitura: o nome passa de 2 linhas ou da largura no degrau atual. */
   overflows(): boolean;
+  /** Leitura: alguma palavra passa da largura (nem sozinha cabe na linha). */
+  wordOverflows(): boolean;
+  /** Escrita: no mínimo, palavra que não cabe vira uma linha com reticências (nunca quebra no meio). */
+  setEllipsis(on: boolean): void;
   /** Leitura: o subtítulo ganhou reticências. */
   subCut(): boolean;
   /** Escrita: subtítulo um degrau menor (antes das reticências). */
@@ -80,18 +84,19 @@ export interface LabelFitHooks {
 
 /**
  * Encolhe antes de cortar (AD-128): mede os nomes só quando texto, zoom (perto/longe), largura ou idioma mudam —
- * nunca a cada quadro de pan/zoom. Fases de leitura e escrita em lote; no máximo dois degraus, sem laço.
+ * nunca a cada quadro de pan/zoom. Fases de leitura e escrita em lote; no máximo três degraus, sem laço.
  * Devolve true se algum cartão foi medido (a altura pode ter mudado: redesenhe as arestas).
  */
 export function fitNodeLabels(cards: Iterable<NodeCardHandle>, options: { force?: boolean } = {}): boolean {
-  const todo: Array<{ fit: LabelFitHooks; key: string; step: LabelFit; subCut: boolean; subSmall: boolean }> = [];
+  const todo: Array<{ fit: LabelFitHooks; key: string; step: LabelFit; subCut: boolean; subSmall: boolean; cut: boolean; wide: boolean }> = [];
   for (const card of cards) {
     const key = card.labelFit.key();
     if (key === null || (!options.force && key === card.labelFit.measured)) continue;
-    todo.push({ fit: card.labelFit, key, step: 'base', subCut: false, subSmall: false });
+    todo.push({ fit: card.labelFit, key, step: 'base', subCut: false, subSmall: false, cut: false, wide: false });
   }
   if (todo.length === 0) return false;
   for (const item of todo) {
+    item.fit.setEllipsis(false);
     item.fit.apply('base');
     item.fit.applySub(false);
   }
@@ -109,9 +114,16 @@ export function fitNodeLabels(cards: Iterable<NodeCardHandle>, options: { force?
     if (item.step !== 'base') item.step = nextLabelFit(item.step, item.fit.overflows());
     if (item.subSmall) item.subCut = item.fit.subCut();
   }
+  /* o mínimo tem fonte própria: mede de novo e só marca o corte (dica) se nem nele o nome coube */
+  const clipped = todo.filter((item) => item.step === 'clip');
+  for (const item of clipped) item.fit.apply('clip');
+  for (const item of clipped) {
+    item.cut = item.fit.overflows();
+    item.wide = item.cut && item.fit.wordOverflows();
+  }
   for (const item of todo) {
-    if (item.step === 'clip') item.fit.apply('clip');
-    item.fit.setCut(item.step === 'clip' || item.subCut);
+    if (item.wide) item.fit.setEllipsis(true);
+    item.fit.setCut(item.cut || item.subCut);
     item.fit.measured = item.key;
   }
   return true;
@@ -197,14 +209,17 @@ function injectNodeCardStyles(): void {
     .sdq-node__text { min-width: 0; display: grid; gap: 2px; }
     .sdq-node__name { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
     /* AD-128: nome em até 2 linhas equilibradas, quebrando só entre palavras; palavra que não cabe sozinha transborda,
-       a medida desce a fonte e, no menor degrau (clip), ela quebra e a dica mostra o nome inteiro. */
+       a medida desce a fonte até o mínimo (clip) e, se nem nele couber, ela ganha reticências (nunca quebra no meio)
+       e a dica, o title e o leitor de tela têm o nome inteiro. */
     .sdq-node__label {
       min-width: 0; font: 700 18px/1.15 var(--g-font-body); color: var(--g-bone);
       white-space: normal; text-wrap: balance; -webkit-hyphens: manual; hyphens: manual; overflow-wrap: normal; word-break: normal;
       display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
     }
-    .sdq-node__label[data-fit="small"], .sdq-node__label[data-fit="clip"] { font-size: 15px; }
-    .sdq-node__label[data-fit="clip"] { overflow-wrap: anywhere; }
+    .sdq-node__label[data-fit="small"] { font-size: 15px; }
+    .sdq-node__label[data-fit="clip"] { font-size: 13px; }
+    /* reticências não agem no -webkit-box: a palavra larga demais vira uma linha com "…" */
+    .sdq-node__label[data-ellipsis] { display: block; white-space: nowrap; text-overflow: ellipsis; }
     .sdq-node__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     .sdq-node__sub {
       min-width: 0; margin-top: -1px; font: 500 13px/1.25 var(--g-font-body); color: var(--g-dust);
@@ -330,7 +345,8 @@ function injectNodeCardStyles(): void {
     .sdq-blueprint--far .sdq-node__load-reason { display: none !important; }
     .sdq-blueprint--far .sdq-node { width: 188px; max-width: 188px; }
     .sdq-blueprint--far .sdq-node__label { font-size: 22px; line-height: 1.1; }
-    .sdq-blueprint--far .sdq-node__label[data-fit="small"], .sdq-blueprint--far .sdq-node__label[data-fit="clip"] { font-size: 18px; }
+    .sdq-blueprint--far .sdq-node__label[data-fit="small"] { font-size: 18px; }
+    .sdq-blueprint--far .sdq-node__label[data-fit="clip"] { font-size: 16px; }
     .sdq-blueprint--far .sdq-node__sub { font-size: 16px; }
     .sdq-blueprint--far .sdq-node__sub[data-fit="small"] { font-size: 13px; }
     .sdq-blueprint--far .sdq-node__full { font-size: 24px; max-width: 420px; bottom: calc(100% + 28px); }
@@ -360,7 +376,8 @@ function injectNodeCardStyles(): void {
       .sdq-node__socket { width: 30px; height: 30px; }
       .sdq-node__socket svg { width: 20px; height: 20px; }
       .sdq-node__label { font-size: 15px; }
-      .sdq-node__label[data-fit="small"], .sdq-node__label[data-fit="clip"] { font-size: 13px; }
+      .sdq-node__label[data-fit="small"] { font-size: 13px; }
+      .sdq-node__label[data-fit="clip"] { font-size: 12px; }
       .sdq-node__sub { font-size: 12px; }
       .sdq-node[data-name-cut] .sdq-node__full { display: none !important; }
       .sdq-node__type { font-size: 13px; }
@@ -623,6 +640,13 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
     },
     applySub(small) {
       subEl.dataset.fit = small ? 'small' : 'base';
+    },
+    wordOverflows() {
+      return textOverflows({ scroll: labelEl.scrollWidth, client: labelEl.clientWidth });
+    },
+    setEllipsis(on) {
+      if (on) labelEl.dataset.ellipsis = '';
+      else delete labelEl.dataset.ellipsis;
     },
     overflows() {
       /* altura: o corte das 2 linhas é uma linha inteira, 1 px de arredondamento não conta */

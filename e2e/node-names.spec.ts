@@ -231,3 +231,119 @@ test.describe('palavras inteiras no nome com muitas peças', () => {
     await expect.poll(() => nameProblems(page), { message: 'enquadrar' }).toEqual([]);
   });
 });
+
+test.describe('link só-leitura com 12 peças (url-shortener)', () => {
+  test.use({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2, locale: 'pt-BR' });
+
+  /* design "4-over" do post (12 peças) com "Balanceador" no LB e "Monitoramento" na coluna mais à direita:
+     em produção o "Monitoramento" saiu "Monitorament / o" com a fonte do tamanho das outras */
+  const at = (x: number, y: number) => ({ x, y });
+  const nodes = [
+    { id: 'client', type: 'client_web', label: 'Usuários', replicas: 1, position: at(0, 200) },
+    { id: 'cdn', type: 'cdn', label: 'CDN', replicas: 1, position: at(300, 0) },
+    { id: 'waf', type: 'waf', label: 'WAF', replicas: 2, position: at(300, 400) },
+    { id: 'gw', type: 'api_gateway', label: 'API Gateway', replicas: 4, position: at(600, 200) },
+    { id: 'lb', type: 'load_balancer', label: 'Balanceador', replicas: 4, position: at(900, 200) },
+    { id: 'ms1', type: 'app_server', label: 'Serviço de criação', replicas: 30, position: at(1200, 0) },
+    { id: 'ms2', type: 'app_server', label: 'Serviço de redirect', replicas: 40, position: at(1200, 400) },
+    { id: 'k', type: 'kafka', label: 'Kafka (eventos de clique)', replicas: 3, position: at(1500, 0) },
+    { id: 'cache', type: 'cache_redis', label: 'Cache', replicas: 6, position: at(1500, 400) },
+    { id: 'search', type: 'search_engine', label: 'Busca de links', replicas: 6, position: at(1800, 0) },
+    { id: 'db', type: 'sql_db', label: 'Banco (32 shards × 3)', replicas: 3, position: at(1800, 400) },
+    { id: 'mon', type: 'monitoring', label: 'Monitoramento', replicas: 2, position: at(2100, 200) },
+  ];
+  const pairs = [
+    ['client', 'cdn'], ['client', 'waf'], ['cdn', 'gw'], ['waf', 'gw'], ['gw', 'lb'], ['lb', 'ms1'], ['lb', 'ms2'],
+    ['ms1', 'k'], ['ms2', 'cache'], ['ms2', 'db'], ['ms1', 'db'], ['k', 'search'], ['ms1', 'mon'], ['ms2', 'mon'],
+  ];
+  const graph = { nodes, edges: pairs.map(([from, to]) => ({ id: `${from}-${to}`, from: from!, to: to!, direction: 'forward' })) };
+
+  test('cada palavra numa linha só, ou reticências com o nome inteiro na dica; nunca partida sem hífen', async ({ page }) => {
+    await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
+    const design = { v: 1, problemId: 'url-shortener', title: '12 peças', graph, notes: [], lang: 'pt-BR' };
+    await page.route('**/api/share?slug=*', (route) => route.fulfill({ json: { slug: SLUG, design } }));
+    await page.goto(`/play?d=${SLUG}`);
+    await expect(page.getByTestId('shared-view')).toBeVisible();
+    await expect(page.locator('.sdq-node')).toHaveCount(12);
+    /* por palavra: quantas linhas o Range dela ocupa; se mais de uma, se a quebra caiu num hífen (&shy;);
+       se ela não cabe na caixa, se o cartão marcou o corte e o nome inteiro está na dica e no title */
+    const problems = () =>
+      page.evaluate(() => {
+        const out: string[] = [];
+        for (const card of document.querySelectorAll<HTMLElement>('.sdq-node')) {
+          const full = card.dataset.label ?? '';
+          const label = card.querySelector<HTMLElement>('.sdq-node__label')!;
+          const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+          for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+            if (t.parentElement?.closest('.sdq-node__sr')) continue;
+            const text = t.textContent ?? '';
+            for (const m of text.matchAll(/[^\s]+/g)) {
+              const range = document.createRange();
+              range.setStart(t, m.index!);
+              range.setEnd(t, m.index! + m[0].length);
+              const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+              const lines = new Set(rects.map((r) => Math.round(r.top))).size;
+              const word = m[0].replace(/­/g, '');
+              if (lines > 1 && !m[0].includes('­')) out.push(`${full}: "${word}" partida em ${lines} linhas sem hífen (fit=${label.dataset.fit})`);
+              const box = label.getBoundingClientRect();
+              const right = Math.max(...rects.map((r) => r.right));
+              if (right > box.right + 0.5) {
+                const tip = card.querySelector('.sdq-node__full')?.textContent;
+                if (!('nameCut' in card.dataset) || tip !== full || label.title !== full)
+                  out.push(`${full}: "${word}" cortada sem o nome inteiro na dica (fit=${label.dataset.fit})`);
+              }
+            }
+          }
+        }
+        return out;
+      });
+    await expect.poll(problems).toEqual([]);
+    await page.evaluate(() => document.fonts.ready);
+    const fit = page.getByTestId('canvas-fit');
+    if (await fit.isVisible()) await fit.click();
+    await expect.poll(problems, { message: 'enquadrado' }).toEqual([]);
+    /* as duas palavras do caso estão nos cartões e cada uma ocupa uma linha só */
+    for (const id of ['lb', 'mon']) {
+      const lines = await page.locator(`[data-node-id="${id}"] .sdq-node__label`).evaluate((label) => {
+        const range = document.createRange();
+        range.selectNodeContents(label.firstChild!);
+        return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+      });
+      expect(lines, id).toBe(1);
+    }
+  });
+});
+
+test('canvas editável: palavra que nem no mínimo cabe ganha reticências, inteira numa linha, com o nome na dica', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem('sdq-intro-seen', '1'));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/play');
+  await page.getByTestId('library-sandbox-cta').click();
+  await expect(page.getByTestId('sim-start')).toBeVisible();
+  const long = 'Monitoramentodeinfraestruturadistribuída';
+  await page.evaluate(
+    (label) =>
+      (window as unknown as { __BLUEPRINT__: { setGraph(x: unknown): void } }).__BLUEPRINT__.setGraph({
+        nodes: [{ id: 'm', type: 'monitoring', label, position: { x: 200, y: 200 } }],
+        edges: [],
+      }),
+    long,
+  );
+  const card = page.locator('[data-node-id="m"]');
+  const label = card.locator('.sdq-node__label');
+  await expect(label).toHaveAttribute('data-fit', 'clip');
+  await expect(card).toHaveAttribute('data-name-cut', '');
+  await expect(label).toHaveAttribute('title', long);
+  const m = await label.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el.firstChild!);
+    const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+    const cs = getComputedStyle(el);
+    /* a palavra passa da caixa (medida) e a caixa é um bloco de uma linha com reticências: a combinação que desenha "…" */
+    return { lines, wider: el.scrollWidth > el.clientWidth, display: cs.display, whiteSpace: cs.whiteSpace, overflow: cs.textOverflow, wrap: cs.overflowWrap };
+  });
+  expect(m).toEqual({ lines: 1, wider: true, display: 'block', whiteSpace: 'nowrap', overflow: 'ellipsis', wrap: 'normal' });
+  await label.hover();
+  await expect(page.getByTestId('node-fullname-m')).toHaveText(long);
+  await label.screenshot({ path: test.info().outputPath('reticencias.png') });
+});

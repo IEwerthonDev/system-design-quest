@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ComponentNode } from '@sdq/shared';
-import { cardLine, cardLineParts, createNodeCard, fitNodeLabels } from './node-card';
+import { cardLine, cardLineParts, createNodeCard, fitNodeLabels, type NodeCardHandle } from './node-card';
 
 describe('linha compacta do cartão no toque', () => {
   it('vazão e latência em pedaços separados, latência sem rótulo para caber no cartão', () => {
@@ -73,5 +73,43 @@ describe('nome no cartão (AD-128)', () => {
       else Reflect.deleteProperty(proto, 'getBoundingClientRect');
       card.destroy();
     }
+  });
+});
+
+describe('degraus do nome (AD-128)', () => {
+  /* cartão falso: `fits` diz em que degrau o nome cabe; `wordTooWide`: alguma palavra passa da linha sozinha */
+  const fake = (fits: 'base' | 'small' | 'clip' | 'never', wordTooWide = false) => {
+    const order = ['base', 'small', 'clip'] as const;
+    const state = { fit: 'base' as (typeof order)[number], cut: false, ellipsis: false };
+    const labelFit = {
+      measured: null as string | null,
+      key: () => 'k',
+      apply: (f: (typeof order)[number]) => void (state.fit = f),
+      applySub: () => undefined,
+      subCut: () => false,
+      overflows: () => fits === 'never' || order.indexOf(state.fit) < order.indexOf(fits as (typeof order)[number]),
+      wordOverflows: () => wordTooWide,
+      setEllipsis: (on: boolean) => void (state.ellipsis = on),
+      setCut: (on: boolean) => void (state.cut = on),
+    };
+    return { card: { labelFit } as unknown as NodeCardHandle, state };
+  };
+
+  it('desce até o mínimo antes de cortar; se no mínimo coube, não há corte nem dica', () => {
+    const a = fake('clip');
+    fitNodeLabels([a.card]);
+    expect(a.state).toEqual({ fit: 'clip', cut: false, ellipsis: false });
+  });
+
+  it('palavra que nem no mínimo cabe ganha reticências e a dica, em vez de quebrar no meio', () => {
+    const a = fake('never', true);
+    fitNodeLabels([a.card]);
+    expect(a.state).toEqual({ fit: 'clip', cut: true, ellipsis: true });
+  });
+
+  it('nome longo de várias palavras que passa de 2 linhas: corte com a dica, sem virar uma linha só', () => {
+    const a = fake('never', false);
+    fitNodeLabels([a.card]);
+    expect(a.state).toEqual({ fit: 'clip', cut: true, ellipsis: false });
   });
 });
