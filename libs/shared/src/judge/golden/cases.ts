@@ -137,6 +137,13 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     graph: edit('rate-limiter/great', (g) => { g.nodes = g.nodes.map((x) => (x.type === 'app_server' ? { ...x, replicas: (x.replicas ?? 1) + 1 } : x)); }),
     expect: PASS,
   },
+  {
+    id: 'f2/retry-alto-com-breaker', missionId: 'rate-limiter', source: 'near', title: 'Ótimo com Gateway em 5 retries (300\u00a0%) e Circuit breaker ligado',
+    graph: edit('rate-limiter/great', (g) => {
+      g.nodes = g.nodes.map((x) => (x.config?.kind === 'api_gateway' ? { ...x, config: { ...x.config, retryMax: 5, retryBudgetPct: 300, circuitBreaker: true } } : x));
+    }),
+    expect: PASS,
+  },
 
   // M1 — chat
   ...references('chat-system'),

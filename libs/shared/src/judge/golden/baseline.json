@@ -1,11 +1,11 @@
 {
   "note": "Piso do golden set do juiz (AD-131). Catraca: só sobe. Gerado por npm run eval:judge -- --write-baseline.",
   "judgeVersion": 2,
-  "total": 45,
-  "verdict": 45,
-  "band": 45,
-  "seal": 45,
-  "mustInclude": 45,
-  "all": 45,
+  "total": 46,
+  "verdict": 46,
+  "band": 46,
+  "seal": 46,
+  "mustInclude": 46,
+  "all": 46,
   "adversarial": 21
 }
