@@ -46,6 +46,11 @@ export const OUTBOX_POLLING_CAPACITY_SHARE = 0.6;
 /** Tailing the database log hands an event to the relay ~0.1 s after the commit. */
 export const OUTBOX_LOG_TAILING_DELAY_MS = 100;
 const MANAGED = MANAGED_AVAILABILITY;
+/**
+ * Share of requests that ask DNS at all (AD-152): browser, OS and resolver keep the answer for the TTL, so a client
+ * looks the name up about once a minute, not once per request. Only that share loads the DNS and pays its time.
+ */
+export const DNS_LOOKUP_SHARE = 0.01;
 
 function uniform(
   role: FlowRole,

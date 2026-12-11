@@ -435,3 +435,37 @@ describe('Object Storage: barato, durável e mais lento que um banco', () => {
     expect(evaluateSimulation(store('hot')).availability).toBeGreaterThan(99.4);
   });
 });
+
+describe('DNS: o cliente guarda a resposta e não pergunta a cada requisição', () => {
+  function site(rps: number, withDns: boolean, engineRules?: 'v3'): ArchitectureGraph {
+    const tail = [node('lb', 'load_balancer', 8), node('app', 'app_server', 200), node('db', 'nosql_db', 1, nosql(64, 'one'))];
+    return {
+      nodes: [node('c', 'client_web'), ...(withDns ? [node('dns', 'dns')] : []), ...tail],
+      edges: [...(withDns ? [edge('c', 'dns'), edge('dns', 'lb')] : [edge('c', 'lb')]), edge('lb', 'app'), edge('app', 'db')],
+      simulation: { ...sim(rps, 95), ...(engineRules ? { engineRules } : {}) },
+    };
+  }
+  it('com 300 mil req/s o DNS só vê as consultas de quem não tem a resposta guardada: não vira gargalo', () => {
+    const ev = evaluateSimulation(site(300_000, true));
+    expect(ev.nodes.dns).toBe('ok');
+    expect(ev.runtime.dns!.utilization).toBeLessThan(0.05);
+    expect(ev.edgeRps['dns-lb']).toBe(300_000);
+    expect(codes(site(300_000, true)).filter((c) => c.endsWith(':dns'))).toEqual([]);
+    expect(ev.availability).toBeCloseTo(evaluateSimulation(site(300_000, false)).availability, 1);
+  });
+  it('a requisição que já sabe o endereço não paga o DNS: a latência fica igual à de quem não desenhou o DNS', () => {
+    const withDns = evaluateSimulation(site(2000, true));
+    const without = evaluateSimulation(site(2000, false));
+    expect(withDns.readLatency.p50).toBe(without.readLatency.p50);
+    expect(withDns.readLatency.p99).toBe(without.readLatency.p99);
+  });
+  it('DNS fora do ar derruba o site: a queda dura mais que o TTL guardado nos clientes', async () => {
+    const { neutralChaosEffects } = await import('../resilience/chaos-modifiers');
+    const fx = neutralChaosEffects();
+    fx.capacityMultiplierByNode.dns = 0;
+    expect(evaluateSimulation(site(2000, true), fx).availability).toBeLessThan(1);
+  });
+  it('o Ultimato (ruleset v3) mantém o DNS no caminho de toda requisição', () => {
+    expect(evaluateSimulation(site(300_000, true, 'v3')).nodes.dns).toBe('hot');
+  });
+});

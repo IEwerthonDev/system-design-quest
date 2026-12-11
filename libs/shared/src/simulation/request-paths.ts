@@ -22,6 +22,7 @@ import { meanWaitMs, nodeTimeDistribution, redundantAvailability } from './queue
 import {
   asideCache,
   cacheFronting,
+  dnsLookupShare,
   forwardEdges,
   fronts,
   hasOtherWriteOut,
@@ -61,6 +62,8 @@ export interface PathInputs {
   steadyOnly?: boolean;
   /** Ruleset v3 of the Ultimato (AD-083): a read that reaches a queue is answered there, as before AD-147. */
   queuesPush?: boolean;
+  /** Clients cache DNS answers (AD-152): only the lookups pay the DNS time. Off in ruleset v3. */
+  dnsCached?: boolean;
 }
 
 /** Window over which a growing backlog is measured (the lag shown on the queue after one minute). */
@@ -153,7 +156,9 @@ function ownDistribution(inputs: PathInputs, node: ComponentNode, kind: OpKind):
   if (roleOf(node) === 'source') return point(0);
   const flow = inputs.flows[node.id]!;
   const service = effectiveServiceMs(inputs, node, kind);
-  const dist = nodeTimeDistribution(service, queueWaitMs(node, flow, service));
+  const own = nodeTimeDistribution(service, queueWaitMs(node, flow, service));
+  const lookups = dnsLookupShare(node, inputs.dnsCached === true);
+  const dist = lookups < 1 ? mixture([{ weight: 1 - lookups, dist: point(0) }, { weight: lookups, dist: own }]) : own;
   if (inputs.steadyOnly) return scale(dist, nodeAvailability(node, kind, failoverAt(inputs, node)));
   const servedFrac = roleOf(node) === 'queue' ? 1 : legitServedFraction(flow);
   const writeFailing = kind === 'write' ? Math.min(1, inputs.writeErrorRate?.[node.id] ?? 0) : 0;
@@ -173,6 +178,8 @@ function hopMs(inputs: PathInputs, from: ComponentNode, to: ComponentNode): numb
     return (to.type === 'cdn' ? Math.min(rtt, CDN_EDGE_RTT_MS) : rtt) + transferMs(inputs.sim);
   }
   if (from.type === 'cdn') return rtt;
+  // AD-152: the DNS only hands out the address; the client then talks to the next piece over the RTT it already paid
+  if (from.type === 'dns' && inputs.dnsCached) return 0;
   return INTRA_DC_HOP_MS;
 }
 

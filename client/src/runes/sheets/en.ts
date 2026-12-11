@@ -65,8 +65,8 @@ export const SHEETS_EN: RuneSheets = {
     mistake: "Thinking a DNS change takes effect right away. With a 1-day TTL, part of your users keeps going to the old server until tomorrow.",
     example: "A social network with two regions: DNS answers with the closest region's IP and, when a region goes down, stops handing out its IP.",
     game: [
-      "It's a pass-through rune: every request that crosses it pays {readMs}, and it handles {readCap} per second per replica at {avail} availability.",
-      "Engine simplification: if you put DNS on the path, every request goes through it. In real life the browser keeps the answer for the TTL and hardly ever asks again.",
+      "The browser and the OS keep the answer for the TTL: only {dnsLookupPct} of the requests ask DNS. Only those pay {readMs} and count against its {readCap} lookups per second per replica; the rest go straight to the next piece with no added latency. That is why DNS never becomes the bottleneck, even at hundreds of thousands of req/s.",
+      "At {avail} availability it rarely goes down; but DNS down takes the site down, because the outage outlasts the TTL the clients kept.",
       "In the Whole region down curse, DNS and the CDN keep answering (and so does object storage with multi-region replication).",
     ],
     terms: [{ term: "TTL", def: "Time to live: how long a stored answer stays valid." }],

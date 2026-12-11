@@ -65,8 +65,8 @@ export const SHEETS_PT: RuneSheets = {
     mistake: 'Achar que mudar o DNS vale na hora. Com TTL de 1 dia, parte dos usuários continua indo pro servidor velho até amanhã.',
     example: 'Uma rede social com duas regiões: o DNS responde o IP da região mais próxima e, quando uma região cai, para de entregar o IP dela.',
     game: [
-      'É uma runa de repasse: cada requisição que passa por ela paga {readMs} e ela aguenta {readCap} por segundo por réplica, com {avail} de disponibilidade.',
-      'Simplificação do motor: se você liga o DNS no caminho, toda requisição passa por ele. Na vida real o navegador guarda a resposta pelo TTL e quase nunca pergunta de novo.',
+      'O navegador e o sistema guardam a resposta pelo TTL: só {dnsLookupPct} das requisições pergunta ao DNS. Só essas pagam {readMs} e contam na capacidade de {readCap} consultas por segundo por réplica; as outras vão direto pra peça seguinte, sem latência a mais. Por isso o DNS não vira gargalo nem com centenas de milhares de req/s.',
+      'Com {avail} de disponibilidade, cair é raro; mas DNS fora do ar derruba o site, porque a queda dura mais que o TTL guardado nos clientes.',
       'Na maldição Região inteira caiu, o DNS e a CDN continuam respondendo (e o object storage com replicação multi-região também).',
     ],
     terms: [{ term: 'TTL', def: 'Time to live: por quanto tempo uma resposta guardada continua valendo.' }],

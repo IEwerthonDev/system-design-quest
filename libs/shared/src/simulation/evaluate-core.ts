@@ -397,6 +397,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
     edgeExtra: effects?.fanOutBurstMessages ? celebrityBurst(normalized, edgeFactor, effects.fanOutBurstMessages) : {},
     boundedQueues: effects?.boundedQueues ?? false,
     queuesPush: sim.engineRules === 'v3',
+    dnsCached: sim.engineRules !== 'v3',
   };
   const noFailover = blindLoadBalancerTargets(normalized);
   const inputsFor = (flow: FlowResult, attempts: Record<string, number>) => ({
@@ -413,6 +414,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
     edgeLoad: flow.edgeLoad,
     attempts,
     queuesPush: flowOptions.queuesPush,
+    dnsCached: flowOptions.dnsCached,
   });
   const evaluatePaths = (flow: FlowResult, attempts: Record<string, number>) => {
     const evaluator = createPathEvaluator(inputsFor(flow, attempts));

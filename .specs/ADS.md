@@ -1,7 +1,7 @@
 # Systems Grimoire — decisões ativas (ADs)
 
 Cada AD ativa é uma restrição. Uma linha por AD: a regra e onde ela é imposta. O texto completo de cada uma (e o porquê) está em [`history/STATE-ate-AD-127.md`](history/STATE-ate-AD-127.md); comentários de código que citam "STATE" apontam para lá.
-Próxima AD: AD-152. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
+Próxima AD: AD-153. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
 
 ## Arquitetura e processo
 
@@ -124,6 +124,7 @@ Próxima AD: AD-152. Registre aqui (uma linha) e, se precisar de prosa, numa se�
 - AD-149 — Health check desligado num Load Balancer tira o failover só das peças ligadas a ele (as réplicas que ele continua alimentando mesmo caídas); banco, cache, fila e o resto mantêm o próprio failover (o banco promove a réplica sozinho). `crash_compute` só vira erro 1/N num alvo atrás de LB sem health check. Ruleset `v3` mantém a chave única do desenho (`blindLoadBalancerTargets`).
 - AD-150 — Monitoring e Logging ficam fora do caminho crítico também na capacidade: acima de 70 % de uso ficam `warn` (motivo `observability-sampled`: amostram ou descartam o excesso), nunca `hot`, BOTTLENECK nem QUEUE_BACKLOG; nenhuma requisição espera por eles. Notification continua podendo ser gargalo (push perdido é falha de produto). Ruleset `v3` mantém o antigo.
 - AD-151 — Consumidor que grava num banco só termina a mensagem quando a escrita entra: a fila entrega a ele no máximo a folga de escrita de cada store que ele grava (depois das escritas síncronas que já chegaram ao banco). O banco fica em até 100 %, `warn` (motivo `store-paced`), sem recusar; o consumidor fica `warn` (motivo `consumer-waits-store`, `pacedBy`); o achado `QUEUE_LAG` aponta o banco e diz que mais consumidores não drenam mais rápido. A folga de um nó para mensagens é (1 − uso de leitura − uso de escrita) × capacidade de escrita. As filas são processadas o mais tarde possível na ordem topológica e, se algum consumidor foi segurado por um banco, uma segunda passada conta antes as escritas e leituras síncronas que chegam a esse banco depois da fila.
+- AD-152 — DNS não fica no caminho de cada requisição: navegador e sistema guardam a resposta pelo TTL, então só `DNS_LOOKUP_SHARE` (1 %) das requisições consulta o DNS. Só essa fatia conta na capacidade dele e paga o tempo de serviço; o salto DNS → próxima peça custa 0 (o cliente já pagou o RTT); se nem as consultas cabem, só elas falham. DNS fora do ar (caos) continua derrubando tudo (a queda dura mais que o TTL). Ruleset `v3` do Ultimato mantém o DNS no caminho (`dnsCached` desligado com `engineRules: 'v3'`).
 
 ## Fora do índice (superseded)
 

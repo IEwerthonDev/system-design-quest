@@ -1,7 +1,7 @@
 import type { ConnectionEdge, ArchitectureGraph, ComponentNode } from '../schema/architecture-graph';
 import type { ComponentType } from '../schema/component-types';
 import { DEFAULT_WS_CONNECTIONS_PER_REPLICA } from '../schema/normalize-graph';
-import { OUTBOX_WRITE_EXTRA, profileOf, type FlowRole } from './component-profiles';
+import { DNS_LOOKUP_SHARE, OUTBOX_WRITE_EXTRA, profileOf, type FlowRole } from './component-profiles';
 import { blendedCapacity, capacityOf } from './node-capacity';
 
 export interface Rw {
@@ -45,6 +45,11 @@ export function legitServedFraction(flow: NodeFlow): number {
 export function waitsAtLimit(node: ComponentNode): number | null {
   const c = node.config;
   return node.type === 'rate_limiter' && c?.kind === 'rate_limiter' && c.scope === 'global' && c.overflow === 'wait' ? c.limitPerSec : null;
+}
+
+/** Share of the requests through a node that really ask it something: below 1 only for a DNS behind client caches (AD-152). */
+export function dnsLookupShare(node: ComponentNode, dnsCached: boolean): number {
+  return dnsCached && node.type === 'dns' ? DNS_LOOKUP_SHARE : 1;
 }
 
 /** Rate limiters that count per key shed the excess traffic before it reaches anyone else. */
@@ -413,6 +418,8 @@ export interface PropagateOptions {
   boundedQueues?: boolean;
   /** Ruleset v3 of the Ultimato (AD-083): queues push every message on and consumers go over capacity (before AD-147). */
   queuesPush?: boolean;
+  /** Clients cache DNS answers (AD-152): only `DNS_LOOKUP_SHARE` of the requests load a DNS node. Off in ruleset v3. */
+  dnsCached?: boolean;
   /**
    * Internal second pass (AD-151): what reaches each store from everyone but the consumers, as the first pass ended.
    * A synchronous path that reaches the store only after the queue (through a node the queue also feeds) is counted
@@ -586,10 +593,13 @@ export function propagate(
     const shed = shedsExcessPerKey(node) && excessIn > 0;
     const kept = shed ? total - excessIn : total;
     const passThrough = roleOf(node) === 'cache' && ctx.down.has(id);
-    const rhoRps = passThrough || !Number.isFinite(capacity) ? 0 : kept / Math.max(capacity, 1e-9);
+    // AD-152: a cached answer never reaches the DNS; when even the lookups overflow it, only they fail
+    const lookups = dnsLookupShare(node, options.dnsCached === true);
+    const rhoRps = passThrough || !Number.isFinite(capacity) ? 0 : (kept * lookups) / Math.max(capacity, 1e-9);
     const rhoConn = total > 0 ? connectionUtilization(node, connections, gateways, capacityMultiplier[id] ?? 1) : 0;
     const rho = Math.max(rhoRps, rhoConn);
-    const servedFrac = (shed ? kept / Math.max(total, 1e-9) : 1) * (rho > 1 ? 1 / rho : 1);
+    const overflowServed = rho > 1 ? (lookups < 1 && !ctx.down.has(id) ? 1 - lookups * (1 - 1 / rho) : 1 / rho) : 1;
+    const servedFrac = (shed ? kept / Math.max(total, 1e-9) : 1) * overflowServed;
     const served = { r: off.r * servedFrac, w: off.w * servedFrac };
     const servedTotal = served.r + served.w;
     const excessServed = shed ? 0 : excessIn * servedFrac;
