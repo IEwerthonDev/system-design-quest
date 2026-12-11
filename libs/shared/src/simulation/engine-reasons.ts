@@ -13,6 +13,7 @@ export type EngineReasonCode =
   | 'sql-shards'
   | 'consumer-partitions'
   | 'consumer-paced'
+  | 'observability-sampled'
   | 'queue-in-memory'
   | 'rate-limit-below-traffic'
   | 'worker-no-dlq'
@@ -44,6 +45,7 @@ const PT: Record<EngineReasonCode, Render> = {
   'consumer-partitions': () => 'Mais workers que partições: os que sobram ficam parados. Aumente as partições do tópico',
   'consumer-paced': () => 'Ocupado no ritmo máximo: puxa da fila só o que dá conta, sem recusar nada; o resto espera na fila como lag',
   'queue-in-memory': () => 'Fila em memória sob pressão — risco de perda sob carga',
+  'observability-sampled': () => 'Recebe perto do que aguenta ou mais: amostra ou descarta o excesso de métricas e logs; nenhuma requisição espera ou falha por isso',
   'rate-limit-below-traffic': () => 'Rate limit abaixo do tráfego — excesso recebe 429',
   'worker-no-dlq': () => 'Worker sem DLQ sob carga — risco de poison messages',
   'cdn-low-ttl': () => 'TTL baixo no CDN reduz alívio na origem',
@@ -66,6 +68,7 @@ const EN: Record<EngineReasonCode, Render> = {
   'queue-in-memory': () => 'In-memory queue under pressure — messages can be lost under load',
   'rate-limit-below-traffic': () => 'Rate limit below the traffic — the excess gets 429',
   'worker-no-dlq': () => 'Worker without a DLQ under load — poison messages can stall it',
+  'observability-sampled': () => 'Receives close to what it can take or more: it samples or drops the extra metrics and logs; no request waits or fails because of it',
   'cdn-low-ttl': () => 'Low CDN TTL takes less load off the origin',
   'few-replicas-over': (r) => `Load above capacity with few replicas (${r.pct ?? 0}% in use)`,
   'few-replicas-high': () => 'High load for few replicas',

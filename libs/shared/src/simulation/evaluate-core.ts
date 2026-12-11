@@ -92,8 +92,14 @@ function round1(v: number): number {
   return Math.round(v * 10) / 10;
 }
 
-function pressureOf(node: ComponentNode, flow: NodeFlow): PressureLevel {
+/** Observability off the request path (AD-150): past capacity it samples or drops what it receives; nobody waits on it. */
+function isObservability(node: ComponentNode): boolean {
+  return node.type === 'monitoring' || node.type === 'logging';
+}
+
+function pressureOf(node: ComponentNode, flow: NodeFlow, legacy: boolean): PressureLevel {
   if (roleOf(node) === 'source') return 'ok';
+  if (!legacy && isObservability(node)) return flow.utilization >= 0.7 ? 'warn' : 'ok';
   if (waitsAtLimit(node) !== null && flow.backlogGrowthRps > 0) return 'warn';
   if (flow.pacedByQueue) return 'warn';
   if (roleOf(node) === 'queue') {
@@ -122,6 +128,9 @@ function reasonFor(ctx: FlowContext, node: ComponentNode, level: PressureLevel, 
   }
   if (roleOf(node) === 'queue' && flow.backlogGrowthRps > 0) {
     return { code: 'queue-lag' };
+  }
+  if (isObservability(node) && level === 'warn') {
+    return { code: 'observability-sampled' };
   }
   if (flow.pacedByQueue) {
     return consumerParallelism(ctx, node) < Math.max(1, node.replicas ?? 1) ? { code: 'consumer-partitions' } : { code: 'consumer-paced' };
@@ -479,7 +488,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
 
   for (const node of normalized.nodes) {
     const flow = flows[node.id]!;
-    const level = pressureOf(node, flow);
+    const level = pressureOf(node, flow, sim.engineRules === 'v3');
     nodes[node.id] = level;
     const kind = flow.offered.w > flow.offered.r ? 'write' : 'read';
     latencyMs[node.id] = round1(nodeOwnMeanMs(inputs, node, kind));

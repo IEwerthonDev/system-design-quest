@@ -413,7 +413,9 @@ export function analyzeTopology(
   // AD-147: a queue backing up and the consumers it holds at full pace get QUEUE_LAG instead
   const backingUp = new Set([...(evalResult.backingUp ?? []), ...(evalResult.atPace ?? [])]);
   for (const node of normalized.nodes) {
-    if (evalResult.nodes[node.id] === 'warn' && !backingUp.has(node.id)) {
+    // AD-150: monitoring and logging past capacity only sample; no request queues on them
+    const sampling = evalResult.reasonCodes?.[node.id]?.code === 'observability-sampled';
+    if (evalResult.nodes[node.id] === 'warn' && !backingUp.has(node.id) && !sampling) {
       findings.push(
         finding(
           'QUEUE_BACKLOG',
