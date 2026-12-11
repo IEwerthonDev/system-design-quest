@@ -4,12 +4,20 @@
 - Jogo: 5 missões da trilha (F1 → D1, chefe na D1), Laboratório, Entrevista e Ultimato (atrás de `VITE_ULTIMATUM_ENABLED`); link curto com notas e prévia.
 - Gate: `npm run gate` (eslint + typecheck + test); CI roda o mesmo, o bundle de produção e o orçamento de JS da landing.
 - Funções da Vercel: 8 de 12 (auth, cron, judge, mentor, progress, rogue, sessions, share).
-- Última decisão: AD-143. Próxima: AD-144.
+- Última decisão: AD-144. Próxima: AD-145.
 
 Decisões ativas (restrições): [ADS.md](ADS.md).
 Histórico completo até a AD-127 (texto original de cada AD, handoffs, roadmap): [history/STATE-ate-AD-127.md](history/STATE-ate-AD-127.md).
 
 Nova AD: uma linha em [ADS.md](ADS.md) com a regra e onde ela é imposta; se a decisão precisar de prosa, uma seção `### AD-NNN` abaixo.
+
+### AD-144
+
+Paletas como dados. As cores saem de `palettes.ts` e viram `palettes.css` gerado, para o CSS carregar no caminho crítico (sem JS antes do primeiro paint e sem custo no orçamento de JS da landing, AD-061); o teste compara o arquivo com o gerador, então não há duas fontes. O `route-guard.js` guarda uma cópia mínima (esquema e fundo de cada paleta) só para as metas, conferida por teste. Os seletores levam `:not([data-route='landing'])`: a landing segue Ametista por enquanto, e as páginas estáticas e o cofre da chave (que não têm rota) seguem a escolha. Obsidiana automática fica no CSS (`@media (prefers-contrast: more)` sem `data-palette`), não no JS, para não gravar escolha que o jogador não fez.
+
+Números escolhidos: texto ≥ 4,5:1 (WCAG AA) em toda paleta e ≥ 7:1 na Obsidiana; borda de controle ≥ 3:1 (WCAG 1.4.11); estados ≥ 3:1 e tinta sobre estado ≥ 4,5:1 (botão Parar a horda); distância OKLab × 100 ≥ 15 na visão típica e ≥ 10 nas três simulações de Machado (severidade 1) com o modo daltônico. A Ametista sem o modo daltônico fica abaixo de 10 na deuteranopia (ok–gargalo 8,9) e o Pergaminho na protanopia/deuteranopia, por isso o modo existe; o Pergaminho daltônico é azul / âmbar / ameixa (`#1b62b0` / `#a35a00` / `#6b0f4f`), porque o magenta claro proposto ficava a 9,6 do âmbar na deuteranopia.
+
+Fallbacks de cor em `var(--g-x, #hex)` saíram em vez de corrigidos: o token sempre existe onde o estilo é usado, e um quarto deles já divergia. Sombras continuam pretas (sombra clara some no Pergaminho); fundos translúcidos de marca viram `color-mix` com o token.
 
 ### AD-143
 

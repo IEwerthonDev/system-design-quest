@@ -126,6 +126,7 @@ Movimento: 150–250ms `cubic-bezier(.22,1,.36,1)`, só opacity/transform/cor. P
 - `client/src/theme/global.css` recebe os tokens `--g-*` da v2. **Mantém `--sdq-*` como alias** (ex.: `--sdq-accent: var(--g-arcane)`) pra os ~35 estilos injetados migrarem aos poucos.
 - `client/src/theme/tokens.ts`: atualiza `SDQ_COLORS` (ver testes que fixam `#f5c451`, `#ff5c7a`, `#a77ff0`, `#060509` no PLAN A0); adiciona `RARITY_COLORS`, `CATEGORY_RARITY`, `STATE_COLORS`, `PARCHMENT`.
 - `client/src/theme/runes.ts` (sprite) e `client/src/theme/ornaments.ts` (`frame(el, { gold: true })`, só usado no veredito e no briefing).
+- **Paletas (AD-144):** as cores `--g-*` saem de `client/src/theme/palettes.ts` (Ametista é a tabela de A.3) e viram `palettes.css` com `npm run palettes:css`. Fora de `theme/`, cor é `var(--g-…)` ou `color-mix(in srgb, var(--g-…) N%, transparent)`; `no-loose-colors.lint.test.ts` barra hex e rgba de marca (exceções: landing, papel do post-it).
 - Lint simples no CI (opcional, barato): falhar se aparecer `text-transform: uppercase` com `letter-spacing` ≥ .08em, `Cinzel`, `Cormorant`, `linear-gradient` fora de `blueprint/` e `xp`. É o detector da skill reduzido ao que vale pra este projeto.
 
 ---
