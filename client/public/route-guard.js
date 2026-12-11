@@ -30,5 +30,26 @@
       }
     }
   }
+  /* Paleta (AD-144): o mesmo que theme/palette-preference.ts, antes do primeiro paint. Esquema e fundo de cada
+     paleta conferidos com theme/palettes.ts em theme/route-guard-palette.test.ts. */
+  var PALETTES = { amethyst: ['dark', '#0a0810'], parchment: ['light', '#ebe2cd'], obsidian: ['dark', '#000000'], vigil: ['dark', '#070b10'] };
+  var html = w.document.documentElement;
+  var prefs = null;
+  try {
+    prefs = JSON.parse(w.localStorage.getItem('sdq-user-preferences'));
+  } catch (e) {
+    prefs = null;
+  }
+  var choice = prefs && typeof prefs.palette === 'string' && Object.prototype.hasOwnProperty.call(PALETTES, prefs.palette) ? prefs.palette : null;
+  if (choice) html.setAttribute('data-palette', choice);
+  if (prefs && prefs.cvdStates === true) html.setAttribute('data-states', 'cvd');
+  if (!landing && typeof w.document.querySelector === 'function') {
+    var auto = typeof w.matchMedia === 'function' && w.matchMedia('(prefers-contrast: more)').matches ? 'obsidian' : 'amethyst';
+    var look = PALETTES[choice || auto];
+    var scheme = w.document.querySelector('meta[name="color-scheme"]');
+    var theme = w.document.querySelector('meta[name="theme-color"]');
+    if (scheme) scheme.setAttribute('content', look[0]);
+    if (theme) theme.setAttribute('content', look[1]);
+  }
   w.document.documentElement.setAttribute('data-route', landing ? 'landing' : 'play');
 })(window);

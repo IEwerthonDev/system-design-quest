@@ -52,8 +52,15 @@ describe('preferences soundEnabled', () => {
     storage.setItem('sdq-user-preferences', JSON.stringify({ soundEnabled: 'no', reduceMotion: 'x', fxQuality: 'ultra', extra: 1 }));
     expect(loadPreferences(storage)).toEqual(DEFAULT_PREFERENCES);
     savePreferences({ soundEnabled: false, reduceMotion: true, fxQuality: 'low' }, storage);
-    expect(loadPreferences(storage)).toEqual({ soundEnabled: false, reduceMotion: true, fxQuality: 'low' });
+    expect(loadPreferences(storage)).toEqual({ soundEnabled: false, reduceMotion: true, fxQuality: 'low', palette: null, cvdStates: false });
     storage.setItem('sdq-user-preferences', 'null');
     expect(loadPreferences(storage)).toEqual(DEFAULT_PREFERENCES);
+  });
+
+  it('keeps the palette and the colour-blind-safe states; an unknown palette falls back to none', () => {
+    savePreferences({ palette: 'parchment', cvdStates: true }, storage);
+    expect(loadPreferences(storage)).toMatchObject({ palette: 'parchment', cvdStates: true });
+    storage.setItem('sdq-user-preferences', JSON.stringify({ palette: 'neon', cvdStates: 'yes' }));
+    expect(loadPreferences(storage)).toMatchObject({ palette: null, cvdStates: false });
   });
 });

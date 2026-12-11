@@ -1,3 +1,4 @@
+import { isPaletteId, type PaletteId } from '../theme/palettes';
 import { PREFERENCES_STORAGE_KEY } from './keys';
 export { PREFERENCES_STORAGE_KEY };
 
@@ -7,12 +8,18 @@ export interface UserPreferences {
   reduceMotion: boolean | null;
   /** "Efeitos": `auto` picks by device and steps down if frames get slow. */
   fxQuality: 'auto' | 'high' | 'medium' | 'low' | 'off';
+  /** "Paleta": null = Ametista, ou Obsidiana com `prefers-contrast: more` (AD-144). */
+  palette: PaletteId | null;
+  /** "Estados seguros para daltonismo": troca ok/aviso/gargalo em qualquer paleta. */
+  cvdStates: boolean;
 }
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   soundEnabled: true,
   reduceMotion: null,
   fxQuality: 'auto',
+  palette: null,
+  cvdStates: false,
 };
 
 function resolveStorage(storage?: Storage): Storage {
@@ -45,6 +52,8 @@ export function loadPreferences(storage?: Storage): UserPreferences {
       fxQuality: fxQualities.includes(parsed?.fxQuality as UserPreferences['fxQuality'])
         ? (parsed?.fxQuality as UserPreferences['fxQuality'])
         : DEFAULT_PREFERENCES.fxQuality,
+      palette: isPaletteId(parsed?.palette) ? parsed.palette : DEFAULT_PREFERENCES.palette,
+      cvdStates: typeof parsed?.cvdStates === 'boolean' ? parsed.cvdStates : DEFAULT_PREFERENCES.cvdStates,
     };
   } catch {
     return clonePreferences(DEFAULT_PREFERENCES);
