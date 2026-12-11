@@ -54,8 +54,8 @@ export function injectArenaStyles(): void {
     .sdq-arena__card[data-rarity="rare"] { --rc: var(--g-rare); }
     .sdq-arena__card[data-rarity="unique"] { --rc: var(--g-unique); }
     .sdq-arena__card[data-source="true"] { grid-template-rows: 1fr; }
-    .sdq-arena__card[data-tone="warn"] { border-color: var(--g-warn); box-shadow: 0 0 14px color-mix(in srgb, var(--g-warn) 35%, transparent); }
-    .sdq-arena__card[data-tone="hot"] { border-color: var(--g-hot); background: var(--g-hot-night); box-shadow: 0 0 22px color-mix(in srgb, var(--g-hot) 55%, transparent); }
+    .sdq-arena__card[data-tone="warn"] { border-color: var(--g-warn); box-shadow: 0 0 14px color-mix(in srgb, var(--g-warn) calc(35% * var(--g-glow, 1)), transparent); }
+    .sdq-arena__card[data-tone="hot"] { border-color: var(--g-hot); background: var(--g-hot-night); box-shadow: 0 0 22px color-mix(in srgb, var(--g-hot) calc(55% * var(--g-glow, 1)), transparent); }
     .sdq-arena__rune { grid-row: 1 / -1; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--g-abyss); color: var(--rc); border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); }
     .sdq-arena__rune-icon { width: 16px; height: 16px; }
     .sdq-arena__name {
@@ -70,7 +70,7 @@ export function injectArenaStyles(): void {
     .sdq-arena__world[data-compact="true"] .sdq-arena__rune { width: 24px; height: 24px; }
     .sdq-arena__float { position: absolute; margin-top: -6px; font: 700 15px/1 var(--g-font-mono); color: var(--g-hot); white-space: nowrap; opacity: 0; text-shadow: 0 1px 0 var(--g-abyss); }
     html:not([data-reduce-motion]) .sdq-arena__scene[data-state="live"] .sdq-arena__card[data-tone="hot"] { animation: sdq-arena-heat 1.2s ease-in-out infinite alternate; }
-    @keyframes sdq-arena-heat { to { box-shadow: 0 0 34px color-mix(in srgb, var(--g-hot) 75%, transparent); } }
+    @keyframes sdq-arena-heat { to { box-shadow: 0 0 34px color-mix(in srgb, var(--g-hot) calc(75% * var(--g-glow, 1)), transparent); } }
     .sdq-arena__scene:not([data-state="live"]) .sdq-arena__card { transition: none; }
     @media (prefers-reduced-motion: reduce) { .sdq-arena__card { transition: none; animation: none !important; } }
 

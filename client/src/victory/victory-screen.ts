@@ -68,17 +68,17 @@ function injectStyles(): void {
       display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "head" "score" "loot" "actions"; gap: 14px;
       padding: 20px; overflow: hidden;
       background: var(--g-crypt); border: 1px solid var(--g-line-gold); border-radius: var(--g-r-panel);
-      box-shadow: 0 0 0 1px var(--g-arcane-night), 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 64px color-mix(in srgb, var(--g-arcane) 32%, transparent);
+      box-shadow: 0 0 0 1px var(--g-arcane-night), 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 64px color-mix(in srgb, var(--g-arcane) calc(32% * var(--g-glow, 1)), transparent);
     }
     .sdq-victory__head { grid-area: head; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding-right: 72px; }
     .sdq-victory__sigil {
       width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%;
       color: var(--g-rare); border: 2px solid var(--g-rare); background: var(--g-abyss);
-      box-shadow: 0 0 24px color-mix(in srgb, var(--g-rare) 45%, transparent);
+      box-shadow: 0 0 24px color-mix(in srgb, var(--g-rare) calc(45% * var(--g-glow, 1)), transparent);
     }
     .sdq-victory__sigil svg { width: 34px; height: 34px; }
     .sdq-victory__kicker { margin: 0; font: 700 12px/1.2 var(--g-font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--g-arcane-hi); }
-    .sdq-victory__title { margin: 2px 0; font: 700 40px/1 var(--g-font-display); color: var(--g-rare); text-shadow: 0 0 18px color-mix(in srgb, var(--g-rare) 40%, transparent); }
+    .sdq-victory__title { margin: 2px 0; font: 700 40px/1 var(--g-font-display); color: var(--g-rare); text-shadow: 0 0 18px color-mix(in srgb, var(--g-rare) calc(40% * var(--g-glow, 1)), transparent); }
     .sdq-victory__mission { margin: 0; color: var(--g-ash); overflow-wrap: anywhere; }
     .sdq-victory__skip {
       position: absolute; top: 12px; right: 12px; min-width: 44px; min-height: 44px; padding: 0 12px;
@@ -95,7 +95,7 @@ function injectStyles(): void {
     .sdq-victory__star-row { list-style: none; margin: 0; padding: 0 0 14px; display: flex; gap: 6px; }
     .sdq-victory__star { position: relative; width: 32px; height: 32px; color: var(--g-dust); }
     .sdq-victory__star .sdq-star { width: 32px; height: 32px; }
-    .sdq-victory__star[data-done="true"][data-shown="true"] { color: var(--g-rare); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--g-rare) 60%, transparent)); }
+    .sdq-victory__star[data-done="true"][data-shown="true"] { color: var(--g-rare); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--g-rare) calc(60% * var(--g-glow, 1)), transparent)); }
     .sdq-victory__star[data-shown="false"] .sdq-star path { fill: none; }
     .sdq-victory__star-new { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); font: 700 10px/1 var(--g-font-body); color: var(--g-arcane-hi); text-transform: uppercase; }
     .sdq-victory__star[data-shown="false"] .sdq-victory__star-new { visibility: hidden; }

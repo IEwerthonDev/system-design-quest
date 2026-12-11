@@ -54,7 +54,7 @@ function injectStyles(): void {
     .sdq-boss-bar[data-warning="true"]:not([data-still="true"]) { animation: sdq-boss-pulse 700ms ease-in-out infinite; }
     .sdq-boss-intro { position: fixed; z-index: 61; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; box-sizing: border-box; display: grid; gap: 8px; padding: 18px 20px 16px; background: radial-gradient(120% 90% at 50% 0%, var(--g-arcane-night), var(--g-crypt) 70%); border: 1px solid var(--g-arcane); border-radius: var(--g-r-panel); box-shadow: var(--g-float); color: var(--g-bone); font: 400 14px/1.45 var(--g-font-body); text-align: center; }
     .sdq-boss-intro__kicker { margin: 0; color: var(--g-hot); font: 700 12px var(--g-font-mono); text-transform: uppercase; letter-spacing: 0.12em; }
-    .sdq-boss-intro__name { margin: 0; font: 700 44px/1 var(--g-font-display); color: var(--g-arcane-hi); text-shadow: 0 0 18px color-mix(in srgb, var(--g-hot) 40%, transparent); }
+    .sdq-boss-intro__name { margin: 0; font: 700 44px/1 var(--g-font-display); color: var(--g-arcane-hi); text-shadow: 0 0 18px color-mix(in srgb, var(--g-hot) calc(40% * var(--g-glow, 1)), transparent); }
     .sdq-boss-intro__epithet { margin: 0; color: var(--g-ash); font-style: italic; }
     .sdq-boss-intro__phases { margin: 4px 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
     .sdq-boss-intro__phases li { display: grid; gap: 2px; padding: 6px 4px; border: 1px solid var(--g-line-iron); border-radius: var(--g-r-ctl); background: var(--g-stone); font: 600 12px/1.25 var(--g-font-body); }

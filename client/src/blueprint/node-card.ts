@@ -168,7 +168,7 @@ function injectNodeCardStyles(): void {
     .sdq-node[data-rarity="rare"] { --rc: var(--g-rare); }
     .sdq-node[data-rarity="unique"] { --rc: var(--g-unique); }
     .sdq-node--selected { outline: 2px solid var(--g-arcane-hi); outline-offset: 3px; z-index: 4; }
-    .sdq-node--flagged { outline: 3px solid var(--g-warn); outline-offset: 4px; z-index: 4; box-shadow: 0 0 18px 2px color-mix(in srgb, var(--g-warn) 45%, transparent); }
+    .sdq-node--flagged { outline: 3px solid var(--g-warn); outline-offset: 4px; z-index: 4; box-shadow: 0 0 18px 2px color-mix(in srgb, var(--g-warn) calc(45% * var(--g-glow, 1)), transparent); }
     .sdq-node--pressure-warn { border-color: var(--g-warn); }
     .sdq-node--pressure-hot { border-color: var(--g-hot); box-shadow: 0 0 0 1px var(--g-hot); }
     .sdq-node--chaos { border-color: var(--g-hot); }

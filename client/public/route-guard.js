@@ -59,9 +59,23 @@
   } catch (e) {
     prefs = null;
   }
-  var choice = prefs && typeof prefs.palette === 'string' && Object.prototype.hasOwnProperty.call(PALETTES, prefs.palette) ? prefs.palette : null;
+  var has = function (id) {
+    return typeof id === 'string' && Object.prototype.hasOwnProperty.call(PALETTES, id);
+  };
+  var choice = null;
+  if (prefs && prefs.paletteMode === 'system') {
+    var light = typeof w.matchMedia === 'function' && w.matchMedia('(prefers-color-scheme: light)').matches;
+    var pick = light ? prefs.systemLight : prefs.systemDark;
+    choice = has(pick) && PALETTES[pick][0] === (light ? 'light' : 'dark') ? pick : light ? 'parchment' : 'amethyst';
+  } else if (prefs && has(prefs.palette)) {
+    choice = prefs.palette;
+  }
   if (choice) html.setAttribute('data-palette', choice);
   if (prefs && prefs.cvdStates === true) html.setAttribute('data-states', 'cvd');
+  /* Brilho, tamanho do texto e grade do canvas: o mesmo que applyPalettePreference, só fora do padrão. */
+  if (prefs && prefs.glow === 'soft') html.setAttribute('data-glow', 'soft');
+  if (prefs && (prefs.textScale === 112 || prefs.textScale === 125)) html.setAttribute('data-text-scale', String(prefs.textScale));
+  if (prefs && (prefs.grid === 'subtle' || prefs.grid === 'hidden')) html.setAttribute('data-grid', prefs.grid);
   if (!landing && typeof w.document.querySelector === 'function') {
     var auto = typeof w.matchMedia === 'function' && w.matchMedia('(prefers-contrast: more)').matches ? 'obsidian' : 'amethyst';
     var look = PALETTES[choice || auto];

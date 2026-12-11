@@ -21,6 +21,10 @@
   --g-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --g-focus: 0 0 0 2px var(--g-abyss), 0 0 0 4px var(--g-arcane-hi);
   --g-float: 0 16px 40px rgba(0, 0, 0, 0.6);
+  /* Força dos brilhos coloridos (box/text-shadow com blur ≥ 6 px e drop-shadow): 1, ou menos com "Brilho suave". */
+  --g-glow: 1;
+  /* Escala do texto dos painéis ("Tamanho do texto"): aplicada com zoom só nas superfícies de leitura. */
+  --g-text-zoom: 1;
 
   /* Aliases --sdq-* → --g-* (estilos injetados migram aos poucos) */
   --sdq-bg: var(--g-abyss);
@@ -63,6 +67,30 @@
   --sdq-fab-stack-width: 96px;
   /* Right-side drawers stop left of the FAB dock so every dock button stays reachable. */
   --sdq-drawer-right: calc(var(--sdq-fab-stack-inset) + var(--sdq-fab-stack-width) + 12px);
+}
+
+/* Opções de exibição (AD-144), marcadas no <html> pelo route-guard.js e pelas Configurações. A landing fica de fora. */
+:root[data-glow='soft']:not([data-route='landing']) {
+  --g-glow: 0.25;
+}
+:root[data-grid='subtle']:not([data-route='landing']) {
+  --sdq-canvas-grid: color-mix(in srgb, var(--g-arcane) 4%, transparent);
+}
+:root[data-grid='hidden']:not([data-route='landing']) {
+  --sdq-canvas-grid: transparent;
+}
+:root[data-text-scale='112']:not([data-route='landing']) {
+  --g-text-zoom: 1.12;
+}
+:root[data-text-scale='125']:not([data-route='landing']) {
+  --g-text-zoom: 1.25;
+}
+/* Só o conteúdo dos painéis cresce (o canvas, as peças e a moldura ficam): zoom no filho, que ocupa a largura do pai. */
+.sdq-cv-panel__body > *,
+.sdq-settings-panel > *,
+.sdq-cv-dialog > *,
+.sdq-mentor__result {
+  zoom: var(--g-text-zoom);
 }
 
 html,

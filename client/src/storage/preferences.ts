@@ -1,4 +1,4 @@
-import { isPaletteId, type PaletteId } from '../theme/palettes';
+import { isPaletteId, PALETTES, type PaletteId } from '../theme/palettes';
 import { PREFERENCES_STORAGE_KEY } from './keys';
 export { PREFERENCES_STORAGE_KEY };
 
@@ -12,7 +12,20 @@ export interface UserPreferences {
   palette: PaletteId | null;
   /** "Estados seguros para daltonismo": troca ok/aviso/gargalo em qualquer paleta. */
   cvdStates: boolean;
+  /** "Seguir o sistema": `system` troca entre `systemDark` e `systemLight` por `prefers-color-scheme`. */
+  paletteMode: 'fixed' | 'system';
+  systemDark: PaletteId;
+  systemLight: PaletteId;
+  /** "Brilho e realce": `soft` reduz brilhos e sombras coloridas. */
+  glow: 'normal' | 'soft';
+  /** "Tamanho do texto" dos painéis, em %. */
+  textScale: 100 | 112 | 125;
+  /** "Grade do canvas". */
+  grid: 'visible' | 'subtle' | 'hidden';
 }
+
+export const TEXT_SCALES: readonly UserPreferences['textScale'][] = [100, 112, 125];
+export const GRID_MODES: readonly UserPreferences['grid'][] = ['visible', 'subtle', 'hidden'];
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   soundEnabled: true,
@@ -20,7 +33,16 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   fxQuality: 'auto',
   palette: null,
   cvdStates: false,
+  paletteMode: 'fixed',
+  systemDark: 'amethyst',
+  systemLight: 'parchment',
+  glow: 'normal',
+  textScale: 100,
+  grid: 'visible',
 };
+
+const schemePalette = (value: unknown, scheme: 'dark' | 'light', fallback: PaletteId): PaletteId =>
+  isPaletteId(value) && PALETTES[value].scheme === scheme ? value : fallback;
 
 function resolveStorage(storage?: Storage): Storage {
   if (storage) {
@@ -54,6 +76,12 @@ export function loadPreferences(storage?: Storage): UserPreferences {
         : DEFAULT_PREFERENCES.fxQuality,
       palette: isPaletteId(parsed?.palette) ? parsed.palette : DEFAULT_PREFERENCES.palette,
       cvdStates: typeof parsed?.cvdStates === 'boolean' ? parsed.cvdStates : DEFAULT_PREFERENCES.cvdStates,
+      paletteMode: parsed?.paletteMode === 'system' ? 'system' : 'fixed',
+      systemDark: schemePalette(parsed?.systemDark, 'dark', DEFAULT_PREFERENCES.systemDark),
+      systemLight: schemePalette(parsed?.systemLight, 'light', DEFAULT_PREFERENCES.systemLight),
+      glow: parsed?.glow === 'soft' ? 'soft' : 'normal',
+      textScale: TEXT_SCALES.includes(parsed?.textScale as UserPreferences['textScale']) ? (parsed?.textScale as UserPreferences['textScale']) : DEFAULT_PREFERENCES.textScale,
+      grid: GRID_MODES.includes(parsed?.grid as UserPreferences['grid']) ? (parsed?.grid as UserPreferences['grid']) : DEFAULT_PREFERENCES.grid,
     };
   } catch {
     return clonePreferences(DEFAULT_PREFERENCES);

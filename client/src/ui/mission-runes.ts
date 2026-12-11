@@ -68,7 +68,7 @@ function injectStyles(): void {
       display: grid; gap: 10px; padding: 12px 14px;
       background: var(--g-crypt); color: var(--g-bone);
       border: 1px solid var(--g-arcane); border-radius: var(--g-r-panel);
-      box-shadow: 0 0 0 1px var(--g-arcane-night), 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 28px color-mix(in srgb, var(--g-arcane) 35%, transparent);
+      box-shadow: 0 0 0 1px var(--g-arcane-night), 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 28px color-mix(in srgb, var(--g-arcane) calc(35% * var(--g-glow, 1)), transparent);
       font: 500 14px/1.4 var(--g-font-body);
       pointer-events: none;
     }

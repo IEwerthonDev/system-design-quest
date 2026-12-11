@@ -52,7 +52,7 @@ describe('preferences soundEnabled', () => {
     storage.setItem('sdq-user-preferences', JSON.stringify({ soundEnabled: 'no', reduceMotion: 'x', fxQuality: 'ultra', extra: 1 }));
     expect(loadPreferences(storage)).toEqual(DEFAULT_PREFERENCES);
     savePreferences({ soundEnabled: false, reduceMotion: true, fxQuality: 'low' }, storage);
-    expect(loadPreferences(storage)).toEqual({ soundEnabled: false, reduceMotion: true, fxQuality: 'low', palette: null, cvdStates: false });
+    expect(loadPreferences(storage)).toEqual({ ...DEFAULT_PREFERENCES, soundEnabled: false, reduceMotion: true, fxQuality: 'low' });
     storage.setItem('sdq-user-preferences', 'null');
     expect(loadPreferences(storage)).toEqual(DEFAULT_PREFERENCES);
   });
@@ -60,7 +60,15 @@ describe('preferences soundEnabled', () => {
   it('keeps the palette and the colour-blind-safe states; an unknown palette falls back to none', () => {
     savePreferences({ palette: 'parchment', cvdStates: true }, storage);
     expect(loadPreferences(storage)).toMatchObject({ palette: 'parchment', cvdStates: true });
-    storage.setItem('sdq-user-preferences', JSON.stringify({ palette: 'neon', cvdStates: 'yes' }));
+    storage.setItem('sdq-user-preferences', JSON.stringify({ palette: 'plasma', cvdStates: 'yes' }));
     expect(loadPreferences(storage)).toMatchObject({ palette: null, cvdStates: false });
+  });
+
+  it('keeps the display options; wrong values fall back to the defaults', () => {
+    expect(loadPreferences(storage)).toMatchObject({ paletteMode: 'fixed', systemDark: 'amethyst', systemLight: 'parchment', glow: 'normal', textScale: 100, grid: 'visible' });
+    savePreferences({ paletteMode: 'system', systemDark: 'frost', systemLight: 'sepia', glow: 'soft', textScale: 125, grid: 'hidden' }, storage);
+    expect(loadPreferences(storage)).toMatchObject({ paletteMode: 'system', systemDark: 'frost', systemLight: 'sepia', glow: 'soft', textScale: 125, grid: 'hidden' });
+    storage.setItem('sdq-user-preferences', JSON.stringify({ paletteMode: 'auto', systemDark: 'sepia', systemLight: 'frost', glow: 'max', textScale: 150, grid: 'dots' }));
+    expect(loadPreferences(storage)).toMatchObject({ paletteMode: 'fixed', systemDark: 'amethyst', systemLight: 'parchment', glow: 'normal', textScale: 100, grid: 'visible' });
   });
 });

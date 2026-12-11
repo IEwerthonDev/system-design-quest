@@ -10,7 +10,7 @@ interface Run {
 }
 
 /** Roda o route-guard.js de verdade num window falso: ele é síncrono no <head>, antes do primeiro paint. */
-function runGuard(pathname: string, stored: unknown, moreContrast = false): Run {
+function runGuard(pathname: string, stored: unknown, moreContrast = false, light = false): Run {
   const attrs: Record<string, string> = {};
   const metas: Record<string, { content: string; setAttribute: (k: string, v: string) => void }> = {};
   for (const name of ['color-scheme', 'theme-color']) {
@@ -23,7 +23,7 @@ function runGuard(pathname: string, stored: unknown, moreContrast = false): Run 
     location: { pathname, search: '', hash: '' },
     history: { state: null, replaceState: () => undefined },
     localStorage: { getItem: (k: string) => store.get(k) ?? null },
-    matchMedia: (q: string) => ({ matches: moreContrast && q === '(prefers-contrast: more)' }),
+    matchMedia: (q: string) => ({ matches: (moreContrast && q === '(prefers-contrast: more)') || (light && q === '(prefers-color-scheme: light)') }),
     document: {
       documentElement: { setAttribute: (k: string, v: string) => void (attrs[k] = v) },
       querySelector: (sel: string) => metas[/name="([^"]+)"/.exec(sel)?.[1] ?? ''] ?? null,
@@ -65,5 +65,29 @@ describe('route-guard.js aplica a paleta antes do primeiro paint (AD-144)', () =
     const run = runGuard('/', { palette: 'parchment' });
     expect(run.attrs['data-route']).toBe('landing');
     expect(run.scheme).toBe('dark');
+  });
+
+  it('seguir o sistema: a escura escolhida no escuro, a clara escolhida no claro', () => {
+    const stored = { paletteMode: 'system', systemDark: 'frost', systemLight: 'sepia', palette: 'neon' };
+    const dark = runGuard('/play', stored, false, false);
+    expect(dark.attrs['data-palette']).toBe('frost');
+    expect(dark.theme).toBe(PALETTES.frost.colors.abyss);
+    const light = runGuard('/play', stored, false, true);
+    expect(light.attrs['data-palette']).toBe('sepia');
+    expect(light.scheme).toBe('light');
+  });
+
+  it('seguir o sistema com par inválido cai na Ametista e no Pergaminho', () => {
+    const stored = { paletteMode: 'system', systemDark: 'sepia', systemLight: 'nope' };
+    expect(runGuard('/play', stored, false, false).attrs['data-palette']).toBe('amethyst');
+    expect(runGuard('/play', stored, false, true).attrs['data-palette']).toBe('parchment');
+  });
+
+  it('brilho suave, texto maior e grade marcam o <html>; o padrão não marca nada', () => {
+    expect(runGuard('/play', { glow: 'soft', textScale: 125, grid: 'hidden' }).attrs).toMatchObject({ 'data-glow': 'soft', 'data-text-scale': '125', 'data-grid': 'hidden' });
+    expect(runGuard('/play', { textScale: 112, grid: 'subtle' }).attrs).toMatchObject({ 'data-text-scale': '112', 'data-grid': 'subtle' });
+    const plain = runGuard('/play', { glow: 'normal', textScale: 100, grid: 'visible' }).attrs;
+    expect(plain['data-glow'] ?? plain['data-text-scale'] ?? plain['data-grid']).toBeUndefined();
+    expect(runGuard('/play', { textScale: 300, grid: 'dots', glow: 'max' }).attrs['data-text-scale']).toBeUndefined();
   });
 });
