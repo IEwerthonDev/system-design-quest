@@ -3,10 +3,12 @@ import {
   computeShareStats,
   formatCompactNumber,
   getComponentMeta,
+  getMission,
   getProblem,
   localizeProblem,
   RUNES_V2,
   SANDBOX_PROBLEM_ID,
+  statusHeadroom,
   type ComponentType,
   type ShareLang,
   type SharedDesign,
@@ -153,7 +155,9 @@ const COPY = {
     load: 'Carga',
     latency: 'Latência p95',
     empty: 'Desenho vazio',
-    holds: 'Aguenta',
+    holdsUpTo: 'Aguenta até',
+    holdsMore: 'Aguenta mais de',
+    loadOnly: 'Carga',
     p95: 'p95',
     status: { PASS: 'Aprovado', PARTIAL: 'Parcial', FAIL: 'Reprovado' },
     sealed: 'com selo',
@@ -169,7 +173,9 @@ const COPY = {
     load: 'Load',
     latency: 'p95 latency',
     empty: 'Empty drawing',
-    holds: 'Holds',
+    holdsUpTo: 'Holds up to',
+    holdsMore: 'Holds more than',
+    loadOnly: 'Load',
     p95: 'p95',
     status: { PASS: 'Passed', PARTIAL: 'Partial', FAIL: 'Failed' },
     sealed: 'sealed',
@@ -475,6 +481,36 @@ function toneOf(verdict: ShareVerdict): SealTone {
   return verdict.majors > 0 ? 'partial' : 'pass';
 }
 
+/**
+ * Capacidade compacta arredondada para baixo: "aguenta até 18k" com 17.999 prometeria 1 req/s a mais; sai "17,9k".
+ */
+export function formatCapacity(value: number, lang: ShareLang): string {
+  const sep = lang === 'en' ? '.' : ',';
+  const fmt = (n: number, suffix: string) => {
+    const floored = n >= 100 ? Math.floor(n).toString() : (Math.floor(n * 10) / 10).toString();
+    return `${floored.replace('.', sep)}${suffix}`;
+  };
+  if (value >= 1_000_000) return fmt(value / 1_000_000, 'M');
+  if (value >= 1_000) return fmt(value / 1_000, 'k');
+  return Math.floor(value).toString();
+}
+
+/**
+ * O primeiro número: a capacidade, o mesmo do aviso do topo do jogo ("Aguenta até N RPS; gargalo: X"), de
+ * `statusHeadroom` (na missão, com a carga e o mix da missão; no Laboratório, com a carga do desenho). Nunca a vazão
+ * servida, que num desenho reprovado pareceria "aguenta". Sem gargalo até o teto do motor: "Aguenta mais de N", como
+ * o jogo. Capacidade 0 ou indefinida: "Carga N req/s".
+ */
+export function capacityRow(design: SharedDesign, stats: ShareStats, lang: ShareLang): [string, string] {
+  const c = COPY[lang];
+  const rps = (n: number) => `${formatCompactNumber(n, lang)} req/s`;
+  const graph = design.graph;
+  const mission = design.problemId === SANDBOX_PROBLEM_ID ? null : getMission(design.problemId);
+  const headroom = graph.nodes.length > 0 && graph.edges.length > 0 ? statusHeadroom(graph, mission) : null;
+  if (!headroom || !Number.isFinite(headroom.maxRps) || headroom.maxRps < 1) return [c.loadOnly, rps(headroom?.currentRps ?? stats.loadRps)];
+  return [headroom.bottleneckId === null ? c.holdsMore : c.holdsUpTo, `${formatCapacity(headroom.maxRps, lang)} req/s`];
+}
+
 export interface ShareCardOptions {
   /** O veredito do link (AD-135: o gravado ao publicar, ou recalculado no GET). Sem ele, sem selo. */
   verdict?: ShareVerdict | null;
@@ -562,7 +598,7 @@ export function layoutShareCard(design: SharedDesign, options: ShareCardOptions 
 
   if (hasNumbers) {
     const rows: Array<[string, string]> = [
-      [c.holds, `${formatCompactNumber(stats.servedRps, lang)} req/s`],
+      capacityRow(design, stats, lang),
       [c.p95, `${stats.p95LatencyMs} ms`],
     ];
     y += gap.numbers;

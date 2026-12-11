@@ -1,7 +1,17 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { computeShareVerdict, RUNES_V2, SANDBOX_PROBLEM_ID, type ArchitectureGraph, type SharedDesign, type ShareVerdict } from '@sdq/shared';
+import {
+  computeShareVerdict,
+  formatCompactNumber,
+  getMission,
+  RUNES_V2,
+  SANDBOX_PROBLEM_ID,
+  statusHeadroom,
+  type ArchitectureGraph,
+  type SharedDesign,
+  type ShareVerdict,
+} from '@sdq/shared';
 import { CARD_ASSETS } from './card-assets';
 import {
   CARD_COLORS,
@@ -9,6 +19,7 @@ import {
   CARD_MIN_FONT,
   CARD_WIDTH,
   CARD_ZONES,
+  formatCapacity,
   GLYPH_MIN,
   layoutShareCard,
   MAX_GLYPHS,
@@ -128,12 +139,73 @@ describe('prévia do link v2: layout (AD-143)', () => {
     const pt = CASES[0]![1];
     const texts = pt.texts.map((t) => t.text);
     expect(texts).toContain('Encurtador de links');
-    expect(texts).toContain('Aguenta');
+    expect(texts).toContain('Aguenta até');
     expect(texts).toContain(`${pt.stats.p95LatencyMs} ms`);
     expect(pt.texts.find((t) => t.text.endsWith('req/s'))!.size).toBe(44);
-    expect(CASES[1]![1].texts.map((t) => t.text)).toEqual(expect.arrayContaining(['URL shortener', 'Holds', 'p95']));
+    expect(CASES[1]![1].texts.map((t) => t.text)).toEqual(expect.arrayContaining(['URL shortener', 'Holds up to', 'p95']));
     expect(CASES[3]![1].texts.map((t) => t.text)).toContain('Laboratório');
     expect(shareDescription(small)).toContain('3 peças · 2 conexões');
+  });
+});
+
+describe('"Aguenta até" é a capacidade, não a vazão servida', () => {
+  /** O número que o aviso do topo do jogo mostra ("Aguenta até N RPS; gargalo: X"). */
+  const hud = (d: SharedDesign) => statusHeadroom(d.graph, d.problemId === SANDBOX_PROBLEM_ID ? null : getMission(d.problemId));
+  const parseShown = (v: string) => {
+    const m = /^([\d.,]+)(k|M)? req\/s$/.exec(v)!;
+    return Number(m[1]!.replace(',', '.')) * (m[2] === 'M' ? 1e6 : m[2] === 'k' ? 1e3 : 1);
+  };
+  const row = (l: ShareCardLayout, label: string) => {
+    const i = l.texts.findIndex((t) => t.text === label);
+    return i < 0 ? null : l.texts[i + 1]!.text;
+  };
+
+  it.each([
+    ['aprovado', approved, CASES[0]![1]],
+    ['reprovado', cacheFail, CASES[2]![1]],
+    ['laboratório', poe, CASES[3]![1]],
+  ] as const)('%s: o mesmo maxRps do aviso do topo, em PT', (_, design, layout) => {
+    const h = hud(design)!;
+    expect(h.maxRps).toBeGreaterThanOrEqual(1);
+    expect(h.bottleneckId).not.toBeNull();
+    const shown = row(layout, 'Aguenta até')!;
+    expect(shown).toBe(`${formatCapacity(h.maxRps, 'pt-BR')} req/s`);
+    /* arredonda para baixo: nunca promete mais que o teto, e fica a menos de 1 % dele */
+    const value = parseShown(shown);
+    expect(value).toBeLessThanOrEqual(h.maxRps);
+    expect(value).toBeGreaterThanOrEqual(h.maxRps * 0.99);
+    expect(row(layout, 'Aguenta')).toBeNull();
+  });
+
+  it('reprovado: o número é o teto do desenho, não a vazão servida', () => {
+    const stats = CASES[2]![1].stats;
+    expect(hud(cacheFail)!.maxRps).not.toBe(stats.servedRps);
+    expect(row(CASES[2]![1], 'Aguenta até')).not.toBe(`${formatCompactNumber(stats.servedRps, 'pt-BR')} req/s`);
+  });
+
+  it('formata a capacidade para baixo', () => {
+    expect(formatCapacity(17_999, 'pt-BR')).toBe('17,9k');
+    expect(formatCapacity(90_551, 'en')).toBe('90.5k');
+    expect(formatCapacity(1_671, 'pt-BR')).toBe('1,6k');
+    expect(formatCapacity(250_000, 'pt-BR')).toBe('250k');
+    expect(formatCapacity(999, 'pt-BR')).toBe('999');
+  });
+
+  it('EN: "Holds up to N req/s"', () => {
+    const h = hud(approved)!;
+    expect(row(CASES[1]![1], 'Holds up to')).toBe(`${formatCapacity(h.maxRps, 'en')} req/s`);
+  });
+
+  it('capacidade 0 (cliente sem seta para ninguém) ou indefinida (sem conexão): "Carga N req/s", nunca "Aguenta"', () => {
+    const cut: SharedDesign = { ...approved, graph: { ...approved.graph, edges: approved.graph.edges.filter((e) => e.from !== 'client') } };
+    expect(hud(cut)!.maxRps).toBe(0);
+    const noEdges: SharedDesign = { ...small, graph: { ...small.graph, edges: [] } };
+    for (const d of [cut, noEdges]) {
+      const texts = layoutShareCard(d).texts.map((t) => t.text);
+      expect(texts).toContain('Carga');
+      expect(texts.some((t) => t.startsWith('Aguenta'))).toBe(false);
+    }
+    expect(layoutShareCard({ ...noEdges, lang: 'en' }).texts.map((t) => t.text)).toContain('Load');
   });
 });
 
