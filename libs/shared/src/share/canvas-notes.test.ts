@@ -175,6 +175,30 @@ describe('layoutCanvasNotes', () => {
     const swap = (p: { x: number; y: number }) => ({ x: p.y, y: p.x });
     expect(layoutCanvasNotes([notes[1]!], boxes, mids, swap).get('n')).toEqual({ x: 620, y: 90, auto: false });
   });
+
+  it('notas da mesma conexão abrem em leque: alternam de lado e a terceira fica a uma fileira do ponto médio', () => {
+    const mids = new Map([['e1', { x: 300, y: 160 }]]);
+    const notes: CanvasNote[] = [1, 2, 3, 4].map((i) => ({ id: `e${i}`, anchor: { kind: 'edge', id: 'e1' }, text: String(i) }));
+    const step = NOTE_CARD.h + NOTE_CARD.gap;
+    const at = layoutCanvasNotes(notes, new Map(), mids);
+    const [a, b, c, d] = notes.map((n) => at.get(n.id)!);
+    expect(a!.y).toBeGreaterThan(160);
+    expect(b!.y + NOTE_CARD.h).toBeLessThan(160);
+    expect(c!.y).toBe(a!.y + step);
+    expect(d!.y).toBe(b!.y - step);
+    /* nenhuma cobre a outra */
+    const all = [a!, b!, c!, d!];
+    for (let i = 0; i < all.length; i += 1)
+      for (let j = i + 1; j < all.length; j += 1) expect(Math.abs(all[i]!.y - all[j]!.y)).toBeGreaterThanOrEqual(NOTE_CARD.h);
+    /* a mais longe fica a no máximo 80 + h + passo do ponto médio (antes eram 80 + 2 passos) */
+    expect(Math.max(...all.map((p) => Math.abs(p.y + NOTE_CARD.h / 2 - 160)))).toBeLessThanOrEqual(80 + NOTE_CARD.h / 2 + step);
+    /* fluxo vertical: direita, esquerda, direita uma fileira abaixo */
+    const swap = (p: { x: number; y: number }) => ({ x: p.y, y: p.x });
+    const v = layoutCanvasNotes(notes.slice(0, 3), new Map(), new Map([['e1', { x: 160, y: 300 }]]), swap);
+    expect(v.get('e1')!.x).toBeGreaterThan(160);
+    expect(v.get('e2')!.x + NOTE_CARD.w).toBeLessThan(160);
+    expect(v.get('e3')!.y).toBe(v.get('e1')!.y + step);
+  });
 });
 
 describe('notes stay out of the simulation and the judge', () => {

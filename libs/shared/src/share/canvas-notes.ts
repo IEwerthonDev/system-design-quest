@@ -309,12 +309,16 @@ export function layoutCanvasNotes(
     } else if (a.kind === 'edge') {
       const mid = edgeMids.get(a.id);
       if (mid) {
+        /* leque: as notas da mesma conexão alternam de lado (embaixo/em cima; no vertical, direita/esquerda)
+           e só a partir da terceira descem uma fileira, então a pilha cresce na metade do ritmo */
         const k = nth(`e:${a.id}`);
+        const far = k % 2 === 0 ? 1 : -1;
+        const ring = Math.floor(k / 2);
         out.set(
           note.id,
           horizontal
-            ? { x: mid.x - NOTE_CARD.w / 2, y: mid.y + 80 + k * step, auto: false }
-            : { x: mid.x + 24, y: mid.y - NOTE_CARD.h / 2 + k * step, auto: false },
+            ? { x: mid.x - NOTE_CARD.w / 2, y: far > 0 ? mid.y + 80 + ring * step : mid.y - 80 - NOTE_CARD.h - ring * step, auto: false }
+            : { x: far > 0 ? mid.x + 24 : mid.x - 24 - NOTE_CARD.w, y: mid.y - NOTE_CARD.h / 2 + ring * step, auto: false },
         );
         continue;
       }

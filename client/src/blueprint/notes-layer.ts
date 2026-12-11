@@ -55,6 +55,8 @@ export interface NotesLayerOptions {
   onChange(notes: CanvasNote[], options: { recordHistory: boolean }): void;
   onSelect(id: string | null): void;
   onMarker(id: string): void;
+  /** Leva a câmera até a caixa (mundo do canvas) se ela estiver fora da área visível; antes de focar a edição. */
+  reveal?(box: Box): void;
 }
 
 export interface NotesLayer {
@@ -557,12 +559,20 @@ export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
     area.setSelectionRange(area.value.length, area.value.length);
   };
 
+  /** A edição nunca abre fora da tela: a câmera vai até a nota antes do foco (o foco usa preventScroll). */
+  const revealAndFocus = (id: string): void => {
+    const p = positions.get(id);
+    const el = els.get(id);
+    if (p && el) options.reveal?.({ x: p.x, y: p.y, w: el.offsetWidth || NOTE_CARD.w, h: el.offsetHeight || NOTE_CARD.h });
+    focusEditor(id);
+  };
+
   function startEdit(id: string): void {
     if (options.isLocked() || !notes.some((n) => n.id === id)) return;
     editing = id;
     selected = id;
     rebuild();
-    focusEditor(id);
+    revealAndFocus(id);
   }
 
   function commitText(id: string, raw: string): void {
@@ -636,7 +646,7 @@ export function createNotesLayer(options: NotesLayerOptions): NotesLayer {
       selected = id;
       options.onSelect(id);
       rebuild();
-      focusEditor(id);
+      revealAndFocus(id);
       emit(false);
       return id;
     },

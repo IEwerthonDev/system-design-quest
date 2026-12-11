@@ -105,6 +105,8 @@ test('cria nota solta e presa, a nota acompanha a peça, desfazer volta e o Comp
   const pinned = page.locator(`[data-note-id="${state![1]!.id}"]`);
   const free = page.locator(`[data-note-id="${state![0]!.id}"]`);
   const card = page.getByTestId('blueprint-node-a');
+  /* a nota nova fora da área livre traz a câmera (deslize de 260 ms): mede depois que ela para */
+  await expect(page.locator('.sdq-blueprint-world--slide')).toHaveCount(0);
   const [noteBefore, freeBefore, cardBefore] = [(await pinned.boundingBox())!, (await free.boundingBox())!, (await card.boundingBox())!];
   await page.mouse.move(cardBefore.x + 60, cardBefore.y + 20);
   await page.mouse.down();

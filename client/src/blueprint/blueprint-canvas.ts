@@ -1071,8 +1071,10 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     }
     return out;
   };
+  let revealWorldBox: (box: { x: number; y: number; w: number; h: number }) => void = () => undefined;
   const notesLayer = createNotesLayer({
     world,
+    reveal: (box) => revealWorldBox(box),
     nodeBoxes,
     edgeMids,
     toView,
@@ -1817,6 +1819,34 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   sizeObserver?.observe(root);
 
   let slideTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Centraliza o ponto (mundo do canvas) na área livre do canvas. */
+  const revealWorldPoint = (point: { x: number; y: number }): void => {
+    const rect = root.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const insets = fitInsets(rect);
+    const cx = (insets.left + rect.width - insets.right) / 2;
+    const cy = (insets.top + rect.height - insets.bottom) / 2;
+    panX = Math.round(cx - point.x * scale);
+    panY = Math.round(cy - point.y * scale);
+    if (!reducedMotion()) {
+      world.classList.add('sdq-blueprint-world--slide');
+      if (slideTimer) clearTimeout(slideTimer);
+      slideTimer = setTimeout(() => world.classList.remove('sdq-blueprint-world--slide'), 260);
+    }
+    applyTransform();
+  };
+  /** Só move a câmera se a caixa (mundo) não cabe inteira na área livre do canvas. */
+  revealWorldBox = (box: { x: number; y: number; w: number; h: number }): void => {
+    const rect = root.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const insets = fitInsets(rect);
+    const left = panX + box.x * scale;
+    const top = panY + box.y * scale;
+    const right = left + box.w * scale;
+    const bottom = top + box.h * scale;
+    if (left >= insets.left && top >= insets.top && right <= rect.width - insets.right && bottom <= rect.height - insets.bottom) return;
+    revealWorldPoint({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
+  };
   const revealNode = (id: string, insets: Partial<Record<'top' | 'right' | 'bottom' | 'left', number>> = {}): void => {
     const card = cards.get(id);
     if (!card) return;
@@ -2105,21 +2135,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       return { x: (left + right) / 2, y: (top + bottom) / 2 };
     },
     getNoteFocusPoint: (id) => (notesLayer.isAutoPlaced(id) ? null : notesLayer.focusPoint(id)),
-    revealPoint(point) {
-      const rect = root.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
-      const insets = fitInsets(rect);
-      const cx = (insets.left + rect.width - insets.right) / 2;
-      const cy = (insets.top + rect.height - insets.bottom) / 2;
-      panX = Math.round(cx - point.x * scale);
-      panY = Math.round(cy - point.y * scale);
-      if (!reducedMotion()) {
-        world.classList.add('sdq-blueprint-world--slide');
-        if (slideTimer) clearTimeout(slideTimer);
-        slideTimer = setTimeout(() => world.classList.remove('sdq-blueprint-world--slide'), 260);
-      }
-      applyTransform();
-    },
+    revealPoint: revealWorldPoint,
     fitToView,
     onViewChange(listener) {
       viewListeners.add(listener);

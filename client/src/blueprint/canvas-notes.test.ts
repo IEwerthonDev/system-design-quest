@@ -127,6 +127,36 @@ describe('canvas notes (AD-126)', () => {
     canvas.destroy();
   });
 
+  it('several notes on one connection fan out, and a new one off screen brings the camera to it before the editor gets focus', () => {
+    const { host, canvas } = mount();
+    const a = placeComponentForTest(canvas, 'client_web', { x: 0, y: 0 });
+    const b = placeComponentForTest(canvas, 'app_server', { x: 400, y: 0 });
+    connectForTest(canvas, a, b);
+    const edgeId = canvas.getGraph().edges[0]!.id;
+    const world = host.querySelector<HTMLElement>('[data-testid="blueprint-world"]')!;
+    const onScreen = (el: HTMLElement): boolean => {
+      const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(world.style.transform)!;
+      const [panX, panY, scale] = [Number(m[1]), Number(m[2]), Number(m[3])];
+      const p = pos(el);
+      const left = panX + p.x * scale;
+      const top = panY + p.y * scale;
+      return left >= 0 && top >= 0 && left + 260 * scale <= 800 && top + 180 * scale <= 600;
+    };
+    const ys: number[] = [];
+    for (let i = 1; i <= 5; i += 1) {
+      canvas.addNote?.({ kind: 'edge', id: edgeId });
+      const id = canvas.getNotes!().at(-1)!.id;
+      const el = noteEl(host, id);
+      expect(onScreen(el), `nota ${i}`).toBe(true);
+      expect(document.activeElement).toBe(el.querySelector('textarea'));
+      write(host, `nota ${i}`);
+      ys.push(pos(noteEl(host, id)).y);
+    }
+    /* a segunda vai para o outro lado da seta */
+    expect(ys[1]!).toBeLessThan(ys[0]!);
+    canvas.destroy();
+  });
+
   it('undo and redo cover creating, editing, moving and deleting notes', () => {
     const { host, canvas } = mount();
     const id = placeComponentForTest(canvas, 'app_server', { x: 100, y: 100 });
