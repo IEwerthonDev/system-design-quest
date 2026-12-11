@@ -7,6 +7,7 @@ import type { Locale } from '../schema/problem';
  */
 export type EngineReasonCode =
   | 'queue-lag'
+  | 'waiting-room'
   | 'db-cache-miss'
   | 'sql-write-primary'
   | 'sql-shards'
@@ -35,6 +36,7 @@ type Render = (r: EngineReason) => string;
 
 const PT: Record<EngineReasonCode, Render> = {
   'queue-lag': () => 'Consumidores não acompanham a fila — o lag cresce a cada segundo',
+  'waiting-room': () => 'Sala de espera: entra só o limite por segundo, o resto espera na fila sem erro',
   'db-cache-miss': () => 'Muitas leituras chegam ao DB: o cache guarda poucas chaves (memória) ou elas vencem cedo (TTL)',
   'sql-write-primary': () => 'Escritas saturam o primário SQL — réplicas de leitura não ajudam; particione ou enfileire',
   'sql-shards': () => 'Shards/skew limitam capacidade do SQL',
@@ -53,6 +55,7 @@ const PT: Record<EngineReasonCode, Render> = {
 
 const EN: Record<EngineReasonCode, Render> = {
   'queue-lag': () => 'Consumers cannot keep up with the queue — the lag grows every second',
+  'waiting-room': () => 'Waiting room: only the limit gets in each second, the rest waits in line without errors',
   'db-cache-miss': () => 'Too many reads reach the DB: the cache holds few keys (memory) or they expire early (TTL)',
   'sql-write-primary': () => 'Writes saturate the SQL primary — read replicas do not help; partition or queue them',
   'sql-shards': () => 'Shards/skew limit the SQL capacity',

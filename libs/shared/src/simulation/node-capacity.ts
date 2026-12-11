@@ -91,7 +91,7 @@ export function capacityOf(node: ComponentNode, multiplier = 1): CapacitySplit {
   const mod = configModifier(node) * replicas * multiplier;
   let read = profile.readCapacityRps * mod;
   let write = profile.writeCapacityRps * mod;
-  if (c?.kind === 'rate_limiter' && c.scope === 'global') {
+  if (c?.kind === 'rate_limiter' && c.scope === 'global' && c.overflow !== 'wait') {
     read = Math.min(read, c.limitPerSec);
     write = Math.min(write, c.limitPerSec);
   }

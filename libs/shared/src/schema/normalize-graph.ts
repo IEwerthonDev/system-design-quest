@@ -31,6 +31,7 @@ import type {
   NotificationChannel,
   OutboxMode,
   RateLimitAlgorithm,
+  RateLimitOverflow,
   RateLimitScope,
   SessionStore,
   SimulationSettings,
@@ -218,6 +219,7 @@ const RATE_ALGOS: readonly RateLimitAlgorithm[] = [
   'fixed_window',
 ];
 const RATE_SCOPES: readonly RateLimitScope[] = ['ip', 'user', 'global'];
+const RATE_OVERFLOWS: readonly RateLimitOverflow[] = ['reject', 'wait'];
 const STORAGE_CLASSES: readonly StorageClass[] = ['hot', 'cold'];
 const STORAGE_REPLICATION: readonly StorageReplication[] = ['single_region', 'multi_region'];
 const SESSION_STORES: readonly SessionStore[] = ['jwt', 'redis', 'sticky'];
@@ -520,6 +522,7 @@ function normalizeConfig(node: ComponentNode, workload: CacheWorkload): Componen
       algorithm: pick(raw.algorithm, RATE_ALGOS, 'token_bucket'),
       limitPerSec: clamp(Math.round(raw.limitPerSec), 1, MAX_CONFIG_RATE),
       scope: pick(raw.scope, RATE_SCOPES, 'user'),
+      ...(pick(raw.overflow, RATE_OVERFLOWS, 'reject') === 'wait' ? { overflow: 'wait' as const } : {}),
     };
   }
 

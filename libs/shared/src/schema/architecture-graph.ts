@@ -118,12 +118,15 @@ export interface LbConfig {
 
 export type RateLimitAlgorithm = 'token_bucket' | 'sliding_window' | 'fixed_window';
 export type RateLimitScope = 'ip' | 'user' | 'global';
+/** What the limiter does with traffic above the limit: refuse with 429, or hold it in a waiting room and let it through at the limit. */
+export type RateLimitOverflow = 'reject' | 'wait';
 
 export interface RateLimiterConfig {
   kind: 'rate_limiter';
   algorithm: RateLimitAlgorithm;
   limitPerSec: number;
   scope: RateLimitScope;
+  overflow?: RateLimitOverflow;
 }
 
 export interface ApiGatewayConfig {

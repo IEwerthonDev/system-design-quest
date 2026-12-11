@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import type { ArchitectureGraph, ComponentNode, RateLimiterConfig } from '../schema/architecture-graph';
+import type { ComponentType } from '../schema/component-types';
+import { evaluateSimulation } from './evaluate-simulation';
+
+function node(id: string, type: ComponentType, replicas = 1, config?: RateLimiterConfig): ComponentNode {
+  return { id, type, label: id, replicas, position: { x: 0, y: 0 }, ...(config ? { config } : {}) };
+}
+const edge = (from: string, to: string) => ({ id: `${from}-${to}`, from, to, direction: 'forward' as const });
+
+function loginBehindLimiter(overflow: 'reject' | 'wait', rps: number): ArchitectureGraph {
+  const rl: RateLimiterConfig = { kind: 'rate_limiter', algorithm: 'token_bucket', limitPerSec: 2500, scope: 'global', overflow };
+  return {
+    nodes: [node('mobile', 'client_mobile'), node('lb', 'load_balancer'), node('rl', 'rate_limiter', 1, rl), node('app', 'app_server', 2), node('db', 'sql_db')],
+    edges: [edge('mobile', 'lb'), edge('lb', 'rl'), edge('rl', 'app'), edge('app', 'db')],
+    simulation: { running: true, speed: 1, traffic: 1, rps, readRatio: 80 },
+  };
+}
+
+describe('Rate Limiter global com o excesso esperando na fila (sala de espera)', () => {
+  it('no pico, deixa passar só o limite e o resto espera: atrás dele ninguém passa do limite', () => {
+    const ev = evaluateSimulation(loginBehindLimiter('wait', 5000));
+    expect(ev.runtime.app!.servedRps).toBeLessThanOrEqual(2500);
+    expect(ev.nodes.app).not.toBe('hot');
+    expect(ev.nodes.rl).toBe('warn');
+    expect(ev.backingUp).toContain('rl');
+    expect(ev.runtime.rl!.queueLagSeconds).toBeGreaterThan(0);
+    expect(ev.runtime.rl!.droppedRps).toBe(0);
+    expect(ev.reasons.rl).toContain('espera');
+  });
+
+  it('abaixo do limite não forma fila', () => {
+    const ev = evaluateSimulation(loginBehindLimiter('wait', 1000));
+    expect(ev.runtime.rl!.queueLagSeconds).toBe(0);
+    expect(ev.nodes.rl).toBe('ok');
+    expect(ev.backingUp ?? []).not.toContain('rl');
+  });
+
+  it('em modo recusa, o mesmo pico vira 429 no limitador e ele é o gargalo', () => {
+    const ev = evaluateSimulation(loginBehindLimiter('reject', 5000));
+    expect(ev.nodes.rl).toBe('hot');
+    expect(ev.runtime.rl!.droppedRps).toBeGreaterThan(0);
+  });
+});

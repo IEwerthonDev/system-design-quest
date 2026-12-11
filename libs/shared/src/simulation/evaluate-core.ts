@@ -21,7 +21,7 @@ import { massOf, meanOf, mixture, percentileOf, type LatencyDistribution } from 
 import { applyGatewayBreakers } from './circuit-breaker';
 import type { duplicateWrites } from './idempotency';
 import { attemptsPerRequest, createPathEvaluator, nodeOwnMeanMs, RETRY_ATTEMPTS_TOLERANCE } from './request-paths';
-import { consumerParallelism, forwardEdges, propagate, roleOf, shedsExcessPerKey, type FlowContext, type FlowResult, type NodeFlow } from './traffic-flow';
+import { consumerParallelism, forwardEdges, propagate, roleOf, waitsAtLimit, shedsExcessPerKey, type FlowContext, type FlowResult, type NodeFlow } from './traffic-flow';
 import { engineReasonText, type EngineReason } from './engine-reasons';
 
 export type { PressureLevel };
@@ -90,6 +90,7 @@ function round1(v: number): number {
 
 function pressureOf(node: ComponentNode, flow: NodeFlow): PressureLevel {
   if (roleOf(node) === 'source') return 'ok';
+  if (waitsAtLimit(node) !== null && flow.backlogGrowthRps > 0) return 'warn';
   if (roleOf(node) === 'queue') {
     if (flow.backlogGrowthRps > 0 || flow.utilization >= 1) return 'hot';
     return flow.utilization >= 0.7 ? 'warn' : 'ok';
@@ -111,6 +112,9 @@ function reasonFor(ctx: FlowContext, node: ComponentNode, level: PressureLevel, 
   const isDb = node.type === 'sql_db' || node.type === 'nosql_db';
   const writeShare = flow.offered.w / Math.max(flow.offered.r + flow.offered.w, 1e-9);
 
+  if (waitsAtLimit(node) !== null && flow.backlogGrowthRps > 0) {
+    return { code: 'waiting-room' };
+  }
   if (roleOf(node) === 'queue' && flow.backlogGrowthRps > 0) {
     return { code: 'queue-lag' };
   }
@@ -501,6 +505,10 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
   const level = { ...nodes };
   for (const node of normalized.nodes) {
     const flow = flows[node.id]!;
+    if (waitsAtLimit(node) !== null && flow.backlogGrowthRps > 0) {
+      backingUp.push(node.id);
+      continue;
+    }
     if (roleOf(node) !== 'queue' || flow.backlogGrowthRps <= 0 || flow.utilization >= 1 || level[node.id] !== 'hot') continue;
     if ((capMult[node.id] ?? 1) <= 0) continue;
     const fed = (ctx.out.get(node.id) ?? []).map((e) => e.to);

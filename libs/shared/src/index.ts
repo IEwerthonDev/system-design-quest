@@ -34,6 +34,7 @@ export type {
   PartitioningStrategy,
   PressureLevel,
   RateLimitAlgorithm,
+  RateLimitOverflow,
   RateLimitScope,
   RateLimiterConfig,
   SearchConfig,

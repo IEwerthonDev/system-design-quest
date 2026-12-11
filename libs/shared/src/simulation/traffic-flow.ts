@@ -34,6 +34,12 @@ export function legitServedFraction(flow: NodeFlow): number {
   return Math.min(1, Math.max(0, (flow.served.r + flow.served.w - flow.excessServed) / offered));
 }
 
+/** A global rate limiter in waiting-room mode: it accepts everything, lets through at most its limit and holds the rest in line. */
+export function waitsAtLimit(node: ComponentNode): number | null {
+  const c = node.config;
+  return node.type === 'rate_limiter' && c?.kind === 'rate_limiter' && c.scope === 'global' && c.overflow === 'wait' ? c.limitPerSec : null;
+}
+
 /** Rate limiters that count per key shed the excess traffic before it reaches anyone else. */
 export function shedsExcessPerKey(node: ComponentNode): boolean {
   return node.type === 'rate_limiter' && (node.config?.kind !== 'rate_limiter' || node.config.scope !== 'global');
@@ -465,7 +471,15 @@ export function propagate(
       excessServed,
     };
     const excessFrac = servedTotal > 0 ? excessServed / servedTotal : 0;
-    const out = sourceFlows && roleOf(node) === 'source' ? sourceLoads(ctx, node, sourceFlows, total > 0 ? servedTotal / total : 1) : emit(ctx, node, served);
+    const waitLimit = waitsAtLimit(node);
+    let emitted = served;
+    if (waitLimit !== null && servedTotal > waitLimit) {
+      const k = waitLimit / servedTotal;
+      emitted = { r: served.r * k, w: served.w * k };
+      flows[id]!.backlogGrowthRps = servedTotal - waitLimit;
+      flows[id]!.drainRps = waitLimit;
+    }
+    const out = sourceFlows && roleOf(node) === 'source' ? sourceLoads(ctx, node, sourceFlows, total > 0 ? servedTotal / total : 1) : emit(ctx, node, emitted);
     for (const { edge, load } of out) {
       const f = edgeFactor[edge.id] ?? 1;
       const r = load.r * f;
