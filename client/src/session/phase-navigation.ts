@@ -122,6 +122,8 @@ import {
 import { capacityText, mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasLeftPanel, type CanvasPanelTab, type CanvasTabId } from '../ui/canvas-layout';
 import { bindCanvasShortcuts, mountShortcutsDialog, type CanvasMode } from '../ui/canvas-shortcuts';
 import { mountCommandPalette, type CanvasCommand } from '../ui/command-palette';
+import { effectivePalette, setPalette } from '../theme/palette-preference';
+import { PALETTE_IDS } from '../theme/palettes';
 import { mountCanvasMinimap } from '../ui/canvas-minimap';
 import { mountDiagramView } from '../ui/diagram-view';
 import { componentUse } from '../ui/component-search';
@@ -1742,6 +1744,16 @@ export function mountPhaseNavigation(
         run: () => canvasLayoutRef.current?.setPanelOpen(!canvasLayoutRef.current.isPanelOpen()),
       },
       { id: 'shortcuts', group: 'action', label: t('cmd.shortcuts'), keys: '?', run: () => shortcutsDialog.open() },
+      ...PALETTE_IDS.map(
+        (id): CanvasCommand => ({
+          id: `palette-${id}`,
+          group: 'action',
+          label: tReplace('cmd.palette', { name: t(`settings.palette.${id}`) }),
+          keywords: 'paleta palette tema theme cores colors',
+          disabled: effectivePalette() === id,
+          run: () => setPalette(id),
+        }),
+      ),
       ...modeOptions.map((m, i): CanvasCommand => ({ id: `mode-${m}`, group: 'mode', label: modeLabels[m], keys: String(i + 1), run: () => applyMode(m) })),
       ...metas.map(
         (meta): CanvasCommand => ({
