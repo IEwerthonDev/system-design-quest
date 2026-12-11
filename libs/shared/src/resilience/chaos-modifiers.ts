@@ -1,5 +1,5 @@
 import type { ArchitectureGraph, ComponentNode, PressureLevel } from '../schema/architecture-graph';
-import { normalizeGraph } from '../schema/normalize-graph';
+import { blindLoadBalancerTargets, normalizeGraph } from '../schema/normalize-graph';
 import { getChaosEvent } from './failure-catalog';
 import { getMissionEvent, type DisasterId } from './mission-events';
 
@@ -98,9 +98,6 @@ function crashMultiplier(node: ComponentNode): number {
   return (reps - 1) / reps;
 }
 
-function hasLbWithoutHealthCheck(graph: ArchitectureGraph): boolean {
-  return graph.nodes.some((n) => n.config?.kind === 'lb' && !n.config.healthCheck);
-}
 
 function zoneLoss(node: ComponentNode): number {
   if (MANAGED_MULTI_AZ.has(node.type) || CLIENT_TYPES.has(node.type)) return 1;
@@ -218,7 +215,7 @@ export function resolveChaosEffects(
       if (target) {
         cap[target.id] = target.config?.kind === 'sql_db' && redundantData(target) ? 1 : crashMultiplier(target);
         if (target.config?.kind === 'sql_db' && redundantData(target)) err[target.id] = 0.005;
-        if (replicasOf(target) > 1 && hasLbWithoutHealthCheck(normalized)) {
+        if (replicasOf(target) > 1 && blindLoadBalancerTargets(normalized).has(target.id)) {
           err[target.id] = 1 / replicasOf(target);
         }
       }

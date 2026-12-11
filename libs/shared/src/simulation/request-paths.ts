@@ -45,6 +45,8 @@ export interface PathInputs {
   flows: Record<string, NodeFlow>;
   sim: SimulationSettings;
   failoverEnabled: boolean;
+  /** Nodes behind a Load Balancer without health check: their copies do not fail over (AD-149). */
+  noFailover?: ReadonlySet<string>;
   serviceMultiplier: Record<string, number>;
   errorRate: Record<string, number>;
   /** Fraction of writes failing at a node (reads untouched). */
@@ -128,6 +130,10 @@ export function nodeAvailability(node: ComponentNode, kind: OpKind, failover: bo
   return redundantAvailability(a, Math.max(1, node.replicas ?? 1), failover, REDUNDANCY_CEILING);
 }
 
+function failoverAt(inputs: PathInputs, node: ComponentNode): boolean {
+  return inputs.failoverEnabled && !inputs.noFailover?.has(node.id);
+}
+
 function effectiveServiceMs(inputs: PathInputs, node: ComponentNode, kind: OpKind): number {
   return nodeServiceMs(node, kind) * (inputs.serviceMultiplier[node.id] ?? 1);
 }
@@ -148,11 +154,11 @@ function ownDistribution(inputs: PathInputs, node: ComponentNode, kind: OpKind):
   const flow = inputs.flows[node.id]!;
   const service = effectiveServiceMs(inputs, node, kind);
   const dist = nodeTimeDistribution(service, queueWaitMs(node, flow, service));
-  if (inputs.steadyOnly) return scale(dist, nodeAvailability(node, kind, inputs.failoverEnabled));
+  if (inputs.steadyOnly) return scale(dist, nodeAvailability(node, kind, failoverAt(inputs, node)));
   const servedFrac = roleOf(node) === 'queue' ? 1 : legitServedFraction(flow);
   const writeFailing = kind === 'write' ? Math.min(1, inputs.writeErrorRate?.[node.id] ?? 0) : 0;
   const failing = (1 - Math.min(1, inputs.errorRate[node.id] ?? 0)) * (1 - writeFailing);
-  return scale(dist, nodeAvailability(node, kind, inputs.failoverEnabled) * servedFrac * failing);
+  return scale(dist, nodeAvailability(node, kind, failoverAt(inputs, node)) * servedFrac * failing);
 }
 
 function transferMs(sim: SimulationSettings): number {
@@ -257,7 +263,7 @@ export function createPathEvaluator(inputs: PathInputs) {
   /** Chance the path below a gateway is up in steady state: what a retry can never bring back. */
   const steadyBelow = (gateway: ComponentNode, kind: OpKind): number => {
     steady ??= createPathEvaluator({ ...inputs, steadyOnly: true });
-    const own = nodeAvailability(gateway, kind, inputs.failoverEnabled);
+    const own = nodeAvailability(gateway, kind, failoverAt(inputs, gateway));
     return own > 0 ? Math.min(1, massOf(steady.path(gateway.id, kind)) / own) : 0;
   };
 
