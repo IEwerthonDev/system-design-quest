@@ -487,7 +487,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
     const drain = Math.max(1, flow.drainRps ?? flow.served.r + flow.served.w - flow.backlogGrowthRps);
     runtime[node.id] = {
       utilization: round1(flow.utilization * 100) / 100,
-      servedRps: Math.round(flow.served.r + flow.served.w),
+      servedRps: Math.round(waitsAtLimit(node) !== null && flow.drainRps !== undefined ? flow.drainRps : flow.served.r + flow.served.w),
       droppedRps: Math.round(flow.droppedRps),
       capacityRps: Number.isFinite(flow.capacityRps) ? Math.round(flow.capacityRps) : -1,
       queueLagSeconds: round1((flow.backlogGrowthRps * BACKLOG_WINDOW_SECONDS) / drain),
