@@ -3,6 +3,7 @@ import { ULTIMATUM_ENABLED } from './facts';
 import { mountHordeStage, type HordeStage } from './horde-stage';
 import { initialOf, safePictureUrl, type LandingUser } from './session';
 import { landingPath } from '../routing/routes';
+import { bindPaletteButton } from '../ui/palette-button';
 
 export interface LandingOptions {
   locale: LandingLocale;
@@ -72,6 +73,7 @@ export async function mountLanding(root: HTMLElement, options: LandingOptions): 
     }
     for (const el of root.querySelectorAll<HTMLElement>('[data-k-aria]')) {
       el.setAttribute('aria-label', copy(next, el.dataset.kAria as CopyKey));
+      if (el.hasAttribute('title')) el.title = copy(next, el.dataset.kAria as CopyKey);
     }
     for (const el of root.querySelectorAll<HTMLElement>('[data-pt][data-en]')) {
       el.textContent = next === 'en' ? el.dataset.en! : el.dataset.pt!;
@@ -169,6 +171,8 @@ export async function mountLanding(root: HTMLElement, options: LandingOptions): 
     options.onPrefetch?.();
   };
   root.addEventListener('click', onClick);
+  const paletteBtn = root.querySelector<HTMLButtonElement>('[data-palette-open]');
+  const unbindPalette = paletteBtn ? bindPaletteButton(paletteBtn, { locale: () => locale }) : () => undefined;
   root.addEventListener('pointerover', onIntent);
   root.addEventListener('focusin', onIntent);
   root.addEventListener('touchstart', onIntent, { passive: true });
@@ -223,6 +227,7 @@ export async function mountLanding(root: HTMLElement, options: LandingOptions): 
     stage: () => stage!,
     destroy() {
       root.removeEventListener('click', onClick);
+      unbindPalette();
       root.removeEventListener('pointerover', onIntent);
       root.removeEventListener('focusin', onIntent);
       root.removeEventListener('touchstart', onIntent);

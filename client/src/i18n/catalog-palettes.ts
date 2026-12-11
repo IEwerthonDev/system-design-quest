@@ -63,6 +63,8 @@ export const PALETTES_UI_PT_BR: Record<string, string> = {
   'settings.grid.hidden': 'Oculta',
   'cmd.paletteSurprise': 'Paleta: Surpreenda-me',
   'edge.pair.warn': 'Ligação fora do fluxo comum: confira se é isso mesmo',
+  'palettePicker.title': 'Paleta de cores',
+  'palettePicker.button': 'Trocar a paleta de cores',
 };
 
 export const PALETTES_UI_EN: Record<string, string> = {
@@ -129,4 +131,6 @@ export const PALETTES_UI_EN: Record<string, string> = {
   'settings.grid.hidden': 'Hidden',
   'cmd.paletteSurprise': 'Palette: Surprise me',
   'edge.pair.warn': 'Unusual link for this flow: check it is what you meant',
+  'palettePicker.title': 'Color palette',
+  'palettePicker.button': 'Change the color palette',
 };

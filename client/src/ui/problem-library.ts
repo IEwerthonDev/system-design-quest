@@ -18,6 +18,7 @@ import {
 } from '@sdq/shared';
 import type { DesignSessionRecord } from '@sdq/shared';
 import { getLocale, setLocale, type Locale } from '../i18n/locale';
+import { bindPaletteButton, createPaletteButton, setPaletteButtonLabel } from './palette-button';
 import { t } from '../i18n/t';
 import type { GameMode } from '../test-hook';
 import { loadNickname } from '../storage/nickname';
@@ -294,12 +295,13 @@ function injectLibraryStyles(root: HTMLElement): void {
       .sdq-library__modecard .sdq-library__acts .sdq-btn--primary { flex: 1; }
     }
     @media (max-width: 600px) and (min-height: 501px) {
-      .sdq-library__header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding-bottom: 12px; }
+      .sdq-library__header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding-bottom: 12px; }
       .sdq-library__header-actions { display: contents; }
       .sdq-library__locale { grid-column: 2; grid-row: 1; justify-self: end; }
+      .sdq-library__header .sg-palette-btn { grid-column: 3; grid-row: 1; }
       .sdq-library__crest { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
       .sdq-library__sessions { grid-row: 3; grid-column: 1; justify-self: start; }
-      .sdq-library__auth { grid-row: 3; grid-column: 2; justify-self: end; }
+      .sdq-library__auth { grid-row: 3; grid-column: 2 / -1; justify-self: end; }
     }
     @media (orientation: landscape) and (max-height: 500px) {
       .sdq-library__scroll { padding-top: max(8px, env(safe-area-inset-top)); }
@@ -405,6 +407,9 @@ export function mountProblemLibrary(
   const localePtButton = localeButton('pt-BR', 'locale-pt-BR');
   localeGroup.append(localeEnButton, localePtButton);
 
+  const paletteButton = createPaletteButton(tl('palettePicker.button'), 'library-palette-open');
+  bindPaletteButton(paletteButton, { locale: () => currentLocale, storage });
+
   const sessionsButton = document.createElement('button');
   sessionsButton.type = 'button';
   sessionsButton.className = 'sdq-btn sdq-library__sessions';
@@ -458,7 +463,7 @@ export function mountProblemLibrary(
     mountProfilePanel(progress(), { synced: isProgressSynced(), onClose: () => crest.focus() });
   });
 
-  headerActions.append(crest, localeGroup, sessionsButton, authHost);
+  headerActions.append(crest, localeGroup, paletteButton, sessionsButton, authHost);
   header.append(brand, headerActions);
 
   let authUi: AuthUi | null = null;
@@ -1119,6 +1124,7 @@ export function mountProblemLibrary(
     repoLink.textContent = tl('library.repoLink');
     brand.setAttribute('aria-label', `${BRAND_NAME} · ${tl('library.introLink')}`);
     localeEnButton.textContent = tl('library.locale.en');
+    setPaletteButtonLabel(paletteButton, tl('palettePicker.button'));
     localePtButton.textContent = tl('library.locale.ptBR');
     localeEnButton.setAttribute('aria-pressed', String(currentLocale === 'en'));
     localePtButton.setAttribute('aria-pressed', String(currentLocale === 'pt-BR'));

@@ -351,6 +351,37 @@ html:not(.sdq-cv-on) .sdq-blueprint-history {
   display: none;
 }
 
+/* Botão da paleta no topo (landing, Quadro de missões e Ultimato; AD-148). O seletor vem de ui/palette-popover.ts. */
+.sg-palette-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--g-line-rune);
+  border-radius: var(--g-r-ctl);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sg-palette-btn:hover,
+.sg-palette-btn[aria-expanded='true'] {
+  border-color: var(--g-arcane);
+  background: var(--g-arcane-night);
+}
+.sg-palette-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--g-focus);
+}
+.sg-palette-btn__dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--g-line-rune);
+  background: conic-gradient(var(--g-arcane) 0 50%, var(--g-abyss) 0 75%, var(--g-ok) 0);
+}
+
 /* Nome do logo em tinta escura nas paletas claras (a lista é a de scheme 'light' em palettes.ts; landing-palette.test.ts confere).
    Abaixo de 641 px o <picture> mostra o selo, sem nome. */
 @media (min-width: 641px) {

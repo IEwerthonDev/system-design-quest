@@ -65,10 +65,11 @@ export function startRouter(handlers: RouterHandlers, win: Window = window): Rou
 
   /**
    * O jogo continua montado (e escondido) na landing: os atalhos de teclado dele não podem disparar. O convite do X
-   * (AD-127, `data-follow-x`) abre por cima da landing e precisa do Esc e do Tab.
+   * (AD-127, `data-follow-x`) abre por cima da landing e precisa do Esc e do Tab; o seletor de paleta do topo
+   * (AD-148) precisa das setas, Enter e Esc.
    */
   const onKey = (ev: KeyboardEvent): void => {
-    if (route === 'landing' && !(ev.target as Element | null)?.closest?.('[data-follow-x]')) ev.stopImmediatePropagation();
+    if (route === 'landing' && !(ev.target as Element | null)?.closest?.('[data-follow-x], [data-palette-popover], [data-palette-open]')) ev.stopImmediatePropagation();
   };
 
   win.addEventListener('popstate', onPop);
