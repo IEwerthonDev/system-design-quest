@@ -4,7 +4,9 @@ export const VAULT_CHANNEL = 'sdq-vault-v1';
 
 export type ToVault =
   | { channel: typeof VAULT_CHANNEL; type: 'init'; locale: 'en' | 'pt-BR'; sealed: string | null }
-  | { channel: typeof VAULT_CHANNEL; type: 'ask'; id: string; prompt: string };
+  | { channel: typeof VAULT_CHANNEL; type: 'ask'; id: string; prompt: string }
+  /** Paleta da página (AD-144): o quadro isolado não lê o localStorage do jogo. */
+  | { channel: typeof VAULT_CHANNEL; type: 'theme'; palette: string | null; states: string | null };
 
 export type FromVault =
   | { channel: typeof VAULT_CHANNEL; type: 'ready' }

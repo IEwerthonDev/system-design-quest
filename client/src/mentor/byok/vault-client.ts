@@ -1,4 +1,5 @@
 import type { ProviderId } from './providers';
+import { PALETTE_CHANGE_EVENT } from '../../theme/palette-preference';
 import { isVaultMessage, VAULT_CHANNEL, type Body, type FromVault, type ToVault } from './vault-protocol';
 
 const SEALED_STORAGE_KEY = 'sdq-vault-sealed';
@@ -45,7 +46,7 @@ export function mountVault(container: HTMLElement, options: VaultClientOptions):
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('referrerpolicy', 'no-referrer');
   frame.setAttribute('data-testid', 'mentor-vault-frame');
-  frame.style.cssText = 'width:100%;border:0;display:block;height:420px;background:transparent;overflow:hidden;color-scheme:dark';
+  frame.style.cssText = 'width:100%;border:0;display:block;height:420px;background:transparent;overflow:hidden';
   frame.src = options.src ?? '/vault.html';
 
   let current: VaultState = { active: false, locked: false, provider: null, model: null };
@@ -58,6 +59,11 @@ export function mountVault(container: HTMLElement, options: VaultClientOptions):
     frame.contentWindow?.postMessage({ channel: VAULT_CHANNEL, ...message }, '*');
   };
   const init = (): void => post({ type: 'init', locale, sealed: storage?.getItem(SEALED_STORAGE_KEY) ?? null });
+  const sendTheme = (): void => {
+    const html = document.documentElement;
+    frame.style.colorScheme = getComputedStyle(html).colorScheme || 'dark';
+    if (ready) post({ type: 'theme', palette: html.dataset.palette ?? null, states: html.dataset.states ?? null });
+  };
 
   const onMessage = (event: MessageEvent): void => {
     if (event.source !== frame.contentWindow || !isVaultMessage(event.data)) return;
@@ -66,6 +72,7 @@ export function mountVault(container: HTMLElement, options: VaultClientOptions):
       case 'ready':
         ready = true;
         init();
+        sendTheme();
         break;
       case 'state':
         current = { active: message.active === true, locked: message.locked === true, provider: message.provider, model: message.model };
@@ -92,6 +99,8 @@ export function mountVault(container: HTMLElement, options: VaultClientOptions):
     }
   };
   window.addEventListener('message', onMessage);
+  window.addEventListener(PALETTE_CHANGE_EVENT, sendTheme);
+  sendTheme();
   container.append(frame);
 
   return {
@@ -118,6 +127,7 @@ export function mountVault(container: HTMLElement, options: VaultClientOptions):
     },
     destroy() {
       window.removeEventListener('message', onMessage);
+      window.removeEventListener(PALETTE_CHANGE_EVENT, sendTheme);
       pending.forEach((p) => clearTimeout(p.timer));
       pending.clear();
       frame.remove();

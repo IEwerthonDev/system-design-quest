@@ -1,5 +1,6 @@
 import './vault.css';
 import { complete, PROVIDERS, ProviderError, validateConfig, type ByokConfig, type ProviderId } from './providers';
+import { isPaletteId } from '../../theme/palettes';
 import { parseSealed, seal, unseal, WrongPassphrase } from './vault-crypto';
 import { isVaultMessage, MAX_PROMPT_CHARS, VAULT_CHANNEL, type Body, type FromVault, type ToVault } from './vault-protocol';
 
@@ -265,6 +266,12 @@ window.addEventListener('message', (event: MessageEvent) => {
     document.documentElement.lang = locale;
     if (!config) sealedRaw = parseSealed(message.sealed) ? message.sealed : null;
     refresh();
+  } else if (message.type === 'theme') {
+    const html = document.documentElement;
+    if (isPaletteId(message.palette)) html.dataset.palette = message.palette;
+    else delete html.dataset.palette;
+    if (message.states === 'cvd') html.dataset.states = 'cvd';
+    else delete html.dataset.states;
   } else if (message.type === 'ask' && typeof message.id === 'string' && typeof message.prompt === 'string') {
     void answer(message.id.slice(0, 64), message.prompt.slice(0, MAX_PROMPT_CHARS));
   }
