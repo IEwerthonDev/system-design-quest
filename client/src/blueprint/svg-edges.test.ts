@@ -450,4 +450,27 @@ describe('edge traffic with millions (MISSOES-V2 §M2)', () => {
     expect(formatEdgeRps(6_000_000, 'pt-BR')).toBe('6 mi/s');
     expect(formatEdgeRps(600_000, 'en')).toBe('600k/s');
   });
+
+  it('a warn edge does not rely on colour alone: dotted line and the reason as text (AD-144)', () => {
+    const world = document.createElement('div');
+    document.body.append(world);
+    const layer = createSvgEdgeLayer(world);
+    layer.sync(
+      [
+        { id: 'ok', from: 'a', to: 'b', direction: 'forward' },
+        { id: 'w', from: 'a', to: 'c', direction: 'forward' },
+      ],
+      { ok: { from: { x: 0, y: 0 }, to: { x: 100, y: 0 } }, w: { from: { x: 0, y: 100 }, to: { x: 100, y: 100 } } },
+      false,
+      1,
+      { w: 'warn' },
+    );
+    const okPath = world.querySelector('g[data-edge-id="ok"] path')!;
+    const warn = world.querySelector('g[data-edge-id="w"]')!;
+    expect(warn.querySelector('path')!.getAttribute('stroke-dasharray')).toBeTruthy();
+    expect(warn.querySelector('path')!.getAttribute('stroke-dasharray')).not.toBe(okPath.getAttribute('stroke-dasharray'));
+    expect(warn.querySelector('title')?.textContent?.length).toBeGreaterThan(10);
+    expect(world.querySelector('g[data-edge-id="ok"] title')).toBeNull();
+    layer.destroy();
+  });
 });

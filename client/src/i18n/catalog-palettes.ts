@@ -1,4 +1,4 @@
-/* Paletas em Configurações (AD-144): nome e uma linha de cada, no tom do grimório. */
+/* Paletas em Configurações (AD-144): nome e uma linha de cada, no tom do grimório; e o aviso da ligação em texto. */
 export const PALETTES_UI_PT_BR: Record<string, string> = {
   'settings.palette': 'Paleta',
   'settings.palette.amethyst': 'Ametista',
@@ -12,6 +12,7 @@ export const PALETTES_UI_PT_BR: Record<string, string> = {
   'settings.cvdStates': 'Estados seguros para daltonismo',
   'settings.cvdStatesHint': 'Ok, aviso e gargalo em azul, âmbar e magenta, em qualquer paleta. As palavras continuam no cartão.',
   'cmd.palette': 'Paleta: {name}',
+  'edge.pair.warn': 'Ligação fora do fluxo comum: confira se é isso mesmo',
 };
 
 export const PALETTES_UI_EN: Record<string, string> = {
@@ -27,4 +28,5 @@ export const PALETTES_UI_EN: Record<string, string> = {
   'settings.cvdStates': 'Color-blind safe states',
   'settings.cvdStatesHint': 'OK, warning and bottleneck in blue, amber and magenta, on any palette. The words stay on the card.',
   'cmd.palette': 'Palette: {name}',
+  'edge.pair.warn': 'Unusual link for this flow: check it is what you meant',
 };

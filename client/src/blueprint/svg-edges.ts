@@ -1,6 +1,7 @@
 import { motionChoice } from '../vfx/motion';
 import { formatMillions, type ConnectionEdge, type ConnectionPairStatus, type Locale } from '@sdq/shared';
 import { getLocale } from '../i18n/locale';
+import { t } from '../i18n/t';
 import { SDQ_PAINT } from '../theme/tokens';
 import { boxesIntersect, type Box } from './layout';
 
@@ -192,6 +193,9 @@ export function curvePath(
   return `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${p3.x} ${p3.y}`;
 }
 
+/** Traço da ligação em aviso: pontilhado, diferente do tracejado 6 6 do movimento reduzido. */
+export const WARN_DASH = '2 4';
+
 export function strokeForPairStatus(
   status: ConnectionPairStatus | undefined,
   selected: boolean,
@@ -333,8 +337,15 @@ export function createSvgEdgeLayer(
         path.setAttribute('stroke-dasharray', '6 6');
         path.dataset.flow = 'static';
       }
+      /* aviso não depende só da cor (AD-144): traço pontilhado e o motivo em texto */
+      if (status === 'warn' && !selected) path.setAttribute('stroke-dasharray', WARN_DASH);
 
       g.append(path);
+      if (status === 'warn') {
+        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+        title.textContent = t('edge.pair.warn');
+        g.append(title);
+      }
 
       if (edge.label) {
         const labelText = edge.label;
