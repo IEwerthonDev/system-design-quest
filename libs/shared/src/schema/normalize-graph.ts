@@ -745,6 +745,18 @@ export function normalizeEdge(edge: ConnectionEdge): ConnectionEdge {
   return EDGE_INTENTS.includes(intent as EdgeIntent) ? { ...rest, intent } : { ...rest };
 }
 
+/**
+ * Nodes a Load Balancer without health check sends traffic to (AD-148): it keeps routing to a dead replica, so their
+ * copies do not cover for each other. Nothing else loses failover (a database promotes its replica on its own).
+ * The Ultimato ruleset v3 (`engineRules: 'v3'`) knew one switch for the whole drawing: then every node is listed.
+ */
+export function blindLoadBalancerTargets(graph: ArchitectureGraph): Set<string> {
+  const blind = graph.nodes.filter((n) => n.config?.kind === 'lb' && !n.config.healthCheck).map((n) => n.id);
+  if (blind.length === 0) return new Set();
+  if (graph.simulation?.engineRules === 'v3') return new Set(graph.nodes.map((n) => n.id));
+  return new Set(graph.edges.filter((e) => blind.includes(e.from)).map((e) => e.to));
+}
+
 /** Fill defaults for legacy graphs missing replicas / simulation / notes. */
 export function normalizeGraph(graph: ArchitectureGraph): ArchitectureGraph {
   const simulation = normalizeSimulation(graph.simulation);

@@ -7,6 +7,7 @@ import type {
 } from '../schema/architecture-graph';
 import {
   DEFAULT_RETRY_BUDGET_PCT,
+  blindLoadBalancerTargets,
   hasAbsoluteWorkload,
   normalizeGraph,
   resolveIngressRps,
@@ -380,12 +381,13 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
     boundedQueues: effects?.boundedQueues ?? false,
     queuesPush: sim.engineRules === 'v3',
   };
-  const failoverEnabled = !normalized.nodes.some((n) => n.config?.kind === 'lb' && !n.config.healthCheck);
+  const noFailover = blindLoadBalancerTargets(normalized);
   const inputsFor = (flow: FlowResult, attempts: Record<string, number>) => ({
     ctx: flow.ctx,
     flows: flow.flows,
     sim,
-    failoverEnabled,
+    failoverEnabled: true,
+    noFailover,
     serviceMultiplier: effects?.serviceMultiplierByNode ?? {},
     errorRate: effects?.errorRateByNode ?? {},
     writeErrorRate: effects?.writeErrorRateByNode ?? {},
