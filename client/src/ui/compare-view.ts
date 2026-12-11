@@ -32,7 +32,7 @@ function injectStyles(): void {
   const style = document.createElement('style');
   style.id = 'sdq-compare-styles';
   style.textContent = `
-    .sdq-compare { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; padding: 24px 16px; background: rgba(10, 8, 16, 0.78); font-family: var(--g-font-body); color: var(--g-bone); }
+    .sdq-compare { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; padding: 24px 16px; background: color-mix(in srgb, var(--g-abyss) 78%, transparent); font-family: var(--g-font-body); color: var(--g-bone); }
     .sdq-compare__card { position: relative; width: min(860px, 100%); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; background: var(--g-crypt); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel); box-shadow: var(--g-float); padding: 24px 24px 0; }
     .sdq-compare__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
     .sdq-compare__head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }

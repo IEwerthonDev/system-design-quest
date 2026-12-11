@@ -35,7 +35,7 @@ function injectStyles(): void {
     .sdq-xp__levelup button { flex: none; width: var(--g-touch); height: var(--g-touch); display: inline-grid; place-items: center; background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl); color: var(--g-ash); cursor: pointer; }
     .sdq-xp__levelup button:hover { color: var(--g-bone); border-color: var(--g-line-iron); background: var(--g-stone-hi); }
     .sdq-xp__levelup button svg { color: currentColor; }
-    @keyframes sdq-xp-glow { from { box-shadow: 0 0 0 8px rgba(200, 161, 90, 0.35); } to { box-shadow: 0 0 0 0 rgba(200, 161, 90, 0); } }
+    @keyframes sdq-xp-glow { from { box-shadow: 0 0 0 8px color-mix(in srgb, var(--g-unique) 35%, transparent); } to { box-shadow: 0 0 0 0 color-mix(in srgb, var(--g-unique) 0%, transparent); } }
     @media (prefers-reduced-motion: reduce) { .sdq-xp__levelup { animation: none; } }
   `;
   document.head.append(style);

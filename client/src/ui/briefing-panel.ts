@@ -155,7 +155,7 @@ function injectBriefingStyles(root: HTMLElement): void {
       align-items: center;
       justify-content: center;
       padding: max(16px, env(safe-area-inset-top)) 16px 24px;
-      background: var(--sdq-bg-overlay, rgba(6, 5, 9,0.94));
+      background: var(--sdq-bg-overlay);
       z-index: 15;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;

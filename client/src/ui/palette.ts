@@ -190,7 +190,7 @@ function injectPaletteStyles(root: HTMLElement): void {
       overflow-y: auto;
       overscroll-behavior: contain;
       background: var(--sdq-bg-elevated);
-      border-right: 1px solid var(--sdq-border, rgba(255,255,255,0.08));
+      border-right: 1px solid var(--sdq-border);
       color: var(--sdq-text);
       font-family: var(--sdq-font, system-ui, sans-serif);
       font-size: 13px;

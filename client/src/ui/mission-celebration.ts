@@ -63,10 +63,10 @@ function injectStyles(): void {
     @media (prefers-reduced-motion: reduce) { .sdq-goal-toast { animation: none; } }
     .sdq-submit-glow { animation: sdq-submit-glow 1.2s ease-out 1; }
     @keyframes sdq-submit-glow {
-      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--g-parchment, #d9c39a) 70%, transparent); }
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--g-parchment) 70%, transparent); }
       100% { box-shadow: 0 0 0 12px transparent; }
     }
-    @media (prefers-reduced-motion: reduce) { .sdq-submit-glow { animation: none; outline: 2px solid var(--g-parchment, #d9c39a); outline-offset: 2px; } }
+    @media (prefers-reduced-motion: reduce) { .sdq-submit-glow { animation: none; outline: 2px solid var(--g-parchment); outline-offset: 2px; } }
   `;
   document.head.append(style);
 }

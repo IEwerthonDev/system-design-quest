@@ -93,9 +93,9 @@ function injectStyles(): void {
       display: flex;
       flex-direction: column;
       box-sizing: border-box;
-      background: var(--g-crypt, var(--sdq-bg-elevated));
-      border-right: 1px solid var(--g-line-iron, var(--sdq-border));
-      color: var(--g-bone, var(--sdq-text));
+      background: var(--g-crypt);
+      border-right: 1px solid var(--g-line-iron);
+      color: var(--g-bone);
       font: 15px/1.45 var(--g-font-body, var(--sdq-font));
       transform: translateX(-100%);
       transition: transform 0.2s ease;
@@ -107,10 +107,10 @@ function injectStyles(): void {
        closed drawer slides across the screen for a frame on the way between the two closed positions */
     .sdq-problem-drawer.sdq-problem-drawer--boot { transition: none !important; }
     .sdq-problem-drawer__head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 4px 16px; }
-    .sdq-problem-drawer__head h2 { flex: 1; margin: 0; font: 700 18px var(--g-font-body, inherit); color: var(--g-bone, inherit); }
+    .sdq-problem-drawer__head h2 { flex: 1; margin: 0; font: 700 18px var(--g-font-body, inherit); color: var(--g-bone); }
     .sdq-problem-drawer__close {
       width: 44px; height: 44px; display: inline-grid; place-items: center; flex: none;
-      background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl, 4px); color: var(--g-ash, inherit); cursor: pointer;
+      background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl, 4px); color: var(--g-ash); cursor: pointer;
     }
     .sdq-problem-drawer__close:hover { color: var(--g-bone); background: var(--g-stone); border-color: var(--g-line-iron); }
     .sdq-problem-drawer__close svg { width: 20px; height: 20px; }
@@ -122,11 +122,11 @@ function injectStyles(): void {
     }
     .sdq-problem-drawer__tabs button[aria-selected="true"] { color: var(--g-bone); border-bottom-color: var(--g-arcane); }
     .sdq-problem-drawer__body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 16px 20px; }
-    .sdq-problem-drawer h3 { margin: 0 0 8px; font: 700 16px/1.3 var(--g-font-body, inherit); color: var(--g-bone, inherit); }
-    .sdq-problem-drawer h4 { margin: 16px 0 8px; font: 700 14px var(--g-font-body, inherit); color: var(--g-bone, inherit); }
+    .sdq-problem-drawer h3 { margin: 0 0 8px; font: 700 16px/1.3 var(--g-font-body, inherit); color: var(--g-bone); }
+    .sdq-problem-drawer h4 { margin: 16px 0 8px; font: 700 14px var(--g-font-body, inherit); color: var(--g-bone); }
     .sdq-problem-drawer h4 small { margin-left: 6px; font: 500 13px var(--g-font-body, inherit); color: var(--g-dust); }
-    .sdq-problem-drawer p { line-height: 1.45; color: var(--g-ash, var(--sdq-text-muted)); margin: 0 0 12px; }
-    .sdq-problem-drawer ul { margin: 0; padding-left: 18px; color: var(--g-ash, var(--sdq-text-muted)); }
+    .sdq-problem-drawer p { line-height: 1.45; color: var(--g-ash); margin: 0 0 12px; }
+    .sdq-problem-drawer ul { margin: 0; padding-left: 18px; color: var(--g-ash); }
     .sdq-problem-drawer li { margin-bottom: 6px; }
     .sdq-problem-drawer__reqs { list-style: none; padding: 0 !important; display: grid; gap: 6px; }
     .sdq-problem-drawer__reqs li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; margin: 0; color: var(--g-bone); }

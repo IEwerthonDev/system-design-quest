@@ -5,24 +5,24 @@ import { getGameState } from '../test-hook';
 
 /** CSS do bloco do veredito (entra no estilo do painel do link). */
 export const SHARED_VERDICT_CSS = `
-    .sg-verdict { border-top: 1px solid var(--g-line-iron, #3a3046); padding-top: var(--g-s3, 12px); display: flex; flex-direction: column; gap: var(--g-s2, 8px); }
+    .sg-verdict { border-top: 1px solid var(--g-line-iron); padding-top: var(--g-s3, 12px); display: flex; flex-direction: column; gap: var(--g-s2, 8px); }
     .sg-verdict__head {
       display: flex; align-items: center; gap: var(--g-s2, 8px); width: 100%; min-height: 44px; padding: 4px 0; box-sizing: border-box;
       border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer;
     }
-    .sg-verdict__head:focus-visible { outline: 2px solid var(--g-arcane, #c493ea); outline-offset: 2px; }
+    .sg-verdict__head:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: 2px; }
     .sg-verdict__judge {
-      flex: none; padding: 2px 6px; border: 1px solid var(--g-line-gold, #6e5a33); border-radius: var(--g-r-ctl, 2px);
+      flex: none; padding: 2px 6px; border: 1px solid var(--g-line-gold); border-radius: var(--g-r-ctl, 2px);
       color: var(--g-bone); font: 600 12px/1.4 var(--g-font-mono, monospace); text-transform: uppercase; letter-spacing: .04em;
     }
     .sg-verdict__summary { flex: 1; min-width: 0; font: 600 15px/1.3 var(--g-font-body); overflow-wrap: anywhere; }
     .sg-verdict__count { white-space: nowrap; }
     .sg-verdict__n { font: 700 17px/1 var(--g-font-mono); font-variant-numeric: tabular-nums slashed-zero; color: var(--g-bone); }
-    .sg-verdict__n[data-tone="ok"] { color: var(--g-ok, #7bd88f); }
-    .sg-verdict__n[data-tone="warn"] { color: var(--g-warn, #f0b85a); }
-    .sg-verdict__n[data-tone="hot"] { color: var(--g-hot, #ff6b6b); }
-    .sg-verdict[data-status="PASS"] .sg-verdict__summary { color: var(--g-ok, #7bd88f); }
-    .sg-verdict[data-status="FAIL"] .sg-verdict__summary { color: var(--g-hot, #ff6b6b); }
+    .sg-verdict__n[data-tone="ok"] { color: var(--g-ok); }
+    .sg-verdict__n[data-tone="warn"] { color: var(--g-warn); }
+    .sg-verdict__n[data-tone="hot"] { color: var(--g-hot); }
+    .sg-verdict[data-status="PASS"] .sg-verdict__summary { color: var(--g-ok); }
+    .sg-verdict[data-status="FAIL"] .sg-verdict__summary { color: var(--g-hot); }
     .sg-verdict__chev { flex: none; color: var(--g-ash); font-size: 14px; }
     .sg-verdict[data-expanded="true"] .sg-verdict__chev { transform: rotate(180deg); }
     .sg-verdict__body[hidden] { display: none; }
@@ -30,14 +30,14 @@ export const SHARED_VERDICT_CSS = `
     .sg-verdict__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--g-s2, 8px); }
     .sg-verdict__finding {
       display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 44px; box-sizing: border-box; padding: 8px 10px;
-      border: 1px solid var(--g-line-iron, #3a3046); border-left: 3px solid var(--g-warn, #ff9f43); border-radius: var(--g-r-ctl, 2px);
+      border: 1px solid var(--g-line-iron); border-left: 3px solid var(--g-warn); border-radius: var(--g-r-ctl, 2px);
       background: transparent; color: var(--g-bone); text-align: left; font: 500 14px/1.4 var(--g-font-body);
     }
-    .sg-verdict__finding[data-severity="blocker"] { border-left-color: var(--g-hot, #ff6b6b); }
+    .sg-verdict__finding[data-severity="blocker"] { border-left-color: var(--g-hot); }
     button.sg-verdict__finding { cursor: pointer; }
-    button.sg-verdict__finding:hover { border-color: var(--g-line-rune, #5a4a6e); }
-    button.sg-verdict__finding:focus-visible { outline: 2px solid var(--g-arcane, #c493ea); outline-offset: 2px; }
-    .sg-verdict__finding[aria-pressed="true"] { background: rgba(255, 159, 67, .08); border-color: var(--g-warn, #ff9f43); }
+    button.sg-verdict__finding:hover { border-color: var(--g-line-rune); }
+    button.sg-verdict__finding:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: 2px; }
+    .sg-verdict__finding[aria-pressed="true"] { background: color-mix(in srgb, var(--g-warn) 8%, transparent); border-color: var(--g-warn); }
     .sg-verdict__sev { color: var(--g-dust); font: 600 12px/1.3 var(--g-font-mono, monospace); text-transform: uppercase; }
     .sg-verdict__title { font-weight: 700; }
     .sg-verdict__why { color: var(--g-ash); }

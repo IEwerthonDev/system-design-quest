@@ -37,7 +37,7 @@ function injectStyles(): void {
   const style = document.createElement('style');
   style.id = 'sdq-postmortem-styles';
   style.textContent = `
-    .sdq-pm { position: fixed; inset: 0; z-index: 60; overflow-y: auto; padding: 32px 16px; background: rgba(10, 8, 16, 0.86); font-family: var(--g-font-body); color: var(--g-bone); }
+    .sdq-pm { position: fixed; inset: 0; z-index: 60; overflow-y: auto; padding: 32px 16px; background: color-mix(in srgb, var(--g-abyss) 86%, transparent); font-family: var(--g-font-body); color: var(--g-bone); }
     .sdq-pm__card { position: relative; width: min(820px, 100%); margin: 0 auto; padding: 28px; background: var(--g-crypt); border: 1px solid var(--g-line-gold); border-radius: var(--g-r-panel); box-shadow: var(--g-float); }
     .sdq-pm__head { display: flex; align-items: flex-start; gap: 12px; }
     .sdq-pm__head h2 { flex: 1; margin: 0; font: 700 32px/1.1 var(--g-font-display); }

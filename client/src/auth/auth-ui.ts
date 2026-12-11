@@ -187,7 +187,7 @@ function injectAuthStyles(): void {
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
     .sdq-auth__toast--error {
-      border-color: rgba(239, 68, 68, 0.45);
+      border-color: color-mix(in srgb, var(--g-hot) 45%, transparent);
       color: var(--g-hot);
     }
     .sdq-auth-modal {
@@ -198,13 +198,13 @@ function injectAuthStyles(): void {
       align-items: center;
       justify-content: center;
       padding: 12px;
-      background: rgba(6, 5, 9, 0.55);
+      background: color-mix(in srgb, var(--g-abyss) 55%, transparent);
       box-sizing: border-box;
     }
     .sdq-auth-modal__dialog {
       width: min(420px, 100%);
       background: var(--sdq-bg-elevated);
-      border: 1px solid rgba(164, 156, 178, 0.3);
+      border: 1px solid color-mix(in srgb, var(--g-ash) 30%, transparent);
       border-radius: var(--sdq-radius-lg, 12px);
       color: var(--sdq-text);
       font-family: var(--sdq-font);

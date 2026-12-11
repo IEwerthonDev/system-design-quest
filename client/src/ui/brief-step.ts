@@ -31,7 +31,7 @@ function injectStyles(): void {
   style.textContent = `
     .sdq-brief-step {
       position: fixed; inset: 0; z-index: 15; overflow-y: auto; -webkit-overflow-scrolling: touch;
-      background: var(--sdq-bg-overlay, rgba(6, 5, 9, 0.94));
+      background: var(--sdq-bg-overlay);
       padding: max(12px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
       box-sizing: border-box;
     }

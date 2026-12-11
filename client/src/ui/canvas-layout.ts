@@ -931,7 +931,7 @@ function injectStyles(): void {
       }
       html.${CANVAS_LAYOUT_CLASS} .sdq-problem-drawer--open { transform: none; visibility: visible; }
       html.${CANVAS_LAYOUT_CLASS} .sdq-versions { z-index: 30; padding-bottom: env(safe-area-inset-bottom, 0px); }
-      html.${CANVAS_LAYOUT_CLASS}:has(.sdq-problem-drawer--open) .sdq-cv-scrim { display: block; position: fixed; inset: 0; z-index: 29; background: rgba(10, 8, 16, 0.6); }
+      html.${CANVAS_LAYOUT_CLASS}:has(.sdq-problem-drawer--open) .sdq-cv-scrim { display: block; position: fixed; inset: 0; z-index: 29; background: color-mix(in srgb, var(--g-abyss) 60%, transparent); }
       .sdq-cv-panel,
       html.${CANVAS_PANEL_CLOSED_CLASS} .sdq-cv-panel {
         top: auto;
@@ -963,7 +963,7 @@ function injectStyles(): void {
         position: fixed;
         inset: 0;
         z-index: 29;
-        background: rgba(10, 8, 16, 0.6);
+        background: color-mix(in srgb, var(--g-abyss) 60%, transparent);
       }
       .sdq-cv-dock {
         display: grid;

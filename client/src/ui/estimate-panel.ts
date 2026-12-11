@@ -74,7 +74,7 @@ function injectStyles(): void {
     .sdq-estimate {
       position: fixed; inset: 0; z-index: 15; display: flex; justify-content: center; align-items: flex-start;
       padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
-      background: var(--sdq-bg-overlay, rgba(6, 5, 9, 0.94)); overflow-y: auto; -webkit-overflow-scrolling: touch;
+      background: var(--sdq-bg-overlay); overflow-y: auto; -webkit-overflow-scrolling: touch;
     }
     .sdq-estimate[hidden] { display: none; }
     .sdq-estimate__card {
@@ -83,7 +83,7 @@ function injectStyles(): void {
       color: var(--g-bone); font: 15px/1.5 var(--g-font-body);
     }
     .sdq-estimate__kind { margin: 0 0 4px; font: 500 15px var(--g-font-body); color: var(--g-ash); }
-    .sdq-estimate__kind b { color: var(--g-kind, #e3c27a); }
+    .sdq-estimate__kind b { color: var(--g-kind); }
     .sdq-estimate__title { margin: 0 0 6px; font: 700 34px/1.1 var(--g-font-display); text-wrap: balance; }
     .sdq-estimate__sub { margin: 0 0 20px; color: var(--g-ash); max-width: 60ch; }
     .sdq-estimate__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
@@ -103,11 +103,11 @@ function injectStyles(): void {
     .sdq-estimate__unit { flex: none; color: var(--g-ash); font-size: 14px; }
     .sdq-estimate__btn {
       min-height: 44px; padding: 0 16px; border-radius: var(--g-r-ctl, 4px); cursor: pointer;
-      background: var(--g-stone-hi, #2a2433); color: var(--g-bone); border: 1px solid var(--g-line-iron);
+      background: var(--g-stone-hi); color: var(--g-bone); border: 1px solid var(--g-line-iron);
       font: 600 15px var(--g-font-body);
     }
     .sdq-estimate__btn:hover { border-color: var(--g-ash); }
-    .sdq-estimate__btn--primary { background: var(--g-parchment, #d9c39a); color: var(--g-abyss, #0b0910); border-color: transparent; }
+    .sdq-estimate__btn--primary { background: var(--g-parchment); color: var(--g-abyss); border-color: transparent; }
     .sdq-estimate__btn--ghost { background: none; border-color: transparent; color: var(--g-ash); text-decoration: underline; text-underline-offset: 3px; }
     .sdq-estimate__feedback { margin: 10px 0 0; font-size: 14px; color: var(--g-ash); }
     .sdq-estimate__feedback[hidden] { display: none; }

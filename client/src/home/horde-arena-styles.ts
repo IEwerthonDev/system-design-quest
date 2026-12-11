@@ -32,7 +32,7 @@ export function injectArenaStyles(): void {
     .sdq-arena__scene::before {
       content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.35;
       background-image: linear-gradient(var(--g-line-iron) 1px, transparent 1px), linear-gradient(90deg, var(--g-line-iron) 1px, transparent 1px);
-      background-size: 32px 32px; mask-image: radial-gradient(80% 80% at 60% 55%, #000, transparent);
+      background-size: 32px 32px; mask-image: radial-gradient(80% 80% at 60% 55%, black, transparent);
     }
     .sdq-arena__horde, .sdq-arena__fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .sdq-arena__fx { z-index: 3; }

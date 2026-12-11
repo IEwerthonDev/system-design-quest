@@ -57,7 +57,7 @@ function injectStyles(): void {
     }
     .sdq-quick-chaos__chip[data-active="true"] {
       border-color: var(--sdq-accent);
-      background: rgba(196, 147, 234, 0.15);
+      background: color-mix(in srgb, var(--g-arcane) 15%, transparent);
       color: var(--sdq-accent);
     }
     .sdq-quick-chaos__chip:disabled {

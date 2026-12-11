@@ -14,7 +14,7 @@ function injectStyles(): void {
   const style = document.createElement('style');
   style.id = 'sdq-profile-styles';
   style.textContent = `
-    .sdq-profile { position: fixed; inset: 0; z-index: 60; display: grid; place-items: start center; overflow-y: auto; padding: 40px 16px; background: rgba(10, 8, 16, 0.78); font-family: var(--g-font-body); color: var(--g-bone); }
+    .sdq-profile { position: fixed; inset: 0; z-index: 60; display: grid; place-items: start center; overflow-y: auto; padding: 40px 16px; background: color-mix(in srgb, var(--g-abyss) 78%, transparent); font-family: var(--g-font-body); color: var(--g-bone); }
     .sdq-profile__card { width: min(720px, 100%); padding: 24px; background: var(--g-crypt); border: 1px solid var(--g-line-rune); border-radius: var(--g-r-panel); box-shadow: var(--g-float); }
     .sdq-profile__head { display: flex; align-items: flex-start; gap: 12px; }
     .sdq-profile__head h2 { flex: 1; margin: 0; font: 700 30px/1.1 var(--g-font-display); }

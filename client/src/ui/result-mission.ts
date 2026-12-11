@@ -134,7 +134,7 @@ function injectStyles(): void {
     .sdq-rmission__stars li { display: flex; gap: 8px; align-items: baseline; color: var(--g-ash); font-size: 14px; }
     .sdq-rmission__stars li[data-done="true"] { color: var(--g-bone); }
     .sdq-rmission__stars li > span:first-child { width: 16px; flex: none; color: var(--g-dust); align-self: center; }
-    .sdq-rmission__stars li[data-done="true"] > span:first-child { color: var(--g-rare, #f0d264); }
+    .sdq-rmission__stars li[data-done="true"] > span:first-child { color: var(--g-rare); }
     .sdq-rmission__xp { margin-left: auto; font: 600 13px var(--g-font-mono); color: var(--g-arcane); white-space: nowrap; }
     .sdq-rmission__qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .sdq-rmission__q { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--g-r-ctl, 4px); background: var(--g-stone); }

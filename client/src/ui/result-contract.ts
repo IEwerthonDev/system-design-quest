@@ -17,7 +17,7 @@ function injectStyles(): void {
     .sdq-rcontract li[data-status="out_of_scope"] svg, .sdq-rcontract li[data-status="partial"] svg { color: var(--g-warn); }
     .sdq-rcontract__state { font: 600 12px var(--g-font-body); color: var(--g-dust); white-space: nowrap; }
     .sdq-rcontract li[data-status="covered"] .sdq-rcontract__state { color: var(--g-ok); }
-    .sdq-rcontract li[data-status="missing"] .sdq-rcontract__state { color: var(--g-hot, var(--g-warn)); }
+    .sdq-rcontract li[data-status="missing"] .sdq-rcontract__state { color: var(--g-hot); }
     .sdq-rcontract__why { grid-column: 2 / 4; margin: 0; color: var(--g-ash); font-size: 13px; }
     .sdq-rcontract__none { margin: 0; color: var(--g-ash); }
   `;

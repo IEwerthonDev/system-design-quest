@@ -136,7 +136,7 @@ export function injectDialogStyles(): void {
   const style = document.createElement('style');
   style.id = 'sdq-cv-dialog-styles';
   style.textContent = `
-    .sdq-cv-dialog-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(10, 8, 16, 0.6); display: grid; place-items: start center; padding-top: 12vh; }
+    .sdq-cv-dialog-scrim { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--g-abyss) 60%, transparent); display: grid; place-items: start center; padding-top: 12vh; }
     .sdq-cv-dialog-scrim[hidden] { display: none; }
     .sdq-cv-dialog {
       width: min(560px, calc(100vw - 32px));

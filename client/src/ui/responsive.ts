@@ -75,7 +75,7 @@ function injectResponsiveStyles(): void {
       min-height: 48px;
       padding: 12px 16px;
       border-radius: var(--sdq-radius, 10px);
-      border: 1px solid var(--sdq-accent-border, rgba(196, 147, 234,0.35));
+      border: 1px solid var(--sdq-accent-border);
       background: var(--sdq-bg-elevated);
       color: var(--sdq-accent);
       font: 600 12px var(--sdq-font);
@@ -95,7 +95,7 @@ function injectResponsiveStyles(): void {
       position: fixed;
       inset: 0;
       z-index: 21;
-      background: rgba(6, 5, 9, 0.55);
+      background: color-mix(in srgb, var(--g-abyss) 55%, transparent);
     }
     html.sdq-layout--phone:not(.sdq-palette-is-collapsed) .sdq-palette-backdrop {
       display: block;

@@ -128,7 +128,7 @@ function injectLibraryStyles(root: HTMLElement): void {
   style.id = 'sdq-library-styles';
   style.textContent = `
     .sdq-library {
-      --lib-kind: var(--g-kind, #e3c27a);
+      --lib-kind: var(--g-kind);
       position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--g-abyss);
       z-index: 20; overflow: hidden; font: 400 16px/1.5 var(--g-font-body); color: var(--g-bone);
     }

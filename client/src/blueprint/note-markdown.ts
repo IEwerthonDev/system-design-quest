@@ -55,8 +55,8 @@ export const NOTE_PROSE_CSS = `
   .sdq-note-prose p:last-child, .sdq-note-prose ul:last-child { margin-bottom: 0; }
   .sdq-note-prose ul { padding-left: 18px; }
   .sdq-note-prose li { margin: 2px 0; }
-  .sdq-note-prose strong { color: var(--g-bone, #ede8f1); font-weight: 700; }
-  .sdq-note-prose a { color: var(--g-arcane, #c493ea); text-decoration: underline; text-underline-offset: 2px; }
-  .sdq-note-prose a:focus-visible { outline: 2px solid var(--g-focus, #c493ea); outline-offset: 2px; }
-  .sdq-note-prose code { font: 500 0.9em/1.3 var(--g-font-mono, monospace); background: var(--g-abyss, #0a0810); padding: 0 3px; border-radius: 2px; }
+  .sdq-note-prose strong { color: var(--g-bone); font-weight: 700; }
+  .sdq-note-prose a { color: var(--g-arcane); text-decoration: underline; text-underline-offset: 2px; }
+  .sdq-note-prose a:focus-visible { outline: 2px solid var(--g-arcane-hi); outline-offset: 2px; }
+  .sdq-note-prose code { font: 500 0.9em/1.3 var(--g-font-mono, monospace); background: var(--g-abyss); padding: 0 3px; border-radius: 2px; }
 `;

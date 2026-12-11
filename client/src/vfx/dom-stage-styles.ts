@@ -110,15 +110,15 @@ export const FX_STYLES = `
   .sdq-fx-seal svg { position: absolute; inset: 8px; width: 60px; height: 60px; opacity: 0.45; }
   .sdq-fx-seal b { position: relative; font: 700 22px/1 var(--g-font-mono); color: var(--g-bone); }
   .sdq-fx-seal[data-offer="boon"] { background: color-mix(in srgb, var(--g-unique) 22%, var(--g-crypt)); border-color: var(--g-unique); color: var(--g-rare); }
-  .sdq-fx-orb { width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: radial-gradient(circle, #fff 0 12%, var(--fx-c, var(--g-rare)) 34%, transparent 70%); opacity: 0; }
+  .sdq-fx-orb { width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: radial-gradient(circle, white 0 12%, var(--fx-c, var(--g-rare)) 34%, transparent 70%); opacity: 0; }
   .sdq-fx-glint { border: 2px solid var(--fx-c, var(--g-arcane-hi)); border-radius: 10px; opacity: 0; }
-  .sdq-fx-vignette { opacity: 0; background: radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(5, 3, 10, 0.92)); }
-  .sdq-fx-vignette[data-tone="hot"] { background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(5, 3, 10, 0.85) 88%, color-mix(in srgb, var(--g-hot) 35%, rgba(5, 3, 10, 0.9))); }
+  .sdq-fx-vignette { opacity: 0; background: radial-gradient(ellipse at 50% 50%, transparent 52%, color-mix(in srgb, var(--g-abyss) 92%, transparent)); }
+  .sdq-fx-vignette[data-tone="hot"] { background: radial-gradient(ellipse at 50% 50%, transparent 55%, color-mix(in srgb, var(--g-abyss) 85%, transparent) 88%, color-mix(in srgb, var(--g-hot) 35%, color-mix(in srgb, var(--g-abyss) 90%, transparent))); }
   .sdq-fx-sweep { top: 0; bottom: 0; width: 34%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--g-arcane-hi) 18%, transparent) 60%, color-mix(in srgb, var(--g-arcane-hi) 30%, transparent) 96%, transparent); opacity: 0; }
   .sdq-fx-float { margin: -10px 0 0 0; font: 700 18px/1 var(--g-font-mono); white-space: nowrap; opacity: 0; text-shadow: 0 1px 0 var(--g-abyss); }
   .sdq-fx-rays { position: absolute; left: 50%; top: 50%; width: 320px; height: 320px; margin: -160px 0 0 -160px; border-radius: 50%; z-index: -1; pointer-events: none;
     background: repeating-conic-gradient(color-mix(in srgb, var(--g-unique) 22%, transparent) 0 6deg, transparent 6deg 18deg);
-    -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 68%); mask-image: radial-gradient(circle, #000 18%, transparent 68%); opacity: 0.8; }
+    -webkit-mask-image: radial-gradient(circle, black 18%, transparent 68%); mask-image: radial-gradient(circle, black 18%, transparent 68%); opacity: 0.8; }
 
   @media (prefers-reduced-motion: no-preference) {
     html:not([data-reduce-motion]) .sdq-fx-curse__ring { animation: sdq-fx-curse-ring 1.9s cubic-bezier(.22,1,.36,1) infinite; }

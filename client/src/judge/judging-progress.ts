@@ -57,7 +57,7 @@ function injectJudgingStyles(root: HTMLElement): void {
       padding: 24px;
       color: var(--sdq-text);
       font-family: var(--sdq-font);
-      box-shadow: 0 12px 40px rgba(6, 5, 9, 0.45);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
     }
     .sdq-judging-card__title {
       margin: 0 0 16px;
@@ -107,7 +107,7 @@ function injectJudgingStyles(root: HTMLElement): void {
       display: none;
       margin-top: 16px;
       padding-top: 16px;
-      border-top: 1px solid rgba(248, 113, 113, 0.35);
+      border-top: 1px solid color-mix(in srgb, var(--g-hot) 35%, transparent);
       text-align: center;
     }
     .sdq-judging-error--visible {
@@ -120,8 +120,8 @@ function injectJudgingStyles(root: HTMLElement): void {
       color: var(--sdq-danger);
     }
     .sdq-judging-error__retry {
-      border: 1px solid rgba(248, 113, 113, 0.5);
-      background: rgba(127, 29, 29, 0.85);
+      border: 1px solid color-mix(in srgb, var(--g-hot) 50%, transparent);
+      background: var(--g-hot-night);
       color: var(--g-hot);
       border-radius: var(--sdq-radius-sm);
       padding: 8px 16px;
@@ -129,7 +129,7 @@ function injectJudgingStyles(root: HTMLElement): void {
       cursor: pointer;
     }
     .sdq-judging-error__retry:hover {
-      background: rgba(153, 27, 27, 0.95);
+      background: color-mix(in srgb, var(--g-hot) 15%, var(--g-hot-night));
     }
   `;
   root.append(style);

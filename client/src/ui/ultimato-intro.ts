@@ -40,8 +40,8 @@ function ensureStyles(): void {
       position: fixed; z-index: 70; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px));
       width: min(460px, calc(100vw - 24px)); transform: translateX(-50%);
       display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: start;
-      padding: 14px 8px 12px 16px; border: 1px solid var(--g-line-gold, #8a6d3b); border-radius: var(--g-r-panel, 6px);
-      background: var(--g-crypt, #15121c); color: var(--g-bone, #eee); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      padding: 14px 8px 12px 16px; border: 1px solid var(--g-line-gold); border-radius: var(--g-r-panel, 6px);
+      background: var(--g-crypt); color: var(--g-bone); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
       font: 500 15px/1.45 var(--g-font-body, system-ui, sans-serif);
       animation: sdq-ult-intro-in 220ms ease-out both;
     }
@@ -49,16 +49,16 @@ function ensureStyles(): void {
     .sdq-ult-intro p { margin: 0; }
     .sdq-ult-intro__go {
       grid-column: 1; justify-self: start; min-height: 44px; padding: 0 14px; cursor: pointer;
-      background: var(--g-stone, #221d2b); color: var(--g-bone, #eee); border: 1px solid var(--g-line-rune, #4a3f5c);
+      background: var(--g-stone); color: var(--g-bone); border: 1px solid var(--g-line-rune);
       border-radius: var(--g-r-ctl, 4px); font: 700 14px var(--g-font-body, system-ui, sans-serif);
     }
-    .sdq-ult-intro__go:hover { border-color: var(--g-ash, #aaa); }
+    .sdq-ult-intro__go:hover { border-color: var(--g-ash); }
     .sdq-ult-intro__close {
       grid-column: 2; grid-row: 1; width: 44px; height: 44px; margin-top: -8px; display: inline-grid; place-items: center;
-      background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl, 4px); color: var(--g-ash, #aaa); font-size: 20px; cursor: pointer;
+      background: none; border: 1px solid transparent; border-radius: var(--g-r-ctl, 4px); color: var(--g-ash); font-size: 20px; cursor: pointer;
     }
-    .sdq-ult-intro__close:hover { color: var(--g-bone, #eee); border-color: var(--g-line-iron, #333); }
-    .sdq-ult-intro button:focus-visible { outline: 2px solid var(--g-arcane, #a98ae6); outline-offset: 2px; }
+    .sdq-ult-intro__close:hover { color: var(--g-bone); border-color: var(--g-line-iron); }
+    .sdq-ult-intro button:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: 2px; }
     @keyframes sdq-ult-intro-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
     @keyframes sdq-ult-intro-out { to { opacity: 0; transform: translate(-50%, 12px); } }
     @media (max-width: 600px) and (min-height: 501px) {

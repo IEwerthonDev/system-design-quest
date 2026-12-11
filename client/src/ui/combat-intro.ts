@@ -5,12 +5,12 @@ function injectStyles(): void {
   const style = document.createElement('style');
   style.id = 'sdq-combat-intro-styles';
   style.textContent = `
-    .sdq-combat-intro { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; width: min(520px, calc(100vw - 24px)); box-sizing: border-box; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--g-hot); border-radius: var(--g-r-panel, 6px); background: var(--g-crypt, #120d18); color: var(--g-bone); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0,0,0,0.4); font: 400 14px/1.45 var(--g-font-body); }
-    .sdq-combat-intro[data-calm="true"] { border-color: var(--g-line-gold, var(--g-line-rune)); }
+    .sdq-combat-intro { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; width: min(520px, calc(100vw - 24px)); box-sizing: border-box; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--g-hot); border-radius: var(--g-r-panel, 6px); background: var(--g-crypt); color: var(--g-bone); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0,0,0,0.4); font: 400 14px/1.45 var(--g-font-body); }
+    .sdq-combat-intro[data-calm="true"] { border-color: var(--g-line-gold); }
     .sdq-combat-intro__title { margin: 0; font: 700 20px var(--g-font-display); color: var(--g-hot); }
-    .sdq-combat-intro[data-calm="true"] .sdq-combat-intro__title { color: var(--g-parchment, var(--g-bone)); }
+    .sdq-combat-intro[data-calm="true"] .sdq-combat-intro__title { color: var(--g-parchment); }
     .sdq-combat-intro__body { margin: 0; color: var(--g-ash); }
-    .sdq-combat-intro__go { justify-self: end; min-height: var(--g-touch, 44px); padding: 0 18px; border: 0; border-radius: var(--g-r-ctl, 4px); background: var(--g-parchment, #e9dcc0); color: var(--g-ink, #111); font: 700 14px var(--g-font-body); cursor: pointer; }
+    .sdq-combat-intro__go { justify-self: end; min-height: var(--g-touch, 44px); padding: 0 18px; border: 0; border-radius: var(--g-r-ctl, 4px); background: var(--g-parchment); color: var(--g-ink); font: 700 14px var(--g-font-body); cursor: pointer; }
     .sdq-combat-intro__go:focus-visible { outline: 2px solid var(--g-arcane); outline-offset: 2px; }
     @media (prefers-reduced-motion: no-preference) { .sdq-combat-intro { animation: sdq-combat-in 260ms ease-out; } }
     @keyframes sdq-combat-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }

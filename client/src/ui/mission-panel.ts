@@ -73,7 +73,7 @@ function injectStyles(): void {
     section.sdq-goals p, section.sdq-goals li { margin: 0; }
     section.sdq-goals ul, section.sdq-goals ol { margin: 0; padding: 0; list-style: none; }
     .sdq-goals__id { margin: 0; font-size: 15px; color: var(--g-dust); }
-    .sdq-goals__id b { color: var(--g-kind, #e3c27a); font-weight: 700; }
+    .sdq-goals__id b { color: var(--g-kind); font-weight: 700; }
     .sdq-goals__objective { margin: 0; color: var(--g-bone); }
     .sdq-goals__gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
     .sdq-goals__gauge {
@@ -85,7 +85,7 @@ function injectStyles(): void {
     .sdq-goals__gauge b { display: block; font: 600 14px/1.3 var(--g-font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .sdq-goals__gauge small { font: 500 12px var(--g-font-mono); color: var(--g-dust); }
     .sdq-goals__progress { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; color: var(--g-ash); }
-    .sdq-goals__stars { display: inline-flex; gap: 3px; color: var(--g-rare, #f0d264); }
+    .sdq-goals__stars { display: inline-flex; gap: 3px; color: var(--g-rare); }
     .sdq-star { width: 16px; height: 16px; flex: none; display: block; }
     .sdq-goals__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     .sdq-goals__step { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 8px; align-items: start; }
@@ -113,7 +113,7 @@ function injectStyles(): void {
     .sdq-goals__bonus li { display: flex; gap: 8px; align-items: baseline; color: var(--g-ash); }
     .sdq-goals__bonus li[data-done="true"] { color: var(--g-bone); }
     .sdq-goals__bonus li span:first-child { color: var(--g-dust); width: 16px; flex: none; align-self: center; }
-    .sdq-goals__bonus li[data-done="true"] span:first-child { color: var(--g-rare, #f0d264); }
+    .sdq-goals__bonus li[data-done="true"] span:first-child { color: var(--g-rare); }
     .sdq-goals__ref p { margin: 0 0 6px; font-size: 14px; color: var(--g-ash); }
     .sdq-goals__ref b { color: var(--g-bone); }
     .sdq-goals__hints { display: grid; gap: 6px; margin-top: 2px; }

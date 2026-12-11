@@ -36,7 +36,7 @@ function injectStyles(): void {
     .sdq-load__btn:hover { border-color: var(--g-arcane-hi); background: var(--g-stone); }
     .sdq-load__btn b { font: 600 14px var(--g-font-mono); color: var(--g-ash); }
     .sdq-load[data-mission="true"] { max-width: 100%; }
-    .sdq-load[data-mission="true"] .sdq-load__btn { max-width: 100%; box-sizing: border-box; align-items: center; flex-wrap: wrap; column-gap: 8px; row-gap: 0; white-space: normal; text-align: left; border-color: var(--g-line-gold, var(--g-line-rune)); }
+    .sdq-load[data-mission="true"] .sdq-load__btn { max-width: 100%; box-sizing: border-box; align-items: center; flex-wrap: wrap; column-gap: 8px; row-gap: 0; white-space: normal; text-align: left; border-color: var(--g-line-gold); }
     .sdq-load__life { flex-basis: 100%; display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; font: 600 12px var(--g-font-mono); color: var(--g-ash); font-variant-numeric: tabular-nums; }
     .sdq-load__bar { position: relative; flex: 1 1 auto; min-width: 72px; height: 8px; border-radius: 999px; background: var(--g-stone); box-shadow: inset 0 0 0 1px var(--g-line-rune); overflow: hidden; }
     .sdq-load__fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: var(--g-warn); transition: width 400ms ease-out, background-color 400ms; }

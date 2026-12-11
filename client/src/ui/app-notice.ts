@@ -20,7 +20,7 @@ function ensureStyles(): void {
       padding: 12px 16px;
       border-radius: var(--sdq-radius-sm, 6px);
       background: var(--sdq-bg-elevated);
-      border: 1px solid var(--sdq-border, rgba(255,255,255,0.12));
+      border: 1px solid var(--sdq-border);
       color: var(--sdq-text);
       font: 500 13px var(--sdq-font, system-ui, sans-serif);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);

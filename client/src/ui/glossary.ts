@@ -92,11 +92,11 @@ function injectGlossaryPanelStyles(root: HTMLElement): void {
       display: flex;
       flex-direction: column;
       border-radius: var(--sdq-radius-lg);
-      border: 1px solid rgba(196, 147, 234, 0.35);
+      border: 1px solid color-mix(in srgb, var(--g-arcane) 35%, transparent);
       background: var(--sdq-bg-elevated);
       color: var(--sdq-text);
       font-family: var(--sdq-font);
-      box-shadow: 0 16px 40px rgba(6, 5, 9, 0.55);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
     }
     .sdq-glossary-panel[hidden] {
       display: none;
@@ -131,7 +131,7 @@ function injectGlossaryPanelStyles(root: HTMLElement): void {
     }
     .sdq-glossary-panel__close:hover {
       color: var(--sdq-text);
-      background: rgba(58, 46, 78, 0.6);
+      background: color-mix(in srgb, var(--g-line-iron) 60%, transparent);
     }
     .sdq-glossary-panel__body {
       overflow-y: auto;
@@ -301,13 +301,13 @@ function injectGlossaryStyles(root: HTMLElement): void {
       width: min(280px, calc(100vw - 24px));
       padding: 12px 14px;
       border-radius: var(--sdq-radius);
-      border: 1px solid rgba(196, 147, 234, 0.35);
+      border: 1px solid color-mix(in srgb, var(--g-arcane) 35%, transparent);
       background: var(--sdq-bg-elevated);
       color: var(--sdq-text);
       font-family: var(--sdq-font);
       font-size: 12px;
       line-height: 1.45;
-      box-shadow: 0 10px 30px rgba(6, 5, 9, 0.45);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
       pointer-events: none;
     }
     .sdq-component-tooltip__name {
@@ -334,7 +334,7 @@ function injectGlossaryStyles(root: HTMLElement): void {
     .sdq-component-tooltip__rarity[data-rarity="rare"] { color: var(--g-rare); }
     .sdq-component-tooltip__rarity[data-rarity="unique"] { color: var(--g-unique); }
     .sdq-palette__item--tooltip-active {
-      border-color: rgba(196, 147, 234, 0.55);
+      border-color: color-mix(in srgb, var(--g-arcane) 55%, transparent);
       background: var(--sdq-bg-elevated);
     }
   `;

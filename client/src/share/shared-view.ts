@@ -45,7 +45,7 @@ function ensureStyles(): void {
       width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
       display: flex; flex-direction: column; gap: var(--g-s3, 12px);
       padding: var(--g-s4, 16px); border-radius: var(--g-r-panel, 4px);
-      background: var(--g-crypt); border: 1px solid var(--g-line-gold); border-left: 3px solid var(--g-parchment, #ede8f1);
+      background: var(--g-crypt); border: 1px solid var(--g-line-gold); border-left: 3px solid var(--g-parchment);
       color: var(--g-bone); font: 500 15px/1.45 var(--g-font-body); box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
     }
     .sg-note-reader__head { display: flex; align-items: center; gap: var(--g-s2, 8px); }
@@ -62,7 +62,7 @@ function ensureStyles(): void {
     @media (max-width: 899px), (max-height: 499px) {
       .sg-note-reader {
         top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 44dvh;
-        border-radius: var(--g-r-panel, 4px) var(--g-r-panel, 4px) 0 0; border-left-width: 1px; border-top: 3px solid var(--g-parchment, #ede8f1);
+        border-radius: var(--g-r-panel, 4px) var(--g-r-panel, 4px) 0 0; border-left-width: 1px; border-top: 3px solid var(--g-parchment);
         padding: var(--g-s3, 12px) var(--g-s4, 16px) calc(var(--g-s3, 12px) + env(safe-area-inset-bottom, 0px));
       }
     }

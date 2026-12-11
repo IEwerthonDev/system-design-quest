@@ -81,7 +81,7 @@ function injectSubmitStyles(root: HTMLElement): void {
       cursor: pointer;
     }
     .sdq-submit-bar__button:hover:not(:disabled) {
-      background: rgba(106, 47, 201, 0.95);
+      background: var(--g-arcane-fill);
     }
     .sdq-submit-bar__button:disabled {
       opacity: 0.6;
@@ -90,7 +90,7 @@ function injectSubmitStyles(root: HTMLElement): void {
     .sdq-submit-confirm {
       position: fixed; inset: 0; z-index: 40; display: grid; place-items: center;
       padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-      background: var(--sdq-bg-overlay, rgba(6, 5, 9, 0.8));
+      background: var(--sdq-bg-overlay);
     }
     .sdq-submit-confirm[hidden] { display: none; }
     .sdq-submit-confirm__card {
@@ -111,8 +111,8 @@ function injectSubmitStyles(root: HTMLElement): void {
       max-width: 320px;
       text-align: center;
       color: var(--sdq-danger);
-      background: rgba(127, 29, 29, 0.85);
-      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: var(--g-hot-night);
+      border: 1px solid color-mix(in srgb, var(--g-hot) 45%, transparent);
       border-radius: var(--sdq-radius-sm);
       padding: 8px 12px;
       font: 13px var(--sdq-font);

@@ -42,7 +42,7 @@ function injectStyles(): void {
       max-height: min(70vh, 100%);
       overflow-y: auto;
       background: var(--sdq-bg-elevated);
-      border: 1px solid rgba(164, 156, 178,0.35);
+      border: 1px solid color-mix(in srgb, var(--g-ash) 35%, transparent);
       border-radius: var(--sdq-radius);
       color: var(--sdq-text);
       font-family: ui-monospace, Menlo, monospace;
@@ -77,7 +77,7 @@ function injectStyles(): void {
     }
     .sdq-connection-intent__option {
       display: block; width: 100%; text-align: left;
-      background: rgba(0,0,0,0.25); border: 1px solid rgba(164, 156, 178,0.25);
+      background: color-mix(in srgb, var(--g-abyss) 25%, transparent); border: 1px solid color-mix(in srgb, var(--g-ash) 25%, transparent);
       color: inherit; font: inherit; border-radius: var(--sdq-radius-sm); padding: 10px 12px;
       margin-bottom: 8px; cursor: pointer;
     }
@@ -99,8 +99,8 @@ function injectStyles(): void {
     }
     .sdq-connection-intent__switch .sdq-connection-intent__option-desc { grid-column: 1 / -1; }
     .sdq-connection-intent__switch-state { font-weight: 700; color: var(--sdq-text-muted); }
-    .sdq-connection-intent__switch[aria-checked="true"] { border-color: var(--g-ok, #4fd69c); }
-    .sdq-connection-intent__switch[aria-checked="true"] .sdq-connection-intent__switch-state { color: var(--g-ok, #4fd69c); }
+    .sdq-connection-intent__switch[aria-checked="true"] { border-color: var(--g-ok); }
+    .sdq-connection-intent__switch[aria-checked="true"] .sdq-connection-intent__switch-state { color: var(--g-ok); }
     .sdq-connection-intent__delete {
       display: block; width: 100%; margin-top: 10px; min-height: 44px;
       background: transparent; border: 1px solid var(--sdq-danger);

@@ -39,7 +39,7 @@ function injectStyles(): void {
       position: fixed;
       inset: 0;
       z-index: 21;
-      background: rgba(6, 5, 9, 0.45);
+      background: color-mix(in srgb, var(--g-abyss) 45%, transparent);
     }
     .sdq-live-metrics-backdrop.is-open { display: block; }
     .sdq-live-metrics-fab {
@@ -58,7 +58,7 @@ function injectStyles(): void {
       justify-content: center;
       padding: 10px 14px;
       border-radius: var(--sdq-radius, 10px);
-      border: 1px solid var(--sdq-accent-border, rgba(196, 147, 234,0.35));
+      border: 1px solid var(--sdq-accent-border);
       background: var(--sdq-bg-elevated);
       color: var(--sdq-accent);
       font: 600 12px var(--sdq-font);
@@ -151,7 +151,7 @@ function injectStyles(): void {
       padding: 8px;
       border-radius: 8px;
       border: 1px solid var(--sdq-border);
-      background: rgba(196, 147, 234, 0.08);
+      background: color-mix(in srgb, var(--g-arcane) 8%, transparent);
       line-height: 1.4;
     }
     @media (max-width: 768px) {

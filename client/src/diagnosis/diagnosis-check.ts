@@ -57,7 +57,7 @@ function injectStyles(): void {
     .sdq-diag__result[hidden] { display: none; }
     .sdq-diag__result strong { display: inline-flex; gap: 6px; align-items: center; }
     .sdq-diag__result strong .sdq-icon { width: 16px; height: 16px; }
-    .sdq-diag[data-state="fixed"] .sdq-diag__result strong { color: var(--g-ok, #8fd19e); }
+    .sdq-diag[data-state="fixed"] .sdq-diag__result strong { color: var(--g-ok); }
     .sdq-diag[data-state="broken"] .sdq-diag__result strong { color: var(--g-hot); }
     .sdq-diag__result ul { margin: 0; padding-left: 18px; color: var(--g-ash); }
     @media ${MQ.portrait} {
