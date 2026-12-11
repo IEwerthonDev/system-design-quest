@@ -962,7 +962,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       const rt = result.runtime[id];
       const node = byId.get(id);
       const source = node ? isTrafficSource(node.type) : false;
-      const offered = rt ? rt.servedRps + rt.droppedRps : 0;
+      const offered = rt ? rt.servedRps + rt.droppedRps + (rt.waitingRps ?? 0) : 0;
       const refused = rt && offered > 0 ? rt.droppedRps / offered : 0;
       const failing = errorRate[id] ?? 0;
       card.setPressure(

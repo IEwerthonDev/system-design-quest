@@ -39,6 +39,8 @@ export interface NodeRuntime {
   droppedRps: number;
   capacityRps: number;
   queueLagSeconds: number;
+  /** Requests per second held in a waiting room (rate limiter in wait mode): neither served nor refused. */
+  waitingRps?: number;
 }
 
 export interface SimulationEvaluation {
@@ -491,6 +493,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
       droppedRps: Math.round(flow.droppedRps),
       capacityRps: Number.isFinite(flow.capacityRps) ? Math.round(flow.capacityRps) : -1,
       queueLagSeconds: round1((flow.backlogGrowthRps * BACKLOG_WINDOW_SECONDS) / drain),
+      ...(waitsAtLimit(node) !== null && flow.backlogGrowthRps > 0 ? { waitingRps: Math.round(flow.backlogGrowthRps) } : {}),
     };
     if (
       level === 'hot' &&

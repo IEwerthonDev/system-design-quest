@@ -27,6 +27,7 @@ describe('Rate Limiter global com o excesso esperando na fila (sala de espera)',
     expect(ev.runtime.rl!.queueLagSeconds).toBeGreaterThan(0);
     expect(ev.runtime.rl!.droppedRps).toBe(0);
     expect(ev.runtime.rl!.servedRps).toBe(2500);
+    expect(ev.runtime.rl!.waitingRps).toBe(2500);
     expect(ev.reasons.rl).toContain('espera');
   });
 
