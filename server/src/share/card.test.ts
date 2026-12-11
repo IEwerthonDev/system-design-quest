@@ -1,17 +1,36 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SANDBOX_PROBLEM_ID, type ArchitectureGraph, type SharedDesign } from '@sdq/shared';
+import { computeShareVerdict, RUNES_V2, SANDBOX_PROBLEM_ID, type ArchitectureGraph, type SharedDesign, type ShareVerdict } from '@sdq/shared';
 import { CARD_ASSETS } from './card-assets';
-import { CARD_HEIGHT, CARD_WIDTH, layoutShareCard, shareDescription, type ShareCardLayout } from './card-layout';
+import {
+  CARD_COLORS,
+  CARD_HEIGHT,
+  CARD_MIN_FONT,
+  CARD_WIDTH,
+  CARD_ZONES,
+  GLYPH_MIN,
+  layoutShareCard,
+  MAX_GLYPHS,
+  sealInnerWidth,
+  shareDescription,
+  textBox,
+  TITLE_MAX_LINES,
+  type Box,
+  type ShareCardLayout,
+} from './card-layout';
 import { measureRenderedBox, renderCardPng } from './card-png';
 import { renderCardSvg } from './card-svg';
 import { fitText, measureText, sanitizeForFont } from './text-measure';
 
-const HOST = 'systems-grimoire.vercel.app';
+const AT = new Date('2026-12-10T00:00:00.000Z');
+const fixture = (name: string): SharedDesign => JSON.parse(readFileSync(path.join(__dirname, 'fixtures', name), 'utf8')) as SharedDesign;
+const poeGraph = JSON.parse(readFileSync(path.join(__dirname, '../../../libs/shared/src/share/fixtures/poe2-1.0.json'), 'utf8')) as ArchitectureGraph;
 
 function chain(n: number, label = (i: number) => `Serviço ${i}`): ArchitectureGraph {
   const nodes = Array.from({ length: n }, (_, i) => ({
     id: `n${i}`,
-    type: i === 0 ? ('client_web' as const) : ('app_server' as const),
+    type: i === 0 ? ('client_web' as const) : i % 3 === 0 ? ('cache_redis' as const) : ('app_server' as const),
     label: label(i),
     position: { x: (i % 20) * 260, y: Math.floor(i / 20) * 180 },
   }));
@@ -19,7 +38,11 @@ function chain(n: number, label = (i: number) => `Serviço ${i}`): ArchitectureG
   return { nodes, edges };
 }
 
+const approved = fixture('encurtador-aprovado.json');
+const cacheFail = fixture('encurtador-cache-caiu.json');
+const poe: SharedDesign = { v: 1, problemId: SANDBOX_PROBLEM_ID, title: 'PoE 2 no 1.0: system design não oficial', graph: poeGraph };
 const small: SharedDesign = { v: 1, problemId: 'url-shortener', graph: chain(3), title: 'Encurtador com cache na borda' };
+const big: SharedDesign = { v: 1, problemId: SANDBOX_PROBLEM_ID, graph: chain(60), title: 'Sessenta peças' };
 const huge: SharedDesign = {
   v: 1,
   problemId: SANDBOX_PROBLEM_ID,
@@ -27,102 +50,253 @@ const huge: SharedDesign = {
   graph: chain(200, (i) => `WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW ${i} 🚀`),
   title: 'W'.repeat(80),
 };
+const empty: SharedDesign = { v: 1, problemId: 'url-shortener', graph: { nodes: [], edges: [] } };
+const verdictOf = (d: SharedDesign): ShareVerdict | null => computeShareVerdict(d.problemId, d.graph, AT);
 
-function insideFrame(layout: ShareCardLayout): void {
-  for (const n of layout.nodes) {
-    expect(n.x).toBeGreaterThanOrEqual(layout.drawing.x - 0.01);
-    expect(n.y).toBeGreaterThanOrEqual(layout.drawing.y - 0.01);
-    expect(n.x + n.w).toBeLessThanOrEqual(layout.drawing.x + layout.drawing.w + 0.01);
-    expect(n.y + n.h).toBeLessThanOrEqual(layout.drawing.y + layout.drawing.h + 0.01);
-  }
-  for (const t of layout.texts) {
-    const left = t.anchor === 'end' ? t.x - t.width : t.x;
-    expect(left).toBeGreaterThanOrEqual(40);
-    expect(left + t.width).toBeLessThanOrEqual(CARD_WIDTH - 40);
-    expect(t.y - t.size).toBeGreaterThanOrEqual(20);
-    expect(t.y + t.size * 0.3).toBeLessThanOrEqual(CARD_HEIGHT - 20);
-  }
+/** Todos os casos com o veredito real (o mesmo `computeShareVerdict` do POST, AD-135). */
+const CASES: Array<[string, ShareCardLayout]> = [
+  ['aprovado', layoutShareCard(approved, { verdict: verdictOf(approved) })],
+  ['aprovado EN', layoutShareCard({ ...approved, lang: 'en' }, { verdict: verdictOf(approved) })],
+  ['reprovado', layoutShareCard(cacheFail, { verdict: verdictOf(cacheFail) })],
+  ['laboratório', layoutShareCard(poe, { verdict: verdictOf(poe) })],
+  ['3 peças sem veredito', layoutShareCard(small)],
+  ['60 peças', layoutShareCard(big, { verdict: verdictOf(big) })],
+  ['200 peças e título enorme', layoutShareCard(huge, { verdict: verdictOf(huge) })],
+  ['vazio', layoutShareCard(empty, { verdict: verdictOf(empty) })],
+];
+
+const inside = (b: Box, zone: Box, slack = 0.5) =>
+  b.x >= zone.x - slack && b.y >= zone.y - slack && b.x + b.w <= zone.x + zone.w + slack && b.y + b.h <= zone.y + zone.h + slack;
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
 }
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+const PALETTE = new Set<string>(Object.values(CARD_COLORS).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v))));
 
-describe('prévia do link (layout)', () => {
-  it('puts every piece inside the drawing area and every text inside the frame', () => {
-    insideFrame(layoutShareCard(small, HOST));
-    insideFrame(layoutShareCard(huge, HOST));
-    insideFrame(layoutShareCard({ v: 1, problemId: 'url-shortener', graph: { nodes: [], edges: [] } }, HOST));
+describe('prévia do link v2: layout (AD-143)', () => {
+  it.each(CASES)('%s: texto ≥ 30 px, dentro do quadro e das zonas, faixa do domínio do X livre', (_, layout) => {
+    const frame: Box = { x: 24, y: 24, w: CARD_WIDTH - 48, h: CARD_HEIGHT - 48 };
+    for (const t of layout.texts) {
+      const box = textBox(t);
+      expect(t.size, t.text).toBeGreaterThanOrEqual(CARD_MIN_FONT);
+      expect(inside(box, frame), `${t.text} fora do quadro`).toBe(true);
+      expect(overlaps(box, CARD_ZONES.xDomain), `${t.text} na faixa do domínio`).toBe(false);
+      const zone = box.x < CARD_ZONES.constellation.x - 40 ? CARD_ZONES.left : { x: CARD_ZONES.constellation.x, y: CARD_ZONES.constellation.y, w: CARD_ZONES.constellation.w, h: CARD_ZONES.footer.y + CARD_ZONES.footer.h - CARD_ZONES.constellation.y };
+      expect(inside(box, zone), `${t.text} fora da zona`).toBe(true);
+    }
+    for (const g of layout.glyphs) {
+      const ring = g.r + (g.hot ? 9 : 2);
+      expect(inside({ x: g.cx - ring, y: g.cy - ring, w: ring * 2, h: ring * 2 }, layout.constellation)).toBe(true);
+    }
+    if (layout.seal) {
+      const s = layout.seal;
+      expect(inside({ x: s.cx - s.r * 0.866, y: s.cy - s.r, w: s.r * 1.732, h: s.r * 2 }, CARD_ZONES.left)).toBe(true);
+    }
+    const b = layout.brand;
+    expect(overlaps({ x: b.x, y: b.y, w: b.size, h: b.size }, CARD_ZONES.xDomain)).toBe(false);
   });
 
-  it('shows the title, the mission, one line per connection and the simulation numbers', () => {
-    const layout = layoutShareCard(small, HOST);
-    const texts = layout.texts.map((t) => t.text);
-    expect(texts[0]).toBe('Encurtador com cache na borda');
-    expect(texts).toContain('Carga');
-    expect(texts).toContain('Latência p95');
-    expect(texts.some((t) => t.endsWith('req/s'))).toBe(true);
-    expect(layout.nodes).toHaveLength(3);
-    expect(layout.edges).toHaveLength(2);
-    expect(layout.stats.loadRps).toBeGreaterThan(0);
+  it.each(CASES)('%s: contraste ≥ 4,5 entre cada texto e a cor da paleta atrás dele', (_, layout) => {
+    for (const t of layout.texts) {
+      expect(PALETTE.has(t.fill) && PALETTE.has(t.bg), t.text).toBe(true);
+      expect(contrast(t.fill, t.bg), `${t.text} ${t.fill} sobre ${t.bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('título em até 3 linhas no corpo 72–84; o do PoE 2 inteiro, o enorme cortado com reticências', () => {
+    for (const [, layout] of CASES) {
+      const title = layout.texts.filter((t) => t.font === 'display' && t.size >= 72);
+      expect(title.length).toBeGreaterThanOrEqual(1);
+      expect(title.length).toBeLessThanOrEqual(TITLE_MAX_LINES);
+      for (const t of title) expect(t.width).toBeLessThanOrEqual(CARD_ZONES.left.w);
+    }
+    const poeTitle = CASES[3]![1].texts.filter((t) => t.font === 'display' && t.size >= 72).map((t) => t.text);
+    expect(poeTitle.join(' ')).toBe('PoE 2 no 1.0: system design não oficial');
+    const short = layoutShareCard({ ...small, title: 'Cache na borda' }).texts[0]!;
+    expect(short.size).toBe(84);
+    const cut = CASES[6]![1].texts.filter((t) => t.font === 'display' && t.size >= 72);
+    expect(cut.at(-1)!.text.endsWith('…')).toBe(true);
+  });
+
+  it('mostra a missão e dois números grandes da simulação (vazão e p95), em PT e EN', () => {
+    const pt = CASES[0]![1];
+    const texts = pt.texts.map((t) => t.text);
+    expect(texts).toContain('Encurtador de links');
+    expect(texts).toContain('Aguenta');
+    expect(texts).toContain(`${pt.stats.p95LatencyMs} ms`);
+    expect(pt.texts.find((t) => t.text.endsWith('req/s'))!.size).toBe(44);
+    expect(CASES[1]![1].texts.map((t) => t.text)).toEqual(expect.arrayContaining(['URL shortener', 'Holds', 'p95']));
+    expect(CASES[3]![1].texts.map((t) => t.text)).toContain('Laboratório');
     expect(shareDescription(small)).toContain('3 peças · 2 conexões');
   });
+});
 
-  it('scales the thumbnail to fill the drawing area (≥ 80% of its width or height) and thickens strokes with it', () => {
-    const column: ArchitectureGraph = {
-      nodes: [0, 1, 2].map((i) => ({ id: `v${i}`, type: 'app_server' as const, label: `V${i}`, position: { x: 0, y: i * 180 } })),
-      edges: [],
-    };
-    const lonely: ArchitectureGraph = { nodes: [{ id: 'one', type: 'app_server', label: 'Só', position: { x: 40, y: 40 } }], edges: [] };
-    for (const graph of [small.graph, column, lonely, huge.graph]) {
-      const layout = layoutShareCard({ v: 1, problemId: SANDBOX_PROBLEM_ID, graph }, HOST);
-      const minX = Math.min(...layout.nodes.map((n) => n.x));
-      const minY = Math.min(...layout.nodes.map((n) => n.y));
-      const w = Math.max(...layout.nodes.map((n) => n.x + n.w)) - minX;
-      const h = Math.max(...layout.nodes.map((n) => n.y + n.h)) - minY;
-      expect(w >= layout.drawing.w * 0.8 || h >= layout.drawing.h * 0.8).toBe(true);
+describe('selo do juiz na prévia (AD-135 + AD-143)', () => {
+  const words = (l: ShareCardLayout) => l.texts.map((t) => t.text);
+
+  it('aprovado com selo: hexágono verde, a nota real, "Aprovado" e "com selo" (EN: Passed, sealed)', () => {
+    const v = verdictOf(approved)!;
+    expect(v).toMatchObject({ kind: 'mission', status: 'PASS', seal: true });
+    const [pt, en] = [CASES[0]![1], CASES[1]![1]];
+    expect(pt.seal).toMatchObject({ tone: 'pass', color: CARD_COLORS.ok, sealed: true });
+    expect(words(pt)).toEqual(expect.arrayContaining([String(v.score), 'Aprovado', 'com selo']));
+    expect(words(en)).toEqual(expect.arrayContaining([String(v.score), 'Passed', 'sealed']));
+    const score = pt.texts.find((t) => t.text === String(v.score))!;
+    expect(score.font).toBe('mono');
+    expect(score.width).toBeLessThanOrEqual(sealInnerWidth(pt.seal!.r));
+  });
+
+  it('reprovado: hexágono vermelho com a nota, "Reprovado" (EN: Failed), e a peça do achado ganha anel vermelho', () => {
+    const v = verdictOf(cacheFail)!;
+    expect(v.status).toBe('FAIL');
+    const pt = CASES[2]![1];
+    expect(pt.seal).toMatchObject({ tone: 'fail', color: CARD_COLORS.hot, sealed: false });
+    expect(words(pt)).toEqual(expect.arrayContaining([String(v.score), 'Reprovado', 'nota do juiz']));
+    expect(words(layoutShareCard({ ...cacheFail, lang: 'en' }, { verdict: v }))).toEqual(expect.arrayContaining(['Failed', "judge's score"]));
+    const cited = new Set(v.findings.flatMap((f) => f.nodeIds));
+    expect(cited.size).toBeGreaterThan(0);
+    for (const g of pt.glyphs) expect(g.hot).toBe(cited.has(g.id));
+  });
+
+  it('Laboratório: sem nota, "N graves · M avisos" com os totais do veredito (EN: serious · warnings)', () => {
+    const v = verdictOf(poe)!;
+    expect(v.kind).toBe('lab');
+    const pt = CASES[3]![1];
+    expect(pt.seal!.iconInside).toBe(true);
+    const line = (l: ShareCardLayout) => l.texts.filter((t) => t.y === l.texts.find((x) => x.text === String(v.blockers) && x.font === 'mono')!.y).map((t) => t.text).join(' ');
+    expect(line(pt)).toBe(`${v.blockers} ${v.blockers === 1 ? 'grave' : 'graves'} · ${v.majors} ${v.majors === 1 ? 'aviso' : 'avisos'}`);
+    expect(words(pt)).toContain('diagnóstico do juiz');
+    expect(pt.texts.some((t) => /^\d+$/.test(t.text) && t.size >= 56)).toBe(false);
+    const en = layoutShareCard({ ...poe, lang: 'en' }, { verdict: v });
+    expect(line(en)).toBe(`${v.blockers} serious · ${v.majors} ${v.majors === 1 ? 'warning' : 'warnings'}`);
+    expect(words(en)).toContain("judge's diagnosis");
+  });
+
+  it('sem veredito (problema que não existe mais) não desenha selo nem número inventado', () => {
+    const layout = layoutShareCard({ ...small, problemId: 'missao-que-sumiu' }, { verdict: null });
+    expect(layout.seal).toBeNull();
+    expect(words(layout).some((t) => /Aprovado|Reprovado|Parcial|graves/.test(t))).toBe(false);
+  });
+});
+
+describe('constelação de runas', () => {
+  it('cada peça é um glifo de 40–56 px com a runa v2 do tipo, traço na cor da raridade', () => {
+    const layout = CASES[0]![1];
+    expect(layout.glyphs).toHaveLength(approved.graph.nodes.length);
+    for (const g of layout.glyphs) {
+      expect(g.r * 2).toBeGreaterThanOrEqual(40);
+      expect(g.r * 2).toBeLessThanOrEqual(56);
+      expect(RUNES_V2[g.rune]).toBeTruthy();
     }
-    const svg = renderCardSvg(layoutShareCard(small, HOST));
-    const width = Number(/<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+" rx="[\d.]+" fill="#1a1522" stroke="#[0-9a-f]+" stroke-width="([\d.]+)"/.exec(svg)?.[1]);
-    expect(width).toBeGreaterThanOrEqual(3);
+    const cache = layout.glyphs.find((g) => approved.graph.nodes.find((n) => n.id === g.id)!.type === 'cache_redis')!;
+    expect(cache.rune).toBe('rune-cache_redis');
+    const svg = renderCardSvg(layout);
+    const d = /d="([^"]+)"/.exec(RUNES_V2['rune-cache_redis']!)![1]!;
+    expect(svg).toContain(d);
+    expect(svg).not.toContain('var(--rune-node');
   });
 
-  it('counts the canvas notes on the subtitle line when there are any', () => {
-    const note = (i: number) => ({ id: `n${i}`, anchor: { kind: 'free' as const }, text: `nota ${i}` });
-    expect(layoutShareCard({ ...small, notes: Array.from({ length: 12 }, (_, i) => note(i)) }, HOST).texts[1]!.text).toContain('· 12 notas');
-    expect(layoutShareCard({ ...small, lang: 'en', notes: [note(1)] }, HOST).texts[1]!.text).toContain('· 1 note');
-    expect(layoutShareCard(small, HOST).texts[1]!.text).not.toContain('nota');
+  it('desenho grande (60 e 200 peças): no máximo 36 glifos, sem encostar, e o "+N" conta o resto', () => {
+    for (const [layout, n] of [
+      [CASES[5]![1], 60],
+      [CASES[6]![1], 200],
+    ] as const) {
+      expect(layout.glyphs.length).toBeLessThanOrEqual(MAX_GLYPHS);
+      expect(layout.glyphs.length + layout.hidden).toBe(n);
+      for (const a of layout.glyphs) {
+        expect(a.r * 2).toBeGreaterThanOrEqual(GLYPH_MIN);
+        for (const b of layout.glyphs) if (a !== b) expect(Math.hypot(a.cx - b.cx, a.cy - b.cy)).toBeGreaterThanOrEqual(a.r * 2 * 1.2);
+      }
+      if (layout.hidden > 0) expect(layout.texts.map((t) => t.text)).toContain(`+${layout.hidden}`);
+    }
   });
 
+  it('um único brilho (blur ≤ 8 com merge) na caixa da constelação, curvas com gradiente ametista → raridade', () => {
+    const svg = renderCardSvg(CASES[3]![1]);
+    expect(svg.match(/<filter /g)).toHaveLength(1);
+    const blur = Number(/feGaussianBlur[^>]*stdDeviation="([\d.]+)"/.exec(svg)![1]);
+    expect(blur).toBeLessThanOrEqual(8);
+    expect(svg).toContain('<feMerge>');
+    const [, fx, fy, fw, fh] = /<filter id="glow" filterUnits="userSpaceOnUse" x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"/.exec(svg)!.map(Number);
+    expect(fw! * fh!).toBeLessThan(CARD_WIDTH * CARD_HEIGHT * 0.45);
+    expect(fx).toBeGreaterThan(CARD_ZONES.left.x + CARD_ZONES.left.w);
+    expect(fy).toBeGreaterThanOrEqual(0);
+    const links = CASES[3]![1].links;
+    expect(links.length).toBeGreaterThan(0);
+    expect(svg.match(/<linearGradient /g)).toHaveLength(links.length);
+    expect(svg).toContain(`stop-color="${CARD_COLORS.arcane}"`);
+    expect(links.every((l) => l.d.includes('C'))).toBe(true);
+  });
+
+  it('o céu de estrelas sai do desenho: o mesmo desenho dá o mesmo céu, outro desenho dá outro', () => {
+    expect(layoutShareCard(poe).stars).toEqual(layoutShareCard(structuredClone(poe)).stars);
+    expect(layoutShareCard(poe).stars).not.toEqual(layoutShareCard(small).stars);
+    for (const s of layoutShareCard(poe).stars) expect(s.x).toBeGreaterThan(CARD_ZONES.left.x + CARD_ZONES.left.w);
+  });
+
+  it('desenho vazio avisa no lugar da constelação', () => {
+    const layout = CASES[7]![1];
+    expect(layout.glyphs).toHaveLength(0);
+    expect(layout.texts.map((t) => t.text)).toContain('Desenho vazio');
+  });
+});
+
+describe('texto e marca', () => {
   it('cuts long text with an ellipsis and swaps glyphs the fonts lack', () => {
     expect(sanitizeForFont('ok 🚀 漢', 'body')).toBe('ok ? ?');
     const cut = fitText('W'.repeat(80), 'display', 60, 400);
     expect(cut.endsWith('…')).toBe(true);
     expect(measureText(cut, 'display', 60)).toBeLessThanOrEqual(400);
-    expect(layoutShareCard(huge, HOST).texts[0]!.text.endsWith('…')).toBe(true);
   });
 
-  it('is deterministic: same design, same SVG', () => {
-    expect(renderCardSvg(layoutShareCard(small, HOST))).toBe(renderCardSvg(layoutShareCard(small, HOST)));
-    expect(renderCardSvg(layoutShareCard({ ...small, title: '<script>&' }, HOST))).toContain('&lt;script&gt;&amp;');
+  it('assina com "Systems Grimoire" em Grenze ≥ 30 px e a espiral da marca, sem o host', () => {
+    const layout = CASES[0]![1];
+    const mark = layout.texts.find((t) => t.text === 'Systems Grimoire')!;
+    expect(mark.font).toBe('display');
+    expect(mark.size).toBeGreaterThanOrEqual(30);
+    expect(layout.texts.some((t) => t.text.includes('vercel.app'))).toBe(false);
+    expect(renderCardSvg(layout)).toContain('M12 12a1 1 0 0 1 1 1 2 2 0 0 1-2 2 3 3 0 0 1-3-3 5 5 0 0 1 5-5 8 8 0 0 1 8 8');
+  });
+
+  it('escapa o título no SVG', () => {
+    expect(renderCardSvg(layoutShareCard({ ...small, title: '<script>&' }))).toContain('&lt;script&gt;&amp;');
   });
 });
 
 describe('prévia do link (PNG)', () => {
-  it('renders a 1200×630 PNG', async () => {
-    const png = await renderCardPng(renderCardSvg(layoutShareCard(small, HOST)), CARD_ASSETS);
+  it('renders a 1200×630 PNG, byte a byte igual duas vezes', async () => {
+    const svg = renderCardSvg(CASES[3]![1]);
+    const png = await renderCardPng(svg, CARD_ASSETS);
     expect(Array.from(png.slice(0, 8))).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
     expect(view.getUint32(16)).toBe(CARD_WIDTH);
     expect(view.getUint32(20)).toBe(CARD_HEIGHT);
-    expect(png.byteLength).toBeGreaterThan(10_000);
     expect(png.byteLength).toBeLessThan(1_000_000);
+    const again = await renderCardPng(renderCardSvg(layoutShareCard(poe, { verdict: verdictOf(poe) })), CARD_ASSETS);
+    expect(Buffer.compare(Buffer.from(png), Buffer.from(again))).toBe(0);
+  });
+
+  it('desenho de 60 peças: layout + SVG + PNG abaixo de 400 ms (wasm já aquecido)', async () => {
+    await renderCardPng(renderCardSvg(CASES[4]![1]), CARD_ASSETS);
+    const t0 = performance.now();
+    await renderCardPng(renderCardSvg(layoutShareCard(big, { verdict: verdictOf(big) })), CARD_ASSETS);
+    expect(performance.now() - t0).toBeLessThan(400);
   });
 
   it('draws the text with the embedded fonts and keeps it inside the frame', async () => {
-    for (const design of [small, huge]) {
-      const box = await measureRenderedBox(renderCardSvg(layoutShareCard(design, HOST), { textOnly: true }), CARD_ASSETS);
+    for (const [, layout] of [CASES[0]!, CASES[6]!]) {
+      const box = await measureRenderedBox(renderCardSvg(layout, { textOnly: true }), CARD_ASSETS);
       expect(box).not.toBeNull();
-      expect(box!.x).toBeGreaterThanOrEqual(20);
-      expect(box!.y).toBeGreaterThanOrEqual(20);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(CARD_WIDTH - 20);
-      expect(box!.y + box!.height).toBeLessThanOrEqual(CARD_HEIGHT - 20);
+      expect(box!.x).toBeGreaterThanOrEqual(24);
+      expect(box!.y).toBeGreaterThanOrEqual(24);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(CARD_WIDTH - 24);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(CARD_HEIGHT - 24);
       expect(box!.width).toBeGreaterThan(600);
     }
   });

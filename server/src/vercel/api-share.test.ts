@@ -4,6 +4,10 @@ import { createRateLimiter } from '../platform/rate-limit';
 import { SHARE_PUBLISHES_PER_DAY } from '../platform/policies';
 import { InMemoryShareStore, KvShareStore, type ShareKvClient } from '../share/store';
 import { computeShareVerdict, parseSharePublish, SANDBOX_PROBLEM_ID, SHARE_PUBLISH_MAX_BYTES } from '@sdq/shared';
+import { CARD_ASSETS } from '../share/card-assets';
+import { layoutShareCard } from '../share/card-layout';
+import { renderCardPng } from '../share/card-png';
+import { renderCardSvg } from '../share/card-svg';
 import { createShareRoute } from './api-share';
 
 interface FakeRes {
@@ -170,6 +174,17 @@ describe('api/share', () => {
     expect(png.subarray(1, 4).toString()).toBe('PNG');
     expect(png.readUInt32BE(16)).toBe(1200);
     expect(png.readUInt32BE(20)).toBe(630);
+  });
+
+  it('a prévia desenha o veredito gravado no link (AD-135), não um calculado na hora', async () => {
+    const { route, store } = setup();
+    const { slug } = (await call(route, { method: 'POST', body: design })).body as { slug: string };
+    const record = (await store.get(slug))!;
+    const expected = await renderCardPng(renderCardSvg(layoutShareCard(record.design, { verdict: record.verdict })), CARD_ASSETS);
+    const withoutVerdict = await renderCardPng(renderCardSvg(layoutShareCard(record.design)), CARD_ASSETS);
+    const img = (await call(route, { method: 'GET', query: { slug, view: 'image' } })).body as Buffer;
+    expect(Buffer.compare(img, Buffer.from(expected))).toBe(0);
+    expect(Buffer.compare(img, Buffer.from(withoutVerdict))).not.toBe(0);
   });
 
   it('without KV answers 503, not a crash', async () => {

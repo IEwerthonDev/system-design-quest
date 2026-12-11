@@ -136,9 +136,8 @@ export async function handleShareRequest(req: ShareRequest, deps: ShareDeps): Pr
     return { status: 200, kind: 'html', headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': IMMUTABLE }, body: renderSharePage(design, slug!, origin) };
   }
   if (view === 'image') {
-    if (!design) return json(404, { error: 'Not found', message: 'No design with this slug' });
-    const host = origin.replace(/^https?:\/\//, '');
-    const png = await renderCardPng(renderCardSvg(layoutShareCard(design, host)), deps.assets());
+    if (!record || !design) return json(404, { error: 'Not found', message: 'No design with this slug' });
+    const png = await renderCardPng(renderCardSvg(layoutShareCard(design, { verdict: verdictOf(record) })), deps.assets());
     return { status: 200, kind: 'png', headers: { 'Content-Type': 'image/png', 'Cache-Control': IMMUTABLE }, body: png };
   }
   if (!record || !design) return json(404, { error: 'Not found', message: 'No design with this slug' });

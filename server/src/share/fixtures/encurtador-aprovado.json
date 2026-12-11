@@ -1,0 +1,109 @@
+{
+ "v": 1,
+ "problemId": "url-shortener",
+ "title": "O simples que resolve: 5 peças, 12.800 RPS",
+ "graph": {
+  "nodes": [
+   {
+    "id": "client",
+    "type": "client_web",
+    "label": "Usuários",
+    "replicas": 1,
+    "position": {
+     "x": 0,
+     "y": 200
+    }
+   },
+   {
+    "id": "lb",
+    "type": "load_balancer",
+    "label": "Balanceador",
+    "replicas": 2,
+    "position": {
+     "x": 300,
+     "y": 200
+    }
+   },
+   {
+    "id": "app",
+    "type": "app_server",
+    "label": "Serviço de links",
+    "replicas": 9,
+    "position": {
+     "x": 600,
+     "y": 200
+    }
+   },
+   {
+    "id": "cache",
+    "type": "cache_redis",
+    "label": "Cache (link → URL)",
+    "replicas": 2,
+    "position": {
+     "x": 900,
+     "y": 0
+    },
+    "config": {
+     "kind": "cache",
+     "hitRate": 85.6,
+     "eviction": "lru",
+     "maxMemoryGb": 8,
+     "ttlSeconds": 3600
+    }
+   },
+   {
+    "id": "db",
+    "type": "sql_db",
+    "label": "Banco (2 shards)",
+    "replicas": 1,
+    "position": {
+     "x": 900,
+     "y": 400
+    },
+    "config": {
+     "kind": "sql_db",
+     "shardCount": 2,
+     "partitioningStrategy": "hash",
+     "keySkew": 0,
+     "accessPattern": "read_write",
+     "topologyRole": "primary",
+     "replicationFactor": 3,
+     "consistency": "strong"
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "client-lb",
+    "from": "client",
+    "to": "lb",
+    "direction": "forward"
+   },
+   {
+    "id": "lb-app",
+    "from": "lb",
+    "to": "app",
+    "direction": "forward"
+   },
+   {
+    "id": "app-cache",
+    "from": "app",
+    "to": "cache",
+    "direction": "forward"
+   },
+   {
+    "id": "app-db",
+    "from": "app",
+    "to": "db",
+    "direction": "forward"
+   }
+  ],
+  "simulation": {
+   "running": false,
+   "speed": 1,
+   "traffic": 1,
+   "readRatio": 91,
+   "rps": 12800
+  }
+ }
+}
