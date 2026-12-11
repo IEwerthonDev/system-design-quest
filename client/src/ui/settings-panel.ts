@@ -147,11 +147,12 @@ function injectSettingsStyles(): void {
       min-height: 36px; padding: 4px 8px; border-radius: var(--sdq-radius-sm); border: 1px solid var(--sdq-border-strong);
       background: var(--sdq-bg-elevated); color: var(--sdq-text); font: 500 14px var(--sdq-font); min-width: 0;
     }
-    @media (max-width: 768px) {
-      .sdq-settings-panel__row select, .sdq-settings-system select, .sdq-settings-palette__search, .sdq-settings-palette__surprise { min-height: 44px; }
-      .sdq-settings-panel__row { min-height: 44px; }
-      .sdq-settings-panel__row input[type="checkbox"] { width: 24px; height: 24px; }
-      .sdq-settings-panel__row select { max-width: 52%; }
+    @media (max-width: 768px), (pointer: coarse) {
+      .sdq-settings-panel .sdq-settings-panel__row select, .sdq-settings-panel .sdq-settings-system select,
+      .sdq-settings-panel .sdq-settings-palette__search, .sdq-settings-panel .sdq-settings-palette__surprise { min-height: 44px; }
+      .sdq-settings-panel .sdq-settings-panel__row { min-height: 44px; }
+      .sdq-settings-panel .sdq-settings-panel__row input[type="checkbox"] { width: 24px; height: 24px; }
+      .sdq-settings-panel .sdq-settings-panel__row select { max-width: 52%; }
     }
     .sdq-palette-card {
       position: relative; display: grid; gap: 6px; padding: 6px; min-height: 44px; cursor: pointer;

@@ -716,6 +716,10 @@ function injectStyles(): void {
       border: 1px solid var(--g-line-rune);
       border-radius: var(--g-r-panel);
       box-shadow: var(--g-float);
+      /* com as Configurações abertas dentro, o menu cresce: rola por dentro e nunca passa do fim da tela */
+      max-height: calc(100dvh - var(--cv-top, 56px) - 12px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
     .sdq-cv-menu[hidden] { display: none; }
     .sdq-cv-menu > *,
