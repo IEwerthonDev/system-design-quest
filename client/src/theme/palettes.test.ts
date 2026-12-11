@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, CVD_KINDS, oklabDistance } from './color-math';
-import { HIGH_CONTRAST_PALETTE, PALETTE_IDS, PALETTES, paletteColors, paletteCss, type ColorToken } from './palettes';
+import { contrastRatio, CVD_KINDS, oklabDistance, oklchHue } from './color-math';
+import { PALETTE_GROUPS, PALETTE_IDS, PALETTES, paletteColors, paletteCss, type ColorToken } from './palettes';
 
 const SURFACES: ColorToken[] = ['crypt', 'stone', 'stone-hi'];
 /** Tudo que vira texto: corpo, legenda, link, nome de runa por raridade, destaque de tipo. */
@@ -50,6 +50,18 @@ describe.each(COMBOS)('paleta %s, estados daltônicos %s', (id, cvd) => {
     for (const [a, b] of PAIRS) expect(oklabDistance(c[a], c[b]), `${a}–${b}`).toBeGreaterThanOrEqual(15);
   });
 
+  /* Matiz OKLCH: o "ok" fica entre verde e azul, o aviso entre laranja e amarelo, o gargalo entre magenta e vermelho. */
+  it('ok, aviso e gargalo continuam lendo como bom, atenção e perigo', () => {
+    const ok = oklchHue(c.ok);
+    const warn = oklchHue(c.warn);
+    const hot = oklchHue(c.hot);
+    expect(ok, 'ok').toBeGreaterThanOrEqual(120);
+    expect(ok, 'ok').toBeLessThanOrEqual(265);
+    expect(warn, 'aviso').toBeGreaterThanOrEqual(45);
+    expect(warn, 'aviso').toBeLessThanOrEqual(100);
+    expect(hot >= 330 || hot <= 35, `gargalo ${hot.toFixed(0)}°`).toBe(true);
+  });
+
   it.runIf(cvd)('com estados daltônicos, ficam a ≥ 10 em protanopia, deuteranopia e tritanopia', () => {
     for (const kind of CVD_KINDS) for (const [a, b] of PAIRS) expect(oklabDistance(c[a], c[b], kind), `${kind} ${a}–${b}`).toBeGreaterThanOrEqual(10);
   });
@@ -61,14 +73,28 @@ describe('paletas (AD-144)', () => {
     expect({ ok: v.colors.ok, warn: v.colors.warn, hot: v.colors.hot }).toEqual(v.cvdStates);
   });
 
-  it('Obsidiana é alto contraste: texto ≥ 7:1 e borda ≥ 4,5:1', () => {
-    const c = PALETTES[HIGH_CONTRAST_PALETTE].colors;
-    for (const token of TEXT) for (const bg of SURFACES) expect(contrastRatio(c[token], c[bg])).toBeGreaterThanOrEqual(7);
+  it.each(['obsidian', 'ink'] as const)('%s é alto contraste: texto ≥ 7:1 e borda ≥ 4,5:1', (id) => {
+    const c = PALETTES[id].colors;
+    for (const token of TEXT) for (const bg of SURFACES) expect(contrastRatio(c[token], c[bg]), `${token} sobre ${bg}`).toBeGreaterThanOrEqual(7);
     for (const bg of SURFACES) expect(contrastRatio(c['line-rune'], c[bg])).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('Pergaminho é clara e as outras são escuras', () => {
-    expect(PALETTE_IDS.filter((id) => PALETTES[id].scheme === 'light')).toEqual(['parchment']);
+  it('pelo menos 14 paletas, com escuras e claras, e cada grupo do seletor tem paleta', () => {
+    expect(PALETTE_IDS.length).toBeGreaterThanOrEqual(14);
+    expect(new Set(PALETTE_IDS).size).toBe(PALETTE_IDS.length);
+    for (const id of PALETTE_IDS) expect(PALETTES[id].id).toBe(id);
+    const light = PALETTE_IDS.filter((id) => PALETTES[id].scheme === 'light');
+    expect(light.length).toBeGreaterThanOrEqual(4);
+    expect(PALETTE_IDS.length - light.length).toBeGreaterThanOrEqual(4);
+    for (const g of PALETTE_GROUPS) expect(PALETTE_IDS.some((id) => PALETTES[id].group === g), g).toBe(true);
+  });
+
+  it('o fundo de cada paleta é do esquema dela: escuro com luminância baixa, claro com alta', () => {
+    for (const id of PALETTE_IDS) {
+      const c = PALETTES[id].colors;
+      const lighter = contrastRatio(c.abyss, '#000000') > contrastRatio(c.abyss, '#ffffff');
+      expect(lighter, id).toBe(PALETTES[id].scheme === 'light');
+    }
   });
 
   it('palettes.css é exatamente o que palettes.ts gera (fonte única; rode npm run palettes:css)', () => {

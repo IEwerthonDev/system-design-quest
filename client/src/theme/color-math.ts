@@ -74,3 +74,9 @@ export function oklabDistance(a: string, b: string, kind: Cvd | null = null): nu
   const pb = oklab(simulate(linear(b), kind));
   return 100 * Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]);
 }
+
+/** Matiz OKLCH em graus (0–360), na visão típica. */
+export function oklchHue(hex: string): number {
+  const [, a, b] = oklab(linear(hex));
+  return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
+}

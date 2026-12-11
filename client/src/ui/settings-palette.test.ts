@@ -3,7 +3,7 @@ import { PALETTES_UI_EN, PALETTES_UI_PT_BR } from '../i18n/catalog-palettes';
 import { setLocale } from '../i18n/locale';
 import { loadPreferences, PREFERENCES_STORAGE_KEY } from '../storage/preferences';
 import { PALETTE_CHANGE_EVENT, setPalette } from '../theme/palette-preference';
-import { PALETTES } from '../theme/palettes';
+import { PALETTE_IDS, PALETTES } from '../theme/palettes';
 import { mountSettingsPanel } from './settings-panel';
 
 class MemoryStorage implements Storage {
@@ -59,11 +59,11 @@ describe('Configurações → Paleta (AD-144)', () => {
 
   const radios = (): HTMLInputElement[] => [...host.querySelectorAll<HTMLInputElement>('[data-testid="settings-palette"] input[type="radio"]')];
 
-  it('offers the four palettes as one keyboard radio group, Ametista checked when nothing was chosen', () => {
+  it('offers every palette as one keyboard radio group, Ametista checked when nothing was chosen', () => {
     mountSettingsPanel(host, { storage });
     const group = host.querySelector('[data-testid="settings-palette"]')!;
     expect(group.getAttribute('role')).toBe('radiogroup');
-    expect(radios().map((r) => r.value)).toEqual(['amethyst', 'parchment', 'obsidian', 'vigil']);
+    expect(radios().map((r) => r.value)).toEqual([...PALETTE_IDS]);
     expect(new Set(radios().map((r) => r.name)).size).toBe(1);
     expect(radios().find((r) => r.checked)?.value).toBe('amethyst');
     for (const r of radios()) expect(r.closest('label')?.textContent?.trim()).not.toBe('');

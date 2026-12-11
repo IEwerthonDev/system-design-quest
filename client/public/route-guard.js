@@ -32,7 +32,26 @@
   }
   /* Paleta (AD-144): o mesmo que theme/palette-preference.ts, antes do primeiro paint. Esquema e fundo de cada
      paleta conferidos com theme/palettes.ts em theme/route-guard-palette.test.ts. */
-  var PALETTES = { amethyst: ['dark', '#0a0810'], parchment: ['light', '#ebe2cd'], obsidian: ['dark', '#000000'], vigil: ['dark', '#070b10'] };
+  var PALETTES = {
+    amethyst: ['dark', '#0a0810'],
+    ember: ['dark', '#100708'],
+    bloodmoon: ['dark', '#0c0406'],
+    dusk: ['dark', '#0d0711'],
+    gilded: ['dark', '#080706'],
+    ashen: ['dark', '#0c0b0a'],
+    grove: ['dark', '#060b07'],
+    abyssal: ['dark', '#020b0e'],
+    aurora: ['dark', '#060912'],
+    frost: ['dark', '#05090e'],
+    neon: ['dark', '#04030a'],
+    parchment: ['light', '#ebe2cd'],
+    sepia: ['light', '#e4d5bb'],
+    willow: ['light', '#e2e9da'],
+    snowfall: ['light', '#e3eaf1'],
+    obsidian: ['dark', '#000000'],
+    vigil: ['dark', '#070b10'],
+    ink: ['light', '#f0f0f0']
+  };
   var html = w.document.documentElement;
   var prefs = null;
   try {

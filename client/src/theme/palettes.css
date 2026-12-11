@@ -71,6 +71,356 @@
     --g-hot: #ff6aab;
   }
 }
+:root[data-palette='ember']:not([data-route='landing']) {
+  --g-abyss: #100708;
+  --g-crypt: #180b0d;
+  --g-stone: #221013;
+  --g-stone-hi: #2d161a;
+  --g-line-iron: #4a2a2e;
+  --g-line-rune: #9a6a66;
+  --g-line-gold: #7a5530;
+  --g-bone: #f5e8e2;
+  --g-ash: #cdb3ab;
+  --g-dust: #ad918a;
+  --g-arcane: #ff9a5c;
+  --g-arcane-hi: #ffcfae;
+  --g-arcane-fill: #8c2e1c;
+  --g-arcane-night: #45170f;
+  --g-rune-node: #ff7040;
+  --g-parchment: #f5e8e2;
+  --g-parchment-hi: #ffffff;
+  --g-ink: #100708;
+  --g-normal: #e2d4cf;
+  --g-magic: #9fa8ff;
+  --g-rare: #ffd35a;
+  --g-unique: #d9a35f;
+  --g-ok: #5fd394;
+  --g-warn: #ffc53d;
+  --g-kind: #f0bf7a;
+  --g-hot: #ff5266;
+  --g-hot-night: #3a0f16;
+  color-scheme: dark;
+}
+:root[data-palette='ember'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #3fb7ff;
+  --g-warn: #ffb000;
+  --g-hot: #ff4f9a;
+}
+:root[data-palette='bloodmoon']:not([data-route='landing']) {
+  --g-abyss: #0c0406;
+  --g-crypt: #14070a;
+  --g-stone: #1e0b0f;
+  --g-stone-hi: #291015;
+  --g-line-iron: #4a2229;
+  --g-line-rune: #a0636e;
+  --g-line-gold: #7a5530;
+  --g-bone: #f8e6e8;
+  --g-ash: #d3adb2;
+  --g-dust: #b38c92;
+  --g-arcane: #ff7d8e;
+  --g-arcane-hi: #ffccd3;
+  --g-arcane-fill: #8c1b2e;
+  --g-arcane-night: #44111b;
+  --g-rune-node: #e8445f;
+  --g-parchment: #f8e6e8;
+  --g-parchment-hi: #ffffff;
+  --g-ink: #0c0406;
+  --g-normal: #e6d6d8;
+  --g-magic: #a3a8ff;
+  --g-rare: #ffd65c;
+  --g-unique: #e0aa6a;
+  --g-ok: #5ed6a8;
+  --g-warn: #ffc94d;
+  --g-kind: #f0c27a;
+  --g-hot: #ff5a4a;
+  --g-hot-night: #3d0c10;
+  color-scheme: dark;
+}
+:root[data-palette='bloodmoon'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #3fb7ff;
+  --g-warn: #ffb000;
+  --g-hot: #ff4f9a;
+}
+:root[data-palette='dusk']:not([data-route='landing']) {
+  --g-abyss: #0d0711;
+  --g-crypt: #150b1a;
+  --g-stone: #1e1124;
+  --g-stone-hi: #28172f;
+  --g-line-iron: #46294f;
+  --g-line-rune: #93709e;
+  --g-line-gold: #7a5a33;
+  --g-bone: #f6e9f0;
+  --g-ash: #cfb4c6;
+  --g-dust: #ae93a6;
+  --g-arcane: #ffa266;
+  --g-arcane-hi: #ffd4b5;
+  --g-arcane-fill: #76308a;
+  --g-arcane-night: #3c1a44;
+  --g-rune-node: #c77dff;
+  --g-parchment: #f6e9f0;
+  --g-parchment-hi: #ffffff;
+  --g-ink: #0d0711;
+  --g-normal: #e3d6de;
+  --g-magic: #9fa6ff;
+  --g-rare: #ffd35a;
+  --g-unique: #dca868;
+  --g-ok: #5ad8a6;
+  --g-warn: #ffd24d;
+  --g-kind: #f0c27a;
+  --g-hot: #ff5a7a;
+  --g-hot-night: #34101e;
+  color-scheme: dark;
+}
+:root[data-palette='dusk'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #3fb7ff;
+  --g-warn: #ffb000;
+  --g-hot: #ff4f9a;
+}
+:root[data-palette='gilded']:not([data-route='landing']) {
+  --g-abyss: #080706;
+  --g-crypt: #0f0d0a;
+  --g-stone: #17140f;
+  --g-stone-hi: #211c15;
+  --g-line-iron: #3d3426;
+  --g-line-rune: #8f7a55;
+  --g-line-gold: #9a7a35;
+  --g-bone: #f4eddc;
+  --g-ash: #c9bea5;
+  --g-dust: #a99e86;
+  --g-arcane: #ebc364;
+  --g-arcane-hi: #f8e3a8;
+  --g-arcane-fill: #6b5214;
+  --g-arcane-night: #352a0c;
+  --g-rune-node: #d4a640;
+  --g-parchment: #f4eddc;
+  --g-parchment-hi: #ffffff;
+  --g-ink: #080706;
+  --g-normal: #e0dacd;
+  --g-magic: #9fa9ff;
+  --g-rare: #ffe08a;
+  --g-unique: #dcb36c;
+  --g-ok: #5fd69a;
+  --g-warn: #ffad3d;
+  --g-kind: #f0d394;
+  --g-hot: #ff5279;
+  --g-hot-night: #2e1214;
+  color-scheme: dark;
+}
+:root[data-palette='gilded'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #3fb7ff;
+  --g-warn: #ffb000;
+  --g-hot: #ff4f9a;
+}
+:root[data-palette='ashen']:not([data-route='landing']) {
+  --g-abyss: #0c0b0a;
+  --g-crypt: #141211;
+  --g-stone: #1c1a18;
+  --g-stone-hi: #262320;
+  --g-line-iron: #3f3a35;
+  --g-line-rune: #8a8076;
+  --g-line-gold: #6e6048;
+  --g-bone: #ede7e0;
+  --g-ash: #c2b8ad;
+  --g-dust: #a3988c;
+  --g-arcane: #d9c4a6;
+  --g-arcane-hi: #f2e6d4;
+  --g-arcane-fill: #5c5146;
+  --g-arcane-night: #38312a;
+  --g-rune-node: #b8a48a;
+  --g-parchment: #ede7e0;
+  --g-parchment-hi: #ffffff;
+  --g-ink: #0c0b0a;
+  --g-normal: #ddd6ce;
+  --g-magic: #aab5d9;
+  --g-rare: #e8d08a;
+  --g-unique: #cda878;
+  --g-ok: #7fd6a2;
+  --g-warn: #f2b35a;
+  --g-kind: #e6cc96;
+  --g-hot: #f26a86;
+  --g-hot-night: #2e1616;
+  color-scheme: dark;
+}
+:root[data-palette='ashen'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #3fb7ff;
+  --g-warn: #ffb000;
+  --g-hot: #ff4f9a;
+}
+:root[data-palette='grove']:not([data-route='landing']) {
+  --g-abyss: #060b07;
+  --g-crypt: #0b130d;
+  --g-stone: #111b13;
+  --g-stone-hi: #18251a;
+  --g-line-iron: #2c3d2d;
+  --g-line-rune: #6f8a68;
+  --g-line-gold: #6b6233;
+  --g-bone: #e9f0e2;
+  --g-ash: #b4c2ab;
+  --g-dust: #95a58c;
+  --g-arcane: #c4d97a;
+  --g-arcane-hi: #e6f0b8;
+  --g-arcane-fill: #3f5a1e;
+  --g-arcane-night: #223313;
+  --g-rune-node: #9ccf5a;
+  --g-parchment: #e9f0e2;
+  --g-parchment-hi: #ffffff;
+  --g-ink: #060b07;
+  --g-normal: #d6dcd0;
+  --g-magic: #93a8ff;
+  --g-rare: #f2d25e;
+  --g-unique: #cfa45c;
+  --g-ok: #3ee8c0;
+  --g-warn: #ffa94d;
+  --g-kind: #e3c27a;
+  --g-hot: #ff6276;
+  --g-hot-night: #2e1416;
+  color-scheme: dark;
+}
+:root[data-palette='grove'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #3fb7ff;
+  --g-warn: #ffb000;
+  --g-hot: #ff4f9a;
+}
+:root[data-palette='abyssal']:not([data-route='landing']) {
+  --g-abyss: #020b0e;
+  --g-crypt: #051317;
+  --g-stone: #0a1c22;
+  --g-stone-hi: #10262d;
+  --g-line-iron: #1f3d45;
+  --g-line-rune: #5f8a92;
+  --g-line-gold: #6b5a35;
+  --g-bone: #e2f1f2;
+  --g-ash: #a9c3c6;
+  --g-dust: #8aa6aa;
+  --g-arcane: #56d6cc;
+  --g-arcane-hi: #b3f0ea;
+  --g-arcane-fill: #0e5a56;
+  --g-arcane-night: #0b3237;
+  --g-rune-node: #2fc0c8;
+  --g-parchment: #e2f1f2;
+  --g-parchment-hi: #ffffff;
+  --g-ink: #020b0e;
+  --g-normal: #d2dfe0;
+  --g-magic: #8fa6ff;
+  --g-rare: #f0d264;
+  --g-unique: #d1a865;
+  --g-ok: #7ce38a;
+  --g-warn: #ffb454;
+  --g-kind: #e3c27a;
+  --g-hot: #ff6b85;
+  --g-hot-night: #2c1420;
+  color-scheme: dark;
+}
+:root[data-palette='abyssal'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #3fb7ff;
+  --g-warn: #ffb000;
+  --g-hot: #ff4f9a;
+}
+:root[data-palette='aurora']:not([data-route='landing']) {
+  --g-abyss: #060912;
+  --g-crypt: #0b111f;
+  --g-stone: #11192a;
+  --g-stone-hi: #182236;
+  --g-line-iron: #2c3754;
+  --g-line-rune: #7280a8;
+  --g-line-gold: #6b5a35;
+  --g-bone: #e9ecfa;
+  --g-ash: #b3b9d6;
+  --g-dust: #959cbb;
+  --g-arcane: #c6a6ff;
+  --g-arcane-hi: #e6d9ff;
+  --g-arcane-fill: #4e2f99;
+  --g-arcane-night: #271d52;
+  --g-rune-node: #4fe3c4;
+  --g-parchment: #e9ecfa;
+  --g-parchment-hi: #ffffff;
+  --g-ink: #060912;
+  --g-normal: #d5d9ea;
+  --g-magic: #86b4ff;
+  --g-rare: #f0d264;
+  --g-unique: #d1a865;
+  --g-ok: #4fe3c4;
+  --g-warn: #ffc061;
+  --g-kind: #e3c27a;
+  --g-hot: #ff6b9e;
+  --g-hot-night: #2c1328;
+  color-scheme: dark;
+}
+:root[data-palette='aurora'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #3fb7ff;
+  --g-warn: #ffb000;
+  --g-hot: #ff4f9a;
+}
+:root[data-palette='frost']:not([data-route='landing']) {
+  --g-abyss: #05090e;
+  --g-crypt: #0a1119;
+  --g-stone: #101923;
+  --g-stone-hi: #16222e;
+  --g-line-iron: #2a3a4c;
+  --g-line-rune: #6f8aa6;
+  --g-line-gold: #6b5a35;
+  --g-bone: #eaf4fb;
+  --g-ash: #b2c6d6;
+  --g-dust: #93a9bb;
+  --g-arcane: #9fd6ff;
+  --g-arcane-hi: #d9f0ff;
+  --g-arcane-fill: #1d5680;
+  --g-arcane-night: #14304a;
+  --g-rune-node: #7cc4ff;
+  --g-parchment: #eaf4fb;
+  --g-parchment-hi: #ffffff;
+  --g-ink: #05090e;
+  --g-normal: #d8e1e9;
+  --g-magic: #a5b0ff;
+  --g-rare: #f0d264;
+  --g-unique: #d1a865;
+  --g-ok: #62e0a0;
+  --g-warn: #ffb84d;
+  --g-kind: #e3c27a;
+  --g-hot: #ff6f80;
+  --g-hot-night: #2c1420;
+  color-scheme: dark;
+}
+:root[data-palette='frost'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #3fb7ff;
+  --g-warn: #ffb000;
+  --g-hot: #ff4f9a;
+}
+:root[data-palette='neon']:not([data-route='landing']) {
+  --g-abyss: #04030a;
+  --g-crypt: #090713;
+  --g-stone: #100d1d;
+  --g-stone-hi: #171328;
+  --g-line-iron: #2e2650;
+  --g-line-rune: #7a6ab8;
+  --g-line-gold: #6e5a33;
+  --g-bone: #f1edff;
+  --g-ash: #bdb4e0;
+  --g-dust: #9c92c4;
+  --g-arcane: #45f0ff;
+  --g-arcane-hi: #b8fbff;
+  --g-arcane-fill: #6a1fb0;
+  --g-arcane-night: #2d1350;
+  --g-rune-node: #ff45ee;
+  --g-parchment: #f1edff;
+  --g-parchment-hi: #ffffff;
+  --g-ink: #04030a;
+  --g-normal: #ddd8f2;
+  --g-magic: #8f9dff;
+  --g-rare: #fff04d;
+  --g-unique: #ffb86b;
+  --g-ok: #3dff9e;
+  --g-warn: #ffd23d;
+  --g-kind: #ffe08a;
+  --g-hot: #ff3d7f;
+  --g-hot-night: #33102a;
+  color-scheme: dark;
+}
+:root[data-palette='neon'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #3fb7ff;
+  --g-warn: #ffb000;
+  --g-hot: #ff4f9a;
+}
 :root[data-palette='parchment']:not([data-route='landing']) {
   --g-abyss: #ebe2cd;
   --g-crypt: #f5eedd;
@@ -102,6 +452,111 @@
   color-scheme: light;
 }
 :root[data-palette='parchment'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #1b62b0;
+  --g-warn: #a35a00;
+  --g-hot: #6b0f4f;
+}
+:root[data-palette='sepia']:not([data-route='landing']) {
+  --g-abyss: #e4d5bb;
+  --g-crypt: #eee1ca;
+  --g-stone: #f6eedd;
+  --g-stone-hi: #e8d9bf;
+  --g-line-iron: #cbb48d;
+  --g-line-rune: #7a6243;
+  --g-line-gold: #9e7f45;
+  --g-bone: #2c1f14;
+  --g-ash: #4d3c2c;
+  --g-dust: #614e3b;
+  --g-arcane: #8a3a1a;
+  --g-arcane-hi: #622810;
+  --g-arcane-fill: #eed0bb;
+  --g-arcane-night: #efdac6;
+  --g-rune-node: #9c4a24;
+  --g-parchment: #2c1f14;
+  --g-parchment-hi: #170f08;
+  --g-ink: #f6eedd;
+  --g-normal: #4a4038;
+  --g-magic: #34509a;
+  --g-rare: #6c5800;
+  --g-unique: #7a4e14;
+  --g-ok: #2c6e3a;
+  --g-warn: #985200;
+  --g-kind: #694e12;
+  --g-hot: #860c40;
+  --g-hot-night: #f2d5cc;
+  color-scheme: light;
+}
+:root[data-palette='sepia'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #1b62b0;
+  --g-warn: #9f5a0f;
+  --g-hot: #6b0f4f;
+}
+:root[data-palette='willow']:not([data-route='landing']) {
+  --g-abyss: #e2e9da;
+  --g-crypt: #ecf1e5;
+  --g-stone: #f7faf2;
+  --g-stone-hi: #e4ebdb;
+  --g-line-iron: #c1ceb3;
+  --g-line-rune: #607355;
+  --g-line-gold: #94844e;
+  --g-bone: #1b2517;
+  --g-ash: #3c4835;
+  --g-dust: #505e48;
+  --g-arcane: #3c6a2c;
+  --g-arcane-hi: #28491c;
+  --g-arcane-fill: #d4e5c5;
+  --g-arcane-night: #dbe8cf;
+  --g-rune-node: #4a7d36;
+  --g-parchment: #1b2517;
+  --g-parchment-hi: #0a1207;
+  --g-ink: #f7faf2;
+  --g-normal: #424a3f;
+  --g-magic: #3a4bb0;
+  --g-rare: #6c5a00;
+  --g-unique: #7a5218;
+  --g-ok: #0d6e5a;
+  --g-warn: #9c5200;
+  --g-kind: #685010;
+  --g-hot: #8f0d48;
+  --g-hot-night: #f5dcdc;
+  color-scheme: light;
+}
+:root[data-palette='willow'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #1b62b0;
+  --g-warn: #a35a00;
+  --g-hot: #6b0f4f;
+}
+:root[data-palette='snowfall']:not([data-route='landing']) {
+  --g-abyss: #e3eaf1;
+  --g-crypt: #edf2f7;
+  --g-stone: #f8fbfd;
+  --g-stone-hi: #e5edf4;
+  --g-line-iron: #c3d0dc;
+  --g-line-rune: #61768b;
+  --g-line-gold: #9a8450;
+  --g-bone: #132030;
+  --g-ash: #38485a;
+  --g-dust: #4d5c6e;
+  --g-arcane: #1f5fa8;
+  --g-arcane-hi: #123f78;
+  --g-arcane-fill: #d2e3f5;
+  --g-arcane-night: #dce8f6;
+  --g-rune-node: #2d6fc0;
+  --g-parchment: #132030;
+  --g-parchment-hi: #05101c;
+  --g-ink: #f8fbfd;
+  --g-normal: #3e4854;
+  --g-magic: #3443b8;
+  --g-rare: #735900;
+  --g-unique: #7d5518;
+  --g-ok: #137a4a;
+  --g-warn: #a05a00;
+  --g-kind: #6c5410;
+  --g-hot: #8f0d45;
+  --g-hot-night: #f6dde2;
+  color-scheme: light;
+}
+:root[data-palette='snowfall'][data-states='cvd']:not([data-route='landing']) {
   --g-ok: #1b62b0;
   --g-warn: #a35a00;
   --g-hot: #6b0f4f;
@@ -175,6 +630,41 @@
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
+}
+:root[data-palette='ink']:not([data-route='landing']) {
+  --g-abyss: #f0f0f0;
+  --g-crypt: #fafafa;
+  --g-stone: #ffffff;
+  --g-stone-hi: #f0f0f0;
+  --g-line-iron: #8a8a8a;
+  --g-line-rune: #3d3d3d;
+  --g-line-gold: #6e5a2a;
+  --g-bone: #000000;
+  --g-ash: #1a1a1a;
+  --g-dust: #2b2b2b;
+  --g-arcane: #4a148c;
+  --g-arcane-hi: #2a0a55;
+  --g-arcane-fill: #e8dcf8;
+  --g-arcane-night: #efe6fb;
+  --g-rune-node: #4a148c;
+  --g-parchment: #000000;
+  --g-parchment-hi: #000000;
+  --g-ink: #ffffff;
+  --g-normal: #1f1f1f;
+  --g-magic: #1f2a8f;
+  --g-rare: #4d3d00;
+  --g-unique: #563400;
+  --g-ok: #0a6638;
+  --g-warn: #9a5200;
+  --g-kind: #4d3a00;
+  --g-hot: #80002e;
+  --g-hot-night: #fbe3e7;
+  color-scheme: light;
+}
+:root[data-palette='ink'][data-states='cvd']:not([data-route='landing']) {
+  --g-ok: #0b4f9c;
+  --g-warn: #7a3f00;
+  --g-hot: #5c0a44;
 }
 @media (forced-colors: active) {
   :root:not([data-route='landing']) {
