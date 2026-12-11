@@ -29,6 +29,7 @@ import {
   type PartitioningStrategy,
   type RateLimitAlgorithm,
   type RateLimiterConfig,
+  type RateLimitOverflow,
   type RateLimitScope,
   type SearchConfig,
   type SessionStore,
@@ -90,6 +91,7 @@ const RATE_LIMIT_ALGORITHMS: RateLimitAlgorithm[] = [
   'fixed_window',
 ];
 const RATE_LIMIT_SCOPES: RateLimitScope[] = ['ip', 'user', 'global'];
+const RATE_LIMIT_OVERFLOWS: RateLimitOverflow[] = ['reject', 'wait'];
 const STORAGE_CLASSES: StorageClass[] = ['hot', 'cold'];
 const STORAGE_REPLICATIONS: StorageReplication[] = ['single_region', 'multi_region'];
 const SESSION_STORES: SessionStore[] = ['jwt', 'redis', 'sticky'];
@@ -779,6 +781,14 @@ function renderConfigFields(
           options: RATE_LIMIT_SCOPES,
           labelKey: (v) => t(`config.scope.${v}`),
           onChange: (scope) => patch({ scope }),
+        });
+        appendSelectField(section, {
+          label: t('config.overflow'),
+          testId: 'config-rate-overflow',
+          value: cfg.overflow ?? 'reject',
+          options: RATE_LIMIT_OVERFLOWS,
+          labelKey: (v) => t(`config.overflow.${v}`),
+          onChange: (overflow) => patch(overflow === 'wait' ? { overflow, scope: 'global' } : { overflow }),
         });
       });
       break;

@@ -92,6 +92,7 @@ export function configRows(node: ComponentNode): ConfigRow[] {
         row('config.algorithm', t(`config.rateLimitAlgorithm.${c.algorithm}`)),
         row('config.limitPerSec', formatCount(c.limitPerSec), `${formatCount(c.limitPerSec)}/s`),
         row('config.scope', t(`config.scope.${c.scope}`)),
+        ...(c.overflow === 'wait' ? [row('config.overflow', t('config.overflow.wait'))] : []),
       ];
     case 'api_gateway':
       return [

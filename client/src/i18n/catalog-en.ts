@@ -472,6 +472,9 @@ export type UiStringKey =
   | 'config.scope.ip'
   | 'config.scope.user'
   | 'config.scope.global'
+  | 'config.overflow'
+  | 'config.overflow.reject'
+  | 'config.overflow.wait'
   | 'config.authRequired'
   | 'config.timeoutMs'
   | 'config.retryMax'
@@ -1092,6 +1095,9 @@ export const CATALOG_EN: UiCatalog = {
   'config.scope.ip': 'Per IP',
   'config.scope.user': 'Per user',
   'config.scope.global': 'Global',
+  'config.overflow': 'Excess',
+  'config.overflow.reject': 'Reject (429)',
+  'config.overflow.wait': 'Wait in line',
   'config.authRequired': 'Auth required',
   'config.timeoutMs': 'Timeout (ms)',
   'config.retryMax': 'Max retries',
