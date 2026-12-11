@@ -835,6 +835,7 @@ export type UiStringKey =
   | 'inspector.next.simulate'
   | 'inspector.perReplica'
   | 'inspector.perReplicaCost'
+  | 'inspector.serverlessAuto'
   | 'inspector.now'
   | 'inspector.configureAll'
   | 'inspector.delete'
@@ -1716,6 +1717,7 @@ export const CATALOG_EN: UiCatalog = {
   'inspector.next.findings': "Check the {n} findings and fix the worst first.",
   'inspector.next.simulate': "Release the horde at the mission load and see if it holds.",
   'inspector.perReplica': "Each replica serves {rps} RPS and costs {cost}/month.",
+  'inspector.serverlessAuto': "The platform scales on its own up to {rps} RPS; changing replicas does not change capacity.",
   'inspector.perReplicaCost': "Each replica costs {cost}/month.",
   'inspector.now': "Now",
   'inspector.configureAll': "Configure all",

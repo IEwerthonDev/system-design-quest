@@ -383,8 +383,11 @@ export function mountComponentPanel(cb: ComponentPanelCallbacks): ComponentPanel
     const evaluation = graph.nodes.length > 0 ? evaluateSimulation(graph, null) : null;
     const cap = evaluation?.runtime[node.id]?.capacityRps ?? -1;
     const cost = unitMonthlyCostUsd(node);
+    const autoScaled = node.type === 'serverless' && graph.simulation?.engineRules !== 'v3';
     const repNote =
-      cap > 0
+      autoScaled && cap > 0
+        ? tReplace('inspector.serverlessAuto', { rps: formatCount(cap) })
+        : cap > 0
         ? tReplace('inspector.perReplica', { rps: formatCount(cap / replicas), cost: money(cost) })
         : cost > 0
           ? tReplace('inspector.perReplicaCost', { cost: money(cost) })

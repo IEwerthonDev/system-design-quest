@@ -842,6 +842,7 @@ export const CATALOG_PT_BR: UiCatalog = {
   'inspector.next.findings': "Veja os {n} achados e resolva o mais grave primeiro.",
   'inspector.next.simulate': "Solte a horda na carga da missão e veja se aguenta.",
   'inspector.perReplica': "Cada réplica atende {rps} RPS e custa {cost}/mês.",
+  'inspector.serverlessAuto': "A plataforma escala sozinha até {rps} RPS; mudar réplicas não muda a capacidade.",
   'inspector.perReplicaCost': "Cada réplica custa {cost}/mês.",
   'inspector.now': "Agora",
   'inspector.configureAll': "Configurar tudo",

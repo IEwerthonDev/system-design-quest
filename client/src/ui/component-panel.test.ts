@@ -104,6 +104,23 @@ describe('Inspetor tab (CANVAS-V2 §1.3)', () => {
     canvas.destroy();
   });
 
+  it('serverless: the note says the platform scales alone, not a per-replica split; Ultimato v3 keeps the per-replica math', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = mountBlueprintCanvas(host);
+    const nodes: ArchitectureGraph['nodes'] = [{ id: 'fn', type: 'serverless', label: 'Serverless', replicas: 4, position: { x: 0, y: 0 } }];
+    canvas.setGraph({ nodes, edges: [] });
+    const panel = mountComponentPanel({ getGraph: () => canvas.getGraph(), onReplicas: vi.fn(), onConfigure: vi.fn(), onDelete: vi.fn() });
+    document.body.append(panel.root);
+    panel.render('fn');
+    expect(panel.root.textContent).toContain('A plataforma escala sozinha até');
+    expect(panel.root.textContent).not.toContain('Cada réplica atende');
+    canvas.setGraph({ nodes, edges: [], simulation: { engineRules: 'v3' } as SimulationSettings });
+    panel.render('fn');
+    expect(panel.root.textContent).toContain('Cada réplica atende');
+    canvas.destroy();
+  });
+
   it('canvas layout hides and shows a tab, falling back from a hidden selected tab', () => {
     const shell = document.createElement('div');
     document.body.append(shell);
