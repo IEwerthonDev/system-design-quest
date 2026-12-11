@@ -4,12 +4,16 @@
 - Jogo: 5 missões da trilha (F1 → D1, chefe na D1), Laboratório, Entrevista e Ultimato (atrás de `VITE_ULTIMATUM_ENABLED`); link curto com notas e prévia.
 - Gate: `npm run gate` (eslint + typecheck + test); CI roda o mesmo, o bundle de produção e o orçamento de JS da landing.
 - Funções da Vercel: 8 de 12 (auth, cron, judge, mentor, progress, rogue, sessions, share).
-- Última decisão: AD-142. Próxima: AD-143.
+- Última decisão: AD-143. Próxima: AD-144.
 
 Decisões ativas (restrições): [ADS.md](ADS.md).
 Histórico completo até a AD-127 (texto original de cada AD, handoffs, roadmap): [history/STATE-ate-AD-127.md](history/STATE-ate-AD-127.md).
 
 Nova AD: uma linha em [ADS.md](ADS.md) com a regra e onde ela é imposta; se a decisão precisar de prosa, uma seção `### AD-NNN` abaixo.
+
+### AD-143
+
+Prévia do link redesenhada para o feed do X, onde ela aparece a ~500×262 (2,4× menor): a v1 tinha texto de 18–26 px (7–11 px no feed), uma miniatura de caixas vazias em 40 % da largura e nenhum gancho. A v2 põe o gancho (selo com a nota real do juiz) e a beleza (constelação de runas) lado a lado. Título em até 3 linhas, não 2: a Grenze é larga ("system design não oficial" mede 700 px a 76 px) e 2 linhas de 560 px cortavam os títulos reais; com 3 linhas o selo encolhe (raio 75 → 68) e os vãos apertam para o bloco caber acima da faixa do domínio. A marca é a espiral do DESIGN.md §A.5 (o path que o client já usava), não o livro: o livro detalhado vive em `client/public`, fora do alcance do bundle da função. Algarismos da contagem do Laboratório em mono porque os da Grenze são de estilo antigo ("0" parece "o"). Desenho comprido e baixo estica o eixo curto até 1,8× para usar a altura. URL nova em vez de purgar cache: o X guarda o cartão pela URL e a resposta é `immutable`.
 
 ### AD-142
 
