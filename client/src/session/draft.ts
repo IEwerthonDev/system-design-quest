@@ -62,11 +62,15 @@ export function buildDraft(session: Session, now: () => number = Date.now): Sess
   };
 }
 
-export function saveDraft(draft: SessionDraft, storage?: Storage): void {
+/** Grava o rascunho; false quando não há armazenamento ou ele recusa (cota cheia, modo privado). */
+export function saveDraft(draft: SessionDraft, storage?: Storage): boolean {
   try {
-    resolveStorage(storage)?.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+    const store = resolveStorage(storage);
+    if (!store) return false;
+    store.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+    return true;
   } catch {
-    return;
+    return false;
   }
 }
 
@@ -136,8 +140,9 @@ export interface DraftAutosave {
 }
 
 /**
- * Debounced local draft of the active session; warns before unload while work is unsaved.
- * Reaching the result phase removes the draft of that session.
+ * Debounced local draft of the active session. Before unload it writes what is pending and asks for
+ * confirmation only when that work could not be kept: the latest write failed or the session has work
+ * that this mode does not keep as a draft. Reaching the result phase removes the draft of that session.
  */
 export function bindDraftAutosave(options: DraftAutosaveOptions): DraftAutosave {
   const debounceMs = options.debounceMs ?? DRAFT_DEBOUNCE_MS;
@@ -145,6 +150,8 @@ export function bindDraftAutosave(options: DraftAutosaveOptions): DraftAutosave 
   const target = options.target ?? window;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let disposed = false;
+  /** The work on screen is kept in storage as of the latest write. */
+  let kept = true;
 
   const write = (): void => {
     timer = null;
@@ -153,9 +160,10 @@ export function bindDraftAutosave(options: DraftAutosaveOptions): DraftAutosave 
     if (!session) return;
     const draft = buildDraft(session, now);
     if (draft) {
-      saveDraft(draft, options.storage);
+      kept = saveDraft(draft, options.storage);
       return;
     }
+    kept = !hasUnsavedWork(session);
     if (session.phase === 'result' && loadDraft(options.storage)?.sessionId === session.id) {
       clearDraft(options.storage);
     }
@@ -175,11 +183,9 @@ export function bindDraftAutosave(options: DraftAutosaveOptions): DraftAutosave 
 
   const onBeforeUnload = (event: BeforeUnloadEvent): void => {
     if (disposed || !options.isActive()) return;
-    if (timer) {
-      clearTimeout(timer);
-      write();
-    }
-    if (hasUnsavedWork(options.getSession())) {
+    if (timer) clearTimeout(timer);
+    write();
+    if (!kept && hasUnsavedWork(options.getSession())) {
       event.preventDefault();
       event.returnValue = '';
     }

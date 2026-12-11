@@ -142,7 +142,7 @@ describe('session draft', () => {
     autosave.dispose();
   });
 
-  it('asks for confirmation before unload only while there is unsaved work', () => {
+  it('closing the tab does not ask when the draft is already kept (or pending and written on the way out)', () => {
     createSession('url-shortener', 'study', {}, now);
     const autosave = bind();
     const blank = new Event('beforeunload', { cancelable: true });
@@ -154,9 +154,38 @@ describe('session draft', () => {
     advancePhase();
     setGraph({ nodes: [appNode], edges: [] });
     expect(hasUnsavedWork(getSession())).toBe(true);
-    const leaving = new Event('beforeunload', { cancelable: true });
-    target.dispatchEvent(leaving);
-    expect(leaving.defaultPrevented).toBe(true);
+    /* mudança ainda no debounce: grava na saída e não pergunta */
+    const pending = new Event('beforeunload', { cancelable: true });
+    target.dispatchEvent(pending);
+    expect(pending.defaultPrevented).toBe(false);
+    expect(loadDraft(storage)?.graph.nodes).toHaveLength(1);
+
+    vi.advanceTimersByTime(1000);
+    const saved = new Event('beforeunload', { cancelable: true });
+    target.dispatchEvent(saved);
+    expect(saved.defaultPrevented).toBe(false);
+    autosave.dispose();
+  });
+
+  it('closing the tab asks when the latest write failed, and stops asking once a write succeeds', () => {
+    createSession('url-shortener', 'study', {}, now);
+    const autosave = bind();
+    advancePhase();
+    advancePhase();
+    advancePhase();
+    const setItem = vi.spyOn(storage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    setGraph({ nodes: [appNode], edges: [] });
+    vi.advanceTimersByTime(1000);
+    const failed = new Event('beforeunload', { cancelable: true });
+    target.dispatchEvent(failed);
+    expect(failed.defaultPrevented).toBe(true);
+
+    setItem.mockRestore();
+    const recovered = new Event('beforeunload', { cancelable: true });
+    target.dispatchEvent(recovered);
+    expect(recovered.defaultPrevented).toBe(false);
     expect(loadDraft(storage)).not.toBeNull();
     autosave.dispose();
   });
