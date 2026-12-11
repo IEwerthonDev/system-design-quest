@@ -309,7 +309,7 @@ function injectLibraryStyles(root: HTMLElement): void {
       .sdq-library__header { flex-wrap: nowrap; padding: 0 0 8px; }
       .sdq-library__header-actions { flex-wrap: nowrap; }
       .sdq-library__crest { grid-template-columns: 40px minmax(96px, 128px); }
-      .sdq-library__sessions { width: var(--g-touch); padding: 0; }
+      .sdq-library__sessions { width: var(--g-touch); padding: 0; flex: none; }
       .sdq-library__sessions .sdq-library__sessions-icon { display: block; }
       .sdq-library__sessions-label { display: none; }
       .sdq-library__title { font-size: 30px; }
