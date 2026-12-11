@@ -9,6 +9,7 @@ import { mountRogueCodex, type RogueCodex } from '../ui/rogue-codex';
 import { mountRogueWave, waveMarks, type RogueWave, type RogueWaveOptions } from '../ui/rogue-wave';
 import type { RogueController, RogueResult, RogueStart } from './rogue-controller';
 import type { WaveSpeed } from './rogue-storage';
+import { canRunKeyShortcut } from '../ui/keyboard-guard';
 
 export interface RogueTimer {
   setTimeout(fn: () => void, ms: number): unknown;
@@ -419,11 +420,7 @@ export function mountRogueChrome(options: RogueChromeOptions): RogueChrome {
   const unsubscribeEnd = c.onEnded((state, log) => options.onEnded?.(state, log));
 
   const onKey = (ev: KeyboardEvent): void => {
-    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    const target = ev.target as HTMLElement | null;
-    if (target && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName))) return;
-    const modalOpen = [...doc.querySelectorAll<HTMLElement>('[aria-modal="true"]')].some((el) => !el.closest('[hidden]') && !el.closest('[inert]'));
-    if (modalOpen) return;
+    if (!canRunKeyShortcut(ev, doc)) return;
     const key = ev.key.toLowerCase();
     if (key === 'v' && (isWave() || c.status() === 'building')) {
       ev.preventDefault();

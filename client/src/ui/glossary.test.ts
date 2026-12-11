@@ -230,4 +230,26 @@ describe('glossary panel', () => {
     panel.destroy();
     input.remove();
   });
+
+  it('Ctrl+G, Cmd+G e Alt+G ficam com o navegador; com diálogo modal aberto G não abre o glossário', () => {
+    const panel = openGlossaryPanel(URL_SHORTENER_ID, container);
+    panel.close();
+    const cleanup = bindGlossaryShortcut(panel);
+    for (const mod of ['ctrlKey', 'metaKey', 'altKey'] as const) {
+      const ev = new KeyboardEvent('keydown', { key: 'g', [mod]: true, bubbles: true, cancelable: true });
+      window.dispatchEvent(ev);
+      expect(panel.isOpen()).toBe(false);
+      expect(ev.defaultPrevented).toBe(false);
+    }
+    const modal = document.createElement('div');
+    modal.setAttribute('aria-modal', 'true');
+    document.body.append(modal);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', bubbles: true, cancelable: true }));
+    expect(panel.isOpen()).toBe(false);
+    modal.remove();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', bubbles: true, cancelable: true }));
+    expect(panel.isOpen()).toBe(true);
+    cleanup();
+    panel.destroy();
+  });
 });

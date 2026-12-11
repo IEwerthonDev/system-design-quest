@@ -1,6 +1,7 @@
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
 import { chromeIcon } from '../theme/ui-glyphs';
+import { isModalOpen, isTypingTarget } from './keyboard-guard';
 
 export type CanvasMode = 'design' | 'disaster' | 'diagram';
 
@@ -22,14 +23,8 @@ export interface CanvasShortcutHandlers {
   openShortcuts(): void;
 }
 
-const NON_TEXT_INPUTS = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color']);
-
-/** Typing into a field: single-letter shortcuts never fire there (CANVAS-V2 §3). */
-export function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target instanceof HTMLInputElement) return !NON_TEXT_INPUTS.has(target.type);
-  return target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.isContentEditable;
-}
+/** Typing into a field: single-letter shortcuts never fire there (CANVAS-V2 §3); the guard is shared. */
+export { isTypingTarget };
 
 /**
  * Canvas v2 keyboard map: M minimap · L lock · Ctrl+B / ] panels · Shift+Enter simulate ·
@@ -57,7 +52,7 @@ export function bindCanvasShortcuts(handlers: CanvasShortcutHandlers, target: Do
       handlers.toggleSimulation();
       return;
     }
-    if (mod || ev.altKey) return;
+    if (mod || ev.altKey || isModalOpen(target)) return;
     if (key === '/') {
       ev.preventDefault();
       handlers.focusSearch();
@@ -118,6 +113,9 @@ const SHORTCUT_ROWS: ReadonlyArray<{ labelKey: string; keys: string | (() => str
   { labelKey: 'shortcuts.delete', keys: 'Del' },
   { labelKey: 'notes.shortcut', keys: 'N' },
   { labelKey: 'shortcuts.panels', keys: 'Ctrl+B · ]' },
+  { labelKey: 'shortcuts.duplicate', keys: 'Ctrl+D' },
+  { labelKey: 'shortcuts.glossary', keys: 'G' },
+  { labelKey: 'shortcuts.runeSheet', keys: 'I' },
   { labelKey: 'shortcuts.help', keys: '?' },
   { labelKey: 'shortcuts.waveSpeed', keys: 'V' },
   { labelKey: 'shortcuts.wavePause', keys: 'P' },

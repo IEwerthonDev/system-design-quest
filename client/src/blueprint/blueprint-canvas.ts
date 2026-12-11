@@ -49,6 +49,7 @@ import { NODE_BOX, edgeAnchors, findFreePosition, fitAroundPanels, refitScreenBo
 import { bandFor } from '../ui/breakpoints';
 import { publishFx } from '../vfx/fx-bus';
 import { motionChoice } from '../vfx/motion';
+import { canRunKeyShortcut, isModalOpen, isTypingTarget } from '../ui/keyboard-guard';
 
 export interface BlueprintCanvas {
   root: HTMLElement;
@@ -1868,7 +1869,6 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   };
 
   let shortcutsEnabled = true;
-  const NON_TEXT_INPUTS = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color']);
 
   const setSpaceHeld = (held: boolean): void => {
     spaceHeld = held;
@@ -1883,11 +1883,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       return;
     }
     const target = ev.target as HTMLElement;
-    const typing =
-      (target instanceof HTMLInputElement && !NON_TEXT_INPUTS.has(target.type)) ||
-      target.tagName === 'TEXTAREA' ||
-      target.tagName === 'SELECT' ||
-      target.isContentEditable;
+    const typing = isTypingTarget(ev.target);
 
     if ((ev.code === 'Space' || ev.key === ' ') && !typing && root.isConnected && !root.closest('[inert]')) {
       const onControl = target instanceof HTMLButtonElement || target.getAttribute?.('role') === 'button';
@@ -1915,10 +1911,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
 
     if (
       (ev.key === 'n' || ev.key === 'N') &&
-      !typing &&
-      !ev.ctrlKey &&
-      !ev.metaKey &&
-      !ev.altKey &&
+      canRunKeyShortcut(ev) &&
       !locked &&
       root.isConnected &&
       !root.closest('[inert]') &&
@@ -1926,6 +1919,23 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     ) {
       ev.preventDefault();
       startNote();
+      return;
+    }
+    /* Ctrl/Cmd+D duplica a peça selecionada (o mesmo do menu de contexto), sem o "favoritos" do navegador */
+    if (
+      (ev.ctrlKey || ev.metaKey) &&
+      !ev.altKey &&
+      !ev.shiftKey &&
+      ev.key.toLowerCase() === 'd' &&
+      selectedNodeId &&
+      !typing &&
+      !isModalOpen() &&
+      !locked &&
+      root.isConnected &&
+      !root.closest('[inert]')
+    ) {
+      ev.preventDefault();
+      duplicateNode(selectedNodeId);
       return;
     }
     if (ev.key === 'Escape') {

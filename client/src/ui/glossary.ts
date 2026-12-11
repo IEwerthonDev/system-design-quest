@@ -4,6 +4,7 @@ import { readLinks } from '../runes/read-links';
 import { runeBlurb } from '../runes/blurbs';
 import { getLocale, type Locale } from '../i18n/locale';
 import { t } from '../i18n/t';
+import { canRunKeyShortcut, isTypingTarget } from './keyboard-guard';
 
 export interface TooltipContent {
   name: string;
@@ -63,16 +64,6 @@ export interface GlossaryPanel {
   destroy(): void;
 }
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  const candidate =
-    target instanceof HTMLElement ? target : document.activeElement;
-  if (!(candidate instanceof HTMLElement)) {
-    return false;
-  }
-
-  const tag = candidate.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || candidate.isContentEditable;
-}
 
 function injectGlossaryPanelStyles(root: HTMLElement): void {
   if (document.getElementById('sdq-glossary-panel-styles')) {
@@ -264,11 +255,11 @@ export function openGlossaryPanel(problemId: string, container: HTMLElement = do
 
 export function bindGlossaryShortcut(panel: Pick<GlossaryPanel, 'toggle' | 'close' | 'isOpen'>): () => void {
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (isEditableTarget(event.target)) {
+    if (isTypingTarget(event.target)) {
       return;
     }
 
-    if (event.key === 'g' || event.key === 'G') {
+    if ((event.key === 'g' || event.key === 'G') && canRunKeyShortcut(event)) {
       event.preventDefault();
       panel.toggle();
       return;

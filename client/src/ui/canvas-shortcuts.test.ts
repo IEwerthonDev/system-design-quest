@@ -37,6 +37,31 @@ describe('atalhos do canvas (CANVAS-V2 §3)', () => {
     document.body.innerHTML = '';
   });
 
+  it('com diálogo modal aberto as teclas de uma letra e símbolo não disparam', () => {
+    const modal = document.createElement('div');
+    modal.setAttribute('aria-modal', 'true');
+    document.body.append(modal);
+    for (const k of ['m', 'l', '1', '/', '?', ']', '+']) press(k);
+    expect(h.toggleMinimap).not.toHaveBeenCalled();
+    expect(h.toggleLock).not.toHaveBeenCalled();
+    expect(h.setMode).not.toHaveBeenCalled();
+    expect(h.focusSearch).not.toHaveBeenCalled();
+    expect(h.openShortcuts).not.toHaveBeenCalled();
+    expect(h.toggleRight).not.toHaveBeenCalled();
+    expect(h.zoomIn).not.toHaveBeenCalled();
+    modal.remove();
+    press('m');
+    expect(h.toggleMinimap).toHaveBeenCalledTimes(1);
+  });
+
+  it('a lista do "?" mostra G (glossário), I (ficha da runa) e Ctrl+D (duplicar)', () => {
+    const dialog = mountShortcutsDialog(document.body);
+    dialog.open();
+    const keys = [...document.querySelectorAll('[data-testid="canvas-shortcuts"] dd')].map((dd) => dd.textContent);
+    expect(keys).toEqual(expect.arrayContaining(['G', 'I', 'Ctrl+D']));
+    dialog.destroy();
+  });
+
   it('cada tecla chama a ação certa', () => {
     press('m');
     expect(h.toggleMinimap).toHaveBeenCalledTimes(1);

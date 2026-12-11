@@ -573,6 +573,45 @@ describe('connection intent wiring (CI-02 / CI-03 / CI-05)', () => {
     canvas.destroy();
   });
 
+  it('Ctrl/Cmd+D duplica a peça selecionada sem deixar o navegador abrir os favoritos; digitando ou com diálogo, não', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = mountBlueprintCanvas(host);
+    const a = placeComponentForTest(canvas, 'app_server', { x: 0, y: 0 });
+    const press = (init: KeyboardEventInit, target: EventTarget = document.body): KeyboardEvent => {
+      const ev = new KeyboardEvent('keydown', { key: 'd', bubbles: true, cancelable: true, ...init });
+      target.dispatchEvent(ev);
+      return ev;
+    };
+    /* sem seleção nada acontece e o navegador fica com a tecla */
+    expect(press({ ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(canvas.getGraph().nodes).toHaveLength(1);
+    canvas.selectNode?.(a);
+    const ev = press({ ctrlKey: true });
+    expect(ev.defaultPrevented).toBe(true);
+    const nodes = canvas.getGraph().nodes;
+    expect(nodes).toHaveLength(2);
+    expect(nodes[1]!.type).toBe('app_server');
+    expect(nodes[1]!.id).not.toBe(a);
+    expect(press({ metaKey: true }).defaultPrevented).toBe(true);
+    expect(canvas.getGraph().nodes).toHaveLength(3);
+    /* d sozinho não duplica */
+    press({});
+    expect(canvas.getGraph().nodes).toHaveLength(3);
+    const input = document.createElement('input');
+    document.body.append(input);
+    press({ ctrlKey: true }, input);
+    expect(canvas.getGraph().nodes).toHaveLength(3);
+    const modal = document.createElement('div');
+    modal.setAttribute('aria-modal', 'true');
+    document.body.append(modal);
+    press({ ctrlKey: true });
+    expect(canvas.getGraph().nodes).toHaveLength(3);
+    modal.remove();
+    input.remove();
+    canvas.destroy();
+  });
+
   it('touch Delete connection control removes the selected edge', () => {
     const host = document.createElement('div');
     document.body.append(host);

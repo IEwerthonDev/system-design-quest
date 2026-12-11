@@ -166,6 +166,7 @@ import { fxQualityChoice, isReducedMotion } from '../vfx/motion';
 import { mountBoss } from '../boss/mount-boss';
 import { mountVictoryScreen, type VictoryScreen } from '../victory/victory-screen';
 import { bossOf, victorySpoils, type JudgeResult, type ProgressState } from '@sdq/shared';
+import { canRunKeyShortcut, hasModifier } from '../ui/keyboard-guard';
 
 export interface PhaseLayerVisibility {
   briefing: boolean;
@@ -2053,22 +2054,8 @@ export function mountPhaseNavigation(
       document.removeEventListener('keydown', onEscapeKey);
       return;
     }
-    if (
-      (event.key === 'f' || event.key === 'F') &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.altKey &&
-      getSession()?.phase === 'canvas'
-    ) {
-      const target = event.target as HTMLElement | null;
-      const typing =
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target instanceof HTMLSelectElement ||
-        Boolean(target?.isContentEditable);
-      if (!typing) {
-        blueprint?.fitToView?.();
-      }
+    if ((event.key === 'f' || event.key === 'F') && !hasModifier(event) && getSession()?.phase === 'canvas') {
+      if (canRunKeyShortcut(event)) blueprint?.fitToView?.();
       return;
     }
     if (event.key !== 'Escape') {

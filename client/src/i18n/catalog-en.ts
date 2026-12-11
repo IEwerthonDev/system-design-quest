@@ -716,6 +716,9 @@ export type UiStringKey =
   | 'shortcuts.delete'
   | 'shortcuts.panels'
   | 'shortcuts.help'
+  | 'shortcuts.duplicate'
+  | 'shortcuts.glossary'
+  | 'shortcuts.runeSheet'
   | 'diagram.title'
   | 'diagram.code'
   | 'diagram.preview'
@@ -1336,6 +1339,9 @@ export const CATALOG_EN: UiCatalog = {
   'shortcuts.delete': "Delete the selection",
   'shortcuts.panels': "Collapse left · right panel",
   'shortcuts.help': "This list",
+  'shortcuts.duplicate': "Duplicate the selected piece",
+  'shortcuts.glossary': "Glossary",
+  'shortcuts.runeSheet': "Rune sheet (with a rune of the Grimório focused)",
   'diagram.title': "Drawing as a diagram",
   'diagram.code': "Mermaid code generated from the drawing (read-only)",
   'diagram.preview': "Preview",
