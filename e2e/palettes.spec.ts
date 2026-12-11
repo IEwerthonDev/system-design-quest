@@ -186,3 +186,11 @@ test('Surpreenda-me troca para outra paleta e Ctrl+K lista todas', async ({ page
   const names = await page.locator('.sdq-cmd__item').allTextContents();
   expect(names.filter((n) => n.includes('Paleta:')).length).toBeGreaterThanOrEqual(18);
 });
+
+test('ao abrir as Configurações, a paleta escolhida aparece na grade sem precisar rolar', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem('sdq-user-preferences', JSON.stringify({ palette: 'snowfall' })));
+  await openLab(page);
+  await openSettings(page);
+  await expect(page.locator('[data-palette-option="snowfall"]')).toBeInViewport({ ratio: 0.9 });
+  expect(await page.getByTestId('settings-palette-scroll').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+});

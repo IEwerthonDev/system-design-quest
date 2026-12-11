@@ -548,6 +548,9 @@ export function mountSettingsPanel(
     if (open && !next) previewPalette(null, storage);
     open = next;
     panel.hidden = !next;
+    /* Ao abrir, a paleta escolhida aparece na grade (rola só a grade, não a página). */
+    const checked = next ? paletteCards.find((c) => c.input.checked) : undefined;
+    if (checked) paletteScroll.scrollTop += checked.card.getBoundingClientRect().top - paletteScroll.getBoundingClientRect().top - 24;
   };
 
   openBtn.addEventListener('click', () => {
