@@ -188,3 +188,250 @@ describe('Notification atrás de fila', () => {
     expect(ev.runtime.ps!.queueLagSeconds).toBeGreaterThan(0);
   });
 });
+
+const nosql = (shards: number, consistency: 'one' | 'quorum' | 'all' = 'quorum'): ComponentConfig => ({ kind: 'nosql_db', accessPattern: 'read_write', topologyRole: 'primary', model: 'kv', shardCount: shards, consistency } as unknown as ComponentConfig);
+const lbHc = (): ComponentConfig => ({ kind: 'lb', algorithm: 'round_robin', healthCheck: true } as unknown as ComponentConfig);
+const compute = (vcpu: number, stateless = true): ComponentConfig => ({ kind: 'compute', stateless, vcpu, maxRpsPerReplica: 0 } as unknown as ComponentConfig);
+const cacheCfg = (maxMemoryGb: number, ttlSeconds = 3600): ComponentConfig => ({ kind: 'cache', hitRate: 0, eviction: 'lru', maxMemoryGb, ttlSeconds } as unknown as ComponentConfig);
+
+describe('App Server: computação sem estado que escala em réplicas', () => {
+  function web(replicas: number, rps: number, app?: ComponentConfig): ArchitectureGraph {
+    return {
+      nodes: [node('c', 'client_web'), node('lb', 'load_balancer', 1, lbHc()), node('app', 'app_server', replicas, app), node('db', 'nosql_db', 1, nosql(16))],
+      edges: [edge('c', 'lb'), edge('lb', 'app'), edge('app', 'db')],
+      simulation: sim(rps, 90),
+    };
+  }
+  it('o dobro de réplicas atende o dobro antes de recusar; acima da capacidade ele recusa o excesso e vira gargalo', () => {
+    const two = evaluateSimulation(web(2, 6000));
+    expect(two.runtime.app!.servedRps).toBe(4000);
+    expect(two.runtime.app!.droppedRps).toBe(2000);
+    expect(two.nodes.app).toBe('hot');
+    expect(codes(web(2, 6000))).toContain('BOTTLENECK:app');
+    const four = evaluateSimulation(web(4, 6000));
+    expect(four.runtime.app!.servedRps).toBe(6000);
+    expect(four.availability).toBeGreaterThan(two.availability);
+  });
+  it('instância maior rende mais por réplica: 8 vCPU atendem o dobro de 4 vCPU', () => {
+    expect(evaluateSimulation(web(2, 6000, compute(8))).runtime.app!.servedRps).toBe(6000);
+    expect(evaluateSimulation(web(2, 6000, compute(4))).runtime.app!.servedRps).toBe(4000);
+  });
+  it('perto do limite as requisições esperam na fila: o p95 sobe antes de qualquer recusa', () => {
+    const calm = evaluateSimulation(web(4, 3000));
+    const busy = evaluateSimulation(web(4, 7600));
+    expect(busy.runtime.app!.droppedRps).toBe(0);
+    expect(busy.readLatency.p95).toBeGreaterThan(calm.readLatency.p95);
+    expect(busy.nodes.app).toBe('warn');
+  });
+  it('uma réplica só é ponto único de falha; três atrás do balanceador com health check aguentam a queda de uma', () => {
+    expect(evaluateSimulation(web(1, 500)).availability).toBeLessThan(evaluateSimulation(web(3, 500)).availability);
+    expect(codes(web(1, 500))).toContain('SPOF:app');
+    expect(codes(web(3, 500))).not.toContain('SPOF:app');
+  });
+  it('mais réplicas de app não resolvem um banco no limite: o app só repassa mais carga para ele', () => {
+    const slowDb = (replicas: number): ArchitectureGraph => ({ ...web(replicas, 6000), nodes: web(replicas, 6000).nodes.map((n) => (n.id === 'db' ? node('db', 'sql_db', 1, sql(1)) : n)) });
+    const few = evaluateSimulation(slowDb(4));
+    const many = evaluateSimulation(slowDb(12));
+    expect(few.nodes.db).toBe('hot');
+    expect(many.nodes.db).toBe('hot');
+    expect(many.availability).toBeLessThanOrEqual(few.availability + 0.5);
+  });
+});
+
+describe('Cache (Redis) na frente do banco', () => {
+  function cached(rps: number, opts: { cache?: ComponentConfig; replicas?: number; inSeries?: boolean } = {}): ArchitectureGraph {
+    return {
+      nodes: [node('c', 'client_web'), node('app', 'app_server', 8), node('cache', 'cache_redis', opts.replicas ?? 1, opts.cache), node('db', 'sql_db', 1, sql(1))],
+      edges: opts.inSeries ? [edge('c', 'app'), edge('app', 'cache'), edge('cache', 'db')] : [edge('c', 'app'), edge('app', 'cache'), edge('app', 'db')],
+      simulation: sim(rps, 90),
+    };
+  }
+  const hitOf = (g: ArchitectureGraph) => (normalizeGraph(g).nodes.find((n) => n.id === 'cache')!.config as { hitRate: number }).hitRate / 100;
+  it('acerto não chega ao banco: o banco vê só os misses e as escritas', () => {
+    const g = cached(8000);
+    expect(evaluateSimulation(g).edgeRps['app-db']).toBe(Math.round(7200 * (1 - hitOf(g)) + 800));
+  });
+  it('cache caído joga todas as leituras no banco (thundering herd): o banco que estava folgado passa do limite', async () => {
+    const { neutralChaosEffects } = await import('../resilience/chaos-modifiers');
+    const fx = neutralChaosEffects();
+    fx.capacityMultiplierByNode.cache = 0;
+    const calm = evaluateSimulation(cached(8000));
+    const down = evaluateSimulation(cached(8000), fx);
+    expect(calm.nodes.db).not.toBe('hot');
+    expect(down.edgeRps['app-db']).toBe(8000);
+    expect(down.nodes.db).toBe('hot');
+    expect(down.availability).toBeLessThan(calm.availability - 20);
+  });
+  it('cache caído vira miss, nunca erro: com folga no banco a disponibilidade fica igual à de quem não tem cache', async () => {
+    const { neutralChaosEffects } = await import('../resilience/chaos-modifiers');
+    const fx = neutralChaosEffects();
+    fx.capacityMultiplierByNode.cache = 0;
+    const g = cached(1000);
+    const bare: ArchitectureGraph = { ...g, nodes: g.nodes.filter((n) => n.id !== 'cache'), edges: g.edges.filter((e) => e.to !== 'cache') };
+    expect(evaluateSimulation(g, fx).availability).toBe(evaluateSimulation(bare).availability);
+  });
+  it('banco fora do ar: os acertos continuam respondendo do cache', async () => {
+    const { neutralChaosEffects } = await import('../resilience/chaos-modifiers');
+    const fx = neutralChaosEffects();
+    fx.capacityMultiplierByNode.db = 0;
+    const g = cached(1000);
+    const ev = evaluateSimulation(g, fx);
+    expect(ev.availability).toBeGreaterThan(0.9 * hitOf(g) * 100 - 1);
+    expect(ev.availability).toBeLessThan(0.9 * hitOf(g) * 100 + 1);
+  });
+  it('TTL curto expira as chaves e manda mais leituras ao banco; mais memória guarda mais chaves e manda menos', () => {
+    const db = (g: ArchitectureGraph) => evaluateSimulation(g).edgeRps['app-db']!;
+    expect(db(cached(8000, { cache: cacheCfg(4, 30) }))).toBeGreaterThan(db(cached(8000, { cache: cacheCfg(4, 3600) })));
+    expect(db(cached(8000, { cache: cacheCfg(32) }))).toBeLessThan(db(cached(8000, { cache: cacheCfg(4) })));
+  });
+  it('réplica de cache é cópia: soma vazão e sobrevive à queda de um nó, mas não soma memória', () => {
+    expect(hitOf(cached(8000, { replicas: 3 }))).toBe(hitOf(cached(8000, { replicas: 1 })));
+    expect(evaluateSimulation(cached(8000, { replicas: 3 })).runtime.cache!.capacityRps).toBe(3 * evaluateSimulation(cached(8000)).runtime.cache!.capacityRps);
+    expect(codes(cached(8000, { replicas: 3 }))).not.toContain('SPOF:cache');
+  });
+  it('cache em série (write-through) repassa cada escrita ao banco uma vez só', () => {
+    const g = cached(8000, { inSeries: true });
+    expect(evaluateSimulation(g).edgeRps['cache-db']).toBe(Math.round(7200 * (1 - hitOf(g)) + 800));
+  });
+});
+
+describe('Banco SQL: primário, réplicas de leitura e shards', () => {
+  function db(cfg: Record<string, unknown>, rps: number, readRatio: number): ArchitectureGraph {
+    return {
+      nodes: [node('c', 'client_web'), node('app', 'app_server', 10), node('db', 'sql_db', 1, { ...(sql(1) as object), ...cfg } as unknown as ComponentConfig)],
+      edges: [edge('c', 'app'), edge('app', 'db')],
+      simulation: sim(rps, readRatio),
+    };
+  }
+  it('réplicas de leitura escalam leitura, nunca escrita', () => {
+    expect(evaluateSimulation(db({}, 9000, 100)).nodes.db).toBe('hot');
+    expect(evaluateSimulation(db({ replicationFactor: 2 }, 9000, 100)).nodes.db).not.toBe('hot');
+    const w1 = evaluateSimulation(db({}, 3000, 0));
+    const w3 = evaluateSimulation(db({ replicationFactor: 3 }, 3000, 0));
+    expect(w3.runtime.db!.servedRps).toBe(w1.runtime.db!.servedRps);
+    expect(w3.nodes.db).toBe('hot');
+  });
+  it('shards dividem as escritas entre primários; chave quente concentra num shard e devolve o gargalo', () => {
+    expect(evaluateSimulation(db({ shardCount: 3 }, 3000, 0)).runtime.db!.droppedRps).toBe(0);
+    expect(evaluateSimulation(db({ shardCount: 3, keySkew: 80 }, 3000, 0)).nodes.db).toBe('hot');
+    expect(codes(db({ shardCount: 3, keySkew: 80 }, 3000, 0))).toContain('HOT_PARTITION:db');
+  });
+  it('réplica de leitura não aceita escrita: sem primário no caminho, a escrita falha e o juiz aponta', () => {
+    const g = db({ topologyRole: 'replica' }, 2000, 50);
+    const ev = evaluateSimulation(g);
+    expect(ev.edgeRps['app-db']).toBe(1000);
+    expect(ev.availability).toBeLessThan(51);
+    expect(codes(g)).toContain('WRITE_TO_READ_REPLICA:app,db');
+  });
+  it('com fator ≥ 2 uma réplica é promovida quando o primário cai: mais disponível e sem SPOF', () => {
+    expect(evaluateSimulation(db({ replicationFactor: 2 }, 500, 50)).availability).toBeGreaterThan(evaluateSimulation(db({}, 500, 50)).availability);
+    expect(codes(db({}, 500, 50))).toContain('SPOF:db');
+    expect(codes(db({ replicationFactor: 2 }, 500, 50))).not.toContain('SPOF:db');
+  });
+  it('escrita custa mais que leitura, e consistência forte com réplicas espera a cópia antes de confirmar', () => {
+    const ev = evaluateSimulation(db({ replicationFactor: 2 }, 500, 50));
+    expect(ev.writeLatency.p50).toBeGreaterThan(ev.readLatency.p50);
+    expect(evaluateSimulation(db({ replicationFactor: 2, consistency: 'strong' }, 500, 50)).writeLatency.p50).toBeGreaterThan(ev.writeLatency.p50);
+  });
+});
+
+describe('Banco NoSQL: particionado, consistência ajustável', () => {
+  function kv(shards: number, consistency: 'one' | 'quorum' | 'all', rps: number, readRatio: number): ArchitectureGraph {
+    return { nodes: [node('c', 'client_web'), node('app', 'app_server', 40), node('db', 'nosql_db', 1, nosql(shards, consistency))], edges: [edge('c', 'app'), edge('app', 'db')], simulation: sim(rps, readRatio) };
+  }
+  it('shards escalam leitura e escrita juntas', () => {
+    expect(evaluateSimulation(kv(1, 'quorum', 8000, 0)).nodes.db).toBe('hot');
+    expect(evaluateSimulation(kv(2, 'quorum', 8000, 0)).runtime.db!.droppedRps).toBe(0);
+    expect(evaluateSimulation(kv(1, 'quorum', 15_000, 100)).nodes.db).toBe('hot');
+    expect(evaluateSimulation(kv(2, 'quorum', 15_000, 100)).runtime.db!.droppedRps).toBe(0);
+  });
+  it('esperar mais cópias custa latência e disponibilidade: all < quorum ≤ one', () => {
+    const one = evaluateSimulation(kv(2, 'one', 2000, 50));
+    const quorum = evaluateSimulation(kv(2, 'quorum', 2000, 50));
+    const all = evaluateSimulation(kv(2, 'all', 2000, 50));
+    expect(all.availability).toBeLessThan(quorum.availability);
+    expect(quorum.availability).toBeLessThanOrEqual(one.availability);
+    expect(all.writeLatency.p50).toBeGreaterThan(quorum.writeLatency.p50);
+    expect(quorum.writeLatency.p50).toBeGreaterThan(one.writeLatency.p50);
+  });
+});
+
+describe('Peças de passagem na borda: API Gateway, Reverse Proxy e WAF', () => {
+  function front(type: ComponentType | null, replicas = 1, config?: ComponentConfig, rps = 2000): ArchitectureGraph {
+    const nodes = [node('c', 'client_web'), ...(type ? [node('front', type, replicas, config)] : []), node('app', 'app_server', 4), node('db', 'nosql_db', 1, nosql(4))];
+    const edges = type ? [edge('c', 'front'), edge('front', 'app'), edge('app', 'db')] : [edge('c', 'app'), edge('app', 'db')];
+    return { nodes, edges, simulation: sim(rps, 80) };
+  }
+  const gw = (timeoutMs = 3000): ComponentConfig => ({ kind: 'api_gateway', authRequired: true, timeoutMs, retryMax: 0 } as unknown as ComponentConfig);
+  it('cada uma soma poucos milissegundos e passa adiante tudo que recebe', () => {
+    const bare = evaluateSimulation(front(null));
+    for (const [type, cfg] of [['api_gateway', gw()], ['reverse_proxy', undefined], ['waf', undefined]] as const) {
+      const ev = evaluateSimulation(front(type, 2, cfg));
+      expect(ev.edgeRps['front-app']).toBe(2000);
+      expect(ev.readLatency.p50 - bare.readLatency.p50).toBeGreaterThan(0);
+      expect(ev.readLatency.p50 - bare.readLatency.p50).toBeLessThanOrEqual(5);
+    }
+  });
+  it('API Gateway rodado por você com uma réplica é ponto único de falha; o WAF gerenciado não derruba nada sozinho', () => {
+    expect(evaluateSimulation(front('api_gateway', 1, gw())).availability).toBeLessThan(evaluateSimulation(front('api_gateway', 2, gw())).availability);
+    expect(codes(front('api_gateway', 1, gw()))).toContain('SPOF:front');
+    expect(evaluateSimulation(front('waf', 1)).availability).toBeGreaterThan(evaluateSimulation(front(null)).availability - 0.02);
+  });
+  it('timeout do gateway: o que passa do prazo vira erro em vez de ficar pendurado', () => {
+    // 6.000 req/s on 4 app replicas (8.000/s) with a database at its limit: slow tail
+    const slow = (t: number): ArchitectureGraph => ({ ...front('api_gateway', 2, gw(t), 6000), nodes: front('api_gateway', 2, gw(t), 6000).nodes.map((n) => (n.id === 'db' ? node('db', 'sql_db', 1, sql(2)) : n)) });
+    const long = evaluateSimulation(slow(30_000));
+    const short = evaluateSimulation(slow(100));
+    expect(short.availability).toBeLessThan(long.availability);
+    expect(short.readLatency.p99).toBeLessThanOrEqual(100 + 30 + 1);
+  });
+});
+
+describe('Microservices: cada salto custa', () => {
+  it('uma cadeia de serviços soma a latência de cada salto e multiplica a chance de falha de cada um', () => {
+    const chain = (n: number, replicas: number): ArchitectureGraph => {
+      const ids = Array.from({ length: n }, (_, i) => `s${i}`);
+      return {
+        nodes: [node('c', 'client_web'), ...ids.map((id) => node(id, 'microservice', replicas)), node('db', 'nosql_db', 1, nosql(2))],
+        edges: [edge('c', 's0'), ...ids.slice(1).map((id, i) => edge(ids[i]!, id)), edge(ids[n - 1]!, 'db')],
+        simulation: sim(1000, 80),
+      };
+    };
+    const one = evaluateSimulation(chain(1, 1));
+    const three = evaluateSimulation(chain(3, 1));
+    expect(three.readLatency.p50).toBeGreaterThan(one.readLatency.p50 + 2 * 8);
+    expect(three.availability).toBeLessThan(one.availability - 0.5);
+    expect(evaluateSimulation(chain(3, 3)).availability).toBeGreaterThan(three.availability);
+  });
+});
+
+describe('WebSocket Gateway: o limite são as conexões abertas', () => {
+  it('poucas mensagens por segundo, mas usuários conectados demais esgotam as réplicas', () => {
+    const ws = (users: number, replicas: number): ArchitectureGraph => ({
+      nodes: [node('c', 'client_mobile'), node('ws', 'websocket_gateway', replicas), node('ps', 'pub_sub'), node('push', 'worker', 4)],
+      edges: [edge('c', 'ws'), edge('ws', 'ps'), edge('ps', 'push')],
+      simulation: { ...sim(500, 50), concurrentUsers: users },
+    });
+    expect(evaluateSimulation(ws(150_000, 2)).nodes.ws).not.toBe('hot');
+    expect(evaluateSimulation(ws(500_000, 2)).nodes.ws).toBe('hot');
+    expect(evaluateSimulation(ws(500_000, 6)).nodes.ws).not.toBe('hot');
+  });
+});
+
+describe('Object Storage: barato, durável e mais lento que um banco', () => {
+  const store = (cls: 'hot' | 'cold'): ArchitectureGraph => ({
+    nodes: [node('c', 'client_web'), node('app', 'app_server', 4), node('s3', 'object_storage', 1, { kind: 'object_storage', storageClass: cls, replication: 'single_region' } as unknown as ComponentConfig)],
+    edges: [edge('c', 'app'), edge('app', 's3')],
+    simulation: sim(1000, 90),
+  });
+  it('cada objeto leva dezenas de ms (bem mais que uma leitura de banco) e a classe fria demora mais para ler', () => {
+    const hot = evaluateSimulation(store('hot'));
+    const db = evaluateSimulation({ ...store('hot'), nodes: [node('c', 'client_web'), node('app', 'app_server', 4), node('s3', 'nosql_db', 1, nosql(1))] });
+    expect(hot.readLatency.p50).toBeGreaterThan(db.readLatency.p50 + 20);
+    expect(evaluateSimulation(store('cold')).readLatency.p50).toBeGreaterThan(hot.readLatency.p50 + 100);
+  });
+  it('é gerenciado: uma unidade só não é ponto único de falha', () => {
+    expect(codes(store('hot')).filter((c) => c.startsWith('SPOF:s3'))).toEqual([]);
+    expect(evaluateSimulation(store('hot')).availability).toBeGreaterThan(99.4);
+  });
+});
