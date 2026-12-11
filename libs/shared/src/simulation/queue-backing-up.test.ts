@@ -24,10 +24,19 @@ describe('fila que acumula porque o consumidor é lento', () => {
   const g = outboxToSlowWorker(3);
   const ev = evaluateSimulation(g);
 
-  it('o worker acima da capacidade é o gargalo', () => {
-    expect(ev.runtime.worker!.utilization).toBeGreaterThan(1);
-    expect(ev.nodes.worker).toBe('hot');
-    expect(codesOn(g, 'worker')).toContain('BOTTLENECK');
+  it('o worker lento trabalha no limite (100 %), ocupado, sem recusar nada e sem virar gargalo (AD-147)', () => {
+    expect(ev.runtime.worker!.utilization).toBe(1);
+    expect(ev.runtime.worker!.droppedRps).toBe(0);
+    expect(ev.nodes.worker).toBe('warn');
+    expect(ev.atPace).toEqual(['worker']);
+    expect(codesOn(g, 'worker')).not.toContain('BOTTLENECK');
+    expect(codesOn(g, 'worker')).not.toContain('QUEUE_BACKLOG');
+  });
+
+  it('o achado de fila acumulando aponta a fila e o worker a escalar', () => {
+    const lag = analyzeTopology(g).filter((f) => f.code === 'QUEUE_LAG');
+    expect(lag).toHaveLength(1);
+    expect(lag[0]!.nodeIds).toEqual(['kafka', 'worker']);
   });
 
   it('a fila com uso baixo mostra o lag crescendo, sem virar gargalo nem "perto do limite"', () => {

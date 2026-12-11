@@ -303,7 +303,7 @@ export const SHEETS_EN: RuneSheets = {
     game: [
       "Little's Law: each replica delivers concurrency ÷ job time. A job takes {workerJobMs}; with concurrency {workerConc}, that's {workerRps} jobs per second per replica. Concurrency goes up to {maxConc}.",
       "Reading an Event Log, parallelism is min(worker replicas, partitions): the rest sit idle. Reading a Message Queue, there's no such limit.",
-      "If the worker drains less than what arrives, the queue's lag grows. A DLQ holds back the Poison message; more replicas or concurrency hold back Stalled consumers.",
+      "The queue hands each worker only what it can handle: with more arriving, it works at 100% (At its limit · busy), refuses nothing, and the rest waits in the queue as lag. Behind it, the database only sees what it processed. A DLQ holds back the Poison message; more replicas or concurrency hold back Stalled consumers.",
       "The queue delivers at least once: if the instance dies before the ack, the message comes back and is processed again (in the game, 0.5% of messages, the share of time an instance is out). A DLQ doesn't stop that; Idempotency, in Configure, checks the key in the database and doesn't write (or charge) twice. It costs one read per write. It does nothing in the Ultimatum.",
     ],
     terms: [
@@ -469,8 +469,8 @@ export const SHEETS_EN: RuneSheets = {
     example: "An online store: checkout publishes \"issue invoice for order 987\" and answers in 80 ms; three workers issue the invoices over the next seconds.",
     game: [
       "It takes messages in {readMs} ({writeMs} for writes), up to {readCap} per second. The user's request only waits for the queue to accept, not for the worker to finish.",
-      "With several outgoing arrows, messages are split among the consumers (a work queue). In-memory durability gives +{memoryDurPct} throughput, but in the Diskless broker curse the queue restarts and stops for 10 s; exactly-once yields {exactlyOncePct} of the throughput.",
-      "Lag is backlog ÷ drain rate. MISSING_MQ finding: lots of synchronous writes from the app to the database with no queue or worker. It holds back Primary failover (a queue on the write path), Write burst and Cold start.",
+      "With several outgoing arrows, messages are split among the consumers (a work queue): each pulls at its own pace, the faster one takes more and one that is down takes none. In-memory durability gives +{memoryDurPct} throughput, but in the Diskless broker curse the queue restarts and stops for 10 s; exactly-once yields {exactlyOncePct} of the throughput.",
+      "Lag is backlog ÷ drain rate; lag growing at the mission load is the Queue backing up finding. A read that enters the queue (the client waiting for the answer) waits for the lag and the worker: the Reads waiting in a queue finding. MISSING_MQ finding: lots of synchronous writes from the app to the database with no queue or worker. It holds back Primary failover (a queue on the write path), Write burst and Cold start.",
     ],
     versus: [
       { title: "Work queue or Pub/Sub?", body: "In a queue, each message is handled by a single worker: it divides work (\"resize this photo\"). In Pub/Sub, every subscriber gets its own copy: it tells several parts about the same fact (\"order created\" goes to e-mail, stock and analytics)." },
@@ -494,7 +494,7 @@ export const SHEETS_EN: RuneSheets = {
     example: "A social network writes each post to an event log; the feed, search and notification services read the same topic, each with its own group.",
     game: [
       "It takes messages in {readMs} ({writeMs} for writes), {readCap} per second per broker at baseline; partitions add throughput (square root of partitions ÷ 3) and more acknowledging replicas cost a little.",
-      "Each outgoing arrow is a consumer group and gets every message. Within the group, parallelism is min(worker replicas, partitions): 100 workers on a 3-partition topic work like 3.",
+      "Each outgoing arrow is a consumer group and gets every message, read at the group's pace: a slow group builds lag on its own. Within the group, parallelism is min(worker replicas, partitions): 100 workers on a 3-partition topic work like 3, and the rest waits in the log.",
       "Cost is multiplied by the replication factor. With in-memory durability, the Diskless broker stops the log for 10 s; on disk, the curse doesn't apply. It also holds back Primary failover when it sits on the write path.",
     ],
     versus: [
@@ -521,7 +521,7 @@ export const SHEETS_EN: RuneSheets = {
     mistake: "Using Pub/Sub as a task queue with 5 workers subscribed. The same invoice gets issued 5 times.",
     example: "A delivery app publishes \"order out for delivery\": the push service tells the customer, tracking starts following the courier and analytics counts the delivery, none of them knowing about the others.",
     game: [
-      "It takes messages in {readMs}, up to {readCap} per second, {avail} availability. Each outgoing arrow is a subscriber and gets a copy of every message (in a Message Queue they are split).",
+      "It takes messages in {readMs}, up to {readCap} per second, {avail} availability. Each outgoing arrow is a subscriber and gets a copy of every message at its own pace: a slow subscriber builds lag without delaying the others (in a Message Queue they are split).",
       "In missions, an edge's fan-out multiplies messages (the celebrity post in M2 turns into millions of deliveries). A Pub/Sub delivering back to the WebSocket Gateway through an arrow that closes the loop counts as a consumer, limited to the gateway's headroom.",
       "It has no partition limit in the engine; the rule parallelism = min(consumers, partitions) belongs to the Event Log. It's managed: it comes through a zone outage with full capacity.",
     ],

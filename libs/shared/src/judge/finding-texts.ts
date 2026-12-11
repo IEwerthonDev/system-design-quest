@@ -235,6 +235,14 @@ export const FINDING_TEXTS: Readonly<Record<FindingCode, BilingualText>> = {
     { title: 'Grava no banco e publica na fila em dois passos', why: 'São 2 operações sem transação comum: se a fila cai depois do commit, o evento some; se o banco falha depois da publicação, sai um evento de um pedido que não existe.', fix: 'O serviço grava o pedido e o evento na mesma transação; um Outbox Relay lê o banco e publica na fila.' },
     { title: 'Writes the database and publishes to the queue in two steps', why: 'They are 2 operations with no shared transaction: if the queue fails after the commit the event is lost; if the database fails after publishing, an event goes out for an order that does not exist.', fix: 'The service writes the order and the event in the same transaction; an Outbox Relay reads the database and publishes to the queue.' },
   ),
+  QUEUE_LAG: tx(
+    { title: 'Fila acumulando', why: 'Os consumidores já puxam a 100\u00a0% do ritmo e chega mais do que eles drenam: nada é recusado, mas o lag cresce a cada segundo e cada mensagem espera mais.', fix: 'Dê réplicas ou concorrência aos consumidores (num tópico do Event Log, partições também), até drenarem o que chega.' },
+    { title: 'Queue backing up', why: 'The consumers already pull at 100% of their pace and more arrives than they drain: nothing is refused, but the lag grows every second and every message waits longer.', fix: 'Give the consumers more replicas or concurrency (on an Event Log topic, partitions too) until they drain what arrives.' },
+  ),
+  SYNC_THROUGH_QUEUE: tx(
+    { title: 'Leitura esperando na fila', why: 'Quem pede uma resposta espera a fila andar e o consumidor processar: 30 s de lag na fila são 30 s a mais para o usuário.', fix: 'Deixe a fila para trabalho que pode terminar depois; leve as leituras direto a um serviço ou cache.' },
+    { title: 'Reads waiting in a queue', why: 'Whoever asks for an answer waits for the queue to move and the consumer to process it: 30 s of queue lag is 30 s more for the user.', fix: 'Keep the queue for work that may finish later; send reads straight to a service or a cache.' },
+  ),
   DUPLICATE_WRITES: tx(
     { title: 'Retentativa grava de novo', why: 'Retry do gateway e reentrega da fila fazem a mesma escrita chegar 2 vezes; sem chave, o serviço não sabe que já gravou e grava (ou cobra) de novo. Fila de erro não evita isso.', fix: 'Ligue a Idempotência (Idempotency-Key) em quem grava: a mesma chave devolve a resposta salva em vez de gravar outra vez.' },
     { title: 'A retry writes again', why: 'Gateway retries and queue redeliveries make the same write arrive 2 times; with no key the service cannot tell it already wrote, so it writes (or charges) again. A dead-letter queue does not stop this.', fix: 'Turn on Idempotency (Idempotency-Key) where the write happens: the same key returns the saved response instead of writing again.' },

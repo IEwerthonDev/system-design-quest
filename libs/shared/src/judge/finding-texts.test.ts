@@ -10,6 +10,7 @@ const LOCALES: Locale[] = ['pt-BR', 'en'];
 const ALL_FINDINGS: FindingCode[] = [
   'SPOF', 'MISSING_CACHE', 'MISSING_MQ', 'NO_LB', 'SINGLE_PRIMARY', 'CACHE_OFF_PATH', 'CONSISTENCY_RISK',
   'BOTTLENECK', 'OVERPROVISION', 'HOT_PARTITION', 'QUEUE_BACKLOG', 'UNREACHABLE', 'NO_SINK', 'WRITE_TO_READ_REPLICA', 'DUAL_WRITE', 'DUPLICATE_WRITES',
+  'QUEUE_LAG', 'SYNC_THROUGH_QUEUE',
 ];
 const problems = [...listProblems(), ...listArchivedProblems()];
 const SLUG = /[a-z]+_[a-z_]+|·/;

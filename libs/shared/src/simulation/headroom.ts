@@ -25,16 +25,19 @@ function withIngress(graph: ArchitectureGraph, rps: number): ArchitectureGraph {
   return { ...graph, simulation: { ...sim, rps, readRps: rps * readFrac, writeRps: rps * (1 - readFrac), growthFactor: 1, ...users } };
 }
 
+/** Something over capacity, or a queue whose consumers already pull at full pace and still fall behind (AD-147). */
 function saturated(evaluation: SimulationEvaluation): boolean {
-  return Object.values(evaluation.nodes).includes('hot');
+  return Object.values(evaluation.nodes).includes('hot') || (evaluation.atPace?.length ?? 0) > 0;
 }
 
 function hottest(graph: ArchitectureGraph, evaluation: SimulationEvaluation): string | null {
   let best: string | null = null;
   let bestUtil = 0;
+  const atPace = new Set(evaluation.atPace ?? []);
   for (const node of graph.nodes) {
     const runtime = evaluation.runtime[node.id];
-    const util = (runtime?.utilization ?? 0) + ((runtime?.queueLagSeconds ?? 0) > 0 ? 1 : 0);
+    // the consumer at full pace is what to scale, ahead of the queue that only shows its lag
+    const util = (runtime?.utilization ?? 0) + ((runtime?.queueLagSeconds ?? 0) > 0 ? 1 : 0) + (atPace.has(node.id) ? 1.5 : 0);
     if (util > bestUtil) {
       bestUtil = util;
       best = node.id;

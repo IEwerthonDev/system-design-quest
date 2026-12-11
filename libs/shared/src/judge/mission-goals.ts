@@ -22,7 +22,7 @@ export const GOAL_SHARE = 0.75;
 export const OPEN_STEP_CEILING = 79;
 /** Ceiling when the objective (the load) is not held. */
 export const OPEN_OBJECTIVE_CEILING = 75;
-/** Ceiling when a goal blocker stands (open key goal or BOTTLENECK at the mission load): a FAIL never reads as almost PARTIAL (AD-134). */
+/** Ceiling when a goal blocker stands (open key goal, BOTTLENECK or QUEUE_LAG at the mission load): a FAIL never reads as almost PARTIAL (AD-134). */
 export const GOAL_BLOCKER_CEILING = 69;
 
 export interface MissionGoalsReport {
@@ -37,6 +37,8 @@ export interface MissionGoalsReport {
   objectiveDone: boolean;
   /** Nodes over capacity at the mission load (BOTTLENECK findings). */
   bottleneckIds: string[];
+  /** Queues whose lag keeps growing at the mission load (QUEUE_LAG findings, AD-147). */
+  laggingIds?: string[];
   blockers: FeedbackItem[];
   majors: FeedbackItem[];
   codes: string[];
@@ -117,6 +119,30 @@ function objectiveItem(mission: Mission, ev: MissionEvaluation, locale: Locale):
   };
 }
 
+/** AD-147: a queue whose lag grows at the steady mission load never catches up; retention or memory runs out first. */
+function queueLagItem(labels: string[], rps: number, locale: Locale): FeedbackItem {
+  const list = labels.join(', ');
+  const load = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR').format(rps);
+  if (locale === 'en') {
+    return {
+      title: `Queue backing up at the mission load: ${list}`,
+      explanation: `At ${load} RPS more arrives at ${list} than its consumers pull at full pace. Nothing is refused, but the lag grows every second and never catches up.`,
+      howToImprove: `Give the consumers of ${list} replicas or concurrency (on an Event Log topic, partitions too).`,
+      whyItMatters: 'At a steady load a growing backlog runs out of retention or memory: messages arrive late and then get lost.',
+      severity: 'blocker',
+      relatedComponents: labels,
+    };
+  }
+  return {
+    title: `Fila acumulando na carga da missão: ${list}`,
+    explanation: `A ${load} RPS chega a ${list} mais do que os consumidores puxam no ritmo máximo. Nada é recusado, mas o lag cresce a cada segundo e nunca alcança.`,
+    howToImprove: `Dê réplicas ou concorrência aos consumidores de ${list} (num tópico do Event Log, partições também).`,
+    whyItMatters: 'Com carga constante, a fila que só cresce estoura a retenção ou a memória: as mensagens chegam tarde e depois se perdem.',
+    severity: 'blocker',
+    relatedComponents: labels,
+  };
+}
+
 function bottleneckItem(labels: string[], rps: number, locale: Locale): FeedbackItem {
   const list = labels.join(', ');
   const load = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR').format(rps);
@@ -150,8 +176,10 @@ export function evaluateMissionGoals(problemId: string, graph: ArchitectureGraph
   const normalized = normalizeGraph(graph);
   const ev = evaluateMission(mission, normalized, locale);
   const loaded = withMissionWorkload(normalized, mission.workload);
-  const bottlenecks = normalized.nodes.length === 0 ? [] : analyzeTopology(loaded).filter((f) => f.code === 'BOTTLENECK');
+  const loadedFindings = normalized.nodes.length === 0 ? [] : analyzeTopology(loaded);
+  const bottlenecks = loadedFindings.filter((f) => f.code === 'BOTTLENECK');
   const bottleneckIds = [...new Set(bottlenecks.flatMap((f) => f.nodeIds))];
+  const laggingIds = [...new Set(loadedFindings.filter((f) => f.code === 'QUEUE_LAG').map((f) => f.nodeIds[0]!))];
 
   const blockers: FeedbackItem[] = [];
   const majors: FeedbackItem[] = [];
@@ -184,6 +212,14 @@ export function evaluateMissionGoals(problemId: string, graph: ArchitectureGraph
     blockers.push({ ...bottleneckItem(labels, mission.workload.totalRps, locale), code: 'BOTTLENECK', nodeIds: bottleneckIds });
     codes.push('BOTTLENECK');
   }
+  if (laggingIds.length > 0) {
+    const labels = laggingIds.map((id) => {
+      const node = normalized.nodes.find((n) => n.id === id);
+      return node?.label || node?.type || id;
+    });
+    blockers.push({ ...queueLagItem(labels, mission.workload.totalRps, locale), code: 'QUEUE_LAG', nodeIds: laggingIds });
+    codes.push('QUEUE_LAG');
+  }
 
   return {
     missionId: mission.id,
@@ -195,6 +231,7 @@ export function evaluateMissionGoals(problemId: string, graph: ArchitectureGraph
     keyOpenIds,
     objectiveDone: ev.objectiveDone,
     bottleneckIds,
+    ...(laggingIds.length > 0 ? { laggingIds } : {}),
     blockers,
     majors,
     codes,
@@ -216,6 +253,6 @@ export function goalCeiling(goals: MissionGoalsReport | null): number {
   let ceiling = 100;
   if (goals.openStepIds.length > 0) ceiling = Math.min(ceiling, OPEN_STEP_CEILING);
   if (!goals.objectiveDone) ceiling = Math.min(ceiling, OPEN_OBJECTIVE_CEILING);
-  if (goals.keyOpenIds.length > 0 || goals.bottleneckIds.length > 0) ceiling = Math.min(ceiling, GOAL_BLOCKER_CEILING);
+  if (goals.keyOpenIds.length > 0 || goals.bottleneckIds.length > 0 || (goals.laggingIds?.length ?? 0) > 0) ceiling = Math.min(ceiling, GOAL_BLOCKER_CEILING);
   return ceiling;
 }

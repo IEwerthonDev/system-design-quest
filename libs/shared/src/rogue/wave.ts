@@ -122,6 +122,8 @@ export function waveGraph(graph: ArchitectureGraph, rps: number, slo: SloSpec, r
     writeRps: (rps * (100 - read)) / 100,
     growthFactor: 1,
     targetAvailability: slo.availability,
+    /* the engine as ruleset v3 knew it: queues push everything on (before AD-147) */
+    engineRules: 'v3',
   };
   return normalizeGraph({ ...g, simulation });
 }

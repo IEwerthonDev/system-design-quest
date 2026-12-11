@@ -57,6 +57,17 @@ export interface PathInputs {
   attempts?: Record<string, number>;
   /** Only the steady-state availability of each node counts (no load shedding, errors, losses, timeouts or retries). */
   steadyOnly?: boolean;
+  /** Ruleset v3 of the Ultimato (AD-083): a read that reaches a queue is answered there, as before AD-147. */
+  queuesPush?: boolean;
+}
+
+/** Window over which a growing backlog is measured (the lag shown on the queue after one minute). */
+export const BACKLOG_WINDOW_SECONDS = 60;
+
+/** Seconds a message waits behind the backlog a queue built up over the window: backlog ÷ drain rate. */
+export function queueLagSecondsOf(flow: NodeFlow): number {
+  const drain = Math.max(1, flow.drainRps ?? flow.served.r + flow.served.w - flow.backlogGrowthRps);
+  return (flow.backlogGrowthRps * BACKLOG_WINDOW_SECONDS) / drain;
 }
 
 /** Extra attempts per request too few to be worth another pass of the flow (0.1 % of the traffic). */
@@ -391,6 +402,20 @@ export function createPathEvaluator(inputs: PathInputs) {
       case 'compute':
         dist = computePath(node, kind, own);
         break;
+      case 'queue': {
+        // AD-147: a read that goes into a queue waits for an answer: behind the backlog, then the consumer's work.
+        const consumers = syncEdges(node.id);
+        dist =
+          kind === 'read' && !inputs.queuesPush && consumers.length > 0
+            ? sequence(sequence(own, point(queueLagSecondsOf(inputs.flows[node.id]!) * 1000)), routed(node, consumers, 'read'))
+            : own;
+        break;
+      }
+      case 'consumer': {
+        const data = syncEdges(node.id).filter((e) => roleOf(nodeOf(e.to)) === 'store' || roleOf(nodeOf(e.to)) === 'cache');
+        dist = kind === 'read' && !inputs.queuesPush && data.length > 0 ? sequence(own, routed(node, data, 'read')) : own;
+        break;
+      }
       default:
         dist = own;
     }

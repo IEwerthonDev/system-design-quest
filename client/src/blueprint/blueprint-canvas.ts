@@ -395,6 +395,11 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   } | null = null;
 
   let ultimatumOptionsInert = false;
+  /** The Ultimato's ruleset v3 between waves: no gateway breaker, no idempotency (AD-139, AD-142), queues push (AD-147). */
+  const ultimatumRulesGraph = (g: ArchitectureGraph): ArchitectureGraph => {
+    const inert = withoutIdempotency(withoutGatewayBreaker(g));
+    return { ...inert, simulation: { ...(inert.simulation ?? DEFAULT_SIMULATION), engineRules: 'v3' } };
+  };
   const popover = mountConfigPopover(document.body, {
     isUltimatumOptionsInert: () => ultimatumOptionsInert,
     onClose: () => {
@@ -941,10 +946,11 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       (state as GameStateWithPressure).latencyMs = null;
       (state as GameStateWithPressure).pressureReasons = null;
       (state as GameStateWithPressure).backingUp = null;
+      (state as GameStateWithPressure).atPace = null;
       publishFx({ kind: 'sim.stopped' });
       return;
     }
-    const result = sourced ?? evaluateSimulation(ultimatumOptionsInert ? withoutIdempotency(withoutGatewayBreaker(graph)) : graph, chaos);
+    const result = sourced ?? evaluateSimulation(ultimatumOptionsInert ? ultimatumRulesGraph(graph) : graph, chaos);
     lastPressures = result.nodes;
     lastLatencyMs = result.latencyMs;
     lastEdgeRps = result.edgeRps;
@@ -979,6 +985,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
               refused,
               failing,
               backlogLagSeconds: result.backingUp?.includes(id) ? rt.queueLagSeconds : null,
+              busy: result.atPace?.includes(id) ?? false,
             }
           : null,
       );
@@ -998,6 +1005,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
             refused: rt && offered > 0 ? rt.droppedRps / offered : 0,
             reason: reasonText(n.id),
             down: cards.get(n.id)?.root.dataset.chaos === 'down',
+            busy: result.atPace?.includes(n.id) ?? false,
           };
         }),
       });
@@ -1010,6 +1018,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     (state as GameStateWithPressure).pressureReasons = lastPressureReasons;
     (state as GameStateWithPressure).hotReadPath = result.hotReadPath;
     (state as GameStateWithPressure).backingUp = result.backingUp ?? [];
+    (state as GameStateWithPressure).atPace = result.atPace ?? [];
   };
 
   const renderEdges = (): void => {
@@ -2217,6 +2226,8 @@ interface GameStateWithPressure {
   latencyMs?: Record<string, number> | null;
   pressureReasons?: Record<string, string> | null;
   backingUp?: string[] | null;
+  /** Consumers a queue holds at their full pace (AD-147). */
+  atPace?: string[] | null;
   hotReadPath?: boolean;
 }
 

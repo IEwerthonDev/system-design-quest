@@ -25,6 +25,11 @@ export interface NodeFlow {
   drainRps?: number;
   /** Messages per second a bounded queue hands back to the producer as 429 (backpressure). */
   rejectedRps?: number;
+  /**
+   * A queue held back what this node could not take (AD-147): it pulls at its full pace and the rest waits in the
+   * queue as lag. Busy, not refusing.
+   */
+  pacedByQueue?: boolean;
 }
 
 /** Share of the legitimate traffic a node served (excess shed with 429 does not count). */
@@ -404,6 +409,59 @@ export interface PropagateOptions {
   connections?: number;
   /** Queues with a depth limit: the excess over what consumers drain is rejected, never queued (backpressure). */
   boundedQueues?: boolean;
+  /** Ruleset v3 of the Ultimato (AD-083): queues push every message on and consumers go over capacity (before AD-147). */
+  queuesPush?: boolean;
+}
+
+/**
+ * AD-147: a queue hands each consumer at most what it can take; the rest stays in the queue as lag. A work queue
+ * (Message Queue) splits the messages among competing consumers, each pulling at its pace (a consumer that is down
+ * pulls nothing); a log or a topic (Event Log, Pub/Sub, and any observability sink) gives every subscriber its own
+ * copy, read at that subscriber's pace. Loads come back before the connection's fan-out factor, burst included.
+ */
+function paceQueueDelivery(
+  ctx: FlowContext,
+  node: ComponentNode,
+  loads: EdgeLoad[],
+  roomOf: (target: ComponentNode) => number,
+  edgeFactor: Record<string, number>,
+  edgeExtra: Record<string, number>,
+): { loads: EdgeLoad[]; paced: string[] } {
+  const factor = (e: ConnectionEdge) => edgeFactor[e.id] ?? 1;
+  const wanted = (l: EdgeLoad) => l.load.r + l.load.w + (edgeExtra[l.edge.id] ?? 0) / factor(l.edge);
+  const room = (l: EdgeLoad) => roomOf(ctx.nodes.get(l.edge.to)!) / factor(l.edge);
+  const pushed = loads.filter((l) => roleOf(ctx.nodes.get(l.edge.to)!) === 'queue');
+  const pulled = loads.filter((l) => !pushed.includes(l));
+  const shared = node.type === 'message_queue' ? pulled.filter((l) => roleOf(ctx.nodes.get(l.edge.to)!) !== 'sink') : [];
+  const copies = pulled.filter((l) => !shared.includes(l));
+  const out: EdgeLoad[] = pushed.map((l) => ({ edge: l.edge, load: { ...l.load } }));
+  const paced: string[] = [];
+  for (const l of copies) {
+    const want = wanted(l);
+    const can = room(l);
+    out.push({ edge: l.edge, load: { r: 0, w: Math.min(want, can) } });
+    if (can > 1e-12 && can < want - 1e-9) paced.push(l.edge.to);
+  }
+  if (shared.length > 0) {
+    const rooms = shared.map(room);
+    const got = shared.map(() => 0);
+    let left = shared.reduce((s, l) => s + wanted(l), 0);
+    let open = shared.map((_, i) => i).filter((i) => rooms[i]! > 1e-12);
+    while (left > 1e-9 && open.length > 0) {
+      const each = left / open.length;
+      for (const i of open) {
+        const take = Math.min(each, rooms[i]! - got[i]!);
+        got[i]! += take;
+        left -= take;
+      }
+      open = open.filter((i) => rooms[i]! - got[i]! > 1e-12);
+    }
+    shared.forEach((l, i) => {
+      out.push({ edge: l.edge, load: { r: 0, w: got[i]! } });
+      if (left > 1e-9 && rooms[i]! > 1e-12) paced.push(l.edge.to);
+    });
+  }
+  return { loads: out, paced };
 }
 
 export function propagate(
@@ -438,6 +496,17 @@ export function propagate(
   const sourceFlows = options.sourceFlows && options.sourceFlows.length > 0 ? options.sourceFlows : null;
   const connections = Math.max(0, options.connections ?? 0);
   const gateways = graph.nodes.filter((n) => n.type === 'websocket_gateway' && (ctx.incoming.get(n.id)?.length ?? 0) > 0).length;
+  const pull = !options.queuesPush;
+  const paced = new Set<string>();
+  /** What a node can still take, in requests before its own retry amplification: capacity minus what already reached it. */
+  const roomOf = (target: ComponentNode): number => {
+    if (ctx.down.has(target.id)) return 0;
+    const amp = amplification[target.id] ?? 1;
+    const idle = consumerParallelism(ctx, target) / Math.max(1, target.replicas ?? 1);
+    const so = offered[target.id]!;
+    const capacity = blendedCapacity(capacityOf(target, (capacityMultiplier[target.id] ?? 1) * idle), so.r * amp, (so.w + 1) * amp);
+    return Number.isFinite(capacity) ? Math.max(0, capacity / amp - so.r - so.w) : Number.POSITIVE_INFINITY;
+  };
 
   for (const id of ctx.order) {
     const node = ctx.nodes.get(id)!;
@@ -479,7 +548,13 @@ export function propagate(
       flows[id]!.backlogGrowthRps = servedTotal - waitLimit;
       flows[id]!.drainRps = waitLimit;
     }
-    const out = sourceFlows && roleOf(node) === 'source' ? sourceLoads(ctx, node, sourceFlows, total > 0 ? servedTotal / total : 1) : emit(ctx, node, emitted);
+    let out = sourceFlows && roleOf(node) === 'source' ? sourceLoads(ctx, node, sourceFlows, total > 0 ? servedTotal / total : 1) : emit(ctx, node, emitted);
+    const pacing = pull && roleOf(node) === 'queue';
+    if (pacing) {
+      const delivery = paceQueueDelivery(ctx, node, out, roomOf, edgeFactor, edgeExtra);
+      out = delivery.loads;
+      for (const id of delivery.paced) paced.add(id);
+    }
     for (const { edge, load } of out) {
       const f = edgeFactor[edge.id] ?? 1;
       const r = load.r * f;
@@ -494,7 +569,7 @@ export function propagate(
     }
     for (const edge of forwardEdges(ctx, id)) {
       const extra = edgeExtra[edge.id] ?? 0;
-      if (extra <= 0) continue;
+      if (extra <= 0 || (pacing && roleOf(ctx.nodes.get(edge.to)!) !== 'queue')) continue;
       offered[edge.to]!.w += extra;
       edgeRps[edge.id] = (edgeRps[edge.id] ?? 0) + extra;
       (edgeLoad[edge.id] ?? (edgeLoad[edge.id] = { r: 0, w: 0 })).w += extra;
@@ -529,16 +604,23 @@ export function propagate(
         : Math.min(...consumerEdges.map(drainOf));
     const growth = Math.max(0, accepted - drained);
     flows[id]!.drainRps = Math.min(accepted, drained);
-    for (const e of consumerEdges) {
-      flows[e.to]!.droppedRps = 0;
+    if (!pull) {
+      for (const e of consumerEdges) {
+        flows[e.to]!.droppedRps = 0;
+      }
     }
     if (options.boundedQueues && growth > 0) {
       flows[id]!.rejectedRps = growth;
       flows[id]!.backlogGrowthRps = 0;
-      for (const e of consumerEdges) flows[e.to]!.utilization = Math.min(1, flows[e.to]!.utilization);
+      if (!pull) for (const e of consumerEdges) flows[e.to]!.utilization = Math.min(1, flows[e.to]!.utilization);
     } else {
       flows[id]!.backlogGrowthRps = growth;
     }
+  }
+
+  for (const id of paced) {
+    const f = flows[id]!;
+    if (f.utilization <= 1 + 1e-6) f.pacedByQueue = true;
   }
 
   return { ctx, flows, edgeRps, edgeLoad };

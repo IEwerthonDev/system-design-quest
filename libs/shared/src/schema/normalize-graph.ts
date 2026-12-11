@@ -735,6 +735,7 @@ export function normalizeSimulation(
   if (fanOut.length > 0) result.fanOut = fanOut;
   const flows = normalizeFlows(simulation?.flows);
   if (flows.length > 0) result.flows = flows;
+  if (simulation?.engineRules === 'v3') result.engineRules = 'v3';
 
   return result;
 }

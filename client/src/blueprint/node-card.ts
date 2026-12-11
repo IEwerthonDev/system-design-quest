@@ -43,6 +43,8 @@ export interface NodeLiveStats {
   failing: number;
   /** Queue whose lag grows because what it feeds is the bottleneck: seconds of lag, shown instead of "Bottleneck". */
   backlogLagSeconds?: number | null;
+  /** Consumer a queue holds at its full pace (AD-147): busy, refusing nothing; shown instead of "Near the limit". */
+  busy?: boolean;
 }
 
 export interface NodeCardHandle {
@@ -786,7 +788,7 @@ export function createNodeCard(node: ComponentNode, callbacks: NodeCardCallbacks
         loadLabel.classList.add('sdq-node__flag--backlog');
         loadLabel.textContent = tReplace('node.flag.backlog', { lag: formatCount(Math.max(1, Math.round(lag))) });
       } else {
-        const word = t(level === 'hot' ? 'node.flag.hot' : 'node.flag.warn');
+        const word = t(level === 'hot' ? 'node.flag.hot' : stats?.busy ? 'node.flag.busy' : 'node.flag.warn');
         loadLabel.textContent = utilText ? `${word} · ${utilText}` : word;
       }
     } else {

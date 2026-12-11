@@ -33,7 +33,7 @@ export function createHeatTracker(): HeatTracker {
       for (const n of nodes) {
         alive.add(n.id);
         const prev = seen.get(n.id) ?? { level: 'cool' as HeatLevel, pct: 0, dropped: 0, down: false, label: n.label };
-        const level = n.down ? 'cool' : heatLevel(n.utilization, prev.level);
+        const level = n.down ? 'cool' : n.busy ? 'warm' : heatLevel(n.utilization, prev.level);
         const pct = Math.round(n.utilization * 100);
         if (n.down !== prev.down) out.push(n.down ? { kind: 'node.down', nodeId: n.id, label: n.label, cause: n.reason ?? '' } : { kind: 'node.recovered', nodeId: n.id, label: n.label });
         if (level !== prev.level || (level !== 'cool' && pct !== prev.pct)) out.push({ kind: 'node.heat', nodeId: n.id, label: n.label, level, utilization: n.utilization, reason: n.reason });

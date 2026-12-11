@@ -106,7 +106,9 @@ describe('realistic simulation (RS)', () => {
       [edge('client', 'app'), edge('app', 'mq'), edge('mq', 'worker')],
     );
     const result = evaluateSimulation(graph);
-    expect(result.nodes.worker).toBe('hot');
+    expect(result.nodes.worker).toBe('warn');
+    expect(result.atPace).toContain('worker');
+    expect(result.runtime.worker!.droppedRps).toBe(0);
     expect(result.nodes.mq).toBe('warn');
     expect(result.backingUp).toContain('mq');
     expect(result.runtime.mq!.queueLagSeconds).toBeGreaterThan(0);

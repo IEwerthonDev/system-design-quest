@@ -87,7 +87,9 @@ describe('celebrity_post só mexe no fan-out', () => {
     const post = evaluateSimulation(feed(false), { eventId: 'celebrity_post' });
     expect(calm.runtime.k!.queueLagSeconds).toBe(0);
     expect(post.runtime.k!.queueLagSeconds).toBeGreaterThan(5);
-    expect(post.edgeRps['k-w']! - calm.edgeRps['k-w']!).toBe(10_000_000 / 5);
+    // AD-147: the burst waits in the queue; the workers keep pulling at their own pace
+    expect(post.edgeRps['k-w']!).toBeLessThanOrEqual(post.runtime.w!.capacityRps);
+    expect(post.runtime.w!.droppedRps).toBe(0);
     expect(post.ingressRps).toBe(calm.ingressRps);
     expect(post.availability).toBe(calm.availability);
     expect(post.runtime.app).toEqual(calm.runtime.app);
@@ -102,7 +104,9 @@ describe('celebrity_post só mexe no fan-out', () => {
 
   it('a magnitude escala a publicação e o predicado da missão enxerga o atraso', () => {
     const small = evaluateSimulation(feed(false), { eventId: 'celebrity_post', magnitude: 1_000_000 });
-    expect(small.edgeRps['k-w']! - evaluateSimulation(feed(false)).edgeRps['k-w']!).toBe(1_000_000 / 5);
+    const big = evaluateSimulation(feed(false), { eventId: 'celebrity_post' });
+    expect(small.runtime.k!.queueLagSeconds).toBeGreaterThan(0);
+    expect(small.runtime.k!.queueLagSeconds).toBeLessThan(big.runtime.k!.queueLagSeconds);
     const lag = { kind: 'underDisaster', event: 'celebrity_post', then: { kind: 'metric', metric: 'queueLagSec', cmp: 'lte', value: 5 } } as const;
     const load = { totalRps: 30_600, readRatio: 98, fanOut: { from: 'kafka', to: 'worker', factor: 100 } } as const;
     expect(checkPredicate(load, feed(false), lag).ok).toBe(false);

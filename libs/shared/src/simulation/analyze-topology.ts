@@ -314,6 +314,68 @@ export function analyzeDuplicateWrites(graph: ArchitectureGraph, evaluation: Sim
   return out;
 }
 
+const fmtSeconds = (s: number, locale: 'pt-BR' | 'en-US') => Math.max(1, Math.round(s)).toLocaleString(locale);
+
+/**
+ * AD-147: a queue whose lag grows at the simulated load. Nothing is refused (the consumers pull at their pace), but
+ * every message waits longer each second: at a steady load the design does not keep up.
+ */
+export function analyzeQueueLag(graph: ArchitectureGraph, evaluation: SimulationEvaluation): ArchitectureFinding[] {
+  if (graph.nodes.some((n) => !profileOf(n.type))) return [];
+  const ctx = buildFlowContext(graph);
+  const out: ArchitectureFinding[] = [];
+  for (const id of evaluation.backingUp ?? []) {
+    const queue = ctx.nodes.get(id);
+    if (!queue || roleOf(queue) !== 'queue') continue;
+    const all = forwardEdges(ctx, id).map((e) => ctx.nodes.get(e.to)!).filter((n) => roleOf(n) !== 'sink' && roleOf(n) !== 'queue');
+    // the ones falling behind: held at full pace, over capacity or down (a fast subscriber of a topic is not to blame)
+    const behind = all.filter((n) => evaluation.atPace?.includes(n.id) || evaluation.nodes[n.id] === 'hot');
+    const consumers = behind.length > 0 ? behind : all;
+    const lag = evaluation.runtime[id]?.queueLagSeconds ?? 0;
+    const names = consumers.length > 0 ? consumers.map(nameOf).join(', ') : '';
+    const partitioned = queue.type === 'kafka' && consumers.some((c) => (evaluation.reasonCodes[c.id]?.code ?? '') === 'consumer-partitions');
+    out.push(
+      finding(
+        'QUEUE_LAG',
+        'major',
+        [id, ...consumers.map((c) => c.id)],
+        `${nameOf(queue)} acumula: chega mais do que ${names || 'os consumidores'} consegue(m) puxar no ritmo máximo. Nada é recusado, mas o lag passa de ${fmtSeconds(lag, 'pt-BR')} s em 1 minuto e não para de crescer. ${partitioned ? 'Dê mais partições ao tópico (cada partição é lida por um consumidor do grupo).' : 'Dê réplicas ou concorrência aos consumidores.'}`,
+        `${nameOf(queue)} is backing up: more arrives than ${names || 'the consumers'} can pull at full pace. Nothing is refused, but the lag passes ${fmtSeconds(lag, 'en-US')} s within a minute and keeps growing. ${partitioned ? 'Give the topic more partitions (each partition is read by one consumer of the group).' : 'Give the consumers more replicas or concurrency.'}`,
+      ),
+    );
+  }
+  return out;
+}
+
+/**
+ * AD-147: reads (requests that wait for an answer) going into a queue. A queue is for work that may finish later;
+ * whoever asks waits for the backlog and the consumer, so the read path should reach a service or a cache directly.
+ */
+export function analyzeSyncThroughQueue(graph: ArchitectureGraph, evaluation: SimulationEvaluation): ArchitectureFinding[] {
+  if (graph.nodes.some((n) => !profileOf(n.type)) || (graph.simulation?.readRatio ?? 0) <= 0) return [];
+  const ctx = buildFlowContext(graph);
+  const out: ArchitectureFinding[] = [];
+  for (const queue of graph.nodes) {
+    if (roleOf(queue) !== 'queue' || queue.type === 'outbox_relay') continue;
+    const feeders = (ctx.incoming.get(queue.id) ?? []).filter((e) => !ctx.backEdges.has(e.id)).map((e) => ctx.nodes.get(e.from)!);
+    const syncFeeders = feeders.filter((f) => ['source', 'distributor', 'edge_cache'].includes(roleOf(f)));
+    if (syncFeeders.length === 0 || (evaluation.runtime[queue.id]?.servedRps ?? 0) <= 0) continue;
+    const lag = evaluation.runtime[queue.id]?.queueLagSeconds ?? 0;
+    const waitPt = lag > 0 ? ` (hoje ~${fmtSeconds(lag, 'pt-BR')} s de lag)` : '';
+    const waitEn = lag > 0 ? ` (~${fmtSeconds(lag, 'en-US')} s of lag right now)` : '';
+    out.push(
+      finding(
+        'SYNC_THROUGH_QUEUE',
+        'major',
+        [queue.id, ...syncFeeders.map((f) => f.id)],
+        `As leituras que passam por ${syncFeeders.map(nameOf).join(', ')} entram em ${nameOf(queue)}: quem espera uma resposta espera a fila andar${waitPt} e o consumidor processar. Fila é para trabalho que pode terminar depois; leve as leituras direto a um serviço ou cache.`,
+        `Reads going through ${syncFeeders.map(nameOf).join(', ')} enter ${nameOf(queue)}: whoever waits for an answer waits for the queue to move${waitEn} and for the consumer to process it. A queue is for work that may finish later; send reads straight to a service or a cache.`,
+      ),
+    );
+  }
+  return out;
+}
+
 /**
  * Deterministic topology / workload findings (AD-031). Educational rules, not CAP simulation.
  */
@@ -348,7 +410,8 @@ export function analyzeTopology(
   }
 
   // QUEUE_BACKLOG — warn pressure teaches interview "queueing" before hard bottleneck
-  const backingUp = new Set(evalResult.backingUp ?? []);
+  // AD-147: a queue backing up and the consumers it holds at full pace get QUEUE_LAG instead
+  const backingUp = new Set([...(evalResult.backingUp ?? []), ...(evalResult.atPace ?? [])]);
   for (const node of normalized.nodes) {
     if (evalResult.nodes[node.id] === 'warn' && !backingUp.has(node.id)) {
       findings.push(
@@ -558,6 +621,8 @@ export function analyzeTopology(
   if (runeAvailableIn('outbox_relay', options.problemId)) findings.push(...analyzeDualWrites(normalized, evalResult));
   // AD-142: duplicates only where the problem asks for exactly-once writes, and in the Laboratório.
   if (duplicateWritesMatterIn(options.problemId)) findings.push(...analyzeDuplicateWrites(normalized, evalResult));
+  findings.push(...analyzeQueueLag(normalized, evalResult));
+  findings.push(...analyzeSyncThroughQueue(normalized, evalResult));
   findings.push(...analyzePaths(normalized));
 
   // Deduplicate by code+nodeIds

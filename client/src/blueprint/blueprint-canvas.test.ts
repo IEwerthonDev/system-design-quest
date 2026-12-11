@@ -293,7 +293,7 @@ describe('blueprint canvas', () => {
     canvas.destroy();
   });
 
-  it('fila com consumidor lento: o worker é o gargalo e a fila mostra "Acumulando · lag", não "Gargalo"', () => {
+  it('fila com consumidor lento: o worker fica "No limite · ocupado" e a fila mostra "Acumulando · lag", ninguém "Gargalo" (AD-147)', () => {
     const host = document.createElement('div');
     document.body.append(host);
     const canvas = mountBlueprintCanvas(host);
@@ -313,19 +313,21 @@ describe('blueprint canvas', () => {
     setReplicasForTest(canvas, worker, 3);
     canvas.updateSimulation({ running: true, rps: 800, readRatio: 30, traffic: 1, speed: 1 });
 
-    const gs = window.__GAME_STATE__ as { pressures?: Record<string, string>; backingUp?: string[] | null };
-    expect(gs.pressures?.[worker]).toBe('hot');
+    const gs = window.__GAME_STATE__ as { pressures?: Record<string, string>; backingUp?: string[] | null; atPace?: string[] | null };
+    expect(gs.pressures?.[worker]).toBe('warn');
+    expect(gs.atPace).toEqual([worker]);
     expect(gs.pressures?.[kafka]).not.toBe('hot');
     expect(gs.backingUp).toEqual([kafka]);
 
     const label = (id: string) => host.querySelector(`[data-testid="blueprint-node-${id}"] [data-testid="load-label"]`) as HTMLElement;
     const card = (id: string) => host.querySelector(`[data-testid="blueprint-node-${id}"]`) as HTMLElement;
-    expect(label(worker).textContent).toMatch(/^Gargalo · \d+%$/);
-    expect(card(worker).classList.contains('sdq-node--pressure-hot')).toBe(true);
+    expect(label(worker).textContent).toBe('No limite · ocupado · 100%');
+    expect(card(worker).classList.contains('sdq-node--pressure-hot')).toBe(false);
     expect(label(kafka).textContent).toMatch(/^Acumulando · lag \d+s$/);
     expect(card(kafka).classList.contains('sdq-node--pressure-hot')).toBe(false);
     setLocale('en');
     expect(label(kafka).textContent).toMatch(/^Backing up · lag \d+s$/);
+    expect(label(worker).textContent).toBe('At its limit · busy · 100%');
     setLocale('pt-BR');
 
     setNodeConfigForTest(canvas, kafka, { kind: 'kafka', durability: 'disk', partitionCount: 12, retentionHours: 168, replicationFactor: 3 });

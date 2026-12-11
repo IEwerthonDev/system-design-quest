@@ -303,7 +303,7 @@ export const SHEETS_PT: RuneSheets = {
     game: [
       'Lei de Little: cada réplica entrega concorrência ÷ tempo do job. O job leva {workerJobMs}; com concorrência {workerConc}, são {workerRps} jobs por segundo por réplica. A concorrência vai até {maxConc}.',
       'Lendo um Event Log, o paralelismo é min(réplicas do worker, partições): o resto fica ocioso. Lendo uma Message Queue, não há esse limite.',
-      'Se o worker drena menos do que chega, o atraso (lag) da fila cresce. DLQ ligada segura a Mensagem envenenada; mais réplicas ou concorrência seguram Consumidores travados.',
+      'A fila entrega a cada worker só o que ele dá conta: com mais chegando, ele trabalha a 100\u00a0% (No limite · ocupado), não recusa nada, e o resto espera na fila como lag. Atrás dele, o banco só vê o que ele processou. DLQ ligada segura a Mensagem envenenada; mais réplicas ou concorrência seguram Consumidores travados.',
       'A fila entrega pelo menos uma vez: se a instância cai antes do ack, a mensagem volta e é processada de novo (no jogo, 0,5\u00a0% das mensagens, a parte do tempo em que uma instância está fora). DLQ não evita isso; a Idempotência, no Configurar, confere a chave no banco e não grava (nem cobra) 2 vezes. Custa uma leitura por escrita. No Ultimato ela não age.',
     ],
     terms: [
@@ -469,8 +469,8 @@ export const SHEETS_PT: RuneSheets = {
     example: 'Uma loja virtual: o checkout publica "emitir nota do pedido 987" e responde em 80 ms; três workers emitem as notas nos segundos seguintes.',
     game: [
       'Recebe em {readMs} ({writeMs} na escrita), até {readCap} mensagens por segundo. A requisição do usuário espera só a fila aceitar, não o worker terminar.',
-      'Com várias setas saindo, as mensagens se dividem entre os consumidores (fila de trabalho). Durabilidade em memória dá +{memoryDurPct} de vazão, mas na maldição Broker sem disco a fila reinicia e para por 10 s; exactly-once rende {exactlyOncePct} da vazão.',
-      'O atraso (lag) é backlog ÷ drenagem. Achado MISSING_MQ: muitas escritas síncronas do app no banco sem fila nem worker. Segura Failover do primário (fila no caminho de escrita), Rajada de escrita e Partida a frio.',
+      'Com várias setas saindo, as mensagens se dividem entre os consumidores (fila de trabalho): cada um puxa no seu ritmo, o mais rápido pega mais e o que cai não pega nada. Durabilidade em memória dá +{memoryDurPct} de vazão, mas na maldição Broker sem disco a fila reinicia e para por 10 s; exactly-once rende {exactlyOncePct} da vazão.',
+      'O atraso (lag) é backlog ÷ drenagem; lag que cresce na carga da missão é o achado Fila acumulando. Leitura que entra na fila (o cliente esperando a resposta) espera o lag e o worker: achado Leitura esperando na fila. Achado MISSING_MQ: muitas escritas síncronas do app no banco sem fila nem worker. Segura Failover do primário (fila no caminho de escrita), Rajada de escrita e Partida a frio.',
     ],
     versus: [
       { title: 'Fila de trabalho ou Pub/Sub?', body: 'Na fila, cada mensagem é feita por um worker só: serve pra dividir trabalho ("redimensione esta foto"). No Pub/Sub, cada assinante recebe sua própria cópia: serve pra avisar várias partes do mesmo fato ("pedido criado" vai pro e-mail, pro estoque e pro analytics).' },
@@ -494,7 +494,7 @@ export const SHEETS_PT: RuneSheets = {
     example: 'Uma rede social grava cada post num event log; o serviço de feed, o de busca e o de notificações leem o mesmo tópico, cada um com seu grupo.',
     game: [
       'Recebe em {readMs} ({writeMs} na escrita), {readCap} mensagens por segundo por broker na base; partições somam vazão (raiz de partições ÷ 3) e mais réplicas de confirmação custam um pouco.',
-      'Cada seta que sai é um grupo de consumidores e recebe todas as mensagens. Dentro do grupo, o paralelismo é min(réplicas do worker, partições): 100 workers num tópico de 3 partições trabalham como 3.',
+      'Cada seta que sai é um grupo de consumidores e recebe todas as mensagens, lidas no ritmo do grupo: o grupo lento acumula lag sozinho. Dentro do grupo, o paralelismo é min(réplicas do worker, partições): 100 workers num tópico de 3 partições trabalham como 3, e o resto espera no log.',
       'O custo multiplica pelo fator de replicação. Com durabilidade em memória, o Broker sem disco para o log por 10 s; em disco, a maldição não pega. Também segura o Failover do primário quando fica no caminho de escrita.',
     ],
     versus: [
@@ -521,7 +521,7 @@ export const SHEETS_PT: RuneSheets = {
     mistake: 'Usar Pub/Sub como fila de tarefas com 5 workers assinando. A mesma nota fiscal é emitida 5 vezes.',
     example: 'Um app de delivery publica "pedido saiu pra entrega": o serviço de push avisa o cliente, o de rastreio começa a seguir o entregador e o analytics conta a entrega, sem um saber do outro.',
     game: [
-      'Recebe em {readMs}, até {readCap} mensagens por segundo, {avail} de disponibilidade. Cada seta que sai é um assinante e recebe uma cópia de cada mensagem (na Message Queue elas se dividem).',
+      'Recebe em {readMs}, até {readCap} mensagens por segundo, {avail} de disponibilidade. Cada seta que sai é um assinante e recebe uma cópia de cada mensagem no seu ritmo: o assinante lento acumula lag sem atrasar os outros (na Message Queue elas se dividem).',
       'Nas missões, o fan-out de uma aresta multiplica as mensagens (o post de celebridade na M2 vira milhões de entregas). Um Pub/Sub que entrega de volta ao WebSocket Gateway por uma seta que fecha o ciclo conta como consumidor, limitado à folga do gateway.',
       'Não tem limite de partições no motor; a regra paralelismo = min(consumidores, partições) é do Event Log. É gerenciado: passa pela queda de zona sem perder capacidade.',
     ],

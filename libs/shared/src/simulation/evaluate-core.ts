@@ -20,7 +20,7 @@ import { unitMonthlyCostUsd } from './node-cost';
 import { massOf, meanOf, mixture, percentileOf, type LatencyDistribution } from './latency-distribution';
 import { applyGatewayBreakers } from './circuit-breaker';
 import type { duplicateWrites } from './idempotency';
-import { attemptsPerRequest, createPathEvaluator, nodeOwnMeanMs, RETRY_ATTEMPTS_TOLERANCE } from './request-paths';
+import { attemptsPerRequest, createPathEvaluator, nodeOwnMeanMs, queueLagSecondsOf, RETRY_ATTEMPTS_TOLERANCE } from './request-paths';
 import { consumerParallelism, forwardEdges, propagate, roleOf, waitsAtLimit, shedsExcessPerKey, type FlowContext, type FlowResult, type NodeFlow } from './traffic-flow';
 import { engineReasonText, type EngineReason } from './engine-reasons';
 
@@ -47,6 +47,8 @@ export interface SimulationEvaluation {
   nodes: Record<string, PressureLevel>;
   /** Queues under their own capacity whose lag grows because what they feed is over capacity or down: 'warn', not a bottleneck. */
   backingUp?: string[];
+  /** Consumers a queue holds back (AD-147): they pull at their full pace and the rest waits in the queue. Busy ('warn'), never refusing. */
+  atPace?: string[];
   latencyMs: Record<string, number>;
   /** Why each piece is under pressure, in PT (mentor, judge, golden). */
   reasons: Record<string, string>;
@@ -80,7 +82,6 @@ export interface SimulationEvaluation {
   duplicateWrites?: Record<string, { pct: number; rps: number; sources: string[] }>;
 }
 
-const BACKLOG_WINDOW_SECONDS = 60;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -93,6 +94,7 @@ function round1(v: number): number {
 function pressureOf(node: ComponentNode, flow: NodeFlow): PressureLevel {
   if (roleOf(node) === 'source') return 'ok';
   if (waitsAtLimit(node) !== null && flow.backlogGrowthRps > 0) return 'warn';
+  if (flow.pacedByQueue) return 'warn';
   if (roleOf(node) === 'queue') {
     if (flow.backlogGrowthRps > 0 || flow.utilization >= 1) return 'hot';
     return flow.utilization >= 0.7 ? 'warn' : 'ok';
@@ -119,6 +121,9 @@ function reasonFor(ctx: FlowContext, node: ComponentNode, level: PressureLevel, 
   }
   if (roleOf(node) === 'queue' && flow.backlogGrowthRps > 0) {
     return { code: 'queue-lag' };
+  }
+  if (flow.pacedByQueue) {
+    return consumerParallelism(ctx, node) < Math.max(1, node.replicas ?? 1) ? { code: 'consumer-partitions' } : { code: 'consumer-paced' };
   }
   if (isDb && cacheHit !== null && cacheHit < 70 && writeShare < 0.5) {
     return { code: 'db-cache-miss' };
@@ -373,6 +378,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
     connections: sim.concurrentUsers ?? 0,
     edgeExtra: effects?.fanOutBurstMessages ? celebrityBurst(normalized, edgeFactor, effects.fanOutBurstMessages) : {},
     boundedQueues: effects?.boundedQueues ?? false,
+    queuesPush: sim.engineRules === 'v3',
   };
   const failoverEnabled = !normalized.nodes.some((n) => n.config?.kind === 'lb' && !n.config.healthCheck);
   const inputsFor = (flow: FlowResult, attempts: Record<string, number>) => ({
@@ -387,6 +393,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
     hopLossRate: effects?.hopLossRate ?? 0,
     edgeLoad: flow.edgeLoad,
     attempts,
+    queuesPush: flowOptions.queuesPush,
   });
   const evaluatePaths = (flow: FlowResult, attempts: Record<string, number>) => {
     const evaluator = createPathEvaluator(inputsFor(flow, attempts));
@@ -486,13 +493,12 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
       reasonCodes[node.id] = reason;
       reasons[node.id] = engineReasonText(reason, 'pt-BR');
     }
-    const drain = Math.max(1, flow.drainRps ?? flow.served.r + flow.served.w - flow.backlogGrowthRps);
     runtime[node.id] = {
       utilization: round1(flow.utilization * 100) / 100,
       servedRps: Math.round(waitsAtLimit(node) !== null && flow.drainRps !== undefined ? flow.drainRps : flow.served.r + flow.served.w),
       droppedRps: Math.round(flow.droppedRps),
       capacityRps: Number.isFinite(flow.capacityRps) ? Math.round(flow.capacityRps) : -1,
-      queueLagSeconds: round1((flow.backlogGrowthRps * BACKLOG_WINDOW_SECONDS) / drain),
+      queueLagSeconds: round1(queueLagSecondsOf(flow)),
       ...(waitsAtLimit(node) !== null && flow.backlogGrowthRps > 0 ? { waitingRps: Math.round(flow.backlogGrowthRps) } : {}),
     };
     if (
@@ -515,7 +521,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
     if (roleOf(node) !== 'queue' || flow.backlogGrowthRps <= 0 || flow.utilization >= 1 || level[node.id] !== 'hot') continue;
     if ((capMult[node.id] ?? 1) <= 0) continue;
     const fed = (ctx.out.get(node.id) ?? []).map((e) => e.to);
-    if (!fed.some((id) => level[id] === 'hot')) continue;
+    if (!fed.some((id) => level[id] === 'hot' || flows[id]!.pacedByQueue)) continue;
     nodes[node.id] = 'warn';
     backingUp.push(node.id);
   }
@@ -536,9 +542,12 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
   const duplicates = parts.duplicateWrites?.(ctx, flow.edgeLoad, writeAttemptsOf(normalized, paths), effects?.errorRateByNode ?? {});
   const servedAtSources = sources.reduce((s, id) => s + flows[id]!.served.r + flows[id]!.served.w, 0);
 
+  const atPace = normalized.nodes.filter((n) => flows[n.id]!.pacedByQueue && nodes[n.id] === 'warn').map((n) => n.id);
+
   return {
     nodes,
     backingUp,
+    ...(atPace.length > 0 ? { atPace } : {}),
     latencyMs,
     reasons,
     reasonCodes,

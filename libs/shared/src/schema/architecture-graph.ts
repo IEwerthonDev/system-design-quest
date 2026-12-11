@@ -278,6 +278,11 @@ export interface SimulationSettings {
   fanOut?: FanOutRule[];
   /** Named flows: shares of the ingress that enter through given component types (position × order). */
   flows?: NamedFlow[];
+  /**
+   * Engine behaviour frozen with the Ultimato ruleset v3 (AD-083), so its runs replay the same: queues push every
+   * message on and the consumer goes over capacity (before AD-147). Unset everywhere else.
+   */
+  engineRules?: 'v3';
 }
 
 /**
@@ -320,7 +325,11 @@ export type FindingCode =
   /** A service writes the database and publishes to a queue in two separate steps (AD-138). */
   | 'DUAL_WRITE'
   /** A service or worker writes a database again when a retry or a redelivery repeats a write: no idempotency (AD-142). */
-  | 'DUPLICATE_WRITES';
+  | 'DUPLICATE_WRITES'
+  /** A queue whose lag grows at the simulated load: its consumers, at full pace, take less than arrives (AD-147). */
+  | 'QUEUE_LAG'
+  /** Requests that wait for an answer (reads) go through a queue: the client waits for the lag and the consumer (AD-147). */
+  | 'SYNC_THROUGH_QUEUE';
 
 export type FindingSeverity = 'blocker' | 'major' | 'minor';
 

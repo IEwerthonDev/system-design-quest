@@ -18,6 +18,8 @@ export interface SimNodeLoad {
   refused: number;
   reason: string | null;
   down: boolean;
+  /** A consumer a queue holds at its full pace (AD-147): busy, never "refusing"; it stays warm, not hot. */
+  busy?: boolean;
 }
 
 export interface WaveBeat {
