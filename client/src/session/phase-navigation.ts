@@ -122,7 +122,7 @@ import {
 import { capacityText, mountCanvasLayout, setZoomReadout, type CanvasLayout, type CanvasLeftPanel, type CanvasPanelTab, type CanvasTabId } from '../ui/canvas-layout';
 import { bindCanvasShortcuts, mountShortcutsDialog, type CanvasMode } from '../ui/canvas-shortcuts';
 import { mountCommandPalette, type CanvasCommand } from '../ui/command-palette';
-import { effectivePalette, setPalette } from '../theme/palette-preference';
+import { effectivePalette, setPalette, surprisePalette } from '../theme/palette-preference';
 import { PALETTE_IDS } from '../theme/palettes';
 import { mountCanvasMinimap } from '../ui/canvas-minimap';
 import { mountDiagramView } from '../ui/diagram-view';
@@ -1754,6 +1754,7 @@ export function mountPhaseNavigation(
           run: () => setPalette(id),
         }),
       ),
+      { id: 'palette-surprise', group: 'action', label: t('cmd.paletteSurprise'), keywords: 'paleta palette aleatória random sortear surprise', run: () => void surprisePalette() },
       ...modeOptions.map((m, i): CanvasCommand => ({ id: `mode-${m}`, group: 'mode', label: modeLabels[m], keys: String(i + 1), run: () => applyMode(m) })),
       ...metas.map(
         (meta): CanvasCommand => ({

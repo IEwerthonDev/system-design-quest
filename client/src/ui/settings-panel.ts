@@ -1,8 +1,20 @@
 import { getLocale, LOCALE_CHANGE_EVENT, setLocale, type Locale } from '../i18n/locale';
 import { t } from '../i18n/t';
-import { loadPreferences, setSoundEnabled, type UserPreferences } from '../storage/preferences';
-import { cvdStatesChoice, effectivePalette, PALETTE_CHANGE_EVENT, setCvdStates, setPalette } from '../theme/palette-preference';
-import { PALETTE_IDS, paletteColors, type PaletteId } from '../theme/palettes';
+import { GRID_MODES, loadPreferences, setSoundEnabled, TEXT_SCALES, type UserPreferences } from '../storage/preferences';
+import {
+  cvdStatesChoice,
+  effectivePalette,
+  PALETTE_CHANGE_EVENT,
+  previewPalette,
+  setCvdStates,
+  setFollowSystem,
+  setGlow,
+  setGrid,
+  setPalette,
+  setTextScale,
+  surprisePalette,
+} from '../theme/palette-preference';
+import { PALETTE_GROUPS, PALETTE_IDS, PALETTES, paletteColors, type PaletteId } from '../theme/palettes';
 import { fxQualityChoice, isReducedMotion, MOTION_CHANGE_EVENT, setFxQuality, setReduceMotion, type FxQualityChoice } from '../vfx/motion';
 
 export interface SettingsPanelCallbacks {
@@ -109,7 +121,38 @@ function injectSettingsStyles(): void {
     .sdq-settings-panel { max-height: calc(100dvh - 72px); overflow-y: auto; }
     .sdq-settings-palette { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; }
     .sdq-settings-palette legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
-    .sdq-settings-palette__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sdq-settings-palette__tools { display: flex; gap: 8px; margin-bottom: 8px; }
+    .sdq-settings-palette__search {
+      flex: 1; min-width: 0; min-height: 36px; padding: 4px 8px; box-sizing: border-box; border-radius: var(--g-r-ctl);
+      border: 1px solid var(--g-line-rune); background: var(--g-crypt); color: var(--g-bone); font: 500 14px var(--g-font-body);
+    }
+    .sdq-settings-palette__search::placeholder { color: var(--g-dust); }
+    .sdq-settings-palette__surprise {
+      flex: none; min-height: 36px; padding: 4px 10px; border-radius: var(--g-r-ctl); cursor: pointer;
+      border: 1px solid var(--g-line-rune); background: var(--g-stone); color: var(--g-bone); font: 600 13px var(--g-font-body);
+    }
+    .sdq-settings-palette__surprise:hover { border-color: var(--g-arcane-hi); }
+    .sdq-settings-palette__surprise:focus-visible, .sdq-settings-palette__search:focus-visible { outline: none; box-shadow: var(--g-focus); }
+    .sdq-settings-palette__scroll { max-height: min(340px, 46dvh); overflow-y: auto; overscroll-behavior: contain; padding: 2px; margin: 0 -2px; }
+    .sdq-settings-palette__group { margin: 0 0 8px; }
+    .sdq-settings-palette__group[hidden] { display: none; }
+    .sdq-settings-palette__group-title { margin: 0 0 4px; font: 600 12px var(--g-font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--g-ash); }
+    .sdq-settings-palette__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+    .sdq-settings-palette__empty { margin: 4px 0 8px; }
+    .sdq-palette-card[hidden] { display: none; }
+    .sdq-settings-system { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: -4px 0 10px; }
+    .sdq-settings-system[hidden] { display: none; }
+    .sdq-settings-system label { display: grid; gap: 2px; font-size: 13px; color: var(--sdq-text-muted); min-width: 0; }
+    .sdq-settings-system select {
+      min-height: 36px; padding: 4px 8px; border-radius: var(--sdq-radius-sm); border: 1px solid var(--sdq-border-strong);
+      background: var(--sdq-bg-elevated); color: var(--sdq-text); font: 500 14px var(--sdq-font); min-width: 0;
+    }
+    @media (max-width: 768px) {
+      .sdq-settings-panel__row select, .sdq-settings-system select, .sdq-settings-palette__search, .sdq-settings-palette__surprise { min-height: 44px; }
+      .sdq-settings-panel__row { min-height: 44px; }
+      .sdq-settings-panel__row input[type="checkbox"] { width: 24px; height: 24px; }
+      .sdq-settings-panel__row select { max-width: 52%; }
+    }
     .sdq-palette-card {
       position: relative; display: grid; gap: 6px; padding: 6px; min-height: 44px; cursor: pointer;
       border: 1px solid var(--g-line-iron); border-radius: var(--g-r-panel); background: var(--g-crypt);
@@ -247,9 +290,29 @@ export function mountSettingsPanel(
   paletteHint.className = 'sdq-settings-panel__hint sdq-settings-palette__hint';
   paletteHint.id = 'sdq-palette-hint';
   paletteGroup.setAttribute('aria-describedby', paletteHint.id);
-  const paletteGrid = document.createElement('div');
-  paletteGrid.className = 'sdq-settings-palette__grid';
-  const paletteCards = PALETTE_IDS.map((id) => {
+
+  const paletteTools = document.createElement('div');
+  paletteTools.className = 'sdq-settings-palette__tools';
+  const paletteSearch = document.createElement('input');
+  paletteSearch.type = 'search';
+  paletteSearch.className = 'sdq-settings-palette__search';
+  paletteSearch.setAttribute('data-testid', 'settings-palette-search');
+  paletteSearch.autocomplete = 'off';
+  const surpriseBtn = document.createElement('button');
+  surpriseBtn.type = 'button';
+  surpriseBtn.className = 'sdq-settings-palette__surprise';
+  surpriseBtn.setAttribute('data-testid', 'settings-palette-surprise');
+  paletteTools.append(paletteSearch, surpriseBtn);
+
+  const paletteScroll = document.createElement('div');
+  paletteScroll.className = 'sdq-settings-palette__scroll';
+  paletteScroll.setAttribute('data-testid', 'settings-palette-scroll');
+  const paletteEmpty = document.createElement('p');
+  paletteEmpty.className = 'sdq-settings-panel__hint sdq-settings-palette__empty';
+  paletteEmpty.hidden = true;
+  paletteEmpty.setAttribute('role', 'status');
+
+  const makeCard = (id: PaletteId) => {
     const card = document.createElement('label');
     card.className = 'sdq-palette-card';
     card.setAttribute('data-palette-option', id);
@@ -271,10 +334,101 @@ export function mountSettingsPanel(
     const name = document.createElement('span');
     name.className = 'sdq-palette-card__name';
     card.append(input, sample, name);
-    paletteGrid.append(card);
-    return { id, input, sample, name };
+    return { id, card, input, sample, name };
+  };
+  const paletteCards: ReturnType<typeof makeCard>[] = [];
+  const paletteSections = PALETTE_GROUPS.map((group) => {
+    const section = document.createElement('div');
+    section.className = 'sdq-settings-palette__group';
+    section.setAttribute('data-palette-group', group);
+    const heading = document.createElement('p');
+    heading.className = 'sdq-settings-palette__group-title';
+    heading.id = `sdq-palette-group-${group}`;
+    const grid = document.createElement('div');
+    grid.className = 'sdq-settings-palette__grid';
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-labelledby', heading.id);
+    for (const id of PALETTE_IDS.filter((p) => PALETTES[p].group === group)) {
+      const c = makeCard(id);
+      paletteCards.push(c);
+      grid.append(c.card);
+    }
+    section.append(heading, grid);
+    paletteScroll.append(section);
+    return { group, section, heading };
   });
-  paletteGroup.append(paletteLegend, paletteGrid, paletteHint);
+  paletteScroll.append(paletteEmpty);
+  paletteGroup.append(paletteLegend, paletteTools, paletteScroll, paletteHint);
+
+  /* "Seguir o sistema": liga e mostra a escolha da escura e da clara. */
+  const systemRow = document.createElement('div');
+  systemRow.className = 'sdq-settings-panel__row';
+  const systemText = document.createElement('div');
+  systemText.className = 'sdq-settings-panel__text';
+  const systemLabel = document.createElement('label');
+  systemLabel.htmlFor = 'sdq-system-toggle';
+  const systemHint = document.createElement('span');
+  systemHint.className = 'sdq-settings-panel__hint';
+  systemHint.id = 'sdq-system-hint';
+  systemText.append(systemLabel, systemHint);
+  const systemToggle = document.createElement('input');
+  systemToggle.type = 'checkbox';
+  systemToggle.id = 'sdq-system-toggle';
+  systemToggle.setAttribute('aria-describedby', systemHint.id);
+  systemToggle.setAttribute('data-testid', 'settings-system-toggle');
+  systemRow.append(systemText, systemToggle);
+  const systemPair = document.createElement('div');
+  systemPair.className = 'sdq-settings-system';
+  systemPair.setAttribute('data-testid', 'settings-system-pair');
+  const schemeSelect = (scheme: 'dark' | 'light') => {
+    const label = document.createElement('label');
+    const caption = document.createElement('span');
+    const select = document.createElement('select');
+    select.setAttribute('data-testid', `settings-system-${scheme}`);
+    const options = PALETTE_IDS.filter((id) => PALETTES[id].scheme === scheme).map((id) => {
+      const option = document.createElement('option');
+      option.value = id;
+      select.append(option);
+      return option;
+    });
+    label.append(caption, select);
+    systemPair.append(label);
+    return { caption, select, options };
+  };
+  const systemDark = schemeSelect('dark');
+  const systemLight = schemeSelect('light');
+
+  /* Selects curtos de exibição: brilho, tamanho do texto, grade. */
+  const choiceRow = <V extends string | number>(key: string, values: readonly V[], hint: boolean) => {
+    const row = document.createElement('div');
+    row.className = 'sdq-settings-panel__row';
+    const text = document.createElement('div');
+    text.className = 'sdq-settings-panel__text';
+    const label = document.createElement('label');
+    label.htmlFor = `sdq-${key}-select`;
+    text.append(label);
+    const hintEl = document.createElement('span');
+    if (hint) {
+      hintEl.className = 'sdq-settings-panel__hint';
+      hintEl.id = `sdq-${key}-hint`;
+      text.append(hintEl);
+    }
+    const select = document.createElement('select');
+    select.id = `sdq-${key}-select`;
+    select.setAttribute('data-testid', `settings-${key}-select`);
+    if (hint) select.setAttribute('aria-describedby', hintEl.id);
+    const options = values.map((value) => {
+      const option = document.createElement('option');
+      option.value = String(value);
+      select.append(option);
+      return option;
+    });
+    row.append(text, select);
+    return { row, label, hintEl, select, options };
+  };
+  const glowRow = choiceRow('glow', ['normal', 'soft'] as const, true);
+  const textRow = choiceRow('text-scale', TEXT_SCALES, true);
+  const gridRow = choiceRow('grid', GRID_MODES, false);
 
   const cvdRow = document.createElement('div');
   cvdRow.className = 'sdq-settings-panel__row';
@@ -297,17 +451,54 @@ export function mountSettingsPanel(
   const syncPalette = (): void => {
     const current = effectivePalette(storage);
     const cvd = cvdStatesChoice(storage);
+    const prefs = loadPreferences(storage);
     cvdToggle.checked = cvd;
     for (const card of paletteCards) {
       card.input.checked = card.id === current;
       for (const [token, value] of Object.entries(paletteColors(card.id, cvd))) card.sample.style.setProperty(`--g-${token}`, value);
     }
     paletteHint.textContent = t(`settings.palette.${current}.hint`, undefined, storage);
+    systemToggle.checked = prefs.paletteMode === 'system';
+    systemPair.hidden = !systemToggle.checked;
+    systemDark.select.value = prefs.systemDark;
+    systemLight.select.value = prefs.systemLight;
+    glowRow.select.value = prefs.glow;
+    textRow.select.value = String(prefs.textScale);
+    gridRow.select.value = prefs.grid;
+  };
+
+  /* Busca pelo nome no idioma da tela e pelo id, sem acento nem caixa. */
+  const fold = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const filterPalettes = (): void => {
+    const q = fold(paletteSearch.value.trim());
+    for (const card of paletteCards) card.card.hidden = q !== '' && !fold(`${card.name.textContent ?? ''} ${card.id}`).includes(q);
+    for (const section of paletteSections) section.section.hidden = !paletteCards.some((c) => PALETTES[c.id].group === section.group && !c.card.hidden);
+    paletteEmpty.hidden = paletteCards.some((c) => !c.card.hidden);
   };
 
   const paint = (): void => {
     paletteLegend.textContent = t('settings.palette', undefined, storage);
     for (const card of paletteCards) card.name.textContent = t(`settings.palette.${card.id}`, undefined, storage);
+    for (const section of paletteSections) section.heading.textContent = t(`settings.palette.group.${section.group}`, undefined, storage);
+    paletteSearch.placeholder = t('settings.palette.search', undefined, storage);
+    paletteSearch.setAttribute('aria-label', paletteSearch.placeholder);
+    paletteEmpty.textContent = t('settings.palette.noMatch', undefined, storage);
+    surpriseBtn.textContent = t('settings.palette.surprise', undefined, storage);
+    surpriseBtn.title = t('settings.palette.surpriseHint', undefined, storage);
+    systemLabel.textContent = t('settings.followSystem', undefined, storage);
+    systemHint.textContent = t('settings.followSystemHint', undefined, storage);
+    systemDark.caption.textContent = t('settings.followSystem.dark', undefined, storage);
+    systemLight.caption.textContent = t('settings.followSystem.light', undefined, storage);
+    for (const o of [...systemDark.options, ...systemLight.options]) o.textContent = t(`settings.palette.${o.value}`, undefined, storage);
+    glowRow.label.textContent = t('settings.glow', undefined, storage);
+    glowRow.hintEl.textContent = t('settings.glowHint', undefined, storage);
+    for (const o of glowRow.options) o.textContent = t(`settings.glow.${o.value}`, undefined, storage);
+    textRow.label.textContent = t('settings.textScale', undefined, storage);
+    textRow.hintEl.textContent = t('settings.textScaleHint', undefined, storage);
+    for (const o of textRow.options) o.textContent = `${o.value} %`;
+    gridRow.label.textContent = t('settings.grid', undefined, storage);
+    for (const o of gridRow.options) o.textContent = t(`settings.grid.${o.value}`, undefined, storage);
+    filterPalettes();
     cvdLabel.textContent = t('settings.cvdStates', undefined, storage);
     cvdHint.textContent = t('settings.cvdStatesHint', undefined, storage);
     syncPalette();
@@ -336,7 +527,7 @@ export function mountSettingsPanel(
     paint();
   };
 
-  panel.append(title, paletteGroup, cvdRow, soundRow, motionRow, fxRow, localeRow);
+  panel.append(title, paletteGroup, systemRow, systemPair, cvdRow, glowRow.row, textRow.row, gridRow.row, soundRow, motionRow, fxRow, localeRow);
 
   const root = document.createElement('div');
   root.className = 'sdq-settings-root';
@@ -353,6 +544,7 @@ export function mountSettingsPanel(
   let open = false;
 
   const setOpen = (next: boolean): void => {
+    if (open && !next) previewPalette(null, storage);
     open = next;
     panel.hidden = !next;
   };
@@ -375,7 +567,29 @@ export function mountSettingsPanel(
     setLocale(next, storage);
     callbacks.onLocaleChange?.(next);
   });
-  for (const card of paletteCards) card.input.addEventListener('change', () => card.input.checked && setPalette(card.id as PaletteId, storage));
+  for (const card of paletteCards) {
+    card.input.addEventListener('change', () => card.input.checked && setPalette(card.id, storage));
+    /* Prévia: passar o mouse ou focar pinta a página; sair sem escolher volta ao que está salvo. */
+    card.card.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') previewPalette(card.id, storage);
+    });
+    card.input.addEventListener('focus', () => previewPalette(card.id, storage));
+  }
+  paletteScroll.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse') previewPalette(null, storage);
+  });
+  paletteScroll.addEventListener('focusout', (e) => {
+    if (!paletteScroll.contains(e.relatedTarget as Node | null)) previewPalette(null, storage);
+  });
+  paletteSearch.addEventListener('input', filterPalettes);
+  surpriseBtn.addEventListener('click', () => surprisePalette(storage));
+  systemToggle.addEventListener('change', () => setFollowSystem(systemToggle.checked, storage));
+  for (const [key, sel] of [['systemDark', systemDark.select], ['systemLight', systemLight.select]] as const) {
+    sel.addEventListener('change', () => setFollowSystem(true, storage, { [key]: sel.value as PaletteId }));
+  }
+  glowRow.select.addEventListener('change', () => setGlow(glowRow.select.value as UserPreferences['glow'], storage));
+  textRow.select.addEventListener('change', () => setTextScale(Number(textRow.select.value) as UserPreferences['textScale'], storage));
+  gridRow.select.addEventListener('change', () => setGrid(gridRow.select.value as UserPreferences['grid'], storage));
   cvdToggle.addEventListener('change', () => setCvdStates(cvdToggle.checked, storage));
   window.addEventListener(LOCALE_CHANGE_EVENT, onLocaleEvent);
   window.addEventListener(MOTION_CHANGE_EVENT, onMotionEvent);
