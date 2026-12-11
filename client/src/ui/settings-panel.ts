@@ -496,7 +496,7 @@ export function mountSettingsPanel(
     for (const o of glowRow.options) o.textContent = t(`settings.glow.${o.value}`, undefined, storage);
     textRow.label.textContent = t('settings.textScale', undefined, storage);
     textRow.hintEl.textContent = t('settings.textScaleHint', undefined, storage);
-    for (const o of textRow.options) o.textContent = `${o.value} %`;
+    for (const o of textRow.options) o.textContent = `${o.value}\u00a0%`;
     gridRow.label.textContent = t('settings.grid', undefined, storage);
     for (const o of gridRow.options) o.textContent = t(`settings.grid.${o.value}`, undefined, storage);
     filterPalettes();
