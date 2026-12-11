@@ -523,3 +523,18 @@ describe('Peças que você roda sozinho: uma réplica só é ponto único de fal
     expect(codes(chainOf('reverse_proxy', 1, 'v3'))).not.toContain('SPOF:x');
   });
 });
+
+describe('Clientes (web e mobile): de onde vem a carga', () => {
+  it('nunca viram gargalo nem SPOF, e dois clientes dividem a carga', () => {
+    const g: ArchitectureGraph = {
+      nodes: [node('w', 'client_web'), node('m', 'client_mobile'), node('lb', 'load_balancer', 1, lbHc()), node('app', 'app_server', 3), node('db', 'nosql_db', 1, nosql(2))],
+      edges: [edge('w', 'lb'), edge('m', 'lb'), edge('lb', 'app'), edge('app', 'db')],
+      simulation: sim(3000, 80),
+    };
+    const ev = evaluateSimulation(g);
+    expect(ev.edgeRps['w-lb']).toBe(1500);
+    expect(ev.edgeRps['m-lb']).toBe(1500);
+    expect(codes(g).filter((c) => c.endsWith(':w') || c.endsWith(':m'))).toEqual([]);
+    expect([ev.nodes.w, ev.nodes.m]).toEqual(['ok', 'ok']);
+  });
+});
