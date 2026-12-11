@@ -456,6 +456,14 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       card.setSelected(false);
     }
     popover.close();
+    /* Ferramenta Nota ativa: clicar na seta a seleciona e ancora a nota nela, sem abrir o popover. */
+    if (notePlacing && !locked) {
+      intentPopover.close();
+      renderEdges();
+      publishInteraction();
+      addNote({ kind: 'edge', id: edgeId });
+      return;
+    }
     const edge = graph.edges.find((e) => e.id === edgeId);
     const fromCard = cards.get(edge?.from ?? '')?.root;
     const toCard = cards.get(edge?.to ?? '')?.root;

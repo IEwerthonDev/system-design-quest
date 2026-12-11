@@ -3,6 +3,7 @@ import {
   mountConnectionIntentPopover,
 } from './connection-intent-popover';
 import { CONNECTION_INTENTS } from './connection-intents';
+import { setLocale } from '../i18n/locale';
 
 describe('connection-intent-popover (CI-02 / CI-05)', () => {
   let host: HTMLDivElement;
@@ -27,31 +28,49 @@ describe('connection-intent-popover (CI-02 / CI-05)', () => {
     document.getElementById('sdq-connection-intent-styles')?.remove();
   });
 
-  it('renders CONNECTION INTENT title and four catalog rows', () => {
+  it('AD-024: title, roles, descriptions, close and delete follow the locale; no all-caps outside acronyms', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 });
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 });
-    const onSelect = vi.fn();
-    const pop = mountConnectionIntentPopover(host, {
-      onSelect,
-      onClose: () => undefined,
-    });
-    pop.open('e1', 'REQ');
+    const texts = (): { title: string; role: string; close: string; del: string; rows: string[] } => {
+      const root = host.querySelector('[data-testid="connection-intent"]') as HTMLElement;
+      return {
+        title: root.querySelector('[data-testid="connection-intent-title"]')!.textContent!,
+        role: root.querySelector('[data-testid="connection-intent-role"]')!.textContent!,
+        close: root.querySelector('.sdq-connection-intent__close')!.getAttribute('aria-label')!,
+        del: root.querySelector('[data-testid="connection-intent-delete"]')!.textContent!,
+        rows: [...root.querySelectorAll('[data-testid="connection-intent-option"]')].map((r) => r.textContent!),
+      };
+    };
+    const pop = mountConnectionIntentPopover(host, { onSelect: vi.fn(), onClose: () => undefined, onDelete: vi.fn() });
+    try {
+      setLocale('pt-BR');
+      pop.open('e1', 'REQ');
+      const pt = texts();
+      expect(pt).toMatchObject({ title: 'Intenção da conexão', role: 'Requisição', close: 'Fechar', del: 'Apagar conexão' });
+      expect(pt.rows).toHaveLength(CONNECTION_INTENTS.length);
+      expect(pt.rows[0]).toContain('Pedido e resposta síncronos');
+      expect(pt.rows.join(' ')).toContain('Volta para a origem');
 
-    const root = host.querySelector('[data-testid="connection-intent"]') as HTMLElement;
-    expect(root).toBeTruthy();
-    expect(root.hidden).toBe(false);
-    expect(root.querySelector('[data-testid="connection-intent-title"]')?.textContent).toBe(
-      'CONNECTION INTENT',
-    );
-    const rows = root.querySelectorAll('[data-testid="connection-intent-option"]');
-    expect(rows).toHaveLength(4);
-    for (const intent of CONNECTION_INTENTS) {
-      const row = root.querySelector(`[data-intent-id="${intent.id}"]`);
-      expect(row?.textContent).toContain(intent.shortLabel);
-      expect(row?.textContent).toContain(intent.role);
-      expect(row?.textContent).toContain(intent.description);
+      setLocale('en');
+      pop.open('e1', 'REQ');
+      const en = texts();
+      expect(en).toMatchObject({ title: 'Connection intent', role: 'Request', close: 'Close', del: 'Delete connection' });
+      expect(en.rows[0]).toContain('Synchronous request and response');
+      expect(en.rows.join(' ')).toContain('Origin fallback');
+
+      for (const all of [pt, en]) {
+        const words = [all.title, all.role, all.del, ...all.rows].join(' ').split(/[^\p{L}]+/u).filter((w) => w.length > 1);
+        const caps = words.filter((w) => w === w.toUpperCase());
+        /* só siglas/rótulos curtos da seta (REQ, DB, CACHE) ficam em caixa alta */
+        expect(new Set(caps)).toEqual(new Set(caps.filter((w) => ['REQ', 'DB', 'CACHE'].includes(w))));
+      }
+      const styles = document.getElementById('sdq-connection-intent-styles')?.textContent ?? '';
+      expect(styles).not.toMatch(/letter-spacing/);
+      expect(styles).not.toMatch(/text-transform:\s*uppercase/);
+    } finally {
+      setLocale('pt-BR');
+      pop.destroy();
     }
-    pop.destroy();
   });
 
   it('calls onSelect with option id when a row is chosen', () => {
@@ -78,7 +97,7 @@ describe('connection-intent-popover (CI-02 / CI-05)', () => {
     });
     pop.open('e1', 'HTTPS');
     const role = host.querySelector('[data-testid="connection-intent-role"]');
-    expect(role?.textContent).toBe('CUSTOM');
+    expect(role?.textContent).toBe('Personalizada');
     const selected = host.querySelector('[data-intent-id].is-selected');
     expect(selected).toBeNull();
     pop.destroy();

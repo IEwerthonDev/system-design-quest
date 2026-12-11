@@ -45,8 +45,7 @@ function injectStyles(): void {
       border: 1px solid color-mix(in srgb, var(--g-ash) 35%, transparent);
       border-radius: var(--sdq-radius);
       color: var(--sdq-text);
-      font-family: ui-monospace, Menlo, monospace;
-      font-size: 12px;
+      font: 400 14px/1.4 var(--g-font-body, system-ui, sans-serif);
       padding: 12px 14px 14px;
       box-shadow: 0 12px 40px rgba(0,0,0,0.45);
       box-sizing: border-box;
@@ -67,13 +66,14 @@ function injectStyles(): void {
     }
     .sdq-connection-intent__titles { flex: 1; min-width: 0; }
     .sdq-connection-intent__title {
-      font-weight: 700; letter-spacing: 0.04em; display: block;
+      font-weight: 700; display: block;
     }
     .sdq-connection-intent__role {
-      color: var(--sdq-text-muted); font-size: 12px; letter-spacing: 0.06em; margin-top: 2px;
+      color: var(--sdq-text-muted); font-size: 13px; margin-top: 2px;
     }
     .sdq-connection-intent__close {
-      background: transparent; border: none; color: var(--sdq-text-muted); cursor: pointer; font-size: 16px;
+      background: transparent; border: none; color: var(--sdq-text-muted); cursor: pointer; font-size: 18px;
+      min-width: 44px; min-height: 44px;
     }
     .sdq-connection-intent__option {
       display: block; width: 100%; text-align: left;
@@ -89,8 +89,8 @@ function injectStyles(): void {
     .sdq-connection-intent__option-codes {
       display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px;
     }
-    .sdq-connection-intent__short { font-weight: 700; color: var(--sdq-text); }
-    .sdq-connection-intent__option-role { color: var(--sdq-text-muted); font-size: 12px; letter-spacing: 0.05em; }
+    .sdq-connection-intent__short { font: 700 13px var(--g-font-mono, ui-monospace, monospace); color: var(--sdq-text); }
+    .sdq-connection-intent__option-role { color: var(--sdq-text-muted); font-size: 13px; }
     .sdq-connection-intent__option-desc { color: var(--sdq-text-muted); line-height: 1.35; font-size: 13px; }
     .sdq-connection-intent__switch {
       display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%; min-height: 44px; margin: 0 0 8px;
@@ -114,10 +114,10 @@ function injectStyles(): void {
 function roleHeaderLabel(
   selection: ReturnType<typeof resolveMenuSelection>,
 ): string {
-  if (selection === null) return 'REQUEST';
-  if (selection === 'custom') return 'CUSTOM';
+  if (selection === null) return t('edge.intent.role.req');
+  if (selection === 'custom') return t('edge.intent.role.custom');
   const opt = CONNECTION_INTENTS.find((o) => o.id === selection);
-  return opt?.role ?? 'CUSTOM';
+  return t(opt?.roleKey ?? 'edge.intent.role.custom');
 }
 
 export function mountConnectionIntentPopover(
@@ -145,7 +145,7 @@ export function mountConnectionIntentPopover(
     const title = document.createElement('span');
     title.className = 'sdq-connection-intent__title';
     title.setAttribute('data-testid', 'connection-intent-title');
-    title.textContent = 'CONNECTION INTENT';
+    title.textContent = t('edge.intent.title');
     const role = document.createElement('div');
     role.className = 'sdq-connection-intent__role';
     role.setAttribute('data-testid', 'connection-intent-role');
@@ -155,7 +155,7 @@ export function mountConnectionIntentPopover(
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'sdq-connection-intent__close';
-    close.setAttribute('aria-label', 'Fechar');
+    close.setAttribute('aria-label', t('notice.close'));
     close.textContent = '×';
     close.addEventListener('click', () => callbacks.onClose());
     header.append(titles, close);
@@ -182,12 +182,12 @@ export function mountConnectionIntentPopover(
       short.textContent = intent.shortLabel;
       const optRole = document.createElement('span');
       optRole.className = 'sdq-connection-intent__option-role';
-      optRole.textContent = intent.role;
+      optRole.textContent = t(intent.roleKey);
       codes.append(short, optRole);
 
       const desc = document.createElement('div');
       desc.className = 'sdq-connection-intent__option-desc';
-      desc.textContent = intent.description;
+      desc.textContent = t(intent.descriptionKey);
 
       btn.append(codes, desc);
       btn.addEventListener('click', () => {
@@ -227,7 +227,7 @@ export function mountConnectionIntentPopover(
       del.type = 'button';
       del.className = 'sdq-connection-intent__delete';
       del.setAttribute('data-testid', 'connection-intent-delete');
-      del.textContent = 'Delete connection';
+      del.textContent = t('edge.intent.delete');
       del.addEventListener('click', () => {
         if (!currentEdgeId || !callbacks.onDelete) return;
         callbacks.onDelete(currentEdgeId);

@@ -109,6 +109,24 @@ describe('canvas notes (AD-126)', () => {
     canvas.destroy();
   });
 
+  it('with the Note tool on, clicking a connection pins the note on it, without the intent popover', () => {
+    const { host, canvas } = mount();
+    const a = placeComponentForTest(canvas, 'client_web', { x: 0, y: 0 });
+    const b = placeComponentForTest(canvas, 'app_server', { x: 400, y: 0 });
+    connectForTest(canvas, a, b);
+    const edgeId = canvas.getGraph().edges[0]!.id;
+    canvas.startNote?.();
+    expect(host.classList.contains('sdq-blueprint--placing-note')).toBe(true);
+    const edgeEl = host.querySelector(`[data-edge-id="${edgeId}"]`)!;
+    edgeEl.dispatchEvent(pointer('pointerdown', { clientX: 250, clientY: 50 }));
+    expect(canvas.getNotes!()[0]?.anchor).toMatchObject({ kind: 'edge', id: edgeId });
+    expect(host.classList.contains('sdq-blueprint--placing-note')).toBe(false);
+    const intent = document.querySelector<HTMLElement>('[data-testid="connection-intent"]');
+    expect(intent?.hidden ?? true).toBe(true);
+    expect(host.querySelector('[data-testid="canvas-note-editor"]')).toBeTruthy();
+    canvas.destroy();
+  });
+
   it('undo and redo cover creating, editing, moving and deleting notes', () => {
     const { host, canvas } = mount();
     const id = placeComponentForTest(canvas, 'app_server', { x: 100, y: 100 });

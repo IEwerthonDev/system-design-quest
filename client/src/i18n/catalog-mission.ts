@@ -94,6 +94,17 @@ export const MISSION_UI_PT_BR: Record<string, string> = {
   'inspector.off': 'Desligado',
   'edge.celebrity': 'Leitura de contas grandes',
   'edge.celebrityNote': 'Posts de contas enormes são lidos por esta seta, fora do fan-out.',
+  'edge.intent.title': 'Intenção da conexão',
+  'edge.intent.role.req': 'Requisição',
+  'edge.intent.role.dbDefault': 'Padrão',
+  'edge.intent.role.dbOriginFallback': 'Volta para a origem',
+  'edge.intent.role.cache': 'Cache',
+  'edge.intent.role.custom': 'Personalizada',
+  'edge.intent.desc.req': 'Pedido e resposta síncronos ao serviço de destino.',
+  'edge.intent.desc.dbDefault': 'Caminho principal de leitura e escrita no banco.',
+  'edge.intent.desc.dbOriginFallback': 'Vai à origem quando o cache erra ou a réplica atrasa.',
+  'edge.intent.desc.cache': 'Consulta o cache antes de ir ao armazenamento de origem.',
+  'edge.intent.delete': 'Apagar conexão',
 };
 
 export const MISSION_UI_EN: Record<string, string> = {
@@ -191,4 +202,15 @@ export const MISSION_UI_EN: Record<string, string> = {
   'inspector.off': 'Off',
   'edge.celebrity': 'Reads for huge accounts',
   'edge.celebrityNote': 'Posts from huge accounts are read through this connection, outside the fan-out.',
+  'edge.intent.title': 'Connection intent',
+  'edge.intent.role.req': 'Request',
+  'edge.intent.role.dbDefault': 'Default',
+  'edge.intent.role.dbOriginFallback': 'Origin fallback',
+  'edge.intent.role.cache': 'Cache',
+  'edge.intent.role.custom': 'Custom',
+  'edge.intent.desc.req': 'Synchronous request and response to the destination service.',
+  'edge.intent.desc.dbDefault': 'Primary read and write path to the data store.',
+  'edge.intent.desc.dbOriginFallback': 'Goes to the origin when the cache misses or the replica lags.',
+  'edge.intent.desc.cache': 'Cache lookup before hitting origin storage.',
+  'edge.intent.delete': 'Delete connection',
 };

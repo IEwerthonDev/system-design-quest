@@ -11,34 +11,35 @@ export type ConnectionIntentId =
 export interface ConnectionIntentOption {
   id: ConnectionIntentId;
   shortLabel: EdgeShortLabel;
-  role: string;
-  description: string;
+  /** i18n keys (AD-024): the popover renders them in the player's language. */
+  roleKey: string;
+  descriptionKey: string;
 }
 
 export const CONNECTION_INTENTS: ConnectionIntentOption[] = [
   {
     id: 'req',
     shortLabel: 'REQ',
-    role: 'REQUEST',
-    description: 'Synchronous request/response to the destination service.',
+    roleKey: 'edge.intent.role.req',
+    descriptionKey: 'edge.intent.desc.req',
   },
   {
     id: 'db-default',
     shortLabel: 'DB',
-    role: 'DEFAULT',
-    description: 'Primary read/write path to the data store.',
+    roleKey: 'edge.intent.role.dbDefault',
+    descriptionKey: 'edge.intent.desc.dbDefault',
   },
   {
     id: 'db-origin-fallback',
     shortLabel: 'DB',
-    role: 'ORIGIN FALLBACK',
-    description: 'Fallback to origin when cache misses or replica lags.',
+    roleKey: 'edge.intent.role.dbOriginFallback',
+    descriptionKey: 'edge.intent.desc.dbOriginFallback',
   },
   {
     id: 'cache',
     shortLabel: 'CACHE',
-    role: 'CACHE',
-    description: 'Cache lookup / hit-path before hitting origin storage.',
+    roleKey: 'edge.intent.role.cache',
+    descriptionKey: 'edge.intent.desc.cache',
   },
 ];
 

@@ -8,6 +8,7 @@ import {
   resolveMenuSelection,
   type EdgeShortLabel,
 } from './connection-intents';
+import { t } from '../i18n/t';
 
 describe('CONNECTION_INTENTS catalog (CI-02 / CI-03)', () => {
   it('lists four options with shortLabels REQ | DB | CACHE', () => {
@@ -23,18 +24,21 @@ describe('CONNECTION_INTENTS catalog (CI-02 / CI-03)', () => {
     const origin = CONNECTION_INTENTS.find((o) => o.id === 'db-origin-fallback');
     expect(def?.shortLabel).toBe('DB');
     expect(origin?.shortLabel).toBe('DB');
-    expect(def?.role).toBe('DEFAULT');
-    expect(origin?.role).toBe('ORIGIN FALLBACK');
-    expect(def?.description).toBeTruthy();
-    expect(origin?.description).toBeTruthy();
-    expect(def?.description).not.toBe(origin?.description);
+    expect(t(def!.roleKey, 'en')).toBe('Default');
+    expect(t(origin!.roleKey, 'en')).toBe('Origin fallback');
+    for (const loc of ['pt-BR', 'en'] as const) {
+      expect(t(def!.descriptionKey, loc)).not.toBe(def!.descriptionKey);
+      expect(t(origin!.descriptionKey, loc)).not.toBe(origin!.descriptionKey);
+      expect(t(def!.descriptionKey, loc)).not.toBe(t(origin!.descriptionKey, loc));
+    }
   });
 
   it('includes CACHE with lookup/hit-path description (CI-03)', () => {
     const cache = CONNECTION_INTENTS.find((o) => o.id === 'cache');
     expect(cache?.shortLabel).toBe('CACHE');
-    expect(cache?.role).toBe('CACHE');
-    expect(cache?.description.toLowerCase()).toMatch(/lookup|hit/);
+    expect(t(cache!.roleKey, 'en')).toBe('Cache');
+    expect(t(cache!.descriptionKey, 'en').toLowerCase()).toMatch(/lookup|hit/);
+    expect(t(cache!.descriptionKey, 'pt-BR').toLowerCase()).toMatch(/consulta o cache/);
   });
 });
 
