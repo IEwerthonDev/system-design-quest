@@ -603,6 +603,7 @@ export const SHEETS_PT: RuneSheets = {
       'É um ponto final do fluxo: recebe uma cópia do tráfego do que estiver ligado a ele e nunca soma latência ao caminho do usuário.',
       'Custa {monthly} por mês. Conta pro requisito de observabilidade quando você promete isso no contrato.',
       'O motor não usa as métricas dele pra decidir nada: no jogo ele é a peça que mostra que você pensou em operar o sistema.',
+      'Recebendo perto do que aguenta ({readCap} por segundo) ou mais, ele amostra ou descarta o excesso: fica Perto do limite, nunca vira gargalo nem faz requisição esperar ou falhar.',
     ],
     terms: [{ term: 'SLO', def: 'Meta de serviço: por exemplo, 99,9\u00a0% das requisições com resposta em até 300 ms.' }],
   },
@@ -625,6 +626,7 @@ export const SHEETS_PT: RuneSheets = {
       'Como o monitoramento, é um ponto final do fluxo: recebe uma cópia de tudo que chega pela seta e não soma latência.',
       'Custa {monthly} por mês. Junto com o monitoramento, conta pro requisito de observabilidade quando você promete isso no contrato.',
       'O motor não lê os registros; no jogo ele marca que o desenho pode ser investigado quando der problema.',
+      'Com mais linhas do que aguenta ({readCap} por segundo), descarta o excesso: fica Perto do limite e perde logs, mas nenhuma requisição espera por ele.',
     ],
   },
   waf: {

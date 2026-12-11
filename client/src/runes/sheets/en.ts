@@ -603,6 +603,7 @@ export const SHEETS_EN: RuneSheets = {
       "It's an end point of the flow: it gets a copy of the traffic of whatever is wired to it and never adds latency to the user's path.",
       "It costs {monthly} a month. It counts toward the observability requirement when you promise that in the contract.",
       "The engine doesn't use its metrics to decide anything: in the game it's the piece that shows you thought about running the system.",
+      "Receiving close to what it can take ({readCap} per second) or more, it samples or drops the excess: it shows Near the limit, never becomes a bottleneck and never makes a request wait or fail.",
     ],
     terms: [{ term: "SLO", def: "A service target: for example, 99.9% of requests answered within 300 ms." }],
   },
@@ -625,6 +626,7 @@ export const SHEETS_EN: RuneSheets = {
       "Like monitoring, it's an end point of the flow: it gets a copy of everything coming down the arrow and adds no latency.",
       "It costs {monthly} a month. Together with monitoring, it counts toward the observability requirement when you promise that in the contract.",
       "The engine doesn't read the records; in the game it marks a design that can be investigated when something breaks.",
+      "With more lines than it can take ({readCap} per second), it drops the excess: it shows Near the limit and loses logs, but no request waits on it.",
     ],
   },
   waf: {
