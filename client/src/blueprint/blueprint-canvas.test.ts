@@ -13,6 +13,7 @@ import { mountConfigPopover } from './config-popover';
 import { PALETTE_DROP_EVENT, type PaletteDropDetail } from '../ui/palette';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { setLocale } from '../i18n/locale';
 
 function createPointerEvent(
   type: string,
@@ -292,8 +293,7 @@ describe('blueprint canvas', () => {
     canvas.destroy();
   });
 
-  it('fila com consumidor lento: o worker é o gargalo e a fila mostra "Acumulando · lag", não "Gargalo"', async () => {
-    const { setLocale } = await import('../i18n/locale');
+  it('fila com consumidor lento: o worker é o gargalo e a fila mostra "Acumulando · lag", não "Gargalo"', () => {
     const host = document.createElement('div');
     document.body.append(host);
     const canvas = mountBlueprintCanvas(host);
@@ -334,6 +334,33 @@ describe('blueprint canvas', () => {
     expect((window.__GAME_STATE__ as { backingUp?: string[] | null }).backingUp).toEqual([]);
     expect(label(kafka).hidden).toBe(true);
     canvas.destroy();
+  });
+
+  it('AD-133: o motivo do motor no cartão segue o idioma (código + parâmetros), inclusive ao trocar com a horda rodando', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const canvas = mountBlueprintCanvas(host);
+    const client = placeComponentForTest(canvas, 'client_web', { x: 0, y: 0 });
+    const app = placeComponentForTest(canvas, 'app_server', { x: 100, y: 0 });
+    const cache = placeComponentForTest(canvas, 'cache_redis', { x: 200, y: 0 });
+    const db = placeComponentForTest(canvas, 'sql_db', { x: 300, y: 0 });
+    connectForTest(canvas, client, app);
+    connectForTest(canvas, app, cache, 'CACHE');
+    connectForTest(canvas, cache, db, 'DB');
+    connectForTest(canvas, app, db, 'DB');
+    setNodeConfigForTest(canvas, cache, { kind: 'cache', hitRate: 0, eviction: 'lru', maxMemoryGb: 1, ttlSeconds: 3 });
+    setReplicasForTest(canvas, app, 50);
+    try {
+      setLocale('en');
+      canvas.updateSimulation({ running: true, traffic: 5, readRatio: 90, speed: 1 });
+      const reason = (): string => host.querySelector(`[data-testid="blueprint-node-${db}"] [data-testid="load-reason"]`)!.textContent!;
+      expect(reason()).toBe('Too many reads reach the DB: the cache holds few keys (memory) or they expire early (TTL)');
+      setLocale('pt-BR');
+      expect(reason()).toBe('Muitas leituras chegam ao DB: o cache guarda poucas chaves (memória) ou elas vencem cedo (TTL)');
+    } finally {
+      setLocale('pt-BR');
+      canvas.destroy();
+    }
   });
 
   it('shows Gargalo / Perto do limite flags, live numbers and the load bar while running', () => {

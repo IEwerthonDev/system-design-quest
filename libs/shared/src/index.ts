@@ -71,6 +71,8 @@ export { evaluateSimulation } from './simulation/evaluate-simulation';
 export { withoutGatewayBreaker } from './simulation/circuit-breaker';
 export { withoutIdempotency } from './simulation/idempotency';
 export type { SimulationEvaluation, ChaosContext, NodeRuntime, PathLatency } from './simulation/evaluate-simulation';
+export { engineReasonText, ENGINE_REASON_CODES } from './simulation/engine-reasons';
+export type { EngineReason, EngineReasonCode } from './simulation/engine-reasons';
 export {
   COMPONENT_PROFILES,
   COMPUTE_USD_PER_VCPU_MONTH,

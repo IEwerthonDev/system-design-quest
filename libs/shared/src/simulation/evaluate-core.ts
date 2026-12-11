@@ -22,6 +22,7 @@ import { applyGatewayBreakers } from './circuit-breaker';
 import type { duplicateWrites } from './idempotency';
 import { attemptsPerRequest, createPathEvaluator, nodeOwnMeanMs, RETRY_ATTEMPTS_TOLERANCE } from './request-paths';
 import { consumerParallelism, forwardEdges, propagate, roleOf, shedsExcessPerKey, type FlowContext, type FlowResult, type NodeFlow } from './traffic-flow';
+import { engineReasonText, type EngineReason } from './engine-reasons';
 
 export type { PressureLevel };
 export type { ChaosContext };
@@ -45,7 +46,10 @@ export interface SimulationEvaluation {
   /** Queues under their own capacity whose lag grows because what they feed is over capacity or down: 'warn', not a bottleneck. */
   backingUp?: string[];
   latencyMs: Record<string, number>;
+  /** Why each piece is under pressure, in PT (mentor, judge, golden). */
   reasons: Record<string, string>;
+  /** The same reasons as code + parameters; the client renders them in the player's language (AD-133). */
+  reasonCodes: Record<string, EngineReason>;
   hotReadPath: boolean;
   ingressRps: number;
   errorRate: number;
@@ -101,47 +105,45 @@ function avgCacheHit(graph: ArchitectureGraph): number | null {
   return caches.reduce((s, c) => s + (c.config?.kind === 'cache' || c.config?.kind === 'cdn' ? c.config.hitRate : 90), 0) / caches.length;
 }
 
-function reasonFor(ctx: FlowContext, node: ComponentNode, level: PressureLevel, flow: NodeFlow, cacheHit: number | null): string | undefined {
+function reasonFor(ctx: FlowContext, node: ComponentNode, level: PressureLevel, flow: NodeFlow, cacheHit: number | null): EngineReason | undefined {
   if (level === 'ok') return undefined;
   const c = node.config;
   const isDb = node.type === 'sql_db' || node.type === 'nosql_db';
   const writeShare = flow.offered.w / Math.max(flow.offered.r + flow.offered.w, 1e-9);
 
   if (roleOf(node) === 'queue' && flow.backlogGrowthRps > 0) {
-    return 'Consumidores não acompanham a fila — o lag cresce a cada segundo';
+    return { code: 'queue-lag' };
   }
   if (isDb && cacheHit !== null && cacheHit < 70 && writeShare < 0.5) {
-    return 'Muitas leituras chegam ao DB: o cache guarda poucas chaves (memória) ou elas vencem cedo (TTL)';
+    return { code: 'db-cache-miss' };
   }
   if (c?.kind === 'sql_db' && level === 'hot' && writeShare >= 0.5) {
-    return 'Escritas saturam o primário SQL — réplicas de leitura não ajudam; particione ou enfileire';
+    return { code: 'sql-write-primary' };
   }
   if (c?.kind === 'sql_db' && (c.keySkew >= 40 || c.shardCount <= 1) && level === 'hot') {
-    return 'Shards/skew limitam capacidade do SQL';
+    return { code: 'sql-shards' };
   }
   if (roleOf(node) === 'consumer' && level === 'hot' && consumerParallelism(ctx, node) < Math.max(1, node.replicas ?? 1)) {
-    return 'Mais workers que partições: os que sobram ficam parados. Aumente as partições do tópico';
+    return { code: 'consumer-partitions' };
   }
   if ((c?.kind === 'mq' || c?.kind === 'kafka') && c.durability === 'memory') {
-    return 'Fila em memória sob pressão — risco de perda sob carga';
+    return { code: 'queue-in-memory' };
   }
   if (c?.kind === 'rate_limiter' && level === 'hot') {
-    return 'Rate limit abaixo do tráfego — excesso recebe 429';
+    return { code: 'rate-limit-below-traffic' };
   }
   if (c?.kind === 'worker' && !c.dlq && level === 'hot') {
-    return 'Worker sem DLQ sob carga — risco de poison messages';
+    return { code: 'worker-no-dlq' };
   }
   if (c?.kind === 'cdn' && c.ttlSeconds < 300) {
-    return 'TTL baixo no CDN reduz alívio na origem';
+    return { code: 'cdn-low-ttl' };
   }
   const reps = node.replicas ?? 1;
   if (reps <= 2 && flow.utilization >= 0.7) {
-    return level === 'hot'
-      ? `Carga acima da capacidade com poucas réplicas (${Math.round(flow.utilization * 100)}% de uso)`
-      : 'Carga alta para poucas replicas';
+    return level === 'hot' ? { code: 'few-replicas-over', pct: Math.round(flow.utilization * 100) } : { code: 'few-replicas-high' };
   }
-  if (level === 'hot') return `Carga acima da capacidade deste nó (${Math.round(flow.utilization * 100)}% de uso)`;
-  return 'Carga próxima da capacidade deste nó';
+  if (level === 'hot') return { code: 'over-capacity', pct: Math.round(flow.utilization * 100) };
+  return { code: 'near-capacity' };
 }
 
 function applyChaosToGraph(graph: ArchitectureGraph, effects: ChaosEffects): ArchitectureGraph {
@@ -456,6 +458,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
   const nodes: Record<string, PressureLevel> = {};
   const latencyMs: Record<string, number> = {};
   const reasons: Record<string, string> = {};
+  const reasonCodes: Record<string, EngineReason> = {};
   const runtime: Record<string, NodeRuntime> = {};
   let hotReadPath = false;
 
@@ -465,15 +468,17 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
     nodes[node.id] = level;
     const kind = flow.offered.w > flow.offered.r ? 'write' : 'read';
     latencyMs[node.id] = round1(nodeOwnMeanMs(inputs, node, kind));
-    const reason = reasonFor(ctx, node, level, flow, cacheHit);
-    if (reason) {
-      reasons[node.id] = reason;
-    } else if (effects && level !== 'ok' && ((capMult[node.id] ?? 1) < 1 || effects.serviceMultiplierByNode[node.id])) {
-      reasons[node.id] = effects.reasonPt;
+    let reason = reasonFor(ctx, node, level, flow, cacheHit);
+    if (!reason && effects && level !== 'ok' && ((capMult[node.id] ?? 1) < 1 || effects.serviceMultiplierByNode[node.id])) {
+      reason = { code: 'event', eventPt: effects.reasonPt, eventEn: effects.reasonEn };
     }
     if (effects && (capMult[node.id] ?? 1) <= 0 && roleOf(node) !== 'source') {
       nodes[node.id] = 'hot';
-      reasons[node.id] = `Fora do ar: ${effects.reasonPt}`;
+      reason = { code: 'event-down', eventPt: effects.reasonPt, eventEn: effects.reasonEn };
+    }
+    if (reason) {
+      reasonCodes[node.id] = reason;
+      reasons[node.id] = engineReasonText(reason, 'pt-BR');
     }
     const drain = Math.max(1, flow.drainRps ?? flow.served.r + flow.served.w - flow.backlogGrowthRps);
     runtime[node.id] = {
@@ -525,6 +530,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
     backingUp,
     latencyMs,
     reasons,
+    reasonCodes,
     hotReadPath,
     ingressRps: Math.round(offered.r + offered.w),
     errorRate: clamp(errorRate, 0, 1),

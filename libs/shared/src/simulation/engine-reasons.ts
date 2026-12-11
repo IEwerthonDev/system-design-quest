@@ -1,0 +1,77 @@
+import type { Locale } from '../schema/problem';
+
+/**
+ * Why a piece is under pressure, as code + parameters (in the mold of AD-133): the engine never writes
+ * a sentence; `engineReasonText` renders it in PT or EN. `SimulationEvaluation.reasons` keeps the PT text
+ * (mentor, judge and golden read it as before).
+ */
+export type EngineReasonCode =
+  | 'queue-lag'
+  | 'db-cache-miss'
+  | 'sql-write-primary'
+  | 'sql-shards'
+  | 'consumer-partitions'
+  | 'queue-in-memory'
+  | 'rate-limit-below-traffic'
+  | 'worker-no-dlq'
+  | 'cdn-low-ttl'
+  | 'few-replicas-over'
+  | 'few-replicas-high'
+  | 'over-capacity'
+  | 'near-capacity'
+  | 'event'
+  | 'event-down';
+
+export interface EngineReason {
+  code: EngineReasonCode;
+  /** Use of the piece in % (capacity codes). */
+  pct?: number;
+  /** Name of the event that caused it (chaos, curse, boon), in both languages. */
+  eventPt?: string;
+  eventEn?: string;
+}
+
+type Render = (r: EngineReason) => string;
+
+const PT: Record<EngineReasonCode, Render> = {
+  'queue-lag': () => 'Consumidores não acompanham a fila — o lag cresce a cada segundo',
+  'db-cache-miss': () => 'Muitas leituras chegam ao DB: o cache guarda poucas chaves (memória) ou elas vencem cedo (TTL)',
+  'sql-write-primary': () => 'Escritas saturam o primário SQL — réplicas de leitura não ajudam; particione ou enfileire',
+  'sql-shards': () => 'Shards/skew limitam capacidade do SQL',
+  'consumer-partitions': () => 'Mais workers que partições: os que sobram ficam parados. Aumente as partições do tópico',
+  'queue-in-memory': () => 'Fila em memória sob pressão — risco de perda sob carga',
+  'rate-limit-below-traffic': () => 'Rate limit abaixo do tráfego — excesso recebe 429',
+  'worker-no-dlq': () => 'Worker sem DLQ sob carga — risco de poison messages',
+  'cdn-low-ttl': () => 'TTL baixo no CDN reduz alívio na origem',
+  'few-replicas-over': (r) => `Carga acima da capacidade com poucas réplicas (${r.pct ?? 0}% de uso)`,
+  'few-replicas-high': () => 'Carga alta para poucas replicas',
+  'over-capacity': (r) => `Carga acima da capacidade deste nó (${r.pct ?? 0}% de uso)`,
+  'near-capacity': () => 'Carga próxima da capacidade deste nó',
+  event: (r) => r.eventPt ?? '',
+  'event-down': (r) => `Fora do ar: ${r.eventPt ?? ''}`,
+};
+
+const EN: Record<EngineReasonCode, Render> = {
+  'queue-lag': () => 'Consumers cannot keep up with the queue — the lag grows every second',
+  'db-cache-miss': () => 'Too many reads reach the DB: the cache holds few keys (memory) or they expire early (TTL)',
+  'sql-write-primary': () => 'Writes saturate the SQL primary — read replicas do not help; partition or queue them',
+  'sql-shards': () => 'Shards/skew limit the SQL capacity',
+  'consumer-partitions': () => 'More workers than partitions: the extra ones sit idle. Add partitions to the topic',
+  'queue-in-memory': () => 'In-memory queue under pressure — messages can be lost under load',
+  'rate-limit-below-traffic': () => 'Rate limit below the traffic — the excess gets 429',
+  'worker-no-dlq': () => 'Worker without a DLQ under load — poison messages can stall it',
+  'cdn-low-ttl': () => 'Low CDN TTL takes less load off the origin',
+  'few-replicas-over': (r) => `Load above capacity with few replicas (${r.pct ?? 0}% in use)`,
+  'few-replicas-high': () => 'High load for few replicas',
+  'over-capacity': (r) => `Load above this node's capacity (${r.pct ?? 0}% in use)`,
+  'near-capacity': () => "Load close to this node's capacity",
+  event: (r) => r.eventEn ?? r.eventPt ?? '',
+  'event-down': (r) => `Down: ${r.eventEn ?? r.eventPt ?? ''}`,
+};
+
+export function engineReasonText(reason: EngineReason, locale: Locale): string {
+  return (locale === 'en' ? EN : PT)[reason.code](reason);
+}
+
+/** Every code has a PT and an EN text (paridade AD-024). */
+export const ENGINE_REASON_CODES = Object.keys(PT) as EngineReasonCode[];

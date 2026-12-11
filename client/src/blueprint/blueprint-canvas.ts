@@ -24,6 +24,7 @@ import {
   type PressureLevel,
   type SimulationEvaluation,
   type SimulationSettings,
+  engineReasonText,
 } from '@sdq/shared';
 import { createGraphHistory } from '../canvas/history';
 import { chromeIcon } from '../theme/ui-glyphs';
@@ -754,6 +755,10 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
   };
   labelZoomBar();
   window.addEventListener(LOCALE_CHANGE_EVENT, labelZoomBar);
+  const relabelPressures = (): void => {
+    if (lastPressures) applyPressures();
+  };
+  window.addEventListener(LOCALE_CHANGE_EVENT, relabelPressures);
 
   const selectionListeners = new Set<(nodeId: string | null) => void>();
   let lastSelected: string | null = null;
@@ -944,6 +949,12 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
     lastLatencyMs = result.latencyMs;
     lastEdgeRps = result.edgeRps;
     lastPressureReasons = result.reasons;
+    /* motivo do motor no idioma de quem joga (AD-133): código + parâmetros, texto só aqui */
+    const locale = getLocale();
+    const reasonText = (id: string): string | null => {
+      const code = result.reasonCodes?.[id];
+      return code ? engineReasonText(code, locale) : result.reasons[id] ?? null;
+    };
     const errorRate = chaos && graph.nodes.length > 0 ? resolveChaosEffects(normalizeGraph(graph), chaos).errorRateByNode : {};
     const byId = new Map(graph.nodes.map((n) => [n.id, n]));
     for (const [id, card] of cards) {
@@ -957,7 +968,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       card.setPressure(
         level,
         result.latencyMs[id] ?? null,
-        result.reasons[id] ?? null,
+        reasonText(id),
         rt
           ? {
               inRps: offered,
@@ -985,7 +996,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
             utilization: rt?.utilization ?? 0,
             droppedRps: rt?.droppedRps ?? 0,
             refused: rt && offered > 0 ? rt.droppedRps / offered : 0,
-            reason: result.reasons[n.id] ?? null,
+            reason: reasonText(n.id),
             down: cards.get(n.id)?.root.dataset.chaos === 'down',
           };
         }),
@@ -2155,6 +2166,7 @@ export function mountBlueprintCanvas(host: HTMLElement): BlueprintCanvas {
       viewListeners.clear();
       selectionListeners.clear();
       window.removeEventListener(LOCALE_CHANGE_EVENT, labelZoomBar);
+      window.removeEventListener(LOCALE_CHANGE_EVENT, relabelPressures);
       document.fonts?.removeEventListener?.('loadingdone', onFontsDone);
       window.removeEventListener(LOCALE_CHANGE_EVENT, labelLinkHint);
       window.removeEventListener('popstate', onLinkPop);
