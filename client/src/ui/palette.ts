@@ -417,6 +417,11 @@ function injectPaletteStyles(root: HTMLElement): void {
       padding: 6px 8px;
       width: 100%;
     }
+    /* AD-145: while a rune hovers the canvas, the whole canvas is the drop zone */
+    [data-drop-active="true"] {
+      outline: 2px dashed var(--g-arcane-hi, var(--g-arcane));
+      outline-offset: -6px;
+    }
   `;
   root.append(style);
 }
@@ -427,8 +432,36 @@ function readComponentType(dataTransfer: DataTransfer): ComponentType | null {
   return raw ? (raw as ComponentType) : null;
 }
 
+/**
+ * Drop zone = the canvas rectangle, resolved by position (AD-145). Overlays fixed above the canvas
+ * (combat card, notices, celebration) do not swallow the drop: the listeners live on the document,
+ * cancel dragenter and dragover anywhere inside the rectangle, and mark the canvas while a rune hovers it.
+ * Over the Grimório itself or a modal dialog it is not a drop.
+ */
 function attachDropTarget(dropTarget: HTMLElement): () => void {
+  const doc = dropTarget.ownerDocument;
+  const carriesRune = (event: DragEvent): boolean => {
+    const types = event.dataTransfer?.types;
+    return !!types && Array.from(types).includes(PALETTE_MIME_TYPE);
+  };
+  const insideZone = (event: DragEvent): boolean => {
+    if (!dropTarget.isConnected) return false;
+    if (event.target instanceof Node && dropTarget.contains(event.target)) return true;
+    const r = dropTarget.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) return false;
+    const over = event.target instanceof Element ? event.target : null;
+    return !over?.closest('[data-testid="component-palette"], [aria-modal="true"]');
+  };
+  const setActive = (on: boolean): void => {
+    if (on) dropTarget.setAttribute('data-drop-active', 'true');
+    else dropTarget.removeAttribute('data-drop-active');
+  };
+
   const onDragOver = (event: DragEvent) => {
+    if (!carriesRune(event)) return;
+    const inside = insideZone(event);
+    setActive(inside);
+    if (!inside) return;
     event.preventDefault();
     if (event.dataTransfer) {
       event.dataTransfer.dropEffect = 'copy';
@@ -436,25 +469,31 @@ function attachDropTarget(dropTarget: HTMLElement): () => void {
   };
 
   const onDrop = (event: DragEvent) => {
-    event.preventDefault();
-    if (!event.dataTransfer) {
+    setActive(false);
+    if (!event.dataTransfer || !insideZone(event)) {
       return;
     }
-
     const type = readComponentType(event.dataTransfer);
     if (!type) {
       return;
     }
+    event.preventDefault();
 
     dispatchPalettePlace(dropTarget, type, event.clientX, event.clientY, 'drag');
   };
+  const onDragEnd = () => setActive(false);
 
-  dropTarget.addEventListener('dragover', onDragOver);
-  dropTarget.addEventListener('drop', onDrop);
+  doc.addEventListener('dragenter', onDragOver);
+  doc.addEventListener('dragover', onDragOver);
+  doc.addEventListener('drop', onDrop);
+  doc.addEventListener('dragend', onDragEnd);
 
   return () => {
-    dropTarget.removeEventListener('dragover', onDragOver);
-    dropTarget.removeEventListener('drop', onDrop);
+    setActive(false);
+    doc.removeEventListener('dragenter', onDragOver);
+    doc.removeEventListener('dragover', onDragOver);
+    doc.removeEventListener('drop', onDrop);
+    doc.removeEventListener('dragend', onDragEnd);
   };
 }
 

@@ -30,7 +30,9 @@ function createDataTransferMock(): DataTransfer {
     effectAllowed: 'none',
     files: [] as unknown as FileList,
     items: [] as unknown as DataTransferItemList,
-    types: [] as readonly string[],
+    get types() {
+      return [...store.keys()] as readonly string[];
+    },
     clearData: (format?: string) => {
       if (format) store.delete(format);
       else store.clear();
@@ -50,6 +52,7 @@ describe('component palette', () => {
   beforeEach(() => {
     container = document.createElement('div');
     dropTarget = document.createElement('canvas');
+    dropTarget.getBoundingClientRect = () => ({ left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
     document.body.append(container, dropTarget);
   });
 
@@ -141,6 +144,50 @@ describe('component palette', () => {
     expect(event.detail.type).toBe('app_server');
     expect(event.detail.clientX).toBe(120);
     expect(event.detail.clientY).toBe(80);
+  });
+
+  it('AD-145: drop over an overlay inside the canvas rectangle places; dragenter is cancelled; over the Grimório it does not', () => {
+    mountPalette(container, { tier: 1, dropTarget });
+    const handler = vi.fn();
+    dropTarget.addEventListener(PALETTE_DROP_EVENT, handler);
+    const overlay = document.createElement('section');
+    document.body.append(overlay);
+    const dataTransfer = createDataTransferMock();
+    dataTransfer.setData(PALETTE_MIME_TYPE, 'app_server');
+
+    const enter = createDragEvent('dragenter', { dataTransfer, clientX: 300, clientY: 500 });
+    overlay.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    expect(dropTarget.getAttribute('data-drop-active')).toBe('true');
+    const over = createDragEvent('dragover', { dataTransfer, clientX: 300, clientY: 500 });
+    overlay.dispatchEvent(over);
+    expect(over.defaultPrevented).toBe(true);
+
+    overlay.dispatchEvent(createDragEvent('drop', { dataTransfer, clientX: 300, clientY: 500 }));
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(dropTarget.hasAttribute('data-drop-active')).toBe(false);
+
+    const outside = createDragEvent('dragover', { dataTransfer, clientX: 900, clientY: 500 });
+    overlay.dispatchEvent(outside);
+    expect(outside.defaultPrevented).toBe(false);
+
+    const palette = container.querySelector('[data-testid="component-palette"]') as HTMLElement;
+    const onPalette = createDragEvent('dragover', { dataTransfer, clientX: 300, clientY: 500 });
+    palette.dispatchEvent(onPalette);
+    expect(onPalette.defaultPrevented).toBe(false);
+    palette.dispatchEvent(createDragEvent('drop', { dataTransfer, clientX: 300, clientY: 500 }));
+    expect(handler).toHaveBeenCalledTimes(1);
+    overlay.remove();
+  });
+
+  it('AD-145: a drag that is not a rune is left alone', () => {
+    mountPalette(container, { tier: 1, dropTarget });
+    const dataTransfer = createDataTransferMock();
+    dataTransfer.setData('Files', 'x');
+    const over = createDragEvent('dragover', { dataTransfer, clientX: 300, clientY: 300 });
+    dropTarget.dispatchEvent(over);
+    expect(over.defaultPrevented).toBe(false);
+    expect(dropTarget.hasAttribute('data-drop-active')).toBe(false);
   });
 
   it('dispatches one placement after repeated palette mount and destroy cycles', () => {
