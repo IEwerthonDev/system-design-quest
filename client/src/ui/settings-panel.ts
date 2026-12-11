@@ -14,7 +14,8 @@ import {
   setTextScale,
   surprisePalette,
 } from '../theme/palette-preference';
-import { PALETTE_GROUPS, PALETTE_IDS, PALETTES, paletteColors, type PaletteId } from '../theme/palettes';
+import { createPaletteSample, PALETTE_SAMPLE_CSS, paintPaletteSample } from '../theme/palette-sample';
+import { PALETTE_GROUPS, PALETTE_IDS, PALETTES, type PaletteId } from '../theme/palettes';
 import { fxQualityChoice, isReducedMotion, MOTION_CHANGE_EVENT, setFxQuality, setReduceMotion, type FxQualityChoice } from '../vfx/motion';
 
 export interface SettingsPanelCallbacks {
@@ -165,18 +166,7 @@ function injectSettingsStyles(): void {
     .sdq-palette-card input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
     .sdq-palette-card__name { font: 600 13px var(--g-font-body); color: var(--g-bone); }
     .sdq-palette-card:has(input:checked) .sdq-palette-card__name::after { content: ' ✓'; color: var(--g-arcane); }
-    .sdq-palette-sample {
-      display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px; height: 36px; padding: 5px;
-      border-radius: var(--g-r-ctl); background: var(--g-abyss); border: 1px solid var(--g-line-iron);
-    }
-    .sdq-palette-sample__tile { display: grid; gap: 3px; padding: 3px; height: 100%; box-sizing: border-box; background: var(--g-stone); border: 1px solid var(--g-line-rune); border-radius: 2px; }
-    .sdq-palette-sample__text { height: 3px; width: 70%; background: var(--g-bone); border-radius: 1px; }
-    .sdq-palette-sample__accent { height: 3px; width: 40%; background: var(--g-arcane); border-radius: 1px; }
-    .sdq-palette-sample__states { display: grid; gap: 2px; }
-    .sdq-palette-sample__states i { display: block; width: 14px; height: 6px; border-radius: 1px; }
-    .sdq-palette-sample__states i:nth-child(1) { background: var(--g-ok); }
-    .sdq-palette-sample__states i:nth-child(2) { background: var(--g-warn); }
-    .sdq-palette-sample__states i:nth-child(3) { background: var(--g-hot); }
+    ${PALETTE_SAMPLE_CSS}
     .sdq-settings-palette__hint { margin: 6px 0 0; }
     @media (prefers-reduced-motion: reduce) { .sdq-palette-card { transition: none; } }
     html[data-reduce-motion] .sdq-palette-card { transition: none; }
@@ -322,16 +312,7 @@ export function mountSettingsPanel(
     input.name = 'sdq-palette';
     input.value = id;
     input.setAttribute('data-testid', `settings-palette-${id}`);
-    const sample = document.createElement('span');
-    sample.className = 'sdq-palette-sample';
-    sample.setAttribute('aria-hidden', 'true');
-    const tile = document.createElement('span');
-    tile.className = 'sdq-palette-sample__tile';
-    tile.append(Object.assign(document.createElement('span'), { className: 'sdq-palette-sample__text' }), Object.assign(document.createElement('span'), { className: 'sdq-palette-sample__accent' }));
-    const states = document.createElement('span');
-    states.className = 'sdq-palette-sample__states';
-    states.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
-    sample.append(tile, states);
+    const sample = createPaletteSample();
     const name = document.createElement('span');
     name.className = 'sdq-palette-card__name';
     card.append(input, sample, name);
@@ -456,7 +437,7 @@ export function mountSettingsPanel(
     cvdToggle.checked = cvd;
     for (const card of paletteCards) {
       card.input.checked = card.id === current;
-      for (const [token, value] of Object.entries(paletteColors(card.id, cvd))) card.sample.style.setProperty(`--g-${token}`, value);
+      paintPaletteSample(card.sample, card.id, cvd);
     }
     paletteHint.textContent = t(`settings.palette.${current}.hint`, undefined, storage);
     systemToggle.checked = prefs.paletteMode === 'system';
