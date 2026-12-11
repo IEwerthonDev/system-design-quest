@@ -21,6 +21,29 @@ describe('Metas tab in the Missão panel (M-12)', () => {
   });
   afterEach(() => document.body.replaceChildren());
 
+  it('AD-071: com movimento reduzido o destaque do tutorial e as marcas ficam paradas (nenhuma animação no bloco reduce)', () => {
+    mountPhaseNavigation(container, { problemId: 'url-shortener', mode: 'study', missionClock: clock });
+    const css = document.getElementById('sdq-goals-styles')?.textContent ?? '';
+    const start = css.indexOf('@media (prefers-reduced-motion: reduce)');
+    expect(start).toBeGreaterThan(-1);
+    let depth = 0;
+    let end = css.indexOf('{', start);
+    for (let i = end; i < css.length; i += 1) {
+      if (css[i] === '{') depth += 1;
+      else if (css[i] === '}' && --depth === 0) {
+        end = i;
+        break;
+      }
+    }
+    const reduce = css.slice(start, end + 1);
+    expect(reduce).not.toMatch(/animation:\s*sdq-/);
+    expect(reduce).not.toMatch(/@keyframes/);
+    for (const sel of ['[data-tutorial-target="true"]', '[data-mission-focus="true"]', '.sdq-goals__btn[data-nudge="true"]', '.sdq-goals__mark[data-fresh="true"] svg path']) {
+      const rule = new RegExp(`${sel.replace(/[[\]().*"=]/g, (c) => `\\${c}`)}\\s*\\{[^}]*animation:\\s*none`);
+      expect(reduce, sel).toMatch(rule);
+    }
+  });
+
   it('__GAME_STATE__.mission.currentStepId moves past the cache step when the cache goes in', () => {
     mountPhaseNavigation(container, { problemId: 'url-shortener', mode: 'study', missionClock: clock });
     toCanvas(container);
