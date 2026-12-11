@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "e2e:smoke": "VITE_ULTIMATUM_ENABLED=true playwright test --grep @smoke --project=desktop --project=iphone-em-pe",
     "check:landing-budget": "node scripts/check-landing-budget.mjs",
+    "palettes:css": "tsx --tsconfig tsconfig.base.json scripts/gen-palettes-css.ts",
     "eval:judge": "tsx --tsconfig tsconfig.base.json scripts/eval-judge.ts"
   },
   "devDependencies": {

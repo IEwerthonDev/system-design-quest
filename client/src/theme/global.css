@@ -1,33 +1,7 @@
 /* Systems Grimoire — Grimório arcano v2 tokens */
+@import './palettes.css';
 :root {
-  /* Grimório arcano v2 (docs/design/DESIGN.md §A). Superfícies sem glow. */
-  --g-abyss: #0a0810;
-  --g-crypt: #120e18;
-  --g-stone: #1a1522;
-  --g-stone-hi: #231c2d;
-  --g-line-iron: #3a3046;
-  --g-line-rune: #7d6a92;
-  --g-line-gold: #6e5a33;
-  --g-bone: #ede8f1;
-  --g-ash: #b7aec2;
-  --g-dust: #998fa6;
-  --g-arcane: #c493ea;
-  --g-arcane-hi: #e2c9f7;
-  --g-arcane-fill: #6a2c8c;
-  --g-arcane-night: #3a1d4a;
-  --rune-node: #9b6bff;
-  --g-parchment: #ede8f1;
-  --g-parchment-hi: #ffffff;
-  --g-ink: #0a0810;
-  --g-normal: #d8d4e0;
-  --g-magic: #8f9dff;
-  --g-rare: #f0d264;
-  --g-unique: #c8a15a;
-  --g-ok: #4fd69c;
-  --g-warn: #ff9f43;
-  --g-kind: #e3c27a;
-  --g-hot: #ff5a6e;
-  --g-hot-night: #2a1420;
+  /* Grimório arcano v2 (docs/design/DESIGN.md §A). As cores --g-* vêm de palettes.css (AD-144). */
   --g-font-display: 'Grenze Gotisch', 'Grenze Fallback', 'Grenze Fallback Noto', Georgia, serif;
   --g-font-body: 'Alegreya Sans', 'Alegreya Fallback', 'Segoe UI', system-ui, sans-serif;
   --g-font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
@@ -47,13 +21,12 @@
   --g-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --g-focus: 0 0 0 2px var(--g-abyss), 0 0 0 4px var(--g-arcane-hi);
   --g-float: 0 16px 40px rgba(0, 0, 0, 0.6);
-  color-scheme: dark;
 
   /* Aliases --sdq-* → --g-* (estilos injetados migram aos poucos) */
   --sdq-bg: var(--g-abyss);
   --sdq-bg-elevated: var(--g-crypt);
   --sdq-bg-surface: var(--g-stone);
-  --sdq-bg-overlay: rgba(10, 8, 16, 0.94);
+  --sdq-bg-overlay: color-mix(in srgb, var(--g-abyss) 94%, transparent);
   --sdq-border: var(--g-line-iron);
   --sdq-border-strong: var(--g-line-rune);
   --sdq-text: var(--g-bone);
@@ -76,9 +49,9 @@
   --sdq-font-mono: var(--g-font-mono);
   --sdq-ease: var(--g-ease);
   --sdq-canvas-bg: var(--g-abyss);
-  --sdq-canvas-grid: rgba(196, 147, 234, 0.08);
+  --sdq-canvas-grid: color-mix(in srgb, var(--g-arcane) 8%, transparent);
   --sdq-focus-ring: var(--g-arcane-hi);
-  --sdq-edge-stroke: rgba(237, 232, 241, 0.55);
+  --sdq-edge-stroke: color-mix(in srgb, var(--g-bone) 55%, transparent);
   --sdq-hover-bg: var(--g-stone-hi);
   --sdq-problem-tab-width: 32px;
   /* Right-edge design FAB stack (AD-038): bottom→top slots 0=Carga, 1=Mentor, 2=Caos, 3=Metrics
