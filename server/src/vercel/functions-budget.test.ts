@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { OG_IMAGE_VERSION } from '../share/page';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -41,5 +42,8 @@ describe('funções da Vercel', () => {
     expect(vercel.rewrites[index('/d/:slug')]?.destination).toBe('/api/share?view=page&slug=:slug');
     expect(vercel.rewrites[index('/d/:slug/og.png')]?.destination).toBe('/api/share?view=image&slug=:slug');
     expect(index('/d/:slug/og.png')).toBeLessThan(index('/d/:slug'));
+    /* a meta aponta para a URL versionada (AD-143); as duas chegam no mesmo handler */
+    expect(vercel.rewrites[index(`/d/:slug/og-v${OG_IMAGE_VERSION}.png`)]?.destination).toBe('/api/share?view=image&slug=:slug');
+    expect(index(`/d/:slug/og-v${OG_IMAGE_VERSION}.png`)).toBeLessThan(index('/d/:slug'));
   });
 });

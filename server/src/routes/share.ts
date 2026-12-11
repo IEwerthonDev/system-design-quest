@@ -6,6 +6,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { SHARE_PUBLISH_MAX_BYTES } from '@sdq/shared';
 import type { CardAssets } from '../share/card-png';
 import { handleShareRequest } from '../share/http';
+import { OG_IMAGE_VERSION } from '../share/page';
 import { InMemoryShareStore, type ShareStore } from '../share/store';
 
 export interface ShareRouteOptions {
@@ -48,7 +49,9 @@ export async function registerShareRoutes(app: FastifyInstance, options: ShareRo
   app.get('/d/:slug', async (request: FastifyRequest<{ Params: { slug: string } }>, res: FastifyReply) =>
     reply(res, await handleShareRequest({ method: 'GET', query: { slug: request.params.slug, view: 'page' }, headers: request.headers as Record<string, string> }, deps)),
   );
-  app.get('/d/:slug/og.png', async (request: FastifyRequest<{ Params: { slug: string } }>, res: FastifyReply) =>
-    reply(res, await handleShareRequest({ method: 'GET', query: { slug: request.params.slug, view: 'image' }, headers: request.headers as Record<string, string> }, deps)),
-  );
+  const image = async (request: FastifyRequest<{ Params: { slug: string } }>, res: FastifyReply) =>
+    reply(res, await handleShareRequest({ method: 'GET', query: { slug: request.params.slug, view: 'image' }, headers: request.headers as Record<string, string> }, deps));
+  /* a URL das metas é versionada (AD-143); a antiga segue servindo */
+  app.get(`/d/:slug/og-v${OG_IMAGE_VERSION}.png`, image);
+  app.get('/d/:slug/og.png', image);
 }
