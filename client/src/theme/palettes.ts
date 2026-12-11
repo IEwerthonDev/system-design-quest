@@ -755,9 +755,6 @@ const FORCED: Readonly<Record<ColorToken, string>> = {
   'hot-night': 'Canvas',
 };
 
-/** A landing segue fixa na Ametista (AD-144); o resto da página segue a escolha. */
-const SCOPE = ":not([data-route='landing'])";
-
 const decls = (colors: Partial<Record<ColorToken, string>>, important = false): string =>
   (Object.entries(colors) as [ColorToken, string][])
     .map(([token, value]) => `  --g-${token}: ${value}${important ? ' !important' : ''};`)
@@ -772,15 +769,15 @@ export function paletteCss(): string {
   const out: string[] = [
     '/* Gerado por client/src/theme/palettes.ts (npm run palettes:css). Não edite à mão (AD-144). */',
     `:root {\n${decls(base.colors)}\n  color-scheme: ${base.scheme};\n}`,
-    `:root[data-states='cvd']${SCOPE} {\n${decls(states(base.cvdStates))}\n}`,
-    `@media (prefers-contrast: more) {\n  :root:not([data-palette])${SCOPE} {\n${decls(hc.colors).replace(/^/gm, '  ')}\n    color-scheme: ${hc.scheme};\n  }\n  :root:not([data-palette])[data-states='cvd']${SCOPE} {\n${decls(states(hc.cvdStates)).replace(/^/gm, '  ')}\n  }\n}`,
+    `:root[data-states='cvd'] {\n${decls(states(base.cvdStates))}\n}`,
+    `@media (prefers-contrast: more) {\n  :root:not([data-palette]) {\n${decls(hc.colors).replace(/^/gm, '  ')}\n    color-scheme: ${hc.scheme};\n  }\n  :root:not([data-palette])[data-states='cvd'] {\n${decls(states(hc.cvdStates)).replace(/^/gm, '  ')}\n  }\n}`,
   ];
   for (const id of PALETTE_IDS) {
     if (id === DEFAULT_PALETTE) continue;
     const p = PALETTES[id];
-    out.push(`:root[data-palette='${id}']${SCOPE} {\n${decls(p.colors)}\n  color-scheme: ${p.scheme};\n}`);
-    out.push(`:root[data-palette='${id}'][data-states='cvd']${SCOPE} {\n${decls(states(p.cvdStates))}\n}`);
+    out.push(`:root[data-palette='${id}'] {\n${decls(p.colors)}\n  color-scheme: ${p.scheme};\n}`);
+    out.push(`:root[data-palette='${id}'][data-states='cvd'] {\n${decls(states(p.cvdStates))}\n}`);
   }
-  out.push(`@media (forced-colors: active) {\n  :root${SCOPE} {\n${decls(FORCED, true).replace(/^/gm, '  ')}\n  }\n}`);
+  out.push(`@media (forced-colors: active) {\n  :root {\n${decls(FORCED, true).replace(/^/gm, '  ')}\n  }\n}`);
   return `${out.join('\n')}\n`;
 }

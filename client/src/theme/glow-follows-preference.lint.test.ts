@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * AD-144, "Brilho suave": todo brilho colorido (sombra sem deslocamento, blur ≥ 6 px, cor de token) passa pela
- * força `--g-glow`, senão a opção não o alcança. A landing fica de fora (segue Ametista e sem opções).
+ * força `--g-glow`, senão a opção não o alcança. A landing fica de fora (segue a paleta, AD-148, mas não as opções de exibição).
  */
 const SRC = path.resolve(__dirname, '..');
 const GLOW = /0 0 (\d+)px(?: \d+px)? color-mix\(in srgb, var\(--g-[a-z-]+\) ([^,]+),/g;

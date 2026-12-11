@@ -350,3 +350,12 @@ html:not(.sdq-cv-on) .sdq-blueprint-zoom,
 html:not(.sdq-cv-on) .sdq-blueprint-history {
   display: none;
 }
+
+/* Nome do logo em tinta escura nas paletas claras (a lista é a de scheme 'light' em palettes.ts; landing-palette.test.ts confere).
+   Abaixo de 641 px o <picture> mostra o selo, sem nome. */
+@media (min-width: 641px) {
+  :root:is([data-palette='parchment'], [data-palette='sepia'], [data-palette='willow'], [data-palette='snowfall'], [data-palette='ink'])
+    img[src='/brand/logo-horizontal-compacto.svg'] {
+    content: url('/brand/logo-horizontal-compacto-claro.svg');
+  }
+}

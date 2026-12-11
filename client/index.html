@@ -132,6 +132,11 @@
       body {
         background: #050408;
       }
+      /* AD-148: com paleta escolhida, a borda da página (overscroll) acompanha */
+      html[data-palette],
+      html[data-palette] body {
+        background: var(--g-abyss);
+      }
       /* /play: o jogo ocupa a tela; a landing some. Sem data-route (sem JS) vale a landing. */
       html[data-route='play'],
       html[data-route='play'] body,

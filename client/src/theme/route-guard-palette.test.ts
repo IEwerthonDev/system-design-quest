@@ -61,10 +61,12 @@ describe('route-guard.js aplica a paleta antes do primeiro paint (AD-144)', () =
     expect(runGuard('/play', '{oops').attrs['data-palette']).toBeUndefined();
   });
 
-  it('a landing fica na Ametista: metas intocadas', () => {
-    const run = runGuard('/', { palette: 'parchment' });
+  it.each(['/', '/en'])('a landing %s segue a paleta guardada, metas incluídas (AD-148)', (path) => {
+    const run = runGuard(path, { palette: 'parchment' });
     expect(run.attrs['data-route']).toBe('landing');
-    expect(run.scheme).toBe('dark');
+    expect(run.attrs['data-palette']).toBe('parchment');
+    expect(run.scheme).toBe('light');
+    expect(run.theme).toBe(PALETTES.parchment.colors.abyss);
   });
 
   it('seguir o sistema: a escura escolhida no escuro, a clara escolhida no claro', () => {

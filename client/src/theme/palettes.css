@@ -29,13 +29,13 @@
   --g-hot-night: #2a1420;
   color-scheme: dark;
 }
-:root[data-states='cvd']:not([data-route='landing']) {
+:root[data-states='cvd'] {
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
 }
 @media (prefers-contrast: more) {
-  :root:not([data-palette]):not([data-route='landing']) {
+  :root:not([data-palette]) {
     --g-abyss: #000000;
     --g-crypt: #050505;
     --g-stone: #0f0f0f;
@@ -65,13 +65,13 @@
     --g-hot-night: #3a0d18;
     color-scheme: dark;
   }
-  :root:not([data-palette])[data-states='cvd']:not([data-route='landing']) {
+  :root:not([data-palette])[data-states='cvd'] {
     --g-ok: #5cc8ff;
     --g-warn: #ffc233;
     --g-hot: #ff6aab;
   }
 }
-:root[data-palette='ember']:not([data-route='landing']) {
+:root[data-palette='ember'] {
   --g-abyss: #100708;
   --g-crypt: #180b0d;
   --g-stone: #221013;
@@ -101,12 +101,12 @@
   --g-hot-night: #3a0f16;
   color-scheme: dark;
 }
-:root[data-palette='ember'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='ember'][data-states='cvd'] {
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
 }
-:root[data-palette='bloodmoon']:not([data-route='landing']) {
+:root[data-palette='bloodmoon'] {
   --g-abyss: #0c0406;
   --g-crypt: #14070a;
   --g-stone: #1e0b0f;
@@ -136,12 +136,12 @@
   --g-hot-night: #3d0c10;
   color-scheme: dark;
 }
-:root[data-palette='bloodmoon'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='bloodmoon'][data-states='cvd'] {
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
 }
-:root[data-palette='dusk']:not([data-route='landing']) {
+:root[data-palette='dusk'] {
   --g-abyss: #0d0711;
   --g-crypt: #150b1a;
   --g-stone: #1e1124;
@@ -171,12 +171,12 @@
   --g-hot-night: #34101e;
   color-scheme: dark;
 }
-:root[data-palette='dusk'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='dusk'][data-states='cvd'] {
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
 }
-:root[data-palette='gilded']:not([data-route='landing']) {
+:root[data-palette='gilded'] {
   --g-abyss: #080706;
   --g-crypt: #0f0d0a;
   --g-stone: #17140f;
@@ -206,12 +206,12 @@
   --g-hot-night: #2e1214;
   color-scheme: dark;
 }
-:root[data-palette='gilded'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='gilded'][data-states='cvd'] {
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
 }
-:root[data-palette='ashen']:not([data-route='landing']) {
+:root[data-palette='ashen'] {
   --g-abyss: #0c0b0a;
   --g-crypt: #141211;
   --g-stone: #1c1a18;
@@ -241,12 +241,12 @@
   --g-hot-night: #2e1616;
   color-scheme: dark;
 }
-:root[data-palette='ashen'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='ashen'][data-states='cvd'] {
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
 }
-:root[data-palette='grove']:not([data-route='landing']) {
+:root[data-palette='grove'] {
   --g-abyss: #060b07;
   --g-crypt: #0b130d;
   --g-stone: #111b13;
@@ -276,12 +276,12 @@
   --g-hot-night: #2e1416;
   color-scheme: dark;
 }
-:root[data-palette='grove'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='grove'][data-states='cvd'] {
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
 }
-:root[data-palette='abyssal']:not([data-route='landing']) {
+:root[data-palette='abyssal'] {
   --g-abyss: #020b0e;
   --g-crypt: #051317;
   --g-stone: #0a1c22;
@@ -311,12 +311,12 @@
   --g-hot-night: #2c1420;
   color-scheme: dark;
 }
-:root[data-palette='abyssal'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='abyssal'][data-states='cvd'] {
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
 }
-:root[data-palette='aurora']:not([data-route='landing']) {
+:root[data-palette='aurora'] {
   --g-abyss: #060912;
   --g-crypt: #0b111f;
   --g-stone: #11192a;
@@ -346,12 +346,12 @@
   --g-hot-night: #2c1328;
   color-scheme: dark;
 }
-:root[data-palette='aurora'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='aurora'][data-states='cvd'] {
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
 }
-:root[data-palette='frost']:not([data-route='landing']) {
+:root[data-palette='frost'] {
   --g-abyss: #05090e;
   --g-crypt: #0a1119;
   --g-stone: #101923;
@@ -381,12 +381,12 @@
   --g-hot-night: #2c1420;
   color-scheme: dark;
 }
-:root[data-palette='frost'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='frost'][data-states='cvd'] {
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
 }
-:root[data-palette='neon']:not([data-route='landing']) {
+:root[data-palette='neon'] {
   --g-abyss: #04030a;
   --g-crypt: #090713;
   --g-stone: #100d1d;
@@ -416,12 +416,12 @@
   --g-hot-night: #33102a;
   color-scheme: dark;
 }
-:root[data-palette='neon'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='neon'][data-states='cvd'] {
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
 }
-:root[data-palette='parchment']:not([data-route='landing']) {
+:root[data-palette='parchment'] {
   --g-abyss: #ebe2cd;
   --g-crypt: #f5eedd;
   --g-stone: #fbf7ec;
@@ -451,12 +451,12 @@
   --g-hot-night: #f5dcd9;
   color-scheme: light;
 }
-:root[data-palette='parchment'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='parchment'][data-states='cvd'] {
   --g-ok: #1b62b0;
   --g-warn: #a35a00;
   --g-hot: #6b0f4f;
 }
-:root[data-palette='sepia']:not([data-route='landing']) {
+:root[data-palette='sepia'] {
   --g-abyss: #e4d5bb;
   --g-crypt: #eee1ca;
   --g-stone: #f6eedd;
@@ -486,12 +486,12 @@
   --g-hot-night: #f2d5cc;
   color-scheme: light;
 }
-:root[data-palette='sepia'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='sepia'][data-states='cvd'] {
   --g-ok: #1b62b0;
   --g-warn: #9f5a0f;
   --g-hot: #6b0f4f;
 }
-:root[data-palette='willow']:not([data-route='landing']) {
+:root[data-palette='willow'] {
   --g-abyss: #e2e9da;
   --g-crypt: #ecf1e5;
   --g-stone: #f7faf2;
@@ -521,12 +521,12 @@
   --g-hot-night: #f5dcdc;
   color-scheme: light;
 }
-:root[data-palette='willow'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='willow'][data-states='cvd'] {
   --g-ok: #1b62b0;
   --g-warn: #a35a00;
   --g-hot: #6b0f4f;
 }
-:root[data-palette='snowfall']:not([data-route='landing']) {
+:root[data-palette='snowfall'] {
   --g-abyss: #e3eaf1;
   --g-crypt: #edf2f7;
   --g-stone: #f8fbfd;
@@ -556,12 +556,12 @@
   --g-hot-night: #f6dde2;
   color-scheme: light;
 }
-:root[data-palette='snowfall'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='snowfall'][data-states='cvd'] {
   --g-ok: #1b62b0;
   --g-warn: #a35a00;
   --g-hot: #6b0f4f;
 }
-:root[data-palette='obsidian']:not([data-route='landing']) {
+:root[data-palette='obsidian'] {
   --g-abyss: #000000;
   --g-crypt: #050505;
   --g-stone: #0f0f0f;
@@ -591,12 +591,12 @@
   --g-hot-night: #3a0d18;
   color-scheme: dark;
 }
-:root[data-palette='obsidian'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='obsidian'][data-states='cvd'] {
   --g-ok: #5cc8ff;
   --g-warn: #ffc233;
   --g-hot: #ff6aab;
 }
-:root[data-palette='vigil']:not([data-route='landing']) {
+:root[data-palette='vigil'] {
   --g-abyss: #070b10;
   --g-crypt: #0d131b;
   --g-stone: #131b25;
@@ -626,12 +626,12 @@
   --g-hot-night: #2a1424;
   color-scheme: dark;
 }
-:root[data-palette='vigil'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='vigil'][data-states='cvd'] {
   --g-ok: #3fb7ff;
   --g-warn: #ffb000;
   --g-hot: #ff4f9a;
 }
-:root[data-palette='ink']:not([data-route='landing']) {
+:root[data-palette='ink'] {
   --g-abyss: #f0f0f0;
   --g-crypt: #fafafa;
   --g-stone: #ffffff;
@@ -661,13 +661,13 @@
   --g-hot-night: #fbe3e7;
   color-scheme: light;
 }
-:root[data-palette='ink'][data-states='cvd']:not([data-route='landing']) {
+:root[data-palette='ink'][data-states='cvd'] {
   --g-ok: #0b4f9c;
   --g-warn: #7a3f00;
   --g-hot: #5c0a44;
 }
 @media (forced-colors: active) {
-  :root:not([data-route='landing']) {
+  :root {
     --g-abyss: Canvas !important;
     --g-crypt: Canvas !important;
     --g-stone: Canvas !important;

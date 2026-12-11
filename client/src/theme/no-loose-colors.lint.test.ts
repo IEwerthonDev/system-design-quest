@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest';
  */
 const SRC = path.resolve(__dirname, '..');
 
-/** Exceções declaradas: a landing fica na Ametista por enquanto; o papel do post-it é fixo (AD-136). */
-const EXCEPTIONS = ['theme/', 'landing/', 'blueprint/notes-layer.ts'];
+/** Exceções declaradas: o papel do post-it é fixo (AD-136). A landing segue a paleta desde a AD-148. */
+const EXCEPTIONS = ['theme/', 'blueprint/notes-layer.ts'];
 
 const HEX = /(?<![\w&/-])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi;
 /** rgb()/rgba() com números; preto e branco puros (sombra, brilho de efeito) não são cor de marca. */

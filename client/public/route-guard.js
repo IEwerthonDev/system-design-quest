@@ -76,7 +76,8 @@
   if (prefs && prefs.glow === 'soft') html.setAttribute('data-glow', 'soft');
   if (prefs && (prefs.textScale === 112 || prefs.textScale === 125)) html.setAttribute('data-text-scale', String(prefs.textScale));
   if (prefs && (prefs.grid === 'subtle' || prefs.grid === 'hidden')) html.setAttribute('data-grid', prefs.grid);
-  if (!landing && typeof w.document.querySelector === 'function') {
+  /* Metas também na landing: ela segue a paleta desde a AD-148. */
+  if (typeof w.document.querySelector === 'function') {
     var auto = typeof w.matchMedia === 'function' && w.matchMedia('(prefers-contrast: more)').matches ? 'obsidian' : 'amethyst';
     var look = PALETTES[choice || auto];
     var scheme = w.document.querySelector('meta[name="color-scheme"]');

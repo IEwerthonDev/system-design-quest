@@ -105,10 +105,12 @@ describe('paletas (AD-144)', () => {
   it('o CSS gerado tem um bloco por paleta, o modo daltônico em cada uma, a escolha automática e forced-colors', () => {
     const css = paletteCss();
     for (const id of PALETTE_IDS.filter((p) => p !== 'amethyst')) {
-      expect(css).toContain(`:root[data-palette='${id}']:not([data-route='landing'])`);
-      expect(css).toContain(`:root[data-palette='${id}'][data-states='cvd']:not([data-route='landing'])`);
+      expect(css).toContain(`:root[data-palette='${id}'] {`);
+      expect(css).toContain(`:root[data-palette='${id}'][data-states='cvd'] {`);
     }
-    expect(css).toContain(":root[data-states='cvd']:not([data-route='landing'])");
+    expect(css).toContain(":root[data-states='cvd'] {");
+    /* AD-148: a landing segue a paleta como o resto */
+    expect(css).not.toContain('data-route');
     expect(css).toMatch(/@media \(prefers-contrast: more\) \{\n {2}:root:not\(\[data-palette\]\)/);
     expect(css).toMatch(/@media \(forced-colors: active\)[\s\S]*--g-abyss: Canvas !important/);
   });
