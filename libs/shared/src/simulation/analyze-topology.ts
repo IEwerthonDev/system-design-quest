@@ -22,6 +22,11 @@ const CRITICAL_SPOF_TYPES: ReadonlySet<ComponentType> = new Set([
   'app_server',
   'api_gateway',
 ]);
+/**
+ * Pieces you run yourself (one instance down ~3.6 h a month) that the engine already counts as a lone copy: one
+ * replica of them takes the path down just like a lone app server (AD-154). Ruleset v3 of the Ultimato keeps the old list.
+ */
+const SELF_RUN_SPOF_TYPES: ReadonlySet<ComponentType> = new Set(['microservice', 'auth_service', 'websocket_gateway', 'reverse_proxy']);
 
 function finding(
   code: FindingCode,
@@ -401,6 +406,7 @@ export function analyzeTopology(
   const ingress = resolveIngressRps(sim);
   const writeRps = resolveWorkload(sim).writeRps;
   const targetAvail = sim.targetAvailability ?? 99.0;
+  const legacyRules = sim.engineRules === 'v3';
 
   // BOTTLENECK from pressure
   for (const node of normalized.nodes) {
@@ -454,7 +460,7 @@ export function analyzeTopology(
 
   // SPOF: critical types with one copy and no peer of same type (AD-130: a database counts its replication factor)
   for (const node of normalized.nodes) {
-    if (!CRITICAL_SPOF_TYPES.has(node.type)) continue;
+    if (!CRITICAL_SPOF_TYPES.has(node.type) && (legacyRules || !SELF_RUN_SPOF_TYPES.has(node.type))) continue;
     const reps = dataCopies(node);
     const peers = normalized.nodes.filter((n) => n.type === node.type && n.id !== node.id);
     if (reps <= 1 && peers.length === 0) {

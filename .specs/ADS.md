@@ -1,7 +1,7 @@
 # Systems Grimoire — decisões ativas (ADs)
 
 Cada AD ativa é uma restrição. Uma linha por AD: a regra e onde ela é imposta. O texto completo de cada uma (e o porquê) está em [`history/STATE-ate-AD-127.md`](history/STATE-ate-AD-127.md); comentários de código que citam "STATE" apontam para lá.
-Próxima AD: AD-154. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
+Próxima AD: AD-155. Registre aqui (uma linha) e, se precisar de prosa, numa seção `### AD-NNN` em [`STATE.md`](STATE.md).
 
 ## Arquitetura e processo
 
@@ -126,6 +126,7 @@ Próxima AD: AD-154. Registre aqui (uma linha) e, se precisar de prosa, numa se�
 - AD-151 — Consumidor que grava num banco só termina a mensagem quando a escrita entra: a fila entrega a ele no máximo a folga de escrita de cada store que ele grava (depois das escritas síncronas que já chegaram ao banco). O banco fica em até 100 %, `warn` (motivo `store-paced`), sem recusar; o consumidor fica `warn` (motivo `consumer-waits-store`, `pacedBy`); o achado `QUEUE_LAG` aponta o banco e diz que mais consumidores não drenam mais rápido. A folga de um nó para mensagens é (1 − uso de leitura − uso de escrita) × capacidade de escrita. As filas são processadas o mais tarde possível na ordem topológica e, se algum consumidor foi segurado por um banco, uma segunda passada conta antes as escritas e leituras síncronas que chegam a esse banco depois da fila.
 - AD-152 — DNS não fica no caminho de cada requisição: navegador e sistema guardam a resposta pelo TTL, então só `DNS_LOOKUP_SHARE` (1 %) das requisições consulta o DNS. Só essa fatia conta na capacidade dele e paga o tempo de serviço; o salto DNS → próxima peça custa 0 (o cliente já pagou o RTT); se nem as consultas cabem, só elas falham. DNS fora do ar (caos) continua derrubando tudo (a queda dura mais que o TTL). Ruleset `v3` do Ultimato mantém o DNS no caminho (`dnsCached` desligado com `engineRules: 'v3'`).
 - AD-153 — Serverless escala sozinho até o limite de concorrência da conta (`SERVERLESS_CONCURRENCY_LIMIT` = 1.000 execuções ao mesmo tempo): capacidade = limite ÷ tempo de serviço (50 mil leituras ou 40 mil escritas/s), as réplicas do desenho não mudam capacidade nem disponibilidade; acima do limite a plataforma recusa o excesso (429) e o motivo é `serverless-concurrency` (réplica não resolve). Sem cold start em regime constante (instâncias aquecidas); a maldição Partida a frio segue no Ultimato. Ruleset `v3` mantém 10 mil/s por réplica (`legacyServerless` com `engineRules: 'v3'`).
+- AD-154 — Achado `SPOF` também para as peças que você roda sozinho e que o motor já conta como cópia única (99,5 % por instância): Microservice, Auth Service, WebSocket Gateway e Reverse Proxy com 1 réplica e nenhum par do mesmo tipo. Antes a disponibilidade caía sem o juiz avisar. Golden sem mudança; ruleset `v3` do Ultimato mantém a lista antiga (as ofertas leem os achados) (`simulation/runes-audit.test.ts`).
 
 ## Fora do índice (superseded)
 

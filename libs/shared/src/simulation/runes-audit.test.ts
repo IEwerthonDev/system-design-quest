@@ -505,3 +505,21 @@ describe('Serverless: escala sozinho até o limite de concorrência da conta', (
     expect(evaluateSimulation(fn(30_000, 1, 'v3')).nodes.f).toBe('hot');
   });
 });
+
+describe('Peças que você roda sozinho: uma réplica só é ponto único de falha', () => {
+  const chainOf = (type: ComponentType, replicas: number, engineRules?: 'v3'): ArchitectureGraph => ({
+    nodes: [node('c', 'client_web'), node('lb', 'load_balancer', 1, lbHc()), node('x', type, replicas), node('app', 'app_server', 3), node('db', 'nosql_db', 1, nosql(2))],
+    edges: [edge('c', 'lb'), edge('lb', 'x'), edge('x', 'app'), edge('app', 'db')],
+    simulation: { ...sim(500, 80), ...(engineRules ? { engineRules } : {}) },
+  });
+  for (const type of ['microservice', 'auth_service', 'websocket_gateway', 'reverse_proxy'] as const) {
+    it(`${type}: com 1 réplica derruba o caminho como um App Server sozinho, e o juiz aponta SPOF`, () => {
+      expect(evaluateSimulation(chainOf(type, 1)).availability).toBeLessThan(evaluateSimulation(chainOf(type, 2)).availability);
+      expect(codes(chainOf(type, 1))).toContain('SPOF:x');
+      expect(codes(chainOf(type, 2))).not.toContain('SPOF:x');
+    });
+  }
+  it('o Ultimato (ruleset v3) mantém a lista antiga de SPOF', () => {
+    expect(codes(chainOf('reverse_proxy', 1, 'v3'))).not.toContain('SPOF:x');
+  });
+});

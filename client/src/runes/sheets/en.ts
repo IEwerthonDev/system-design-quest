@@ -186,7 +186,7 @@ export const SHEETS_EN: RuneSheets = {
     example: "A blog with an API: the proxy serves HTML and images straight from disk and only passes `/api` to the app, which stays free for logic.",
     game: [
       "It works like a balancer you run: splits across its outgoing arrows, {readMs} per request, up to {readCap} per second per replica.",
-      "One instance has {avail} availability, lower than the managed load balancer. That's why it's not among the managed services that come through a zone outage untouched: protect it with replicas.",
+      "One instance has {avail} availability, lower than the managed load balancer. That's why it's not among the managed services that come through a zone outage untouched: protect it with replicas. With only 1, the judge flags a SPOF.",
       "It has no config in the game: what matters is where it sits on the path and how many replicas it has.",
     ],
     terms: [{ term: "TLS termination", def: "Doing the HTTPS cryptography at one point and talking plain HTTP on the internal network." }],
@@ -207,7 +207,7 @@ export const SHEETS_EN: RuneSheets = {
     mistake: "Sizing only by messages per second and forgetting idle connections. A million people connected and silent already fill the gateway.",
     example: "A ride app: the rider watches the car move on the map because the gateway pushes the driver's position every 3 seconds.",
     game: [
-      "Each replica handles {readCap} messages per second and {wsConns} open connections. Utilization is the larger of the two: with many people connected, connections become the bottleneck before messages do.",
+      "Each replica handles {readCap} messages per second and {wsConns} open connections. Utilization is the larger of the two: with many people connected, connections become the bottleneck before messages do. With 1 replica it's a SPOF in the findings.",
       "Turning sticky sessions off costs 10% of capacity. `fanOutLimit` only caps recipients per message; it doesn't create capacity.",
       "A Pub/Sub that delivers back to the gateway through an arrow closing the loop counts as a consumer, limited to the gateway's headroom. Against the Reconnect storm, turn on backoff with jitter: the loss drops from 60% to 10%.",
     ],
@@ -257,7 +257,7 @@ export const SHEETS_EN: RuneSheets = {
     example: "A marketplace: catalog, cart, payments and logistics are separate services; the cart publishes \"order created\" and logistics consumes it when it can.",
     game: [
       "In the engine it's like the App Server, a bit lighter: {microCpuMs} of CPU per request, so 4 vCPUs give {microRps4}/s per replica; service time {readMs} for reads and {writeMs} for writes.",
-      "Every arrow between services inside the datacenter adds {hop} of network, and path availability is the product of the pieces in series: the more services in a chain, the lower it gets.",
+      "Every arrow between services inside the datacenter adds {hop} of network, and path availability is the product of the pieces in series: the more services in a chain, the lower it gets. With 1 replica (and no other of the same type) the judge flags a SPOF.",
       "It holds back the same curses as the App Server (instance crash, noisy neighbor, memory leak) with the same defenses.",
       "As in the App Server, Idempotency (Idempotency-Key) makes the same key return the saved response: a gateway retry doesn't write twice. It costs one key lookup in the database per write.",
     ],
@@ -329,7 +329,7 @@ export const SHEETS_EN: RuneSheets = {
     mistake: "Storing passwords with a fast hash (or none) and not limiting login attempts. A rate limiter on the login route is part of the auth service.",
     example: "A banking app: login asks for a password and MFA; afterwards each screen uses the token for 15 minutes and renews it without asking for the password again.",
     game: [
-      "In the engine it's a compute service: {readMs} per call, up to {readCap} per second per replica, {avail} availability.",
+      "In the engine it's a compute service: {readMs} per call, up to {readCap} per second per replica, {avail} availability. With 1 replica it's a SPOF in the findings.",
       "Token lifetime, MFA and where sessions live show up in the drawing as decisions, but today they don't change engine numbers.",
       "It counts toward the authentication requirement when you promise that in the contract (or an API Gateway requiring auth does).",
     ],

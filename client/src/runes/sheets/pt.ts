@@ -186,7 +186,7 @@ export const SHEETS_PT: RuneSheets = {
     example: 'Um blog com API: o proxy serve o HTML e as imagens direto do disco e passa só `/api` pro app, que fica livre pra lógica.',
     game: [
       'Funciona como um balanceador que você opera: reparte entre as setas que saem dele, {readMs} por requisição, até {readCap} por segundo por réplica.',
-      'A disponibilidade de uma instância é {avail}, menor que a do load balancer gerenciado. Por isso ele não está entre os serviços gerenciados que passam ilesos pela queda de zona: proteja com réplicas.',
+      'A disponibilidade de uma instância é {avail}, menor que a do load balancer gerenciado. Por isso ele não está entre os serviços gerenciados que passam ilesos pela queda de zona: proteja com réplicas. Com 1 só, o juiz aponta SPOF.',
       'Não tem configuração no jogo: o que importa é onde ele está no caminho e quantas réplicas tem.',
     ],
     terms: [{ term: 'Terminação TLS', def: 'Fazer a parte criptográfica do HTTPS num ponto só e conversar em HTTP simples na rede interna.' }],
@@ -207,7 +207,7 @@ export const SHEETS_PT: RuneSheets = {
     mistake: 'Dimensionar só por mensagens por segundo e esquecer as conexões paradas. Um milhão de pessoas conectadas e caladas já enche o gateway.',
     example: 'Um app de transporte: o passageiro vê o carro andar no mapa porque o gateway empurra a posição do motorista a cada 3 segundos.',
     game: [
-      'Cada réplica aguenta {readCap} mensagens por segundo e {wsConns} conexões abertas. A utilização é a maior das duas contas: com muita gente conectada, conexão vira o gargalo antes da mensagem.',
+      'Cada réplica aguenta {readCap} mensagens por segundo e {wsConns} conexões abertas. A utilização é a maior das duas contas: com muita gente conectada, conexão vira o gargalo antes da mensagem. Com 1 réplica é SPOF nos achados.',
       'Sessões aderentes (sticky) desligadas custam 10\u00a0% da capacidade. O `fanOutLimit` só corta destinatários por mensagem; ele não cria capacidade.',
       'Um Pub/Sub que entrega de volta ao gateway por uma seta que fecha o ciclo conta como consumidor, limitado à folga do gateway. Contra a Tempestade de reconexões, ligue o backoff com jitter: a perda cai de 60\u00a0% pra 10\u00a0%.',
     ],
@@ -257,7 +257,7 @@ export const SHEETS_PT: RuneSheets = {
     example: 'Um marketplace: catálogo, carrinho, pagamentos e logística são serviços separados; o carrinho publica "pedido criado" e logística consome quando puder.',
     game: [
       'No motor ele é como o App Server, um pouco mais leve: {microCpuMs} de CPU por requisição, então 4 vCPUs dão {microRps4}/s por réplica; serviço de {readMs} na leitura e {writeMs} na escrita.',
-      'Cada seta entre serviços dentro do datacenter soma {hop} de rede, e a disponibilidade do caminho é o produto das peças em série: quanto mais serviços em cadeia, menor ela fica.',
+      'Cada seta entre serviços dentro do datacenter soma {hop} de rede, e a disponibilidade do caminho é o produto das peças em série: quanto mais serviços em cadeia, menor ela fica. Com 1 réplica (e nenhum outro do mesmo tipo) o juiz aponta SPOF.',
       'Segura as mesmas maldições do App Server (queda de instância, vizinho barulhento, vazamento de memória) com as mesmas defesas.',
       'Como no App Server, a Idempotência (Idempotency-Key) faz a mesma chave devolver a resposta salva: retry do gateway não grava 2 vezes. Custa uma leitura da chave no banco por escrita.',
     ],
@@ -329,7 +329,7 @@ export const SHEETS_PT: RuneSheets = {
     mistake: 'Guardar a senha com hash rápido (ou sem hash) e não limitar tentativas de login. Um rate limiter na rota de login é parte do serviço de auth.',
     example: 'Um app de banco: o login exige senha e MFA; depois, cada tela usa o token por 15 minutos e renova sem pedir senha de novo.',
     game: [
-      'No motor ele é um serviço de computação: {readMs} por chamada, até {readCap} por segundo por réplica, {avail} de disponibilidade.',
+      'No motor ele é um serviço de computação: {readMs} por chamada, até {readCap} por segundo por réplica, {avail} de disponibilidade. Com 1 réplica é SPOF nos achados.',
       'Validade do token, MFA e onde guardar a sessão aparecem no desenho como decisão, mas hoje não mudam os números do motor.',
       'Conta para o requisito de autenticação quando você promete isso no contrato (ou um API Gateway exigindo auth).',
     ],
