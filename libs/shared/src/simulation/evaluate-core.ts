@@ -48,8 +48,10 @@ export interface SimulationEvaluation {
   nodes: Record<string, PressureLevel>;
   /** Queues under their own capacity whose lag grows because what they feed is over capacity or down: 'warn', not a bottleneck. */
   backingUp?: string[];
-  /** Consumers a queue holds back (AD-147): they pull at their full pace and the rest waits in the queue. Busy ('warn'), never refusing. */
+  /** Consumers a queue holds back (AD-147), and the stores that hold them back (AD-150): busy ('warn'), never refusing. */
   atPace?: string[];
+  /** Consumer → the store it writes whose room holds it back (AD-150): more consumers would not drain faster. */
+  pacedBy?: Record<string, string>;
   latencyMs: Record<string, number>;
   /** Why each piece is under pressure, in PT (mentor, judge, golden). */
   reasons: Record<string, string>;
@@ -131,6 +133,12 @@ function reasonFor(ctx: FlowContext, node: ComponentNode, level: PressureLevel, 
   }
   if (isObservability(node) && level === 'warn') {
     return { code: 'observability-sampled' };
+  }
+  if (flow.pacedByQueue && roleOf(node) === 'store') {
+    return { code: 'store-paced' };
+  }
+  if (flow.pacedBy) {
+    return { code: 'consumer-waits-store' };
   }
   if (flow.pacedByQueue) {
     return consumerParallelism(ctx, node) < Math.max(1, node.replicas ?? 1) ? { code: 'consumer-partitions' } : { code: 'consumer-paced' };
@@ -554,11 +562,13 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
   const servedAtSources = sources.reduce((s, id) => s + flows[id]!.served.r + flows[id]!.served.w, 0);
 
   const atPace = normalized.nodes.filter((n) => flows[n.id]!.pacedByQueue && nodes[n.id] === 'warn').map((n) => n.id);
+  const pacedBy = Object.fromEntries(normalized.nodes.flatMap((n) => (flows[n.id]!.pacedBy && nodes[n.id] === 'warn' ? [[n.id, flows[n.id]!.pacedBy!]] : [])));
 
   return {
     nodes,
     backingUp,
     ...(atPace.length > 0 ? { atPace } : {}),
+    ...(Object.keys(pacedBy).length > 0 ? { pacedBy } : {}),
     latencyMs,
     reasons,
     reasonCodes,

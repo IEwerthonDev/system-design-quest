@@ -13,6 +13,8 @@ export type EngineReasonCode =
   | 'sql-shards'
   | 'consumer-partitions'
   | 'consumer-paced'
+  | 'consumer-waits-store'
+  | 'store-paced'
   | 'observability-sampled'
   | 'queue-in-memory'
   | 'rate-limit-below-traffic'
@@ -43,9 +45,11 @@ const PT: Record<EngineReasonCode, Render> = {
   'sql-write-primary': () => 'Escritas saturam o primário SQL — réplicas de leitura não ajudam; particione ou enfileire',
   'sql-shards': () => 'Shards/skew limitam capacidade do SQL',
   'consumer-partitions': () => 'Mais workers que partições: os que sobram ficam parados. Aumente as partições do tópico',
+  'observability-sampled': () => 'Recebe perto do que aguenta ou mais: amostra ou descarta o excesso de métricas e logs; nenhuma requisição espera ou falha por isso',
+  'consumer-waits-store': () => 'Puxa da fila só o que o banco atrás dele consegue gravar; mais réplicas aqui não drenam mais rápido',
+  'store-paced': () => 'No limite: os consumidores gravam só o que ele aguenta e o resto espera na fila; nada é recusado',
   'consumer-paced': () => 'Ocupado no ritmo máximo: puxa da fila só o que dá conta, sem recusar nada; o resto espera na fila como lag',
   'queue-in-memory': () => 'Fila em memória sob pressão — risco de perda sob carga',
-  'observability-sampled': () => 'Recebe perto do que aguenta ou mais: amostra ou descarta o excesso de métricas e logs; nenhuma requisição espera ou falha por isso',
   'rate-limit-below-traffic': () => 'Rate limit abaixo do tráfego — excesso recebe 429',
   'worker-no-dlq': () => 'Worker sem DLQ sob carga — risco de poison messages',
   'cdn-low-ttl': () => 'TTL baixo no CDN reduz alívio na origem',
@@ -64,11 +68,13 @@ const EN: Record<EngineReasonCode, Render> = {
   'sql-write-primary': () => 'Writes saturate the SQL primary — read replicas do not help; partition or queue them',
   'sql-shards': () => 'Shards/skew limit the SQL capacity',
   'consumer-partitions': () => 'More workers than partitions: the extra ones sit idle. Add partitions to the topic',
+  'observability-sampled': () => 'Receives close to what it can take or more: it samples or drops the extra metrics and logs; no request waits or fails because of it',
+  'consumer-waits-store': () => 'It pulls from the queue only what the database behind it can write; more replicas here would not drain faster',
+  'store-paced': () => 'At its limit: the consumers write only what it can take and the rest waits in the queue; nothing is refused',
   'consumer-paced': () => 'Busy at full pace: it pulls from the queue only what it can handle and refuses nothing; the rest waits in the queue as lag',
   'queue-in-memory': () => 'In-memory queue under pressure — messages can be lost under load',
   'rate-limit-below-traffic': () => 'Rate limit below the traffic — the excess gets 429',
   'worker-no-dlq': () => 'Worker without a DLQ under load — poison messages can stall it',
-  'observability-sampled': () => 'Receives close to what it can take or more: it samples or drops the extra metrics and logs; no request waits or fails because of it',
   'cdn-low-ttl': () => 'Low CDN TTL takes less load off the origin',
   'few-replicas-over': (r) => `Load above capacity with few replicas (${r.pct ?? 0}% in use)`,
   'few-replicas-high': () => 'High load for few replicas',

@@ -303,7 +303,7 @@ export const SHEETS_PT: RuneSheets = {
     game: [
       'Lei de Little: cada réplica entrega concorrência ÷ tempo do job. O job leva {workerJobMs}; com concorrência {workerConc}, são {workerRps} jobs por segundo por réplica. A concorrência vai até {maxConc}.',
       'Lendo um Event Log, o paralelismo é min(réplicas do worker, partições): o resto fica ocioso. Lendo uma Message Queue, não há esse limite.',
-      'A fila entrega a cada worker só o que ele dá conta: com mais chegando, ele trabalha a 100\u00a0% (No limite · ocupado), não recusa nada, e o resto espera na fila como lag. Atrás dele, o banco só vê o que ele processou. DLQ ligada segura a Mensagem envenenada; mais réplicas ou concorrência seguram Consumidores travados.',
+      'A fila entrega a cada worker só o que ele dá conta: com mais chegando, ele trabalha a 100\u00a0% (No limite · ocupado), não recusa nada, e o resto espera na fila como lag. Atrás dele, o banco só vê o que ele processou; e ele só termina um job quando a escrita entra, então com o banco no limite ele puxa só o que o banco grava (mais réplicas de worker não ajudam, o achado aponta o banco). DLQ ligada segura a Mensagem envenenada; mais réplicas ou concorrência seguram Consumidores travados.',
       'A fila entrega pelo menos uma vez: se a instância cai antes do ack, a mensagem volta e é processada de novo (no jogo, 0,5\u00a0% das mensagens, a parte do tempo em que uma instância está fora). DLQ não evita isso; a Idempotência, no Configurar, confere a chave no banco e não grava (nem cobra) 2 vezes. Custa uma leitura por escrita. No Ultimato ela não age.',
     ],
     terms: [

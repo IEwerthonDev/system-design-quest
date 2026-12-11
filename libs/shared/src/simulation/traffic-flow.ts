@@ -30,6 +30,8 @@ export interface NodeFlow {
    * queue as lag. Busy, not refusing.
    */
   pacedByQueue?: boolean;
+  /** The store whose room held this consumer back (AD-150): it writes there, so it only takes what the store can take. */
+  pacedBy?: string;
 }
 
 /** Share of the legitimate traffic a node served (excess shed with 429 does not count). */
@@ -411,6 +413,12 @@ export interface PropagateOptions {
   boundedQueues?: boolean;
   /** Ruleset v3 of the Ultimato (AD-083): queues push every message on and consumers go over capacity (before AD-147). */
   queuesPush?: boolean;
+  /**
+   * Internal second pass (AD-150): what reaches each store from everyone but the consumers, as the first pass ended.
+   * A synchronous path that reaches the store only after the queue (through a node the queue also feeds) is counted
+   * before the consumers take the room.
+   */
+  anticipated?: Record<string, Rw>;
 }
 
 /**
@@ -464,6 +472,29 @@ function paceQueueDelivery(
   return { loads: out, paced };
 }
 
+/**
+ * A topological order that leaves each queue for as late as it can (AD-150): by the time a queue hands messages on,
+ * every synchronous request has already reached the stores its consumers write, so the room it sees is the real one.
+ */
+function queuesLast(ctx: FlowContext): string[] {
+  const rank = new Map(ctx.order.map((id, i) => [id, i]));
+  const indegree = new Map(ctx.order.map((id) => [id, 0]));
+  for (const id of ctx.order) for (const e of forwardEdges(ctx, id)) indegree.set(e.to, indegree.get(e.to)! + 1);
+  const ready = ctx.order.filter((id) => indegree.get(id) === 0);
+  const out: string[] = [];
+  while (ready.length > 0) {
+    ready.sort((a, b) => Number(roleOf(ctx.nodes.get(a)!) === 'queue') - Number(roleOf(ctx.nodes.get(b)!) === 'queue') || rank.get(a)! - rank.get(b)!);
+    const id = ready.shift()!;
+    out.push(id);
+    for (const e of forwardEdges(ctx, id)) {
+      const left = indegree.get(e.to)! - 1;
+      indegree.set(e.to, left);
+      if (left === 0) ready.push(e.to);
+    }
+  }
+  return out.length === ctx.order.length ? out : ctx.order;
+}
+
 export function propagate(
   graph: ArchitectureGraph,
   ingress: Rw,
@@ -498,17 +529,50 @@ export function propagate(
   const gateways = graph.nodes.filter((n) => n.type === 'websocket_gateway' && (ctx.incoming.get(n.id)?.length ?? 0) > 0).length;
   const pull = !options.queuesPush;
   const paced = new Set<string>();
+  const pacedBy = new Map<string, string>();
+  /** Load each node got from consumers (role consumer), to tell it apart from the rest in the second pass. */
+  const consumerIn: Record<string, Rw> = {};
   /** What a node can still take, in requests before its own retry amplification: capacity minus what already reached it. */
-  const roomOf = (target: ComponentNode): number => {
+  const ownRoom = (target: ComponentNode): number => {
     if (ctx.down.has(target.id)) return 0;
     const amp = amplification[target.id] ?? 1;
     const idle = consumerParallelism(ctx, target) / Math.max(1, target.replicas ?? 1);
-    const so = offered[target.id]!;
-    const capacity = blendedCapacity(capacityOf(target, (capacityMultiplier[target.id] ?? 1) * idle), so.r * amp, (so.w + 1) * amp);
-    return Number.isFinite(capacity) ? Math.max(0, capacity / amp - so.r - so.w) : Number.POSITIVE_INFINITY;
+    const now = offered[target.id]!;
+    const ahead = options.anticipated?.[target.id];
+    const fromConsumers = consumerIn[target.id] ?? { r: 0, w: 0 };
+    const so = ahead ? { r: Math.max(now.r, ahead.r + fromConsumers.r), w: Math.max(now.w, ahead.w + fromConsumers.w) } : now;
+    // messages arrive as writes: the share of time reads and writes already use leaves (1 − busy) × write capacity
+    const cap = capacityOf(target, (capacityMultiplier[target.id] ?? 1) * idle);
+    if (!Number.isFinite(cap.writeRps)) return Number.POSITIVE_INFINITY;
+    const busy = (Number.isFinite(cap.readRps) ? (so.r * amp) / Math.max(cap.readRps, 1e-9) : 0) + (so.w * amp) / Math.max(cap.writeRps, 1e-9);
+    return Math.max(0, ((1 - busy) * cap.writeRps) / amp);
+  };
+  /**
+   * AD-150: a consumer finishes a message only when its writes land, so it takes no more than its own room nor more
+   * than what each store it writes can still take (an outbox row or a fan-out factor makes one message cost more).
+   */
+  const limitedBy = new Map<string, string>();
+  const roomOf = (target: ComponentNode): number => {
+    let room = ownRoom(target);
+    limitedBy.delete(target.id);
+    if (roleOf(target) !== 'consumer') return room;
+    for (const e of forwardEdges(ctx, target.id)) {
+      const store = ctx.nodes.get(e.to)!;
+      if (roleOf(store) !== 'store') continue;
+      // an idempotent consumer also reads the key before each write (AD-142): in write time, capW ÷ capR more
+      const cap = capacityOf(store, capacityMultiplier[store.id] ?? 1);
+      const keyRead = isIdempotentWriter(target) && isStore(store) && Number.isFinite(cap.readRps) ? cap.writeRps / Math.max(cap.readRps, 1e-9) : 0;
+      const perMessage = ((outboxLoadOf(ctx, store)?.writeFactor ?? 1) + keyRead) * (edgeFactor[e.id] ?? 1);
+      const storeRoom = ownRoom(store) / perMessage;
+      if (storeRoom < room) {
+        room = storeRoom;
+        limitedBy.set(target.id, store.id);
+      }
+    }
+    return room;
   };
 
-  for (const id of ctx.order) {
+  for (const id of pull ? queuesLast(ctx) : ctx.order) {
     const node = ctx.nodes.get(id)!;
     const amp = amplification[id] ?? 1;
     const outbox = outboxLoadOf(ctx, node);
@@ -553,7 +617,14 @@ export function propagate(
     if (pacing) {
       const delivery = paceQueueDelivery(ctx, node, out, roomOf, edgeFactor, edgeExtra);
       out = delivery.loads;
-      for (const id of delivery.paced) paced.add(id);
+      for (const id of delivery.paced) {
+        paced.add(id);
+        const store = limitedBy.get(id);
+        if (store) {
+          paced.add(store);
+          pacedBy.set(id, store);
+        }
+      }
     }
     for (const { edge, load } of out) {
       const f = edgeFactor[edge.id] ?? 1;
@@ -564,6 +635,11 @@ export function propagate(
       el.w += w;
       offered[edge.to]!.r += r;
       offered[edge.to]!.w += w;
+      if (roleOf(node) === 'consumer') {
+        const ci = consumerIn[edge.to] ?? (consumerIn[edge.to] = { r: 0, w: 0 });
+        ci.r += r;
+        ci.w += w;
+      }
       excess[edge.to]! += (r + w) * excessFrac;
       edgeRps[edge.id] = (edgeRps[edge.id] ?? 0) + r + w;
     }
@@ -618,9 +694,20 @@ export function propagate(
     }
   }
 
+  if (pull && pacedBy.size > 0 && !options.anticipated) {
+    const anticipated: Record<string, Rw> = {};
+    for (const store of new Set(pacedBy.values())) {
+      const ci = consumerIn[store] ?? { r: 0, w: 0 };
+      anticipated[store] = { r: Math.max(0, offered[store]!.r - ci.r), w: Math.max(0, offered[store]!.w - ci.w) };
+    }
+    return propagate(graph, ingress, capacityMultiplier, amplification, { ...options, anticipated });
+  }
+
   for (const id of paced) {
     const f = flows[id]!;
     if (f.utilization <= 1 + 1e-6) f.pacedByQueue = true;
+    const store = pacedBy.get(id);
+    if (store && f.pacedByQueue) f.pacedBy = store;
   }
 
   return { ctx, flows, edgeRps, edgeLoad };

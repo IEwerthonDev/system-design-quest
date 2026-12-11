@@ -303,7 +303,7 @@ export const SHEETS_EN: RuneSheets = {
     game: [
       "Little's Law: each replica delivers concurrency ÷ job time. A job takes {workerJobMs}; with concurrency {workerConc}, that's {workerRps} jobs per second per replica. Concurrency goes up to {maxConc}.",
       "Reading an Event Log, parallelism is min(worker replicas, partitions): the rest sit idle. Reading a Message Queue, there's no such limit.",
-      "The queue hands each worker only what it can handle: with more arriving, it works at 100% (At its limit · busy), refuses nothing, and the rest waits in the queue as lag. Behind it, the database only sees what it processed. A DLQ holds back the Poison message; more replicas or concurrency hold back Stalled consumers.",
+      "The queue hands each worker only what it can handle: with more arriving, it works at 100% (At its limit · busy), refuses nothing, and the rest waits in the queue as lag. Behind it, the database only sees what it processed; and a job only ends when its write lands, so with the database at its limit it pulls only what the database writes (more worker replicas do not help; the finding points at the database). A DLQ holds back the Poison message; more replicas or concurrency hold back Stalled consumers.",
       "The queue delivers at least once: if the instance dies before the ack, the message comes back and is processed again (in the game, 0.5% of messages, the share of time an instance is out). A DLQ doesn't stop that; Idempotency, in Configure, checks the key in the database and doesn't write (or charge) twice. It costs one read per write. It does nothing in the Ultimatum.",
     ],
     terms: [
