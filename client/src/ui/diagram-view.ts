@@ -2,6 +2,8 @@ import { getComponentMeta, type ArchitectureGraph } from '@sdq/shared';
 import { graphToMermaid } from '../export/mermaid';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
+import { PALETTE_CHANGE_EVENT } from '../theme/palette-preference';
+import { resolveToken } from '../theme/tokens';
 import { chromeIcon, type ChromeGlyph } from '../theme/ui-glyphs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -60,8 +62,11 @@ export function renderDiagramSvg(graph: ArchitectureGraph): SVGSVGElement {
     const rowW = row.length * BOX_W + (row.length - 1) * GAP_X;
     row.forEach((id, i) => pos.set(id, { x: (width - rowW) / 2 + i * (BOX_W + GAP_X), y: 20 + d * (BOX_H + GAP_Y) }));
   });
+  /* cores concretas da paleta ativa: o SVG baixado precisa abrir fora da página */
+  const ash = resolveToken('ash');
+  const lineRune = resolveToken('line-rune');
   const defs = document.createElementNS(SVG_NS, 'defs');
-  defs.innerHTML = '<marker id="sdq-dg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#b7aec2"/></marker>';
+  defs.innerHTML = `<marker id="sdq-dg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="${ash}"/></marker>`;
   svg.append(defs);
   for (const e of graph.edges) {
     const a = pos.get(e.from);
@@ -75,7 +80,7 @@ export function renderDiagramSvg(graph: ArchitectureGraph): SVGSVGElement {
     const my = (y1 + y2) / 2;
     path.setAttribute('d', `M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`);
     path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', '#b7aec2');
+    path.setAttribute('stroke', ash);
     path.setAttribute('stroke-width', '1.4');
     path.setAttribute('marker-end', 'url(#sdq-dg-arrow)');
     if (e.direction === 'bidirectional') path.setAttribute('marker-start', 'url(#sdq-dg-arrow)');
@@ -84,7 +89,7 @@ export function renderDiagramSvg(graph: ArchitectureGraph): SVGSVGElement {
       const text = document.createElementNS(SVG_NS, 'text');
       text.setAttribute('x', String((x1 + x2) / 2 + 8));
       text.setAttribute('y', String(my + 4));
-      text.setAttribute('fill', '#b7aec2');
+      text.setAttribute('fill', ash);
       text.setAttribute('font-family', 'JetBrains Mono, ui-monospace, monospace');
       text.setAttribute('font-size', '12');
       text.textContent = e.label;
@@ -99,14 +104,14 @@ export function renderDiagramSvg(graph: ArchitectureGraph): SVGSVGElement {
     rect.setAttribute('width', String(BOX_W));
     rect.setAttribute('height', String(BOX_H));
     rect.setAttribute('rx', '2');
-    rect.setAttribute('fill', '#120e18');
-    rect.setAttribute('stroke', '#7d6a92');
+    rect.setAttribute('fill', resolveToken('crypt'));
+    rect.setAttribute('stroke', lineRune);
     svg.append(rect);
     const text = document.createElementNS(SVG_NS, 'text');
     text.setAttribute('x', String(p.x + BOX_W / 2));
     text.setAttribute('y', String(p.y + BOX_H / 2 + 5));
     text.setAttribute('text-anchor', 'middle');
-    text.setAttribute('fill', '#ede8f1');
+    text.setAttribute('fill', resolveToken('bone'));
     text.setAttribute('font-family', 'Alegreya Sans, system-ui, sans-serif');
     text.setAttribute('font-size', '15');
     text.setAttribute('font-weight', '700');
@@ -251,6 +256,7 @@ export function mountDiagramView(host: HTMLElement, getGraph: () => Architecture
   });
   label();
   window.addEventListener(LOCALE_CHANGE_EVENT, refresh);
+  window.addEventListener(PALETTE_CHANGE_EVENT, refresh);
 
   return {
     root,
@@ -263,6 +269,7 @@ export function mountDiagramView(host: HTMLElement, getGraph: () => Architecture
     getCode: () => code,
     destroy() {
       window.removeEventListener(LOCALE_CHANGE_EVENT, refresh);
+      window.removeEventListener(PALETTE_CHANGE_EVENT, refresh);
       root.remove();
     },
   };

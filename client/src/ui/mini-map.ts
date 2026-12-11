@@ -1,4 +1,4 @@
-import { categoryColor } from '../theme/tokens';
+import { categoryColor, RARITY_COLORS, SDQ_PAINT } from '../theme/tokens';
 import { getComponentMeta, type ArchitectureGraph } from '@sdq/shared';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -39,7 +39,7 @@ export function renderMiniMap(graph: ArchitectureGraph, opts: { width?: number; 
     line.setAttribute('y1', String(a.y));
     line.setAttribute('x2', String(b.x));
     line.setAttribute('y2', String(b.y));
-    line.setAttribute('stroke', '#7d6a92');
+    line.style.stroke = SDQ_PAINT.lineRune;
     line.setAttribute('stroke-width', '1.2');
     svg.append(line);
   }
@@ -51,13 +51,13 @@ export function renderMiniMap(graph: ArchitectureGraph, opts: { width?: number; 
     dot.setAttribute('width', '8');
     dot.setAttribute('height', '8');
     dot.setAttribute('transform', `rotate(45 ${p.x} ${p.y})`);
-    let fill = '#d8d4e0';
+    let fill = RARITY_COLORS.normal;
     try {
       fill = categoryColor(getComponentMeta(n.type).category);
     } catch {
       /* unknown type from an old snapshot: neutral dot */
     }
-    dot.setAttribute('fill', fill);
+    dot.style.fill = fill;
     svg.append(dot);
   }
   const list = document.createElement('figcaption');

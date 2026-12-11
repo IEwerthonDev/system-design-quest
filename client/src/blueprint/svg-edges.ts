@@ -1,7 +1,7 @@
 import { motionChoice } from '../vfx/motion';
 import { formatMillions, type ConnectionEdge, type ConnectionPairStatus, type Locale } from '@sdq/shared';
 import { getLocale } from '../i18n/locale';
-import { SDQ_COLORS } from '../theme/tokens';
+import { SDQ_PAINT } from '../theme/tokens';
 import { boxesIntersect, type Box } from './layout';
 
 /** A label is hidden when its box overlaps any node card (the node always wins). */
@@ -197,15 +197,15 @@ export function strokeForPairStatus(
   selected: boolean,
 ): string {
   if (selected) {
-    return SDQ_COLORS.accent;
+    return SDQ_PAINT.accent;
   }
   if (status === 'warn') {
-    return SDQ_COLORS.warning;
+    return SDQ_PAINT.warning;
   }
   if (status === 'invalid') {
-    return SDQ_COLORS.danger;
+    return SDQ_PAINT.danger;
   }
-  return SDQ_COLORS.edgeStroke;
+  return SDQ_PAINT.edgeStroke;
 }
 
 export function formatEdgeRps(rps: number, locale: Locale = getLocale()): string {
@@ -272,7 +272,7 @@ export function createSvgEdgeLayer(
     previewEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     previewEl.setAttribute('d', curvePath(lastPreview.from, lastPreview.to));
     previewEl.setAttribute('fill', 'none');
-    previewEl.setAttribute('stroke', strokeForPairStatus(lastPreview.status, false));
+    previewEl.style.stroke = strokeForPairStatus(lastPreview.status, false);
     previewEl.setAttribute('stroke-width', '1.5');
     previewEl.setAttribute('stroke-dasharray', '6 4');
     previewEl.setAttribute('data-testid', 'edge-preview');
@@ -325,7 +325,7 @@ export function createSvgEdgeLayer(
       path.setAttribute('d', curvePath(ep.from, ep.to, ep.sides));
       path.setAttribute('fill', 'none');
       const selected = selectedId === edge.id;
-      path.setAttribute('stroke', strokeForPairStatus(status, selected));
+      path.style.stroke = strokeForPairStatus(status, selected);
       path.setAttribute('stroke-width', selected ? '2.5' : '1.5');
       path.style.pointerEvents = 'stroke';
       path.style.cursor = 'pointer';
@@ -365,15 +365,15 @@ export function createSvgEdgeLayer(
         rect.setAttribute('height', String(h));
         rect.setAttribute('rx', '2');
         rect.setAttribute('ry', '2');
-        rect.setAttribute('fill', selected ? SDQ_COLORS.accent : SDQ_COLORS.bgSurface);
-        rect.setAttribute('stroke', selected ? SDQ_COLORS.accent : SDQ_COLORS.textSubtle);
+        rect.style.fill = selected ? SDQ_PAINT.accent : SDQ_PAINT.bgSurface;
+        rect.style.stroke = selected ? SDQ_PAINT.accent : SDQ_PAINT.textSubtle;
         rect.setAttribute('stroke-width', '1');
 
         const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         text.setAttribute('x', String(midX));
         text.setAttribute('y', String(midY + 3.5));
         text.setAttribute('text-anchor', 'middle');
-        text.setAttribute('fill', selected ? SDQ_COLORS.bg : SDQ_COLORS.text);
+        text.style.fill = selected ? SDQ_PAINT.bg : SDQ_PAINT.text;
         text.setAttribute('font-size', '10');
         text.setAttribute('font-family', "'JetBrains Mono', ui-monospace, monospace");
         text.style.pointerEvents = 'none';
@@ -399,10 +399,10 @@ export function createSvgEdgeLayer(
         flow.setAttribute('x', String(flowCenter.x));
         flow.setAttribute('y', String(flowCenter.y + 3.5));
         flow.setAttribute('text-anchor', 'middle');
-        flow.setAttribute('fill', SDQ_COLORS.textMuted);
+        flow.style.fill = SDQ_PAINT.textMuted;
         flow.setAttribute('font-size', '11');
         flow.setAttribute('paint-order', 'stroke');
-        flow.setAttribute('stroke', SDQ_COLORS.bg);
+        flow.style.stroke = SDQ_PAINT.bg;
         flow.setAttribute('stroke-width', '4');
         flow.setAttribute('font-family', "'JetBrains Mono', ui-monospace, monospace");
         flow.style.pointerEvents = 'none';
@@ -413,7 +413,7 @@ export function createSvgEdgeLayer(
       if (running && !reducedMotion) {
         const packet = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         packet.setAttribute('r', '4');
-        packet.setAttribute('fill', SDQ_COLORS.accent);
+        packet.style.fill = SDQ_PAINT.accent;
         packet.dataset.edgeId = edge.id;
         g.append(packet);
         packetEls.push(packet);

@@ -1,7 +1,7 @@
 import { getComponentMeta, type ArchitectureGraph } from '@sdq/shared';
 import { LOCALE_CHANGE_EVENT } from '../i18n/locale';
 import { t } from '../i18n/t';
-import { categoryColor } from '../theme/tokens';
+import { categoryColor, RARITY_COLORS, SDQ_PAINT } from '../theme/tokens';
 import type { CanvasView } from '../blueprint/blueprint-canvas';
 import { NODE_BOX } from '../blueprint/layout';
 
@@ -106,13 +106,13 @@ export function mountCanvasMinimap(host: HTMLElement, source: CanvasMinimapSourc
       r.setAttribute('width', String(Math.max(3, NODE_BOX.w * f.s)));
       r.setAttribute('height', String(Math.max(3, NODE_BOX.h * f.s)));
       r.setAttribute('rx', '1');
-      let fill = '#d8d4e0';
+      let fill = RARITY_COLORS.normal;
       try {
         fill = categoryColor(getComponentMeta(n.type).category);
       } catch {
         /* unknown type from an old snapshot: neutral block */
       }
-      r.setAttribute('fill', fill);
+      r.style.fill = fill;
       r.setAttribute('fill-opacity', '0.55');
       parts.push(r);
     }
@@ -122,7 +122,7 @@ export function mountCanvasMinimap(host: HTMLElement, source: CanvasMinimapSourc
     vp.setAttribute('width', String((view.width / view.scale) * f.s));
     vp.setAttribute('height', String((view.height / view.scale) * f.s));
     vp.setAttribute('fill', 'none');
-    vp.setAttribute('stroke', '#e2c9f7');
+    vp.style.stroke = SDQ_PAINT.accentHi;
     vp.setAttribute('stroke-width', '1.5');
     vp.setAttribute('data-testid', 'canvas-minimap-viewport');
     parts.push(vp);

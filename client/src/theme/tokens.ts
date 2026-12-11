@@ -1,43 +1,48 @@
 import type { ComponentCategory, RuneRarity } from '@sdq/shared';
 import { CATEGORY_RARITY } from '@sdq/shared';
+import { DEFAULT_PALETTE, PALETTES, type ColorToken } from './palettes';
 
-/** Runtime color tokens — keep in sync with `global.css` :root (Grimório v2, DESIGN §A.3). */
-export const SDQ_COLORS = {
-  bg: '#0a0810',
-  bgElevated: '#120e18',
-  bgSurface: '#1a1522',
-  text: '#ede8f1',
-  textMuted: '#b7aec2',
-  textSubtle: '#998fa6',
-  accent: '#c493ea',
-  accentBorder: '#c493ea',
-  border: '#3a3046',
-  canvasBg: '#0a0810',
-  canvasGrid: 'rgba(196, 147, 234, 0.08)',
-  edgeStroke: 'rgba(237, 232, 241, 0.55)',
-  success: '#4fd69c',
-  warning: '#ff9f43',
-  danger: '#ff5a6e',
-} as const;
+/** Referência CSS a um token de cor: segue a paleta ativa (AD-144). */
+export const cssVar = (token: ColorToken): string => `var(--g-${token})`;
 
-export const PARCHMENT = { fill: '#ede8f1', hover: '#ffffff', ink: '#0a0810' } as const;
-
-export const STATE_COLORS = {
-  ok: SDQ_COLORS.success,
-  warn: SDQ_COLORS.warning,
-  hot: SDQ_COLORS.danger,
+/**
+ * Tinta do SVG e de estilos montados em JS, como valores CSS que seguem a paleta.
+ * Aplique por `style` (`el.style.stroke = …`), nunca por atributo de apresentação: atributo não resolve `var()`.
+ */
+export const SDQ_PAINT = {
+  bg: cssVar('abyss'),
+  bgSurface: cssVar('stone'),
+  text: cssVar('bone'),
+  textMuted: cssVar('ash'),
+  textSubtle: cssVar('dust'),
+  accent: cssVar('arcane'),
+  accentHi: cssVar('arcane-hi'),
+  lineRune: cssVar('line-rune'),
+  edgeStroke: 'var(--sdq-edge-stroke)',
+  success: cssVar('ok'),
+  warning: cssVar('warn'),
+  danger: cssVar('hot'),
 } as const;
 
 export const RARITY_COLORS: Readonly<Record<RuneRarity, string>> = {
-  normal: '#d8d4e0',
-  magic: '#8f9dff',
-  rare: '#f0d264',
-  unique: '#c8a15a',
+  normal: cssVar('normal'),
+  magic: cssVar('magic'),
+  rare: cssVar('rare'),
+  unique: cssVar('unique'),
 };
 
-/** One category → colour map for palette, node cards and 3D tint (via rarity). */
+/** One category → colour (a rarity token) for palette, node cards and minimaps. */
 export function categoryColor(category: ComponentCategory): string {
   return RARITY_COLORS[CATEGORY_RARITY[category]];
+}
+
+/**
+ * Valor concreto de um token na paleta ativa, para o que sai da página (SVG baixado, canvas 2D).
+ * Sem estilo calculado (jsdom, nó solto), cai na Ametista.
+ */
+export function resolveToken(token: ColorToken, el: Element | null = typeof document === 'undefined' ? null : document.documentElement): string {
+  const computed = el && typeof getComputedStyle === 'function' ? getComputedStyle(el).getPropertyValue(`--g-${token}`).trim() : '';
+  return computed || PALETTES[DEFAULT_PALETTE].colors[token];
 }
 
 export { CATEGORY_RARITY };

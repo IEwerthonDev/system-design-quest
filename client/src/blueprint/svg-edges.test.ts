@@ -10,7 +10,6 @@ import {
   PILL_MIN_GAP,
   type EdgeEndpoints,
 } from './svg-edges';
-import { SDQ_COLORS } from '../theme/tokens';
 
 describe('svg-edges curvePath', () => {
   it('uses Bezier C or Q commands, not a straight-only L segment', () => {
@@ -80,9 +79,7 @@ describe('svg-edges curvePath', () => {
     document.body.append(world);
     const layer = createSvgEdgeLayer(world);
     layer.setPreview({ x: 0, y: 0 }, { x: 80, y: 40 }, 'warn');
-    expect(world.querySelector('[data-testid="edge-preview"]')?.getAttribute('stroke')).toBe(
-      SDQ_COLORS.warning,
-    );
+    expect(world.querySelector<SVGElement>('[data-testid="edge-preview"]')?.style.stroke).toBe('var(--g-warn)');
     expect(
       world.querySelector('[data-testid="edge-preview"]')?.getAttribute('data-pair-status'),
     ).toBe('warn');
@@ -91,9 +88,7 @@ describe('svg-edges curvePath', () => {
     expect(preview).toBeTruthy();
     expect(preview?.getAttribute('data-pair-status')).toBe('warn');
     layer.setPreview({ x: 0, y: 0 }, { x: 80, y: 40 }, 'invalid');
-    expect(world.querySelector('[data-testid="edge-preview"]')?.getAttribute('stroke')).toBe(
-      SDQ_COLORS.danger,
-    );
+    expect(world.querySelector<SVGElement>('[data-testid="edge-preview"]')?.style.stroke).toBe('var(--g-hot)');
     layer.destroy();
   });
 
@@ -110,7 +105,7 @@ describe('svg-edges curvePath', () => {
     );
     const g = world.querySelector('g[data-edge-id="e1"]');
     expect(g?.getAttribute('data-pair-status')).toBe('warn');
-    expect(g?.querySelector('path')?.getAttribute('stroke')).toBe(SDQ_COLORS.warning);
+    expect(g?.querySelector<SVGElement>('path')?.style.stroke).toBe('var(--g-warn)');
     layer.destroy();
   });
 });
@@ -288,9 +283,9 @@ describe('svg-edges pill labels + edge activation (CI-01 / CI-02)', () => {
       false,
       1,
     );
-    const path = world.querySelector('path');
+    const path = world.querySelector<SVGElement>('path');
     const pill = world.querySelector('[data-testid="edge-label"]');
-    expect(path!.getAttribute('stroke')).toBe(SDQ_COLORS.accent);
+    expect(path!.style.stroke).toBe('var(--g-arcane)');
     expect(path!.getAttribute('stroke-width')).toBe('2.5');
     expect(pill!.classList.contains('is-selected') || pill!.getAttribute('data-selected') === 'true').toBe(
       true,
