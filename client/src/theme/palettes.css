@@ -95,7 +95,7 @@
   --g-rare: #7d5f00;
   --g-unique: #83561a;
   --g-ok: #1b7a4c;
-  --g-warn: #b36200;
+  --g-warn: #a35a00;
   --g-kind: #74550f;
   --g-hot: #8a0d45;
   --g-hot-night: #f5dcd9;
@@ -103,7 +103,7 @@
 }
 :root[data-palette='parchment'][data-states='cvd']:not([data-route='landing']) {
   --g-ok: #1b62b0;
-  --g-warn: #b36200;
+  --g-warn: #a35a00;
   --g-hot: #6b0f4f;
 }
 :root[data-palette='obsidian']:not([data-route='landing']) {

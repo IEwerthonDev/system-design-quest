@@ -42,6 +42,10 @@ describe.each(COMBOS)('paleta %s, estados daltônicos %s', (id, cvd) => {
     for (const s of STATES) expect(contrastRatio(c[s], c.stone), s).toBeGreaterThanOrEqual(3);
   });
 
+  it('tinta (ink) sobre ok, aviso e gargalo, como no botão Parar a horda, tem ≥ 4,5:1', () => {
+    for (const s of STATES) expect(contrastRatio(c.ink, c[s]), s).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('ok, aviso e gargalo ficam a ≥ 15 em OKLab na visão típica', () => {
     for (const [a, b] of PAIRS) expect(oklabDistance(c[a], c[b]), `${a}–${b}`).toBeGreaterThanOrEqual(15);
   });
