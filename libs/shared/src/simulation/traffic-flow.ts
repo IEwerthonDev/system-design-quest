@@ -420,6 +420,8 @@ export interface PropagateOptions {
   queuesPush?: boolean;
   /** Clients cache DNS answers (AD-152): only `DNS_LOOKUP_SHARE` of the requests load a DNS node. Off in ruleset v3. */
   dnsCached?: boolean;
+  /** Ruleset v3 of the Ultimato: a serverless function has a fixed capacity per replica (before AD-153). */
+  legacyServerless?: boolean;
   /**
    * Internal second pass (AD-151): what reaches each store from everyone but the consumers, as the first pass ended.
    * A synchronous path that reaches the store only after the queue (through a node the queue also feeds) is counted
@@ -549,7 +551,7 @@ export function propagate(
     const fromConsumers = consumerIn[target.id] ?? { r: 0, w: 0 };
     const so = ahead ? { r: Math.max(now.r, ahead.r + fromConsumers.r), w: Math.max(now.w, ahead.w + fromConsumers.w) } : now;
     // messages arrive as writes: the share of time reads and writes already use leaves (1 − busy) × write capacity
-    const cap = capacityOf(target, (capacityMultiplier[target.id] ?? 1) * idle);
+    const cap = capacityOf(target, (capacityMultiplier[target.id] ?? 1) * idle, options.legacyServerless);
     if (!Number.isFinite(cap.writeRps)) return Number.POSITIVE_INFINITY;
     const busy = (Number.isFinite(cap.readRps) ? (so.r * amp) / Math.max(cap.readRps, 1e-9) : 0) + (so.w * amp) / Math.max(cap.writeRps, 1e-9);
     return Math.max(0, ((1 - busy) * cap.writeRps) / amp);
@@ -567,7 +569,7 @@ export function propagate(
       const store = ctx.nodes.get(e.to)!;
       if (roleOf(store) !== 'store') continue;
       // an idempotent consumer also reads the key before each write (AD-142): in write time, capW ÷ capR more
-      const cap = capacityOf(store, capacityMultiplier[store.id] ?? 1);
+      const cap = capacityOf(store, capacityMultiplier[store.id] ?? 1, options.legacyServerless);
       const keyRead = isIdempotentWriter(target) && isStore(store) && Number.isFinite(cap.readRps) ? cap.writeRps / Math.max(cap.readRps, 1e-9) : 0;
       const perMessage = ((outboxLoadOf(ctx, store)?.writeFactor ?? 1) + keyRead) * (edgeFactor[e.id] ?? 1);
       const storeRoom = ownRoom(store) / perMessage;
@@ -586,7 +588,7 @@ export function propagate(
     const base = { r: offered[id]!.r * amp, w: offered[id]!.w * amp };
     const off = outbox ? { r: base.r + base.w * outbox.readsPerWrite, w: base.w * outbox.writeFactor } : base;
     const idle = consumerParallelism(ctx, node) / Math.max(1, node.replicas ?? 1);
-    const cap = capacityOf(node, (capacityMultiplier[id] ?? 1) * idle);
+    const cap = capacityOf(node, (capacityMultiplier[id] ?? 1) * idle, options.legacyServerless);
     const capacity = blendedCapacity(cap, off.r, off.w);
     const total = off.r + off.w;
     const excessIn = Math.min(total, excess[id]! * amp);

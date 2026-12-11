@@ -16,6 +16,7 @@ export type EngineReasonCode =
   | 'consumer-waits-store'
   | 'store-paced'
   | 'observability-sampled'
+  | 'serverless-concurrency'
   | 'queue-in-memory'
   | 'rate-limit-below-traffic'
   | 'worker-no-dlq'
@@ -46,6 +47,7 @@ const PT: Record<EngineReasonCode, Render> = {
   'sql-shards': () => 'Shards/skew limitam capacidade do SQL',
   'consumer-partitions': () => 'Mais workers que partições: os que sobram ficam parados. Aumente as partições do tópico',
   'observability-sampled': () => 'Recebe perto do que aguenta ou mais: amostra ou descarta o excesso de métricas e logs; nenhuma requisição espera ou falha por isso',
+  'serverless-concurrency': (r) => `Perto do limite de execuções simultâneas da conta (${r.pct ?? 0}% em uso): a plataforma recusa o excesso com 429. Réplicas não mudam nada; peça limite maior ou tire carga com cache ou fila`,
   'consumer-waits-store': () => 'Puxa da fila só o que o banco atrás dele consegue gravar; mais réplicas aqui não drenam mais rápido',
   'store-paced': () => 'No limite: os consumidores gravam só o que ele aguenta e o resto espera na fila; nada é recusado',
   'consumer-paced': () => 'Ocupado no ritmo máximo: puxa da fila só o que dá conta, sem recusar nada; o resto espera na fila como lag',
@@ -69,6 +71,7 @@ const EN: Record<EngineReasonCode, Render> = {
   'sql-shards': () => 'Shards/skew limit the SQL capacity',
   'consumer-partitions': () => 'More workers than partitions: the extra ones sit idle. Add partitions to the topic',
   'observability-sampled': () => 'Receives close to what it can take or more: it samples or drops the extra metrics and logs; no request waits or fails because of it',
+  'serverless-concurrency': (r) => `Close to the account's limit of concurrent executions (${r.pct ?? 0}% in use): the platform throttles the excess with 429. Replicas change nothing; ask for a higher limit or take load off with a cache or a queue`,
   'consumer-waits-store': () => 'It pulls from the queue only what the database behind it can write; more replicas here would not drain faster',
   'store-paced': () => 'At its limit: the consumers write only what it can take and the rest waits in the queue; nothing is refused',
   'consumer-paced': () => 'Busy at full pace: it pulls from the queue only what it can handle and refuses nothing; the rest waits in the queue as lag',

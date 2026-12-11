@@ -64,6 +64,8 @@ export interface PathInputs {
   queuesPush?: boolean;
   /** Clients cache DNS answers (AD-152): only the lookups pay the DNS time. Off in ruleset v3. */
   dnsCached?: boolean;
+  /** Ruleset v3 of the Ultimato: serverless replicas still count as copies (before AD-153). */
+  legacyServerless?: boolean;
 }
 
 /** Window over which a growing backlog is measured (the lag shown on the queue after one minute). */
@@ -133,6 +135,11 @@ export function nodeAvailability(node: ComponentNode, kind: OpKind, failover: bo
   return redundantAvailability(a, Math.max(1, node.replicas ?? 1), failover, REDUNDANCY_CEILING);
 }
 
+/** The platform runs a serverless function over its own zones (AD-153): replicas the player sets add nothing. */
+function availabilityNode(inputs: PathInputs, node: ComponentNode): ComponentNode {
+  return node.type === 'serverless' && !inputs.legacyServerless ? { ...node, replicas: 1 } : node;
+}
+
 function failoverAt(inputs: PathInputs, node: ComponentNode): boolean {
   return inputs.failoverEnabled && !inputs.noFailover?.has(node.id);
 }
@@ -159,11 +166,11 @@ function ownDistribution(inputs: PathInputs, node: ComponentNode, kind: OpKind):
   const own = nodeTimeDistribution(service, queueWaitMs(node, flow, service));
   const lookups = dnsLookupShare(node, inputs.dnsCached === true);
   const dist = lookups < 1 ? mixture([{ weight: 1 - lookups, dist: point(0) }, { weight: lookups, dist: own }]) : own;
-  if (inputs.steadyOnly) return scale(dist, nodeAvailability(node, kind, failoverAt(inputs, node)));
+  if (inputs.steadyOnly) return scale(dist, nodeAvailability(availabilityNode(inputs, node), kind, failoverAt(inputs, node)));
   const servedFrac = roleOf(node) === 'queue' ? 1 : legitServedFraction(flow);
   const writeFailing = kind === 'write' ? Math.min(1, inputs.writeErrorRate?.[node.id] ?? 0) : 0;
   const failing = (1 - Math.min(1, inputs.errorRate[node.id] ?? 0)) * (1 - writeFailing);
-  return scale(dist, nodeAvailability(node, kind, failoverAt(inputs, node)) * servedFrac * failing);
+  return scale(dist, nodeAvailability(availabilityNode(inputs, node), kind, failoverAt(inputs, node)) * servedFrac * failing);
 }
 
 function transferMs(sim: SimulationSettings): number {

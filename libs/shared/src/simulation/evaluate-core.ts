@@ -119,7 +119,7 @@ function avgCacheHit(graph: ArchitectureGraph): number | null {
   return caches.reduce((s, c) => s + (c.config?.kind === 'cache' || c.config?.kind === 'cdn' ? c.config.hitRate : 90), 0) / caches.length;
 }
 
-function reasonFor(ctx: FlowContext, node: ComponentNode, level: PressureLevel, flow: NodeFlow, cacheHit: number | null): EngineReason | undefined {
+function reasonFor(ctx: FlowContext, node: ComponentNode, level: PressureLevel, flow: NodeFlow, cacheHit: number | null, legacy = false): EngineReason | undefined {
   if (level === 'ok') return undefined;
   const c = node.config;
   const isDb = node.type === 'sql_db' || node.type === 'nosql_db';
@@ -166,6 +166,10 @@ function reasonFor(ctx: FlowContext, node: ComponentNode, level: PressureLevel, 
   }
   if (c?.kind === 'cdn' && c.ttlSeconds < 300) {
     return { code: 'cdn-low-ttl' };
+  }
+  // AD-153: more replicas do nothing for serverless; the account's concurrency limit is what runs out
+  if (node.type === 'serverless' && !legacy) {
+    return { code: 'serverless-concurrency', pct: Math.round(flow.utilization * 100) };
   }
   const reps = node.replicas ?? 1;
   if (reps <= 2 && flow.utilization >= 0.7) {
@@ -398,6 +402,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
     boundedQueues: effects?.boundedQueues ?? false,
     queuesPush: sim.engineRules === 'v3',
     dnsCached: sim.engineRules !== 'v3',
+    legacyServerless: sim.engineRules === 'v3',
   };
   const noFailover = blindLoadBalancerTargets(normalized);
   const inputsFor = (flow: FlowResult, attempts: Record<string, number>) => ({
@@ -415,6 +420,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
     attempts,
     queuesPush: flowOptions.queuesPush,
     dnsCached: flowOptions.dnsCached,
+    legacyServerless: flowOptions.legacyServerless,
   });
   const evaluatePaths = (flow: FlowResult, attempts: Record<string, number>) => {
     const evaluator = createPathEvaluator(inputsFor(flow, attempts));
@@ -502,7 +508,7 @@ export function evaluateSimulationWith(graph: ArchitectureGraph, chaos: ChaosCon
     nodes[node.id] = level;
     const kind = flow.offered.w > flow.offered.r ? 'write' : 'read';
     latencyMs[node.id] = round1(nodeOwnMeanMs(inputs, node, kind));
-    let reason = reasonFor(ctx, node, level, flow, cacheHit);
+    let reason = reasonFor(ctx, node, level, flow, cacheHit, sim.engineRules === 'v3');
     if (!reason && effects && level !== 'ok' && ((capMult[node.id] ?? 1) < 1 || effects.serviceMultiplierByNode[node.id])) {
       reason = { code: 'event', eventPt: effects.reasonPt, eventEn: effects.reasonEn };
     }

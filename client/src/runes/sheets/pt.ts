@@ -279,7 +279,8 @@ export const SHEETS_PT: RuneSheets = {
     mistake: 'Pôr função serverless no caminho síncrono do login com tráfego constante. A conta vem alta e o usuário ainda pega cold start de vez em quando.',
     example: 'Uma rede social gera as miniaturas de cada foto enviada com uma função: no domingo à noite roda milhares de vezes, de madrugada quase nada.',
     game: [
-      'Serviço de {readMs} (leitura) e {writeMs} (escrita), até {readCap} execuções por segundo, {avail} de disponibilidade. Ela é gerenciada: passa ilesa pela queda de zona.',
+      'Não tem réplica pra escolher: a plataforma sobe e desliga instâncias sozinha até {serverlessLimit} execuções ao mesmo tempo (o limite padrão da conta). Com {readMs} por leitura e {writeMs} por escrita, isso dá {capDefault} leituras ou {writeCapDefault} escritas por segundo (limite ÷ tempo, Lei de Little); acima disso a plataforma recusa o excesso com 429. {avail} de disponibilidade; é gerenciada e passa ilesa pela queda de zona. No Ultimato vale a regra antiga: {readCap} por segundo por réplica.',
+      'Com tráfego constante as instâncias ficam aquecidas e o cold start quase não aparece; ele pesa em pico repentino e em função que passa muito tempo parada.',
       'O preço é só por requisição ({perMillion} por milhão), sem custo fixo. Compare com o App Server na mesma carga antes de escolher.',
       'A maldição Partida a frio multiplica o tempo de serviço; fila ou cache na frente (ou a relíquia Pool aquecido) seguram.',
     ],

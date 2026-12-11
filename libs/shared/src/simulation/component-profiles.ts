@@ -51,6 +51,12 @@ const MANAGED = MANAGED_AVAILABILITY;
  * looks the name up about once a minute, not once per request. Only that share loads the DNS and pays its time.
  */
 export const DNS_LOOKUP_SHARE = 0.01;
+/**
+ * Executions a serverless platform runs at once per account and region (AD-153; AWS Lambda's default is 1,000). It
+ * starts and stops instances on its own, so the player picks no replicas: throughput = limit ÷ service time
+ * (Little's Law), and above it the platform throttles the excess (429).
+ */
+export const SERVERLESS_CONCURRENCY_LIMIT = 1000;
 
 function uniform(
   role: FlowRole,

@@ -469,3 +469,39 @@ describe('DNS: o cliente guarda a resposta e não pergunta a cada requisição',
     expect(evaluateSimulation(site(300_000, true, 'v3')).nodes.dns).toBe('hot');
   });
 });
+
+describe('Serverless: escala sozinho até o limite de concorrência da conta', () => {
+  function fn(rps: number, replicas = 1, engineRules?: 'v3'): ArchitectureGraph {
+    return {
+      nodes: [node('c', 'client_mobile'), node('f', 'serverless', replicas), node('db', 'nosql_db', 1, nosql(16, 'one'))],
+      edges: [edge('c', 'f'), edge('f', 'db')],
+      simulation: { ...sim(rps, 100), ...(engineRules ? { engineRules } : {}) },
+    };
+  }
+  it('sobe instâncias sozinho: 30 mil req/s passam sem você escolher réplicas', () => {
+    const ev = evaluateSimulation(fn(30_000));
+    expect(ev.runtime.f!.droppedRps).toBe(0);
+    expect(ev.nodes.f).not.toBe('hot');
+  });
+  it('réplicas não mudam nada: a plataforma decide quantas instâncias rodam', () => {
+    const one = evaluateSimulation(fn(30_000, 1));
+    const five = evaluateSimulation(fn(30_000, 5));
+    expect(five.runtime.f!.capacityRps).toBe(one.runtime.f!.capacityRps);
+    expect(five.availability).toBe(one.availability);
+    expect(five.readLatency).toEqual(one.readLatency);
+  });
+  it('acima do limite de execuções simultâneas a plataforma recusa o excesso (throttling) e o motivo diz que réplica não resolve', () => {
+    const ev = evaluateSimulation(fn(60_000, 4));
+    expect(ev.nodes.f).toBe('hot');
+    expect(ev.runtime.f!.droppedRps).toBeGreaterThan(0);
+    expect(ev.reasonCodes.f?.code).toBe('serverless-concurrency');
+    expect(codes(fn(60_000, 4))).toContain('BOTTLENECK:f');
+  });
+  it('sem custo parado: a conta acompanha o número de requisições', () => {
+    const cost = (rps: number) => evaluateSimulation(fn(rps)).costByNode!.f!;
+    expect(cost(2000)).toBeCloseTo(2 * cost(1000), 0);
+  });
+  it('o Ultimato (ruleset v3) mantém a capacidade antiga por réplica', () => {
+    expect(evaluateSimulation(fn(30_000, 1, 'v3')).nodes.f).toBe('hot');
+  });
+});

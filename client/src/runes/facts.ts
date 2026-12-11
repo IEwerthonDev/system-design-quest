@@ -7,6 +7,7 @@ import {
   DEFAULT_CLIENT_RTT_MS,
   DEFAULT_VCPU,
   DNS_LOOKUP_SHARE,
+  SERVERLESS_CONCURRENCY_LIMIT,
   INTRA_DC_HOP_MS,
   NOSQL_REPLICATION_FACTOR,
   OUTBOX_LOG_TAILING_DELAY_MS,
@@ -121,6 +122,7 @@ export function engineFacts(locale: RuneLocale): Record<string, string> {
     coldCapPct: pct(locale, readCapacity('object_storage', coldStore) / readCapacity('object_storage'), 0),
     skewShards: n(effectiveShards(4, 0.5), 1),
     dnsLookupPct: pct(locale, DNS_LOOKUP_SHARE, 0),
+    serverlessLimit: n(SERVERLESS_CONCURRENCY_LIMIT),
   };
 }
 

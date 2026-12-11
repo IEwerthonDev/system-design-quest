@@ -279,7 +279,8 @@ export const SHEETS_EN: RuneSheets = {
     mistake: "Putting a serverless function on the synchronous login path with constant traffic. The bill comes high and users still hit a cold start now and then.",
     example: "A social network makes the thumbnails of each uploaded photo with a function: on Sunday night it runs thousands of times, at dawn almost never.",
     game: [
-      "Service time {readMs} (read) and {writeMs} (write), up to {readCap} runs per second, {avail} availability. It's managed: it comes through a zone outage untouched.",
+      "There are no replicas to pick: the platform starts and stops instances on its own up to {serverlessLimit} executions at once (the account's default limit). At {readMs} per read and {writeMs} per write that is {capDefault} reads or {writeCapDefault} writes per second (limit ÷ time, Little's Law); above it the platform throttles the excess with 429. {avail} availability; it's managed and comes through a zone outage untouched. In the Ultimato the old rule holds: {readCap} per second per replica.",
+      "With steady traffic the instances stay warm and cold starts barely show; they hurt on a sudden spike and for a function that sits idle for a long time.",
       "The price is per request only ({perMillion} per million), with no fixed cost. Compare with the App Server at the same load before choosing.",
       "The Cold start curse multiplies its service time; a queue or cache in front (or the Warm pool relic) holds it back.",
     ],

@@ -1,5 +1,5 @@
 import type { ComponentNode } from '../schema/architecture-graph';
-import { computeRpsPerReplica, DEFAULT_VCPU, OUTBOX_POLLING_CAPACITY_SHARE, profileOf } from './component-profiles';
+import { computeRpsPerReplica, DEFAULT_VCPU, OUTBOX_POLLING_CAPACITY_SHARE, profileOf, SERVERLESS_CONCURRENCY_LIMIT } from './component-profiles';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -55,9 +55,19 @@ export interface CapacitySplit {
   writeRps: number;
 }
 
-/** Per-operation capacity of the whole node (all replicas, shards and replicas of data). */
-export function capacityOf(node: ComponentNode, multiplier = 1): CapacitySplit {
+/**
+ * Per-operation capacity of the whole node (all replicas, shards and replicas of data). A serverless function scales
+ * itself up to the account's concurrency limit, whatever the replicas say (AD-153); `legacy` (Ultimato ruleset v3)
+ * keeps the old capacity per replica.
+ */
+export function capacityOf(node: ComponentNode, multiplier = 1, legacy = false): CapacitySplit {
   const profile = profileOf(node.type);
+  if (node.type === 'serverless' && !legacy) {
+    return {
+      readRps: ((SERVERLESS_CONCURRENCY_LIMIT * 1000) / profile.readServiceMs) * multiplier,
+      writeRps: ((SERVERLESS_CONCURRENCY_LIMIT * 1000) / profile.writeServiceMs) * multiplier,
+    };
+  }
   const replicas = Math.max(1, node.replicas ?? 1);
   const c = node.config;
   if (c?.kind === 'sql_db') {
