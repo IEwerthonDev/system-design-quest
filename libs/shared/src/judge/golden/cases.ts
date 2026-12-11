@@ -200,8 +200,9 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
   },
   {
     id: 'm2/worker-no-banco', missionId: 'news-feed', source: 'audit-18', title: 'Worker escreve no banco, não na timeline',
+    // AD-151: the workers only write what the posts database takes; the fan-out piles up as lag (QUEUE_LAG), not refusals
     graph: edit('news-feed/great', (g) => { g.edges = g.edges.filter((x) => x.id !== 'worker-timeline'); g.edges.push(e('worker', 'posts')); }),
-    expect: { verdicts: ['FAIL'], band: [0, 69], sealed: false, mustInclude: ['BOTTLENECK'] },
+    expect: { verdicts: ['FAIL'], band: [0, 69], sealed: false, mustInclude: ['QUEUE_LAG', 'GOAL_KEY_OPEN:fan-out'] },
   },
   {
     id: 'm2/quase-otimo-mais-worker', missionId: 'news-feed', source: 'near', title: 'Ótimo com 1 Worker a mais',

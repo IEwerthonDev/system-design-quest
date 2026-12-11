@@ -334,13 +334,21 @@ export function analyzeQueueLag(graph: ArchitectureGraph, evaluation: Simulation
     const lag = evaluation.runtime[id]?.queueLagSeconds ?? 0;
     const names = consumers.length > 0 ? consumers.map(nameOf).join(', ') : '';
     const partitioned = queue.type === 'kafka' && consumers.some((c) => (evaluation.reasonCodes[c.id]?.code ?? '') === 'consumer-partitions');
+    const stores = [...new Set(consumers.flatMap((c) => (evaluation.pacedBy?.[c.id] ? [evaluation.pacedBy[c.id]!] : [])))].map((s) => ctx.nodes.get(s)!);
+    const storeNames = stores.map(nameOf).join(', ');
+    const fixPt = stores.length > 0
+      ? `Quem segura é ${storeNames}, no limite de escrita: dê capacidade a ele (shards, partições); mais consumidores não drenam mais rápido.`
+      : partitioned ? 'Dê mais partições ao tópico (cada partição é lida por um consumidor do grupo).' : 'Dê réplicas ou concorrência aos consumidores.';
+    const fixEn = stores.length > 0
+      ? `What holds them back is ${storeNames}, at its write limit: give it capacity (shards, partitions); more consumers will not drain faster.`
+      : partitioned ? 'Give the topic more partitions (each partition is read by one consumer of the group).' : 'Give the consumers more replicas or concurrency.';
     out.push(
       finding(
         'QUEUE_LAG',
         'major',
-        [id, ...consumers.map((c) => c.id)],
-        `${nameOf(queue)} acumula: chega mais do que ${names || 'os consumidores'} consegue(m) puxar no ritmo máximo. Nada é recusado, mas o lag passa de ${fmtSeconds(lag, 'pt-BR')} s em 1 minuto e não para de crescer. ${partitioned ? 'Dê mais partições ao tópico (cada partição é lida por um consumidor do grupo).' : 'Dê réplicas ou concorrência aos consumidores.'}`,
-        `${nameOf(queue)} is backing up: more arrives than ${names || 'the consumers'} can pull at full pace. Nothing is refused, but the lag passes ${fmtSeconds(lag, 'en-US')} s within a minute and keeps growing. ${partitioned ? 'Give the topic more partitions (each partition is read by one consumer of the group).' : 'Give the consumers more replicas or concurrency.'}`,
+        [id, ...consumers.map((c) => c.id), ...stores.map((s) => s.id)],
+        `${nameOf(queue)} acumula: chega mais do que ${names || 'os consumidores'} consegue(m) puxar no ritmo máximo. Nada é recusado, mas o lag passa de ${fmtSeconds(lag, 'pt-BR')} s em 1 minuto e não para de crescer. ${fixPt}`,
+        `${nameOf(queue)} is backing up: more arrives than ${names || 'the consumers'} can pull at full pace. Nothing is refused, but the lag passes ${fmtSeconds(lag, 'en-US')} s within a minute and keeps growing. ${fixEn}`,
       ),
     );
   }
